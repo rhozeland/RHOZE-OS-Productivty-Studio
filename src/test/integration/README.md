@@ -11,6 +11,7 @@ and selected production request handlers. Suites are skipped by default.
 | `external-mint-challenge-expiry-lock.integration.test.ts` | `RUN_EXTERNAL_MINT_CHALLENGE_LOCK_INTEGRATION=1` | Local Supabase only; tests the database trust boundary and opens two PostgreSQL sessions |
 | `approved-token-attachment.integration.test.ts` | `RUN_APPROVED_TOKEN_ATTACHMENT_INTEGRATION=1` | Supabase only |
 | `creator-token-mint-uniqueness.integration.test.ts` | `RUN_CREATOR_TOKEN_MINT_UNIQUENESS_INTEGRATION=1` | Local Supabase only; exercises RLS submissions, PostgreSQL uniqueness rules, and approved-token attachment by ID for Projects and Works |
+| `creator-token-mint-concurrency.integration.test.ts` | `RUN_CREATOR_TOKEN_MINT_CONCURRENCY_INTEGRATION=1` | Local Supabase only; coordinates competing approved inserts and pending-row approvals over independent PostgreSQL sessions |
 | `external-mint-attachment-workflow.integration.test.ts` | `RUN_EXTERNAL_MINT_ATTACHMENT_WORKFLOW_INTEGRATION=1` | Supabase plus mocked Solana RPC and pump.fun responses |
 
 ## Safe Supabase target
@@ -73,6 +74,17 @@ ownership-verification workflow; the suite does not exercise creator-wallet
 verification or application retry behavior. Run it with
 `RUN_CREATOR_TOKEN_MINT_UNIQUENESS_INTEGRATION=1` and
 `npm test -- src/test/integration/creator-token-mint-uniqueness.integration.test.ts`.
+
+The creator-token mint concurrency suite is a separate local-only suite because
+it needs committed fixtures and independent PostgreSQL transactions. It reads
+`DB_URL` from `supabase status`, refuses non-loopback database URLs, verifies
+migration `20261127120000`, and observes the competing backend's lock wait
+before committing or rolling back the holder transaction. It cleans up its
+committed auth-user and creator-token fixtures after every scenario. The suite
+tests database uniqueness only; it does not verify creator-wallet ownership,
+application idempotency, or HTTP conflict responses. Run it with
+`RUN_CREATOR_TOKEN_MINT_CONCURRENCY_INTEGRATION=1` and
+`npm test -- src/test/integration/creator-token-mint-concurrency.integration.test.ts`.
 
 ## Running
 
