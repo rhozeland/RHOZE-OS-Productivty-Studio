@@ -100,34 +100,48 @@ const usesOfficialClusterHost = (rpcUrl: string, cluster: SolanaEnvironment) => 
   }
 };
 
-export const resolveSolanaConnectionConfig = (
-  input: Pick<SolanaConfigInput, "environment" | "rpcUrl">,
-  mode = "development",
-): SolanaConnectionConfig => {
-  const issues: string[] = [];
-  const environment = input.environment?.trim() || defaultEnvironment(mode);
-
+const resolveEnvironment = (
+  value: string | undefined,
+  mode: string,
+  issues: string[],
+): SolanaEnvironment => {
+  const environment = value?.trim() || defaultEnvironment(mode);
   if (!isSolanaEnvironment(environment)) {
     issues.push(
       `environment must be "devnet" or "mainnet"${
         mode === "production" ? " and must be explicitly set in production" : ""
       }`,
     );
+    return "devnet";
   }
 
-  const resolvedEnvironment = isSolanaEnvironment(environment)
-    ? environment
-    : "devnet";
+  return environment;
+};
+
+const validateRpcEnvironment = (
+  rpcUrl: string,
+  environment: SolanaEnvironment,
+  issues: string[],
+) => {
+  if (environment === "devnet" && usesOfficialClusterHost(rpcUrl, "mainnet")) {
+    issues.push("devnet cannot use a mainnet RPC URL");
+  }
+  if (environment === PRODUCTION_ENVIRONMENT && usesOfficialClusterHost(rpcUrl, "devnet")) {
+    issues.push("mainnet cannot use a devnet RPC URL");
+  }
+}
+
+export const resolveSolanaConnectionConfig = (
+  input: Pick<SolanaConfigInput, "environment" | "rpcUrl">,
+  mode = "development",
+): SolanaConnectionConfig => {
+  const issues: string[] = [];
+  const resolvedEnvironment = resolveEnvironment(input.environment, mode, issues);
   const cluster: SolanaCluster =
     resolvedEnvironment === PRODUCTION_ENVIRONMENT ? "mainnet-beta" : "devnet";
   const rpcUrl = input.rpcUrl?.trim() || clusterApiUrl(cluster);
 
-  if (resolvedEnvironment === "devnet" && usesOfficialClusterHost(rpcUrl, "mainnet")) {
-    issues.push("devnet cannot use a mainnet RPC URL");
-  }
-  if (resolvedEnvironment === PRODUCTION_ENVIRONMENT && usesOfficialClusterHost(rpcUrl, "devnet")) {
-    issues.push("mainnet cannot use a devnet RPC URL");
-  }
+  validateRpcEnvironment(rpcUrl, resolvedEnvironment, issues);
   if (resolvedEnvironment === PRODUCTION_ENVIRONMENT && !input.rpcUrl?.trim()) {
     issues.push("mainnet requires an explicit rpcUrl");
   }
