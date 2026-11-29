@@ -87,6 +87,19 @@ const parsePublicKey = (
 const defaultEnvironment = (mode: string): SolanaEnvironment | undefined =>
   mode === "production" ? undefined : "devnet";
 
+const OFFICIAL_RPC_HOSTS = {
+  devnet: new Set(["api.devnet.solana.com"]),
+  mainnet: new Set(["api.mainnet-beta.solana.com", "api.mainnet.solana.com"]),
+};
+
+const usesOfficialClusterHost = (rpcUrl: string, cluster: SolanaEnvironment) => {
+  try {
+    return OFFICIAL_RPC_HOSTS[cluster].has(new URL(rpcUrl).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+};
+
 export const resolveSolanaConnectionConfig = (
   input: Pick<SolanaConfigInput, "environment" | "rpcUrl">,
   mode = "development",
@@ -109,8 +122,11 @@ export const resolveSolanaConnectionConfig = (
     resolvedEnvironment === PRODUCTION_ENVIRONMENT ? "mainnet-beta" : "devnet";
   const rpcUrl = input.rpcUrl?.trim() || clusterApiUrl(cluster);
 
-  if (resolvedEnvironment === "devnet" && rpcUrl.includes("mainnet")) {
+  if (resolvedEnvironment === "devnet" && usesOfficialClusterHost(rpcUrl, "mainnet")) {
     issues.push("devnet cannot use a mainnet RPC URL");
+  }
+  if (resolvedEnvironment === PRODUCTION_ENVIRONMENT && usesOfficialClusterHost(rpcUrl, "devnet")) {
+    issues.push("mainnet cannot use a devnet RPC URL");
   }
   if (resolvedEnvironment === PRODUCTION_ENVIRONMENT && !input.rpcUrl?.trim()) {
     issues.push("mainnet requires an explicit rpcUrl");

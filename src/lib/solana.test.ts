@@ -6,7 +6,7 @@ import {
   SystemInstruction,
   type Transaction,
 } from "@solana/web3.js";
-import { getConnection, createTransferTransaction, confirmTransaction } from "./solana";
+import { getConnection, createTransferTransaction, confirmTransaction, solToLamports } from "./solana";
 
 describe("Solana transaction routing", () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -64,6 +64,25 @@ describe("SOL transfer transaction flow", () => {
     expect(transfer.lamports).toBe(1_250_000_000n);
   });
 
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 0.0000000004])(
+    "rejects invalid SOL amount %s before requesting a blockhash",
+    async (amount) => {
+      const connection = {
+        getLatestBlockhash: vi.fn(),
+      } as unknown as Connection;
+
+      await expect(createTransferTransaction(payer, recipient, amount, connection))
+        .rejects.toThrow();
+      expect(connection.getLatestBlockhash).not.toHaveBeenCalled();
+    },
+  );
+
+  it("converts tiny positive amounts and half-lamport boundaries precisely", () => {
+    expect(solToLamports(0.000000001)).toBe(1);
+    expect(solToLamports(0.0000000015)).toBe(2);
+    expect(solToLamports(0.00000000149)).toBe(1);
+  });
+
   it("confirms a submitted transaction with its blockhash expiry at confirmed commitment", async () => {
     const transaction = {
       recentBlockhash: blockhash,
@@ -83,6 +102,20 @@ describe("SOL transfer transaction flow", () => {
       },
       "confirmed",
     );
+  });
+
+  it("propagates confirmation failures", async () => {
+    const transaction = {
+      recentBlockhash: blockhash,
+      lastValidBlockHeight: 456,
+    } as Pick<Transaction, "recentBlockhash" | "lastValidBlockHeight">;
+    const confirmationError = new Error("confirmation failed");
+    const connection = {
+      confirmTransaction: vi.fn().mockRejectedValue(confirmationError),
+    } as unknown as Connection;
+
+    await expect(confirmTransaction("test-signature", transaction, connection))
+      .rejects.toBe(confirmationError);
   });
 
   it.each([
