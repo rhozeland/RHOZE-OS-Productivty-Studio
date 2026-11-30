@@ -13,6 +13,11 @@ import {
 import bs58 from "npm:bs58@6.0.0";
 import { getSolanaConfig } from "../_shared/solana-config.ts";
 import { verifySolanaCluster } from "../_shared/solana-cluster.ts";
+import {
+  claimReservationError,
+  completedClaimResult,
+  parseRhozeClaimRequest,
+} from "../_shared/rhoze-claim-request.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -94,28 +99,16 @@ Deno.serve(async (req) => {
       return respond({ ok: false, error: "Unauthorized" });
     }
 
-    const { wallet_address, credits_to_claim, request_id } = await req.json();
-    retryRequestId = request_id ?? null;
+    const body = await req.json();
+    retryRequestId = typeof body?.request_id === "string" ? body.request_id : null;
     const config = getSolanaConfig();
     if (!config.claimsEnabled) {
       return respond({ ok: false, error: "Token claims are disabled for this environment" });
     }
 
-    if (
-      typeof wallet_address !== "string" ||
-      typeof credits_to_claim !== "number" ||
-      !Number.isFinite(credits_to_claim) ||
-      credits_to_claim <= 0
-    ) {
-      return respond({ ok: false, error: "Missing wallet_address or credits_to_claim" });
-    }
-    if (!request_id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(request_id)) {
-      return respond({ ok: false, error: "A valid claim request ID is required" });
-    }
-
-    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(wallet_address)) {
-      return respond({ ok: false, error: "Invalid wallet address" });
-    }
+    const parsedRequest = parseRhozeClaimRequest(body);
+    if (!parsedRequest.ok) return respond({ ok: false, error: parsedRequest.error });
+    const { wallet_address, credits_to_claim, request_id } = parsedRequest.value;
     const supabaseAdmin = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -163,20 +156,12 @@ Deno.serve(async (req) => {
       },
     );
     if (reserveError) {
-      if (reserveError.message.includes("insufficient_credits")) {
-        return respond({ ok: false, error: "Insufficient credits for this claim" });
-      }
-      if (reserveError.message.includes("claim_request_mismatch")) {
-        return respond({
-          ok: false,
-          error: "This claim request ID is already bound to a different user, wallet, or amount.",
-        });
-      }
+      const knownError = claimReservationError(reserveError.message);
+      if (knownError) return respond({ ok: false, error: knownError });
       throw reserveError;
     }
-    if (reservation?.status === "completed" && reservation.signature) {
-      return respond({ ok: true, success: true, signature: reservation.signature, idempotent: true });
-    }
+    const completedResult = completedClaimResult(reservation);
+    if (completedResult) return respond(completedResult);
     if (reservation?.status !== "pending" || !reservation?.claim_id) {
       return respond({ ok: false, error: "Claim request is not available for processing" });
     }
