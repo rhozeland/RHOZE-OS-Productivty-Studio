@@ -89,47 +89,33 @@ async function callVerifyFunction(
   return (data ?? {}) as Record<string, unknown>;
 }
 
-/**
- * Runs the full challenge → sign → verify handshake for `walletAddress`.
- * With intent "link" the backend links the wallet; with "change" it files a
- * replacement request for an admin to approve. Resolves only after the
- * backend confirms; throws WalletVerificationError otherwise.
- */
-export async function verifyWalletOwnership({
-  walletAddress,
-  signMessage,
-  intent = "link",
-  invoke = defaultInvoke,
-}: {
-  walletAddress: string;
-  signMessage?: SignMessageFn | null;
-  intent?: "link" | "change";
-  invoke?: InvokeFn;
-}): Promise<string> {
-  if (!signMessage) {
-    throw new WalletVerificationError(
-      "unsupported",
-      "This wallet can't sign messages, so it can't be verified. Try Phantom or Solflare.",
-    );
-  }
+type WalletRequest = { walletAddress: string; intent: "link" | "change" };
+type Challenge = { challengeId: string; message: string };
 
-  const challenge = await callVerifyFunction(invoke, {
+async function requestChallenge(
+  invoke: InvokeFn,
+  request: WalletRequest,
+): Promise<Challenge> {
+  const { challengeId, message } = await callVerifyFunction(invoke, {
     action: "challenge",
-    walletAddress,
-    intent,
+    ...request,
   });
-  const { challengeId, message } = challenge;
   if (typeof challengeId !== "string" || typeof message !== "string") {
     throw new WalletVerificationError(
       "rejected",
       "Couldn't start wallet verification. Please try again.",
     );
   }
+  return { challengeId, message };
+}
 
-  let signature: string;
+async function signChallenge(
+  signMessage: SignMessageFn,
+  challenge: Challenge,
+): Promise<string> {
   try {
-    signature = bs58.encode(
-      await signMessage(new TextEncoder().encode(message)),
+    return bs58.encode(
+      await signMessage(new TextEncoder().encode(challenge.message)),
     );
   } catch {
     throw new WalletVerificationError(
@@ -137,22 +123,56 @@ export async function verifyWalletOwnership({
       "Signature request was declined — your wallet was not linked.",
     );
   }
+}
 
+// Success means the backend verified this exact wallet and, for a change,
+// also filed the request.
+function isConfirmed(
+  result: Record<string, unknown>,
+  request: WalletRequest,
+): boolean {
+  const verified =
+    result.verified === true && result.walletAddress === request.walletAddress;
+  if (request.intent === "link") return verified;
+  return verified && result.changeRequested === true;
+}
+
+/**
+ * Runs the full challenge → sign → verify handshake for `walletAddress`.
+ * With intent "link" the backend links the wallet; with "change" it files a
+ * replacement request for an admin to approve. Resolves only after the
+ * backend confirms; throws WalletVerificationError otherwise.
+ */
+export async function verifyWalletOwnership(options: {
+  walletAddress: string;
+  signMessage?: SignMessageFn | null;
+  intent?: "link" | "change";
+  invoke?: InvokeFn;
+}): Promise<string> {
+  const { signMessage, invoke = defaultInvoke } = options;
+  if (!signMessage) {
+    throw new WalletVerificationError(
+      "unsupported",
+      "This wallet can't sign messages, so it can't be verified. Try Phantom or Solflare.",
+    );
+  }
+  const request: WalletRequest = {
+    walletAddress: options.walletAddress,
+    intent: options.intent ?? "link",
+  };
+
+  const challenge = await requestChallenge(invoke, request);
+  const signature = await signChallenge(signMessage, challenge);
   const result = await callVerifyFunction(invoke, {
     action: "verify",
-    challengeId,
-    walletAddress,
-    message,
+    ...challenge,
+    walletAddress: request.walletAddress,
     signature,
   });
-  if (
-    result.verified !== true ||
-    result.walletAddress !== walletAddress ||
-    (intent === "change" && result.changeRequested !== true)
-  ) {
+  if (!isConfirmed(result, request)) {
     throw new WalletVerificationError("rejected", GENERIC_FAILURE);
   }
-  return walletAddress;
+  return request.walletAddress;
 }
 
 // WalletButton is mounted in several places at once (header, wallet panel,

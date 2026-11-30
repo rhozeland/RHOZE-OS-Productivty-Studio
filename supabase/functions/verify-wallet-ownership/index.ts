@@ -52,14 +52,112 @@ const json = (status: number, body: unknown) =>
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-const fail = (status: number, code: string, error: string) =>
-  json(status, { error, code });
+type Failure = { status: number; code: string; error: string };
+
+const fail = ({ status, code, error }: Failure) => json(status, { error, code });
+
+// Every refusal this function can send.
+const FAILURES = {
+  methodNotAllowed: {
+    status: 405,
+    code: "method_not_allowed",
+    error: "Method not allowed.",
+  },
+  signInRequired: {
+    status: 401,
+    code: "unauthorized",
+    error: "Sign in to verify a wallet.",
+  },
+  sessionExpired: {
+    status: 401,
+    code: "unauthorized",
+    error: "Your session has expired. Sign in again.",
+  },
+  invalidRequest: {
+    status: 400,
+    code: "invalid_request",
+    error: "Invalid request.",
+  },
+  profileNotFound: {
+    status: 404,
+    code: "profile_not_found",
+    error: "Finish setting up your profile before linking a wallet.",
+  },
+  alreadyLinked: {
+    status: 409,
+    code: "already_linked",
+    error: "This wallet is already linked to your account.",
+  },
+  walletAlreadyLinked: {
+    status: 409,
+    code: "wallet_already_linked",
+    error:
+      "Your account is already linked to a different wallet. To switch, choose “Request wallet change” in the Wallet menu.",
+  },
+  noLinkedWallet: {
+    status: 409,
+    code: "no_linked_wallet",
+    error: "Link a wallet before requesting a change.",
+  },
+  changePending: {
+    status: 409,
+    code: "change_pending",
+    error: "You already have a wallet change waiting for review.",
+  },
+  walletChanged: {
+    status: 409,
+    code: "wallet_changed",
+    error:
+      "Your linked wallet changed after this request was signed. Start a new wallet change.",
+  },
+  walletInUse: {
+    status: 409,
+    code: "wallet_already_in_use",
+    error: "This wallet is already linked to another Rhozeland account.",
+  },
+  tooManyRequests: {
+    status: 429,
+    code: "too_many_requests",
+    error:
+      "Too many pending wallet verifications. Wait a few minutes and try again.",
+  },
+  invalidChallenge: {
+    status: 400,
+    code: "invalid_challenge",
+    error:
+      "This verification request is invalid, expired, or already used. Please try again.",
+  },
+  messageMismatch: {
+    status: 400,
+    code: "message_mismatch",
+    error:
+      "The signed message doesn't match the verification request. Please try again.",
+  },
+  invalidSignature: {
+    status: 401,
+    code: "invalid_signature",
+    error: "The signature could not be verified for this wallet.",
+  },
+  serverError: {
+    status: 500,
+    code: "server_error",
+    error: "Wallet verification is unavailable right now. Please try again.",
+  },
+};
 
 const LINK_PURPOSE = "rhoze-wallet-verification";
 const CHANGE_PURPOSE = "rhoze-wallet-change";
 const CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 // Raised by the limit_open_wallet_verification_challenges trigger.
 const CHALLENGE_LIMIT_ERROR = "wallet_verification_challenge_limit";
+
+const WALLET_IN_USE_INDEX = "profiles_wallet_address_key";
+const CHANGE_PENDING_INDEX = "wallet_change_requests_one_pending_key";
+type UniqueIndex = typeof WALLET_IN_USE_INDEX | typeof CHANGE_PENDING_INDEX;
+type DbError = { code?: string; message?: string } | null;
+
+const violates = (error: DbError, index: UniqueIndex) =>
+  error?.code === "23505" && !!error.message?.includes(index);
 
 // tweetnacl accepts small-order public keys, for which one fixed signature
 // verifies every message. No private key stands behind them, so they can
@@ -74,10 +172,12 @@ const isOwnableWalletKey = (pubBytes: Uint8Array) => {
 };
 
 // A Solana wallet address is the base58 encoding of a 32-byte ed25519 public key.
+const isWalletKey = (bytes: Uint8Array) =>
+  bytes.length === nacl.sign.publicKeyLength && isOwnableWalletKey(bytes);
+
 const isWalletAddress = (value: string) => {
   try {
-    const bytes = bs58.decode(value);
-    return bytes.length === 32 && isOwnableWalletKey(bytes);
+    return isWalletKey(bs58.decode(value));
   } catch {
     return false;
   }
@@ -103,11 +203,28 @@ const BodySchema = z.discriminatedUnion("action", [
   }),
 ]);
 
-type VerifyInput = Extract<z.infer<typeof BodySchema>, { action: "verify" }>;
-type Intent = Extract<
-  z.infer<typeof BodySchema>,
-  { action: "challenge" }
->["intent"];
+type Body = z.infer<typeof BodySchema>;
+type ChallengeInput = Extract<Body, { action: "challenge" }>;
+type VerifyInput = Extract<Body, { action: "verify" }>;
+
+// The signed-in user, and a service-role client to act for them.
+type Caller = { admin: SupabaseClient; userId: string };
+
+// A challenge request together with the wallet the account has linked now.
+type ChallengeRequest = ChallengeInput & { linked: string | null };
+
+type ConsumedChallenge = {
+  id: string;
+  message: string;
+  purpose: string;
+  replaces_wallet: string | null;
+};
+
+type SignedMessage = {
+  message: string;
+  signature: string;
+  walletAddress: string;
+};
 
 const randomNonce = () => {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -138,17 +255,12 @@ const buildChallengeMessage = (p: {
     `Expiration Time: ${p.expiresAt}`,
   ].join("\n");
 
-const isValidSignature = (
-  message: string,
-  signature: string,
-  walletAddress: string,
-) => {
+const isValidSignature = ({ message, signature, walletAddress }: SignedMessage) => {
   try {
     const sigBytes = bs58.decode(signature);
     const pubBytes = bs58.decode(walletAddress);
     if (sigBytes.length !== nacl.sign.signatureLength) return false;
-    if (pubBytes.length !== nacl.sign.publicKeyLength) return false;
-    if (!isOwnableWalletKey(pubBytes)) return false;
+    if (!isWalletKey(pubBytes)) return false;
     return nacl.sign.detached.verify(
       new TextEncoder().encode(message),
       sigBytes,
@@ -159,336 +271,311 @@ const isValidSignature = (
   }
 };
 
-const WALLET_ALREADY_LINKED =
-  "Your account is already linked to a different wallet. To switch, choose “Request wallet change” in the Wallet menu.";
-const NO_LINKED_WALLET = "Link a wallet before requesting a change.";
-const WALLET_CHANGED =
-  "Your linked wallet changed after this request was signed. Start a new wallet change.";
-const CHANGE_PENDING = "You already have a wallet change waiting for review.";
-const WALLET_IN_USE =
-  "This wallet is already linked to another Rhozeland account.";
+async function loadProfile(caller: Caller) {
+  const { data, error } = await caller.admin
+    .from("profiles")
+    .select("wallet_address")
+    .eq("user_id", caller.userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
 
-const WALLET_IN_USE_INDEX = "profiles_wallet_address_key";
-const isWalletInUseError = (
-  error: { code?: string; message?: string } | null,
-) => error?.code === "23505" && !!error.message?.includes(WALLET_IN_USE_INDEX);
+// Runs a head-only count query and reports whether it matched anything.
+async function hasRows(
+  query: PromiseLike<{ count: number | null; error: unknown }>,
+) {
+  const { count, error } = await query;
+  if (error) throw error;
+  return (count ?? 0) > 0;
+}
 
-const CHANGE_PENDING_INDEX = "wallet_change_requests_one_pending_key";
-const isChangePendingError = (
-  error: { code?: string; message?: string } | null,
-) =>
-  error?.code === "23505" && !!error.message?.includes(CHANGE_PENDING_INDEX);
+const hasPendingChange = (caller: Caller) =>
+  hasRows(
+    caller.admin
+      .from("wallet_change_requests")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", caller.userId)
+      .eq("status", "pending"),
+  );
 
 // Earlier, friendlier refusal only; profiles_wallet_address_key stays the
 // final check.
-async function isLinkedToOtherAccount(
-  admin: SupabaseClient,
-  userId: string,
-  walletAddress: string,
-) {
-  const { count, error } = await admin
-    .from("profiles")
-    .select("id", { count: "exact", head: true })
-    .eq("wallet_address", walletAddress)
-    .neq("user_id", userId);
-  if (error) throw error;
-  return (count ?? 0) > 0;
+const isLinkedToOtherAccount = (
+  caller: Caller,
+  wallet: { walletAddress: string },
+) =>
+  hasRows(
+    caller.admin
+      .from("profiles")
+      .select("id", { count: "exact", head: true })
+      .eq("wallet_address", wallet.walletAddress)
+      .neq("user_id", caller.userId),
+  );
+
+// A link never replaces an existing wallet; a change needs one to replace.
+// Whether another account holds the wallet is only revealed after it signs,
+// so challenges can't be used to probe addresses.
+async function challengeRefusal(
+  caller: Caller,
+  request: ChallengeRequest,
+): Promise<Failure | null> {
+  if (request.linked === request.walletAddress) return FAILURES.alreadyLinked;
+  if (request.intent === "link") {
+    return request.linked ? FAILURES.walletAlreadyLinked : null;
+  }
+  if (!request.linked) return FAILURES.noLinkedWallet;
+  return (await hasPendingChange(caller)) ? FAILURES.changePending : null;
 }
 
-async function hasPendingChange(admin: SupabaseClient, userId: string) {
-  const { count, error } = await admin
-    .from("wallet_change_requests")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("status", "pending");
-  if (error) throw error;
-  return (count ?? 0) > 0;
-}
-
-async function createChallenge(
-  admin: SupabaseClient,
-  userId: string,
-  walletAddress: string,
-  intent: Intent,
-) {
-  const { data: profile, error: profileErr } = await admin
-    .from("profiles")
-    .select("wallet_address")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (profileErr) throw profileErr;
-  if (!profile) {
-    return fail(
-      404,
-      "profile_not_found",
-      "Finish setting up your profile before linking a wallet.",
-    );
-  }
-
-  // A link never replaces an existing wallet; a change needs one to replace.
-  // Whether another account holds the wallet is only revealed after it signs,
-  // so challenges can't be used to probe addresses.
-  const linked = profile.wallet_address || null;
-  if (linked === walletAddress) {
-    return fail(
-      409,
-      "already_linked",
-      "This wallet is already linked to your account.",
-    );
-  }
-  if (intent === "link" && linked) {
-    return fail(409, "wallet_already_linked", WALLET_ALREADY_LINKED);
-  }
-  if (intent === "change") {
-    if (!linked) return fail(409, "no_linked_wallet", NO_LINKED_WALLET);
-    if (await hasPendingChange(admin, userId)) {
-      return fail(409, "change_pending", CHANGE_PENDING);
-    }
-  }
-
-  const now = new Date();
-  const nowIso = now.toISOString();
-
-  // Housekeeping: drop this user's expired, never-used challenges.
-  const { error: cleanupErr } = await admin
+// Housekeeping: drop this user's expired, never-used challenges.
+async function deleteExpiredChallenges(caller: Caller, now: Date) {
+  const { error } = await caller.admin
     .from("wallet_verification_challenges")
     .delete()
-    .eq("user_id", userId)
+    .eq("user_id", caller.userId)
     .is("consumed_at", null)
-    .lte("expires_at", nowIso);
-  if (cleanupErr) throw cleanupErr;
+    .lte("expires_at", now.toISOString());
+  if (error) throw error;
+}
 
+function newChallengeRow(caller: Caller, request: ChallengeRequest, now: Date) {
+  const isChange = request.intent === "change";
+  const replaces = isChange ? request.linked : null;
   const nonce = randomNonce();
-  const issuedAt = nowIso;
+  const issuedAt = now.toISOString();
   const expiresAt = new Date(now.getTime() + CHALLENGE_TTL_MS).toISOString();
   const message = buildChallengeMessage({
-    userId,
-    walletAddress,
+    userId: caller.userId,
+    walletAddress: request.walletAddress,
     nonce,
     issuedAt,
     expiresAt,
-    replaces: intent === "change" ? linked : null,
+    replaces,
   });
-
-  const { data: row, error: insertErr } = await admin
-    .from("wallet_verification_challenges")
-    .insert({
-      user_id: userId,
-      wallet_address: walletAddress,
-      purpose: intent === "change" ? CHANGE_PURPOSE : LINK_PURPOSE,
-      replaces_wallet: intent === "change" ? linked : null,
-      nonce,
-      message,
-      issued_at: issuedAt,
-      expires_at: expiresAt,
-    })
-    .select("id")
-    .single();
-  if (insertErr?.message?.includes(CHALLENGE_LIMIT_ERROR)) {
-    return fail(
-      429,
-      "too_many_requests",
-      "Too many pending wallet verifications. Wait a few minutes and try again.",
-    );
-  }
-  if (insertErr) throw insertErr;
-
-  return json(200, { challengeId: row.id, message, expiresAt });
+  return {
+    user_id: caller.userId,
+    wallet_address: request.walletAddress,
+    purpose: isChange ? CHANGE_PURPOSE : LINK_PURPOSE,
+    replaces_wallet: replaces,
+    nonce,
+    message,
+    issued_at: issuedAt,
+    expires_at: expiresAt,
+  };
 }
 
-async function verifyChallenge(
-  admin: SupabaseClient,
-  userId: string,
-  input: VerifyInput,
-) {
-  const { challengeId, walletAddress, message, signature } = input;
-  const nowIso = new Date().toISOString();
+async function issueChallenge(caller: Caller, request: ChallengeRequest) {
+  const now = new Date();
+  await deleteExpiredChallenges(caller, now);
 
-  // 1. Consume the challenge atomically. Matching on the session user and the
-  //    submitted wallet means a challenge issued to another user or for
-  //    another wallet never matches (and is not burned by the attempt).
-  const { data: challenge, error: consumeErr } = await admin
+  const challenge = newChallengeRow(caller, request, now);
+  const { data: row, error } = await caller.admin
+    .from("wallet_verification_challenges")
+    .insert(challenge)
+    .select("id")
+    .single();
+  if (error?.message?.includes(CHALLENGE_LIMIT_ERROR)) {
+    return fail(FAILURES.tooManyRequests);
+  }
+  if (error) throw error;
+
+  return json(200, {
+    challengeId: row.id,
+    message: challenge.message,
+    expiresAt: challenge.expires_at,
+  });
+}
+
+async function createChallenge(caller: Caller, input: ChallengeInput) {
+  const profile = await loadProfile(caller);
+  if (!profile) return fail(FAILURES.profileNotFound);
+
+  const request = { ...input, linked: profile.wallet_address || null };
+  const refusal = await challengeRefusal(caller, request);
+  if (refusal) return fail(refusal);
+  return await issueChallenge(caller, request);
+}
+
+// 1. Consume the challenge atomically. Matching on the session user and the
+//    submitted wallet means a challenge issued to another user or for
+//    another wallet never matches (and is not burned by the attempt).
+async function consumeChallenge(
+  caller: Caller,
+  input: VerifyInput,
+): Promise<ConsumedChallenge | null> {
+  const nowIso = new Date().toISOString();
+  const { data, error } = await caller.admin
     .from("wallet_verification_challenges")
     .update({ consumed_at: nowIso })
-    .eq("id", challengeId)
-    .eq("user_id", userId)
-    .eq("wallet_address", walletAddress)
+    .eq("id", input.challengeId)
+    .eq("user_id", caller.userId)
+    .eq("wallet_address", input.walletAddress)
     .in("purpose", [LINK_PURPOSE, CHANGE_PURPOSE])
     .is("consumed_at", null)
     .gt("expires_at", nowIso)
     .select("id, message, purpose, replaces_wallet")
     .maybeSingle();
-  if (consumeErr) throw consumeErr;
-  if (!challenge) {
-    return fail(
-      400,
-      "invalid_challenge",
-      "This verification request is invalid, expired, or already used. Please try again.",
-    );
-  }
+  if (error) throw error;
+  return data;
+}
 
+function signatureRefusal(
+  challenge: ConsumedChallenge,
+  input: VerifyInput,
+): Failure | null {
   // 2. The wallet must have signed exactly what we issued.
-  if (message !== challenge.message) {
-    return fail(
-      400,
-      "message_mismatch",
-      "The signed message doesn't match the verification request. Please try again.",
-    );
-  }
-
+  if (input.message !== challenge.message) return FAILURES.messageMismatch;
   // 3. Verify the ed25519 signature against the wallet's public key.
-  if (!isValidSignature(challenge.message, signature, walletAddress)) {
-    return fail(
-      401,
-      "invalid_signature",
-      "The signature could not be verified for this wallet.",
-    );
-  }
+  const valid = isValidSignature({
+    message: challenge.message,
+    signature: input.signature,
+    walletAddress: input.walletAddress,
+  });
+  return valid ? null : FAILURES.invalidSignature;
+}
 
-  if (challenge.purpose === CHANGE_PURPOSE) {
-    return await fileWalletChange(admin, userId, walletAddress, challenge);
-  }
+async function verifyChallenge(caller: Caller, input: VerifyInput) {
+  const challenge = await consumeChallenge(caller, input);
+  if (!challenge) return fail(FAILURES.invalidChallenge);
 
-  // 4. Only now link the wallet — and only if the account has none yet.
-  //    link_verified_wallet writes it and records the proof in one
-  //    transaction. If another account holds the wallet (or links it
-  //    concurrently), the unique index rejects the write.
-  const { data: outcome, error: linkErr } = await admin.rpc(
-    "link_verified_wallet",
-    { _user_id: userId, _challenge_id: challenge.id },
-  );
-  if (isWalletInUseError(linkErr)) {
-    return fail(409, "wallet_already_in_use", WALLET_IN_USE);
-  }
-  if (linkErr) throw linkErr;
+  const refusal = signatureRefusal(challenge, input);
+  if (refusal) return fail(refusal);
 
+  return challenge.purpose === CHANGE_PURPOSE
+    ? await fileWalletChange(caller, input, challenge)
+    : await linkWallet(caller, input, challenge);
+}
+
+function linkOutcome(outcome: unknown, input: VerifyInput) {
   switch (outcome) {
     case "linked":
       // Also when the same wallet was linked meanwhile, e.g. from another tab.
-      return json(200, { verified: true, walletAddress });
+      return json(200, { verified: true, walletAddress: input.walletAddress });
     case "wallet_already_linked":
-      return fail(409, "wallet_already_linked", WALLET_ALREADY_LINKED);
+      return fail(FAILURES.walletAlreadyLinked);
     case "profile_not_found":
-      return fail(
-        404,
-        "profile_not_found",
-        "Finish setting up your profile before linking a wallet.",
-      );
+      return fail(FAILURES.profileNotFound);
     default:
       throw new Error(`link_verified_wallet returned ${String(outcome)}`);
   }
 }
 
-// The replacement only takes effect once an admin approves it.
-async function fileWalletChange(
-  admin: SupabaseClient,
-  userId: string,
-  walletAddress: string,
-  challenge: { id: string; replaces_wallet: string | null },
+// 4. Only now link the wallet — and only if the account has none yet.
+//    link_verified_wallet writes it and records the proof in one
+//    transaction. If another account holds the wallet (or links it
+//    concurrently), the unique index rejects the write.
+async function linkWallet(
+  caller: Caller,
+  input: VerifyInput,
+  challenge: ConsumedChallenge,
 ) {
-  const { data: profile, error: profileErr } = await admin
-    .from("profiles")
-    .select("wallet_address")
-    .eq("user_id", userId)
-    .maybeSingle();
-  if (profileErr) throw profileErr;
-  if (!profile) {
-    return fail(
-      404,
-      "profile_not_found",
-      "Finish setting up your profile before linking a wallet.",
-    );
-  }
+  const { data: outcome, error } = await caller.admin.rpc(
+    "link_verified_wallet",
+    { _user_id: caller.userId, _challenge_id: challenge.id },
+  );
+  if (violates(error, WALLET_IN_USE_INDEX)) return fail(FAILURES.walletInUse);
+  if (error) throw error;
+  return linkOutcome(outcome, input);
+}
+
+async function changeRefusal(
+  caller: Caller,
+  input: VerifyInput,
+  challenge: ConsumedChallenge,
+): Promise<Failure | null> {
+  const profile = await loadProfile(caller);
+  if (!profile) return FAILURES.profileNotFound;
   const linked = profile.wallet_address || null;
-  if (!linked) return fail(409, "no_linked_wallet", NO_LINKED_WALLET);
-  if (linked === walletAddress) {
-    return fail(
-      409,
-      "already_linked",
-      "This wallet is already linked to your account.",
-    );
-  }
+  if (!linked) return FAILURES.noLinkedWallet;
+  if (linked === input.walletAddress) return FAILURES.alreadyLinked;
   // The signature authorizes replacing the wallet named in the message only.
-  if (!challenge.replaces_wallet || linked !== challenge.replaces_wallet) {
-    return fail(409, "wallet_changed", WALLET_CHANGED);
-  }
+  if (linked !== challenge.replaces_wallet) return FAILURES.walletChanged;
   // If another account links it while the request is pending, approval fails
   // on the unique index instead.
-  if (await isLinkedToOtherAccount(admin, userId, walletAddress)) {
-    return fail(409, "wallet_already_in_use", WALLET_IN_USE);
-  }
+  return (await isLinkedToOtherAccount(caller, input))
+    ? FAILURES.walletInUse
+    : null;
+}
+
+// The replacement only takes effect once an admin approves it.
+async function fileWalletChange(
+  caller: Caller,
+  input: VerifyInput,
+  challenge: ConsumedChallenge,
+) {
+  const refusal = await changeRefusal(caller, input, challenge);
+  if (refusal) return fail(refusal);
 
   // Files the request and records the proof in one transaction, so a failure
   // can't leave a pending request that process_wallet_change would refuse.
-  const { error: fileErr } = await admin.rpc("file_wallet_change_request", {
-    _user_id: userId,
+  const { error } = await caller.admin.rpc("file_wallet_change_request", {
+    _user_id: caller.userId,
     _challenge_id: challenge.id,
   });
-  if (isChangePendingError(fileErr)) {
-    return fail(409, "change_pending", CHANGE_PENDING);
-  }
-  if (fileErr) throw fileErr;
+  if (violates(error, CHANGE_PENDING_INDEX)) return fail(FAILURES.changePending);
+  if (error) throw error;
 
-  return json(200, { verified: true, walletAddress, changeRequested: true });
+  return json(200, {
+    verified: true,
+    walletAddress: input.walletAddress,
+    changeRequested: true,
+  });
+}
+
+const createAdminClient = () =>
+  createClient(
+    Deno.env.get("SUPABASE_URL")!,
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+
+// The caller must be signed in. The user id comes from the JWT only.
+async function authenticate(req: Request): Promise<Caller | Failure> {
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader?.startsWith("Bearer ")) return FAILURES.signInRequired;
+  const jwt = authHeader.slice("Bearer ".length).trim();
+
+  const admin = createAdminClient();
+  const { data, error } = await admin.auth.getUser(jwt);
+  if (error || !data?.user) return FAILURES.sessionExpired;
+  return { admin, userId: data.user.id };
+}
+
+async function parseBody(req: Request): Promise<Body | null> {
+  try {
+    const parsed = BodySchema.safeParse(await req.json());
+    return parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
+
+async function handle(req: Request) {
+  const caller = await authenticate(req);
+  if ("status" in caller) return fail(caller);
+
+  const body = await parseBody(req);
+  if (!body) return fail(FAILURES.invalidRequest);
+
+  return body.action === "challenge"
+    ? await createChallenge(caller, body)
+    : await verifyChallenge(caller, body);
 }
 
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS")
+  if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
-  if (req.method !== "POST")
-    return fail(405, "method_not_allowed", "Method not allowed.");
-
-  // ── Auth: caller must be signed in. The user id comes from the JWT only.
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader?.startsWith("Bearer ")) {
-    return fail(401, "unauthorized", "Sign in to verify a wallet.");
   }
-  const jwt = authHeader.slice("Bearer ".length).trim();
-
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const admin = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false },
-  });
-
-  const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
-  if (userErr || !userData?.user) {
-    return fail(
-      401,
-      "unauthorized",
-      "Your session has expired. Sign in again.",
-    );
-  }
-  const userId = userData.user.id;
-
-  // ── Validate body.
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return fail(400, "invalid_request", "Invalid request.");
-  }
-  const parsed = BodySchema.safeParse(body);
-  if (!parsed.success) return fail(400, "invalid_request", "Invalid request.");
+  if (req.method !== "POST") return fail(FAILURES.methodNotAllowed);
 
   try {
-    return parsed.data.action === "challenge"
-      ? await createChallenge(
-          admin,
-          userId,
-          parsed.data.walletAddress,
-          parsed.data.intent,
-        )
-      : await verifyChallenge(admin, userId, parsed.data);
+    return await handle(req);
   } catch (e) {
     console.error(
       "verify-wallet-ownership failed:",
       (e as Error)?.message ?? e,
     );
-    return fail(
-      500,
-      "server_error",
-      "Wallet verification is unavailable right now. Please try again.",
-    );
+    return fail(FAILURES.serverError);
   }
 });

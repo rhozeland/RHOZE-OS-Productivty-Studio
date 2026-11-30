@@ -5,7 +5,7 @@
  * process_wallet_change RPC, which re-checks that proof and swaps
  * profiles.wallet_address; the table itself has no UPDATE policy.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,72 +35,259 @@ type Row = Pick<
 > & { user_name?: string };
 
 const FILTERS = ["pending", "all", "approved", "rejected"] as const;
+type Filter = (typeof FILTERS)[number];
+
+const REQUEST_COLUMNS =
+  "id, user_id, current_wallet, requested_wallet, reason, status, admin_note, verification_id, processed_at, created_at";
+
+const STATUS_BADGES: Record<string, "default" | "destructive"> = {
+  approved: "default",
+  rejected: "destructive",
+};
 
 const short = (wallet: string) => `${wallet.slice(0, 6)}…${wallet.slice(-4)}`;
 
-const AdminWalletChangeRequests = () => {
+const displayName = (p: { display_name: string | null; username: string | null }) =>
+  p.display_name || p.username || "Anon";
+
+async function withUserNames(list: Row[]): Promise<Row[]> {
+  const ids = [...new Set(list.map((r) => r.user_id))];
+  if (!ids.length) return list;
+  const { data } = await supabase
+    .from("profiles")
+    .select("user_id, display_name, username")
+    .in("user_id", ids);
+  const names = new Map((data ?? []).map((p) => [p.user_id, displayName(p)]));
+  return list.map((r) => ({ ...r, user_name: names.get(r.user_id) ?? "Anon" }));
+}
+
+async function fetchRequests(filter: Filter): Promise<Row[]> {
+  let q = supabase
+    .from("wallet_change_requests")
+    .select(REQUEST_COLUMNS)
+    .order("created_at", { ascending: false });
+  if (filter !== "all") q = q.eq("status", filter);
+  const { data, error } = await q;
+  if (error) throw error;
+  return withUserNames(data ?? []);
+}
+
+function useWalletChangeRequests(filter: Filter) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<typeof FILTERS[number]>("pending");
-  const [selected, setSelected] = useState<Row | null>(null);
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
+  const reload = useCallback(async () => {
     setLoading(true);
-    let q = supabase
-      .from("wallet_change_requests")
-      .select(
-        "id, user_id, current_wallet, requested_wallet, reason, status, admin_note, verification_id, processed_at, created_at",
-      )
-      .order("created_at", { ascending: false });
-    if (filter !== "all") q = q.eq("status", filter);
-    const { data, error } = await q;
-    if (error) {
-      toast.error(error.message);
+    try {
+      setRows(await fetchRequests(filter));
+    } catch (e) {
+      toast.error((e as { message: string }).message);
+    } finally {
       setLoading(false);
-      return;
     }
-    const list: Row[] = data ?? [];
-    const ids = [...new Set(list.map((r) => r.user_id))];
-    if (ids.length) {
-      const { data: profs } = await supabase
-        .from("profiles")
-        .select("user_id, display_name, username")
-        .in("user_id", ids);
-      const names = new Map(
-        (profs ?? []).map((p) => [p.user_id, p.display_name || p.username || "Anon"]),
-      );
-      list.forEach((r) => (r.user_name = names.get(r.user_id) ?? "Anon"));
-    }
-    setRows(list);
-    setLoading(false);
   }, [filter]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { reload(); }, [reload]);
 
-  const open = (r: Row) => {
-    setSelected(r);
-    setNote(r.admin_note ?? "");
-  };
+  return { rows, loading, reload };
+}
+
+const FilterBar = ({ value, onChange }: { value: Filter; onChange: (f: Filter) => void }) => (
+  <div className="flex gap-2 pt-2">
+    {FILTERS.map((f) => (
+      <Button
+        key={f}
+        size="sm"
+        variant={value === f ? "default" : "outline"}
+        onClick={() => onChange(f)}
+        className="capitalize"
+      >
+        {f}
+      </Button>
+    ))}
+  </div>
+);
+
+const RequestRow = ({ request, onReview }: { request: Row; onReview: (r: Row) => void }) => (
+  <TableRow>
+    <TableCell className="font-medium">{request.user_name}</TableCell>
+    <TableCell className="font-mono text-xs">{short(request.current_wallet)}</TableCell>
+    <TableCell className="font-mono text-xs">{short(request.requested_wallet)}</TableCell>
+    <TableCell>
+      <Badge variant={STATUS_BADGES[request.status] ?? "outline"}>{request.status}</Badge>
+    </TableCell>
+    <TableCell className="text-xs text-muted-foreground">
+      {new Date(request.created_at).toLocaleDateString()}
+    </TableCell>
+    <TableCell>
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => onReview(request)}
+        aria-label={`Review request from ${request.user_name}`}
+      >
+        <Eye className="h-4 w-4" />
+      </Button>
+    </TableCell>
+  </TableRow>
+);
+
+type ListProps = { loading: boolean; rows: Row[]; onReview: (r: Row) => void };
+
+const RequestList = ({ loading, rows, onReview }: ListProps) => {
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-10">
+        <Loader2 className="h-5 w-5 animate-spin" />
+      </div>
+    );
+  }
+  if (!rows.length) {
+    return <p className="py-10 text-center text-sm text-muted-foreground">No requests.</p>;
+  }
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>User</TableHead>
+          <TableHead>Current wallet</TableHead>
+          <TableHead>Requested wallet</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>Filed</TableHead>
+          <TableHead></TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((r) => <RequestRow key={r.id} request={r} onReview={onReview} />)}
+      </TableBody>
+    </Table>
+  );
+};
+
+const LabeledValue = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="space-y-1">
+    <p className="text-xs font-medium text-muted-foreground">{label}</p>
+    {children}
+  </div>
+);
+
+const WalletValue = ({ wallet }: { wallet: string }) => (
+  <code className="block break-all rounded-md bg-muted px-3 py-2 text-xs">{wallet}</code>
+);
+
+type DecisionProps = { request: Row; onDecided: () => void; onFailed: () => void };
+
+const DecisionForm = ({ request, onDecided, onFailed }: DecisionProps) => {
+  const [note, setNote] = useState(request.admin_note ?? "");
+  const [busy, setBusy] = useState(false);
 
   const decide = async (approve: boolean) => {
-    if (!selected) return;
     setBusy(true);
     const { error } = await supabase.rpc("process_wallet_change", {
-      _request_id: selected.id,
+      _request_id: request.id,
       _approve: approve,
       _note: note.trim() || undefined,
     });
     setBusy(false);
     if (error) {
       toast.error(describeWalletChangeError(error));
-      load();
+      onFailed();
       return;
     }
     toast.success(approve ? "Wallet change approved" : "Wallet change rejected");
-    setSelected(null);
-    load();
+    onDecided();
+  };
+
+  return (
+    <>
+      <Textarea
+        placeholder="Optional note (kept with the request)"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
+      <div className="flex gap-2">
+        <Button
+          onClick={() => decide(true)}
+          disabled={busy || !request.verification_id}
+          className="flex-1"
+        >
+          <CheckCircle className="mr-2 h-4 w-4" /> Approve
+        </Button>
+        <Button onClick={() => decide(false)} disabled={busy} variant="destructive" className="flex-1">
+          <XCircle className="mr-2 h-4 w-4" /> Reject
+        </Button>
+      </div>
+    </>
+  );
+};
+
+const DecisionSummary = ({ request }: { request: Row }) => (
+  <div>
+    <p className="text-xs font-medium text-muted-foreground">
+      {request.status === "approved" ? "Approved" : "Rejected"}
+      {request.processed_at ? ` ${new Date(request.processed_at).toLocaleString()}` : ""}
+    </p>
+    {request.admin_note && <p className="text-sm">{request.admin_note}</p>}
+  </div>
+);
+
+const RequestDetails = ({ request, onDecided, onFailed }: DecisionProps) => (
+  <div className="space-y-4">
+    <LabeledValue label="Current wallet">
+      <WalletValue wallet={request.current_wallet} />
+    </LabeledValue>
+    <LabeledValue label="Requested wallet">
+      <WalletValue wallet={request.requested_wallet} />
+    </LabeledValue>
+    <p className="text-xs text-muted-foreground">
+      {request.verification_id
+        ? "The requested wallet signed an ownership challenge for this change."
+        : "No ownership proof is on file for the requested wallet, so this request can't be approved."}
+    </p>
+    {request.reason && (
+      <LabeledValue label="Reason">
+        <p className="text-sm">{request.reason}</p>
+      </LabeledValue>
+    )}
+    {request.status === "pending" ? (
+      <DecisionForm request={request} onDecided={onDecided} onFailed={onFailed} />
+    ) : (
+      <DecisionSummary request={request} />
+    )}
+  </div>
+);
+
+type ReviewDialogProps = Omit<DecisionProps, "request"> & {
+  request: Row | null;
+  onClose: () => void;
+};
+
+const ReviewDialog = ({ request, onClose, onDecided, onFailed }: ReviewDialogProps) => (
+  <Dialog open={!!request} onOpenChange={(isOpen) => { if (!isOpen) onClose(); }}>
+    <DialogContent className="max-w-xl">
+      <DialogHeader>
+        <DialogTitle>Wallet change for {request?.user_name}</DialogTitle>
+        <DialogDescription>
+          Filed {request ? new Date(request.created_at).toLocaleString() : ""}
+        </DialogDescription>
+      </DialogHeader>
+      {request && (
+        // Keyed so the note starts from the request's saved note each time.
+        <RequestDetails key={request.id} request={request} onDecided={onDecided} onFailed={onFailed} />
+      )}
+    </DialogContent>
+  </Dialog>
+);
+
+const AdminWalletChangeRequests = () => {
+  const [filter, setFilter] = useState<Filter>("pending");
+  const [selected, setSelected] = useState<Row | null>(null);
+  const { rows, loading, reload } = useWalletChangeRequests(filter);
+
+  const close = () => setSelected(null);
+  const onDecided = () => {
+    close();
+    reload();
   };
 
   return (
@@ -111,123 +298,12 @@ const AdminWalletChangeRequests = () => {
           Approve or reject requests to replace a user's linked wallet. The new wallet has already
           signed to prove ownership; the change applies only once approved.
         </CardDescription>
-        <div className="flex gap-2 pt-2">
-          {FILTERS.map((f) => (
-            <Button
-              key={f}
-              size="sm"
-              variant={filter === f ? "default" : "outline"}
-              onClick={() => setFilter(f)}
-              className="capitalize"
-            >
-              {f}
-            </Button>
-          ))}
-        </div>
+        <FilterBar value={filter} onChange={setFilter} />
       </CardHeader>
       <CardContent>
-        {loading ? (
-          <div className="flex items-center justify-center py-10"><Loader2 className="h-5 w-5 animate-spin" /></div>
-        ) : rows.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground">No requests.</p>
-        ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>User</TableHead>
-                <TableHead>Current wallet</TableHead>
-                <TableHead>Requested wallet</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Filed</TableHead>
-                <TableHead></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="font-medium">{r.user_name}</TableCell>
-                  <TableCell className="font-mono text-xs">{short(r.current_wallet)}</TableCell>
-                  <TableCell className="font-mono text-xs">{short(r.requested_wallet)}</TableCell>
-                  <TableCell>
-                    <Badge variant={r.status === "approved" ? "default" : r.status === "rejected" ? "destructive" : "outline"}>
-                      {r.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</TableCell>
-                  <TableCell>
-                    <Button size="sm" variant="ghost" onClick={() => open(r)} aria-label={`Review request from ${r.user_name}`}>
-                      <Eye className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        )}
+        <RequestList loading={loading} rows={rows} onReview={setSelected} />
       </CardContent>
-
-      <Dialog open={!!selected} onOpenChange={(isOpen) => { if (!isOpen) setSelected(null); }}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Wallet change for {selected?.user_name}</DialogTitle>
-            <DialogDescription>
-              Filed {selected ? new Date(selected.created_at).toLocaleString() : ""}
-            </DialogDescription>
-          </DialogHeader>
-          {selected && (
-            <div className="space-y-4">
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Current wallet</p>
-                <code className="block break-all rounded-md bg-muted px-3 py-2 text-xs">{selected.current_wallet}</code>
-              </div>
-              <div className="space-y-1">
-                <p className="text-xs font-medium text-muted-foreground">Requested wallet</p>
-                <code className="block break-all rounded-md bg-muted px-3 py-2 text-xs">{selected.requested_wallet}</code>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {selected.verification_id
-                  ? "The requested wallet signed an ownership challenge for this change."
-                  : "No ownership proof is on file for the requested wallet, so this request can't be approved."}
-              </p>
-              {selected.reason && (
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground">Reason</p>
-                  <p className="text-sm">{selected.reason}</p>
-                </div>
-              )}
-              {selected.status === "pending" ? (
-                <>
-                  <Textarea
-                    placeholder="Optional note (kept with the request)"
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                  />
-                  <div className="flex gap-2">
-                    <Button
-                      onClick={() => decide(true)}
-                      disabled={busy || !selected.verification_id}
-                      className="flex-1"
-                    >
-                      <CheckCircle className="mr-2 h-4 w-4" /> Approve
-                    </Button>
-                    <Button onClick={() => decide(false)} disabled={busy} variant="destructive" className="flex-1">
-                      <XCircle className="mr-2 h-4 w-4" /> Reject
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <div>
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {selected.status === "approved" ? "Approved" : "Rejected"}
-                    {selected.processed_at ? ` ${new Date(selected.processed_at).toLocaleString()}` : ""}
-                  </p>
-                  {selected.admin_note && <p className="text-sm">{selected.admin_note}</p>}
-                </div>
-              )}
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
+      <ReviewDialog request={selected} onClose={close} onDecided={onDecided} onFailed={reload} />
     </Card>
   );
 };
