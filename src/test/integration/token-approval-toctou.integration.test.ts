@@ -1,187 +1,105 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { Client } from 'pg';
+import { getSupabaseTestConfig } from './supabase-test-config';
 
-
-
-// Header comment: these tests document the token approval security behavior.
-// After migration 20261108000000, unauthorized protected-field mutations are
-// explicitly rejected (ERRCODE 42501) instead of silently reverted.
+type TestDbRow = Record<string, unknown>;
+interface ProfileRow extends Record<string, unknown> {
+  id: number;
+  user_id: string;
+  token_mint_address: string | null;
+  token_ticker: string | null;
+  token_mint_address_pending: string | null;
+  token_ticker_pending: string | null;
+  token_submission_status: 'none' | 'pending' | 'approved' | 'rejected';
+  token_submitted_at: string | null;
+  token_reviewed_at: string | null;
+  token_review_note: string | null;
+}
+type TestDbTable<Row extends TestDbRow = TestDbRow> = {
+  Row: Row;
+  Insert: TestDbRow;
+  Update: TestDbRow;
+  Relationships: [];
+};
+type ToctouDatabase = {
+  public: {
+    Tables: Record<string, TestDbTable> & {
+      profiles: TestDbTable<ProfileRow>;
+      projects: TestDbTable<{ id: string }>;
+    };
+    Views: Record<string, Pick<TestDbTable, 'Row' | 'Relationships'>>;
+    Functions: Record<string, { Args: Record<string, unknown>; Returns: unknown }>;
+  };
+};
+type ToctouClient = SupabaseClient<ToctouDatabase>;
 
 /**
- * ============================================================================
- * TOKEN APPROVAL SECURITY INTEGRATION TESTS
- * ============================================================================
- *
- * PURPOSE:
- * These tests check the security of Rhozeland's creator-token approval system.
- *
- * The tests cover:
- * 1. Normal creator token submission and admin approval.
- * 2. Concern A - A race condition where a creator changes their token
- *    after the admin has already reviewed the original token.
- * 3. Concern B - A creator being able to modify fields that should only
- *    be controlled by the admin approval process.
- *
- *
- * IMPORTANT:
- * ONLY RUN THESE TESTS AGAINST THE RHOZELAND TEST DATABASE.
- * DO NOT RUN THEM AGAINST PRODUCTION.
- *
- * Test Supabase project:
- * Project: Rhozeland's dev
- * Project ID: rodqmawdrsafmwjeuqjz
- * URL: https://rodqmawdrsafmwjeuqjz.supabase.co
- *
- *
- * --------------------------------------------------------------------------
- * STEP 1 - OPEN POWERSHELL
- * --------------------------------------------------------------------------
- *
- * Open PowerShell inside the Rhozeland repository. 
- *
- *
- * --------------------------------------------------------------------------
- * STEP 2 - CONNECT THE TEST TO THE TEST DATABASE
- * --------------------------------------------------------------------------
- *
- * Set the test database URL:
- *
- * $env:SUPABASE_TEST_URL="<TEST_DATABASE_URL>"
- *
- * Set the test database publishable key:
- *
- * $env:SUPABASE_TEST_ANON_KEY="<TEST_PUBLISHABLE_KEY>"
- *
- * Set the test database service role key:
- *
- * $env:SUPABASE_TEST_SERVICE_ROLE_KEY="<TEST_SERVICE_ROLE_KEY>"
- *
- * Set the direct postgres connection string (OPTIONAL - only needed for
- * the direct-DB trust-boundary tests; everything else skips them):
- *
- * $env:SUPABASE_TEST_DB_URL="postgresql://postgres:<PASSWORD>@db.rodqmawdrsafmwjeuqjz.supabase.co:5432/postgres"
- *
- * Get these values from the Rhozeland development Supabase project or ask me them on Slack (Gina)
- *
- * Do not put the service role key directly inside this test file.
- * Do not commit the service role key to GitHub.
- *
- *
- * --------------------------------------------------------------------------
- * STEP 3 - TURN ON THE INTEGRATION TEST
- * --------------------------------------------------------------------------
- *
- * The test is disabled by default so it cannot accidentally run.
- *
- * Turn it on with:
- *
- * $env:RUN_TOKEN_TOCTOU_INTEGRATION="1"
- *
- *
- * --------------------------------------------------------------------------
- * STEP 4 - CHECK THAT EVERYTHING IS SET
- * --------------------------------------------------------------------------
- *
- * Run:
- *
- * Write-Host "Test URL:" ([bool]$env:SUPABASE_TEST_URL)
- * Write-Host "Publishable key:" ([bool]$env:SUPABASE_TEST_ANON_KEY)
- * Write-Host "Service role:" ([bool]$env:SUPABASE_TEST_SERVICE_ROLE_KEY)
- * Write-Host "Testing enabled:" $env:RUN_TOKEN_TOCTOU_INTEGRATION
- *
- * Expected:
- *
- * Test URL: True
- * Publishable key: True
- * Service role: True
- * Testing enabled: 1
- *
- *
- * --------------------------------------------------------------------------
- * STEP 5 - RUN THE TEST
- * --------------------------------------------------------------------------
- *
- * npx vitest run src/test/integration/token-approval-toctou.integration.test.ts
- *
- *
- * --------------------------------------------------------------------------
- * WHAT THE TEST DOES
- * --------------------------------------------------------------------------
- *
- * The test creates temporary creator and admin accounts in the test database.
- * It then performs the token submission and approval actions needed to test:
- * 1. Baseline trigger behavior (creator submits, admin approves/rejects).
- * 2. Concern A - TOCTOU race condition where a creator changes their token
- *    after the admin has already reviewed the original token. This is now
- *    EXPECTED TO BE PROTECTED by the Task #108 binding migration (20261027034058)
- *    that added expected-value validation.
- * 3. Concern B - A creator being able to modify fields that should only
- *    be controlled by the admin approval process. This is now FIXED by
- *    migration 20261108000000 which rejects unauthorized mutations explicitly
- *    with ERRCODE 42501 unless the caller is positively authorized
- *    (admin role, verified service_role claims over PostgREST, or an
- *    explicit maintenance session_user). Anon requests and plain
- *    no-JWT direct database sessions are rejected.
- * 4. P1 Task #109 boundary - a direct, no-JWT database session with UPDATE
- *    privileges must NOT bypass the trigger just because auth.uid() and
- *    request.jwt.claims are absent (tested with a dedicated probe role
- *    below, gated on SUPABASE_TEST_DB_URL).
- *
+ * Token approval integration tests cover stale-review races, protected fields,
+ * and direct-database trust boundaries. They are disabled by default and may
+ * target loopback local Supabase or the explicitly allowlisted test project.
  */
-
-
-
 const RUN_TAG = `toctou-${Date.now()}`;
-
-// My (GINA) Supabase info - This is a test database has hold no data related to the production databse.
-const SUPABASE_TEST_URL = process.env.SUPABASE_TEST_URL || process.env.VITE_SUPABASE_URL;
-const SUPABASE_TEST_ANON_KEY = process.env.SUPABASE_TEST_ANON_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-const SUPABASE_TEST_SERVICE_ROLE_KEY = process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
+const RUN_FLAG = 'RUN_TOKEN_TOCTOU_INTEGRATION';
+const testConfig = getSupabaseTestConfig(RUN_FLAG);
+const SUPABASE_TEST_URL = testConfig.url;
+const SUPABASE_TEST_ANON_KEY = testConfig.anonKey;
+const SUPABASE_TEST_SERVICE_ROLE_KEY = testConfig.serviceRoleKey;
 const SUPABASE_TEST_DB_URL = process.env.SUPABASE_TEST_DB_URL;
-const RUN_TOKEN_TOCTOU_INTEGRATION = process.env.RUN_TOKEN_TOCTOU_INTEGRATION === '1';
-
 const EXPECTED_TEST_PROJECT_ID = 'rodqmawdrsafmwjeuqjz';
+const TEST_ENVIRONMENT = process.env.SUPABASE_TEST_ENVIRONMENT;
 
 console.log({
   supabaseUrlLoaded: Boolean(SUPABASE_TEST_URL),
   publishableKeyLoaded: Boolean(SUPABASE_TEST_ANON_KEY),
   serviceRoleLoaded: Boolean(SUPABASE_TEST_SERVICE_ROLE_KEY),
   dbUrlLoaded: Boolean(SUPABASE_TEST_DB_URL),
-  integrationEnabled: RUN_TOKEN_TOCTOU_INTEGRATION,
+  integrationEnabled: testConfig.enabled,
 });
 
-
-// Prevents tests from running on the prod DB
-const IS_EXPECTED_TEST_DATABASE =
-  SUPABASE_TEST_URL?.includes(EXPECTED_TEST_PROJECT_ID) ?? false;
-
 if (
-  RUN_TOKEN_TOCTOU_INTEGRATION &&
-  !IS_EXPECTED_TEST_DATABASE
+  testConfig.enabled &&
+  TEST_ENVIRONMENT === 'dedicated' &&
+  !SUPABASE_TEST_URL.includes(EXPECTED_TEST_PROJECT_ID)
 ) {
   throw new Error(
-    `SAFETY CHECK FAILED: These tests can only run against the Rhozeland test database (${EXPECTED_TEST_PROJECT_ID}).`
+    `SAFETY CHECK FAILED: dedicated TOCTOU tests may only target ${EXPECTED_TEST_PROJECT_ID}.`,
   );
 }
 
-// Direct-database boundary tests (P1 Task #109) additionally require a postgres
-// connection string, and it must point at the same test project.
-const IS_EXPECTED_TEST_DB_URL =
-  SUPABASE_TEST_DB_URL?.includes(EXPECTED_TEST_PROJECT_ID) ?? false;
+// Direct-database tests must connect to the same safe target as the Supabase
+// API. Local targets are loopback-only; dedicated targets use the allowlisted
+// project and its direct database URL.
+if (testConfig.enabled && SUPABASE_TEST_DB_URL) {
+  let dbUrl: URL;
+  try {
+    dbUrl = new URL(SUPABASE_TEST_DB_URL);
+  } catch {
+    throw new Error('SAFETY CHECK FAILED: SUPABASE_TEST_DB_URL must be a valid PostgreSQL URL.');
+  }
 
-if (
-  RUN_TOKEN_TOCTOU_INTEGRATION &&
-  SUPABASE_TEST_DB_URL &&
-  !IS_EXPECTED_TEST_DB_URL
-) {
-  throw new Error(
-    `SAFETY CHECK FAILED: SUPABASE_TEST_DB_URL must point at the Rhozeland test database (${EXPECTED_TEST_PROJECT_ID}).`
-  );
+  const dbHost = dbUrl.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  const isPostgresUrl = ['postgres:', 'postgresql:'].includes(dbUrl.protocol) && dbUrl.pathname === '/postgres';
+  const isLoopbackDb = ['localhost', '127.0.0.1', '::1'].includes(dbHost);
+  const dbUsername = decodeURIComponent(dbUrl.username);
+  const isAllowlistedDedicatedDb =
+    dbHost === `db.${EXPECTED_TEST_PROJECT_ID}.supabase.co` ||
+    dbUsername.endsWith(`.${EXPECTED_TEST_PROJECT_ID}`);
+
+  if (!isPostgresUrl) {
+    throw new Error('SAFETY CHECK FAILED: SUPABASE_TEST_DB_URL must use PostgreSQL and the postgres database.');
+  }
+  if (TEST_ENVIRONMENT === 'local' && !isLoopbackDb) {
+    throw new Error('SAFETY CHECK FAILED: local SUPABASE_TEST_DB_URL must use a loopback host.');
+  }
+  if (TEST_ENVIRONMENT === 'dedicated' && !isAllowlistedDedicatedDb) {
+    throw new Error(
+      `SAFETY CHECK FAILED: dedicated SUPABASE_TEST_DB_URL must point at ${EXPECTED_TEST_PROJECT_ID}.`,
+    );
+  }
 }
 
-// Skip tests unless the test database is fully set up and testing is tunred on
-const describeIntegration = RUN_TOKEN_TOCTOU_INTEGRATION && SUPABASE_TEST_URL && SUPABASE_TEST_ANON_KEY && SUPABASE_TEST_SERVICE_ROLE_KEY ? describe: describe.skip;
+const describeIntegration = testConfig.enabled ? describe : describe.skip;
 
 // Boundary tests that use a raw postgres connection run only when
 // SUPABASE_TEST_DB_URL is provided; all other tests are unaffected.
@@ -191,7 +109,9 @@ describeIntegration('Creator Token Approval Security Integration Tests', () => {
   // Placeholder credentials keep module collection from throwing when the
   // suite is skipped (no env vars set) — the clients are never used unless
   // every gate above passed.
-  const serviceRoleClient = createClient(
+  // This test exercises hand-written RPC and table shapes that are not part
+  // of a generated Database type in this repository.
+  const serviceRoleClient: ToctouClient = createClient<ToctouDatabase>(
     SUPABASE_TEST_URL ?? 'https://placeholder.supabase.co',
     SUPABASE_TEST_SERVICE_ROLE_KEY ?? 'placeholder-service-role-key',
     {
@@ -203,25 +123,12 @@ describeIntegration('Creator Token Approval Security Integration Tests', () => {
       },
     }
   );
-  let creatorClient: ReturnType<typeof createClient>;
-  let adminClient: ReturnType<typeof createClient>;
+  let creatorClient: ToctouClient;
+  let adminClient: ToctouClient;
   let creatorUserId: string;
   let adminUserId: string;
   // Projects seeded for the coin_launched fan-out assertions (deleted in afterAll)
   const seededProjectIds: string[] = [];
-
-  interface ProfileRow {
-    id: number;
-    user_id: string;
-    token_mint_address: string | null;
-    token_ticker: string | null;
-    token_mint_address_pending: string | null;
-    token_ticker_pending: string | null;
-    token_submission_status: 'none' | 'pending' | 'approved' | 'rejected';
-    token_submitted_at: string | null;
-    token_reviewed_at: string | null;
-    token_review_note: string | null;
-  }
 
   // Shared helpers
   async function submitToken(mint: string | null, ticker: string | null): Promise<{
@@ -442,7 +349,7 @@ beforeAll(async () => {
     );
   }
 
-  creatorClient = createClient(
+  creatorClient = createClient<ToctouDatabase>(
     SUPABASE_TEST_URL!,
     SUPABASE_TEST_ANON_KEY!,
     {
@@ -465,7 +372,7 @@ beforeAll(async () => {
     );
   }
 
-  adminClient = createClient(
+  adminClient = createClient<ToctouDatabase>(
     SUPABASE_TEST_URL!,
     SUPABASE_TEST_ANON_KEY!,
     {
@@ -494,18 +401,18 @@ beforeAll(async () => {
     // Cleanup: delete notifications for both users (no FK cascade)
     try {
       if (creatorUserId) {
-        await serviceRoleClient
+        const { error } = await serviceRoleClient
           .from('notifications')
           .delete()
-          .eq('user_id', creatorUserId)
-          .catch(e => console.error('Failed to delete creator notifications:', e));
+          .eq('user_id', creatorUserId);
+        if (error) console.error('Failed to delete creator notifications:', error);
       }
       if (adminUserId) {
-        await serviceRoleClient
+        const { error } = await serviceRoleClient
           .from('notifications')
           .delete()
-          .eq('user_id', adminUserId)
-          .catch(e => console.error('Failed to delete admin notifications:', e));
+          .eq('user_id', adminUserId);
+        if (error) console.error('Failed to delete admin notifications:', error);
       }
     } catch (error) {
       console.error('Notification cleanup failed:', error);
@@ -514,11 +421,11 @@ beforeAll(async () => {
     // Cleanup: delete seeded projects (cascades to project_cheers)
     try {
       for (const projectId of seededProjectIds) {
-        await serviceRoleClient
+        const { error } = await serviceRoleClient
           .from('projects')
           .delete()
-          .eq('id', projectId)
-          .catch(e => console.error('Failed to delete seeded project:', e));
+          .eq('id', projectId);
+        if (error) console.error('Failed to delete seeded project:', error);
       }
     } catch (error) {
       console.error('Project cleanup failed:', error);
@@ -986,7 +893,7 @@ expect(rpcError?.message).toContain('submission_changed');
 
   it('anonymous client cannot bypass the approval trigger', async () => {
     // Create a signed-out client with the anon key and NO sign-in
-    const anonClient = createClient(
+    const anonClient: ToctouClient = createClient<ToctouDatabase>(
       SUPABASE_TEST_URL!,
       SUPABASE_TEST_ANON_KEY!,
       { auth: { persistSession: false, autoRefreshToken: false } }
@@ -1002,7 +909,8 @@ expect(rpcError?.message).toContain('submission_changed');
     const { error: anonError, data: anonData } = await anonClient
       .from('profiles')
       .update({ token_submission_status: 'approved' })
-      .eq('user_id', creatorUserId);
+      .eq('user_id', creatorUserId)
+      .select('token_submission_status');
 
     // With the anon key, RLS ("Users can update own profile" policy) already
     // blocks matching rows, so PostgREST may return zero affected rows without
@@ -1251,7 +1159,9 @@ it('token reviews are validated by default', async () => {
 
 const probeUrl = new URL(SUPABASE_TEST_DB_URL);
 
-probeUrl.username = `${roleName}.rodqmawdrsafmwjeuqjz`;
+probeUrl.username = TEST_ENVIRONMENT === 'local'
+  ? roleName
+  : `${roleName}.${EXPECTED_TEST_PROJECT_ID}`;
 probeUrl.password = rolePassword;
 
 probeDb = new Client({
@@ -1308,7 +1218,7 @@ expect(probeReachability.rows[0].token_submission_status).toBe('pending');
       let rejected = false;
       let probeRowCount: number | null = null;
       try {
-        const pgitrobeUpdate = await probeDb.query(
+        const probeUpdate = await probeDb.query(
           'UPDATE public.profiles SET token_submission_status = $1 WHERE user_id = $2 RETURNING user_id',
           ['approved', creatorUserId],
         );
