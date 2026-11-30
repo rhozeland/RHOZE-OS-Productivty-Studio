@@ -112,8 +112,8 @@ describeIntegration('Creator Token Approval Security Integration Tests', () => {
   // This test exercises hand-written RPC and table shapes that are not part
   // of a generated Database type in this repository.
   const serviceRoleClient: ToctouClient = createClient<ToctouDatabase>(
-    SUPABASE_TEST_URL ?? 'https://placeholder.supabase.co',
-    SUPABASE_TEST_SERVICE_ROLE_KEY ?? 'placeholder-service-role-key',
+    SUPABASE_TEST_URL || 'https://placeholder.supabase.co',
+    SUPABASE_TEST_SERVICE_ROLE_KEY || 'placeholder-service-role-key',
     {
       auth: {
         persistSession: false,
@@ -1111,6 +1111,80 @@ it('token reviews are validated by default', async () => {
   // SUPABASE_TEST_DB_URL and are skipped when it is not set.
   // *****************************************************************************
 
+  async function createProbeRole(adminDb: Client, roleName: string, rolePassword: string) {
+    await adminDb.query(`
+      CREATE ROLE ${roleName} LOGIN PASSWORD '${rolePassword}';
+      GRANT USAGE ON SCHEMA public TO ${roleName};
+      GRANT SELECT (user_id, token_submission_status, token_mint_address_pending),
+            UPDATE (token_submission_status)
+        ON public.profiles TO ${roleName};
+      CREATE POLICY ${roleName}_sel ON public.profiles
+        FOR SELECT TO ${roleName} USING (true);
+      CREATE POLICY ${roleName}_upd ON public.profiles
+        FOR UPDATE TO ${roleName} USING (true) WITH CHECK (true);
+    `);
+  }
+
+  async function assertProbeCanReachProfile(probeDb: Client) {
+    const result = await probeDb.query(
+      'SELECT user_id, token_submission_status FROM public.profiles WHERE user_id = $1',
+      [creatorUserId],
+    );
+    if (result.rowCount !== 1) {
+      throw new Error(
+        `TEST SETUP FAILURE: probe role could not reach target profile; expected 1 row, got ${result.rowCount}.`,
+      );
+    }
+    expect(result.rows[0].token_submission_status).toBe('pending');
+  }
+
+  async function expectProbeUpdateRejected(probeDb: Client) {
+    let rejected = false;
+    let rowCount: number | null = null;
+    try {
+      const result = await probeDb.query(
+        'UPDATE public.profiles SET token_submission_status = $1 WHERE user_id = $2 RETURNING user_id',
+        ['approved', creatorUserId],
+      );
+      rowCount = result.rowCount;
+    } catch (error) {
+      rejected = true;
+      const pgError = error as { code?: string; message?: string };
+      expect(pgError.code).toBe('42501');
+      expect(pgError.message).toContain('token approval state cannot be modified directly');
+    }
+
+    if (!rejected && rowCount === 0) {
+      throw new Error(
+        'TEST SETUP FAILURE: UPDATE matched zero rows; enforce_token_approval was never exercised.',
+      );
+    }
+    expect(rejected).toBe(true);
+  }
+
+  async function cleanupProbeRole(
+    adminDb: Client,
+    probeDb: Client | null,
+    adminDbReady: boolean,
+    roleName: string,
+  ) {
+    if (probeDb) await probeDb.end().catch(() => undefined);
+    try {
+      if (!adminDbReady) return;
+      await adminDb.query(`DROP POLICY IF EXISTS ${roleName}_sel ON public.profiles`);
+      await adminDb.query(`DROP POLICY IF EXISTS ${roleName}_upd ON public.profiles`);
+      await adminDb.query(`
+        REVOKE SELECT (user_id, token_submission_status, token_mint_address_pending),
+               UPDATE (token_submission_status)
+          ON public.profiles FROM ${roleName};
+      `);
+      await adminDb.query(`REVOKE USAGE ON SCHEMA public FROM ${roleName}`);
+      await adminDb.query(`DROP ROLE IF EXISTS ${roleName}`);
+    } finally {
+      await adminDb.end().catch(() => undefined);
+    }
+  }
+
   itDb('direct no-JWT database session cannot bypass the approval trigger', async () => {
     // The probe role has column-level UPDATE privilege plus its own permissive
     // FOR UPDATE policy scoped ONLY to that role, so the row IS reached and
@@ -1140,140 +1214,39 @@ it('token reviews are validated by default', async () => {
     try {
       await adminDb.connect();
       adminDbReady = true;
-      // Create a minimal, role-scoped probe role + policy.
-      await adminDb.query(`
-        CREATE ROLE ${roleName} LOGIN PASSWORD '${rolePassword}';
-        GRANT USAGE ON SCHEMA public TO ${roleName};
-        GRANT SELECT (user_id, token_submission_status, token_mint_address_pending),
-              UPDATE (token_submission_status)
-          ON public.profiles TO ${roleName};
-        CREATE POLICY ${roleName}_sel ON public.profiles
-          FOR SELECT TO ${roleName}
-          USING (true);
-        CREATE POLICY ${roleName}_upd ON public.profiles
-          FOR UPDATE TO ${roleName}
-          USING (true)
-          WITH CHECK (true);
-      `);
+      await createProbeRole(adminDb, roleName, rolePassword);
 
+      const probeUrl = new URL(SUPABASE_TEST_DB_URL);
+      probeUrl.username = TEST_ENVIRONMENT === 'local'
+        ? roleName
+        : `${roleName}.${EXPECTED_TEST_PROJECT_ID}`;
+      probeUrl.password = rolePassword;
+      probeDb = new Client({ connectionString: probeUrl.toString() });
+      await probeDb.connect();
 
-const probeUrl = new URL(SUPABASE_TEST_DB_URL);
-
-probeUrl.username = TEST_ENVIRONMENT === 'local'
-  ? roleName
-  : `${roleName}.${EXPECTED_TEST_PROJECT_ID}`;
-probeUrl.password = rolePassword;
-
-probeDb = new Client({
-  connectionString: probeUrl.toString(),
-});
-
-await probeDb.connect();
-
-
-const identity = await probeDb.query(`
-  SELECT
-    current_user,
-    session_user
-`);
-
-console.log("DBPROBE identity:", identity.rows[0]);
-
-if (
-  identity.rows[0].session_user !== roleName ||
-  identity.rows[0].current_user !== roleName
-) {
-  throw new Error(
-    `TEST SETUP FAILURE: DBPROBE connected as current_user=${identity.rows[0].current_user}, ` +
-    `session_user=${identity.rows[0].session_user}; expected ${roleName}.`,
-  );
-}
-
-
-
-
-// Prove that the temporary role can actually reach the target row.
-// If this returns zero rows, the test setup is broken and we haven't
-// actually exercised enforce_token_approval.
-const probeReachability = await probeDb.query(
-  `
-    SELECT user_id, token_submission_status
-    FROM public.profiles
-    WHERE user_id = $1
-  `,
-  [creatorUserId],
-);
-
-if (probeReachability.rowCount !== 1) {
-  throw new Error(
-    `TEST SETUP FAILURE: probe role could not reach target profile; expected 1 row, got ${probeReachability.rowCount}.`,
-  );
-}
-
-expect(probeReachability.rows[0].token_submission_status).toBe('pending');
+      const identity = await probeDb.query('SELECT current_user, session_user');
+      if (
+        identity.rows[0].session_user !== roleName ||
+        identity.rows[0].current_user !== roleName
+      ) {
+        throw new Error(
+          `TEST SETUP FAILURE: DBPROBE connected as current_user=${identity.rows[0].current_user}, ` +
+          `session_user=${identity.rows[0].session_user}; expected ${roleName}.`,
+        );
+      }
+      await assertProbeCanReachProfile(probeDb);
 
 
       // The row is provably reachable; the BEFORE UPDATE trigger must now run
       // and reject the mutation with ERRCODE 42501.
-      let rejected = false;
-      let probeRowCount: number | null = null;
-      try {
-        const probeUpdate = await probeDb.query(
-          'UPDATE public.profiles SET token_submission_status = $1 WHERE user_id = $2 RETURNING user_id',
-          ['approved', creatorUserId],
-        );
-        probeRowCount = probeUpdate.rowCount;
-      } catch (err) {
-        rejected = true;
-        const pgErr = err as { code?: string; message?: string };
-        expect(pgErr.code).toBe('42501');
-        expect(pgErr.message).toContain('token approval state cannot be modified directly');
-      }
-
-      // A zero-row UPDATE must never be treated as evidence about the trigger.
-      if (!rejected && probeRowCount === 0) {
-        throw new Error(
-          'TEST SETUP FAILURE: UPDATE matched zero rows; enforce_token_approval was never exercised.',
-        );
-      }
-      // Row was reached (rowCount >= 1) and no rejection occurred -> genuine bypass regression.
-      expect(rejected).toBe(true);
+      await expectProbeUpdateRejected(probeDb);
 
       // Protected state must be unchanged.
       const profileRow = await getProfileRow();
       expect(profileRow.token_submission_status).toBe('pending');
       expect(profileRow.token_mint_address_pending).toBe(captured.mint);
     } finally {
-      if (probeDb) {
-        await probeDb.end().catch(() => undefined);
-      }
-      try {
-        if (adminDbReady) {
-         // Remove everything that depends on the temporary role before dropping it.
-            await adminDb.query(
-              `DROP POLICY IF EXISTS ${roleName}_sel ON public.profiles;`
-            );
-            await adminDb.query(
-              `DROP POLICY IF EXISTS ${roleName}_upd ON public.profiles;`
-            );
-
-            await adminDb.query(
-              `REVOKE SELECT (user_id, token_submission_status, token_mint_address_pending),
-                     UPDATE (token_submission_status)
-              ON public.profiles FROM ${roleName};`
-            );
-
-            await adminDb.query(
-              `REVOKE USAGE ON SCHEMA public FROM ${roleName};`
-            );
-
-            await adminDb.query(
-              `DROP ROLE IF EXISTS ${roleName};`
-            );
-        }
-      } finally {
-        await adminDb.end().catch(() => undefined);
-      }
+      await cleanupProbeRole(adminDb, probeDb, adminDbReady, roleName);
     }
   });
 

@@ -15,10 +15,16 @@ export type ProposalAnchorState =
 
 const PROPOSAL_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isProposalId = (value: unknown): value is string =>
+  typeof value === "string" && PROPOSAL_ID_PATTERN.test(value);
+
 export const parseProposalId = (body: unknown): string | null => {
-  if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  const value = (body as Record<string, unknown>).proposal_id;
-  return typeof value === "string" && PROPOSAL_ID_PATTERN.test(value) ? value : null;
+  if (!isRecord(body)) return null;
+  const value = body.proposal_id;
+  return isProposalId(value) ? value : null;
 };
 
 export const resolveProposalAnchorState = (

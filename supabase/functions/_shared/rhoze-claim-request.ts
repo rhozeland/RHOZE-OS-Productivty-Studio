@@ -11,24 +11,31 @@ export type RhozeClaimRequestResult =
 const REQUEST_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const WALLET_ADDRESS_PATTERN = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isPositiveFiniteNumber = (value: unknown): value is number =>
+  typeof value === "number" && Number.isFinite(value) && value > 0;
+
+const isValidRequestId = (value: unknown): value is string =>
+  typeof value === "string" && REQUEST_ID_PATTERN.test(value);
+
+const isValidWalletAddress = (value: unknown): value is string =>
+  typeof value === "string" && WALLET_ADDRESS_PATTERN.test(value);
+
 export const parseRhozeClaimRequest = (body: unknown): RhozeClaimRequestResult => {
-  if (!body || typeof body !== "object") {
+  if (!isRecord(body)) {
     return { ok: false, error: "Missing wallet_address or credits_to_claim" };
   }
 
-  const { wallet_address, credits_to_claim, request_id } = body as Record<string, unknown>;
-  if (
-    typeof wallet_address !== "string" ||
-    typeof credits_to_claim !== "number" ||
-    !Number.isFinite(credits_to_claim) ||
-    credits_to_claim <= 0
-  ) {
+  const { wallet_address, credits_to_claim, request_id } = body;
+  if (!isPositiveFiniteNumber(credits_to_claim)) {
     return { ok: false, error: "Missing wallet_address or credits_to_claim" };
   }
-  if (typeof request_id !== "string" || !REQUEST_ID_PATTERN.test(request_id)) {
+  if (!isValidRequestId(request_id)) {
     return { ok: false, error: "A valid claim request ID is required" };
   }
-  if (!WALLET_ADDRESS_PATTERN.test(wallet_address)) {
+  if (!isValidWalletAddress(wallet_address)) {
     return { ok: false, error: "Invalid wallet address" };
   }
 
