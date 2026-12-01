@@ -1,7 +1,7 @@
 /**
  * Token revocation rules — live backend integration test
- * Requires the `20261107120000_token_grant_revocation` and
- * `20261111120000_invalidate_revoked_token_grants` migrations on the target
+ * Requires the `20261201120200_token_grant_revocation` and
+ * `20261201120300_invalidate_revoked_token_grants` migrations on the target
  * project.
  *
  * Skipped unless ALL of the following env vars are set:
@@ -71,10 +71,26 @@ describeIntegration(
       if (error) throw error;
     };
 
+    // review_token_submission only acts on the exact submission the admin saw.
+    const pendingSubmission = async () => {
+      const { data, error } = await admin
+        .from("profiles")
+        .select("token_mint_address_pending, token_ticker_pending, token_submitted_at")
+        .eq("user_id", creatorId)
+        .single();
+      if (error) throw error;
+      return {
+        _expected_mint: data.token_mint_address_pending,
+        _expected_ticker: data.token_ticker_pending,
+        _expected_submitted_at: data.token_submitted_at,
+      };
+    };
+
     const reviewToken = async (approve: boolean) => {
       const { error } = await adminUserClient.rpc("review_token_submission", {
         _user_id: creatorId,
         _approve: approve,
+        ...(await pendingSubmission()),
       });
       if (error) throw error;
     };
@@ -324,15 +340,27 @@ describeIntegration(
         });
       expect(insertErr).not.toBeNull();
 
-      const { error: updateErr } = await fanClient
+      // Refused by table privileges (error) or by RLS (no rows changed),
+      // depending on the project's default grants.
+      const { data: extended, error: updateErr } = await fanClient
         .from("creator_token_grants")
         .update({
           expires_at: new Date(
             Date.now() + 30 * 24 * 60 * 60 * 1000,
           ).toISOString(),
         })
-        .eq("user_id", fanId);
-      expect(updateErr).not.toBeNull();
+        .eq("user_id", fanId)
+        .select("id");
+      expect(updateErr !== null || (extended ?? []).length === 0).toBe(true);
+      const { data: stored, error: readErr } = await admin
+        .from("creator_token_grants")
+        .select("expires_at")
+        .eq("user_id", fanId)
+        .single();
+      if (readErr) throw readErr;
+      expect(new Date(stored.expires_at).getTime()).toBeLessThan(
+        Date.now() + 2 * 24 * 60 * 60 * 1000,
+      );
 
       const { error: reviewErr } = await creatorClient.rpc(
         "review_token_submission",

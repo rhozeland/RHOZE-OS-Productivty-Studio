@@ -14,9 +14,9 @@
  *   - a grant for the caller's linked wallet unlocks gated works
  *   - a grant for another wallet, or for a since-replaced wallet, does not
  *
- * Requires the `20261104120000_bind_token_grants_to_linked_wallet`,
- * `20261106120000_token_grant_challenges`, `20261107120000_token_grant_revocation`
- * and `20261111120000_invalidate_revoked_token_grants` migrations and the
+ * Requires the `20261201120000_bind_token_grants_to_linked_wallet`,
+ * `20261201120100_token_grant_challenges`, `20261201120200_token_grant_revocation`
+ * and `20261201120300_invalidate_revoked_token_grants` migrations and the
  * updated `verify-token-grant` function on the target project.
  *
  * Skipped unless ALL of the following env vars are set:
@@ -181,6 +181,21 @@ describeIntegration(
       return (data ?? []).length === 1;
     };
 
+    // review_token_submission only acts on the exact submission the admin saw.
+    const pendingSubmission = async () => {
+      const { data, error } = await admin
+        .from("profiles")
+        .select("token_mint_address_pending, token_ticker_pending, token_submitted_at")
+        .eq("user_id", creatorId)
+        .single();
+      if (error) throw error;
+      return {
+        _expected_mint: data.token_mint_address_pending,
+        _expected_ticker: data.token_ticker_pending,
+        _expected_submitted_at: data.token_submitted_at,
+      };
+    };
+
     beforeAll(async () => {
       admin = createClient(URL, SERVICE, {
         auth: { persistSession: false, autoRefreshToken: false },
@@ -246,7 +261,7 @@ describeIntegration(
       adminUserClient = await signIn(adminUser.email);
       const { error: approveErr } = await adminUserClient.rpc(
         "review_token_submission",
-        { _user_id: creatorId, _approve: true },
+        { _user_id: creatorId, _approve: true, ...(await pendingSubmission()) },
       );
       if (approveErr) throw approveErr;
 
@@ -367,7 +382,7 @@ describeIntegration(
 
         const { error: rejectErr } = await adminUserClient.rpc(
           "review_token_submission",
-          { _user_id: creatorId, _approve: false },
+          { _user_id: creatorId, _approve: false, ...(await pendingSubmission()) },
         );
         if (rejectErr) throw rejectErr;
         expect(reachedBalanceCheck(await requestGrant(walletA))).toBe(true);
