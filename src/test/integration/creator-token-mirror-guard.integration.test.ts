@@ -1,0 +1,355 @@
+import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { createClient } from '@supabase/supabase-js';
+import { Pool } from 'pg';
+
+// Task #188 Increment 1 - canonical mirror exemption on enforce_token_approval.
+// Env-gated like token-quarantine.integration.test.ts. Local defaults target a
+// fresh `npx supabase db reset` stack (standard local demo JWT keys).
+const SUPABASE_TEST_URL = process.env.SUPABASE_TEST_URL || 'http://127.0.0.1:54321';
+const SUPABASE_TEST_ANON_KEY =
+  process.env.SUPABASE_TEST_ANON_KEY ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
+const SUPABASE_TEST_SERVICE_ROLE_KEY =
+  process.env.SUPABASE_TEST_SERVICE_ROLE_KEY ||
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx34lNz8TEcIfV13GsUv8CngSmoreZjizHY';
+const SUPABASE_TEST_DB_URL =
+  process.env.SUPABASE_TEST_DB_URL || 'postgres://postgres:postgres@127.0.0.1:54322/postgres';
+
+const describeIntegration = process.env.RUN_TOKEN_MIRROR_GUARD_INTEGRATION
+  ? describe
+  : describe.skip;
+
+describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => {
+  let supabase: ReturnType<typeof createClient>;
+  let serviceSupabase: ReturnType<typeof createClient>;
+  let pgPool: InstanceType<typeof Pool>;
+  let creator1: { id: string };
+  let creator2: { id: string };
+  let creator1TokenId: string;
+  let creator2TokenId: string;
+  const tag = `qa188${Date.now().toString(36).slice(-6)}${Math.random().toString(36).slice(2, 6)}`;
+
+  beforeAll(async () => {
+    supabase = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_ANON_KEY);
+    serviceSupabase = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_SERVICE_ROLE_KEY);
+    pgPool = new Pool({ connectionString: SUPABASE_TEST_DB_URL });
+
+    const mkUser = async (label: string) => {
+      const { data, error } = await serviceSupabase.auth.admin.createUser({
+        email: `${tag}_${label}@example.com`,
+        password: 'password123',
+        email_confirm: true,
+      });
+      if (error) throw error;
+      if (!data?.user) throw new Error(`createUser returned no user for ${label}`);
+
+      return data.user;
+    };
+    creator1 = await mkUser('a');
+    creator2 = await mkUser('b');
+
+    // Profile rows are auto-created by the handle_new_user trigger; make usernames compliant.
+    for (const [label, user] of [['a', creator1], ['b', creator2]] as const) {
+      const { error } = await serviceSupabase
+        .from('profiles')
+        .update({ username: `qa188_${label}${tag.slice(-8)}` })
+        .eq('user_id', user.id);
+      if (error) throw error;
+    }
+
+    // Seed one pending creator_token per creator (service role bypasses RLS).
+    const mkToken = async (userId: string, mint: string, ticker: string) => {
+      const { data, error } = await serviceSupabase
+        .from('creator_tokens')
+        .insert({ user_id: userId, mint_address: mint, ticker, status: 'pending', source: 'submission' })
+        .select('id')
+        .single();
+      if (error) throw error;
+      return data.id as string;
+    };
+    creator1TokenId = await mkToken(creator1.id, `0x123-${tag}`, 'TST1');
+    creator2TokenId = await mkToken(creator2.id, `0x456-${tag}`, 'TST2');
+
+    // Test-only SECURITY DEFINER helpers. Invoked via PostgREST as the signed-in
+    // creator so enforce_token_approval sees a NON-admin JWT and
+    // session_user='authenticator' - the exact context Increment 2's RPC will use.
+    await pgPool.query(`
+      CREATE OR REPLACE FUNCTION public.__test188_set_primary(p_token uuid)
+      RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+        -- test-only; ownership-checked
+        UPDATE public.creator_tokens SET is_primary = true, status = 'approved'
+         WHERE id = p_token AND user_id = auth.uid();
+      $$;
+    `);
+    await pgPool.query(`
+      CREATE OR REPLACE FUNCTION public.__test188_demote_primary(p_user uuid)
+      RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+        UPDATE public.creator_tokens SET is_primary = false
+         WHERE user_id = p_user AND user_id = auth.uid() AND is_primary = true AND status = 'approved';
+      $$;
+    `);
+    await pgPool.query(`
+      CREATE OR REPLACE FUNCTION public.__test188_nested_profile_write(p_user uuid, p_mint text, p_ticker text)
+      RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+        UPDATE public.profiles SET token_mint_address = p_mint, token_ticker = p_ticker
+         WHERE user_id = p_user AND user_id = auth.uid();
+      $$;
+    `);
+    await pgPool.query(`
+      REVOKE ALL ON FUNCTION public.__test188_set_primary(uuid) FROM public;
+      GRANT EXECUTE ON FUNCTION public.__test188_set_primary(uuid) TO authenticated;
+      REVOKE ALL ON FUNCTION public.__test188_demote_primary(uuid) FROM public;
+      GRANT EXECUTE ON FUNCTION public.__test188_demote_primary(uuid) TO authenticated;
+      REVOKE ALL ON FUNCTION public.__test188_nested_profile_write(uuid, text, text) FROM public;
+      GRANT EXECUTE ON FUNCTION public.__test188_nested_profile_write(uuid, text, text) TO authenticated;
+    `);
+
+    // Helper to wait until PostgREST schema cache has picked up the function.
+    const waitForRpcInSchemaCache = async (funcName: string, maxAttempts = 50, delayMs = 100): Promise<void> => {
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        // Notify pgrst on each iteration to ensure it refreshes its cache.
+        await pgPool.query(`NOTIFY pgrst, 'reload schema';`);
+        const { error } = await serviceSupabase.rpc(funcName, { p_token: '00000000-0000-0000-0000-000000000000' });
+        // The function is "visible" only when the request reached the database:
+        // - error === null: the probe UPDATE matched zero rows (success), or
+        // - the error carries a Postgres-level code other than PGRST202 (e.g. 42501
+        //   permission denied, which still proves the function is in the schema cache).
+        // PGRST202 / "Could not find the function" means the cache hasn't refreshed yet.
+        // Errors without a `code` (transport failures, e.g. PostgREST not up yet) are
+        // treated as not-visible so the poll keeps retrying instead of exiting early.
+        const notInSchemaCache =
+          error !== null &&
+          ('code' in error
+            ? error.code === 'PGRST202' || String(error.message ?? '').includes('Could not find the function')
+            : true);
+        if (!notInSchemaCache) {
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
+      throw new Error(`PostgREST schema cache did not pick up ${funcName} within 5s`);
+    };
+
+    // Wait for PostgREST to see the test functions before running tests.
+    await waitForRpcInSchemaCache('__test188_set_primary');
+  });
+
+  const resetProfile = async (userId: string) => {
+    const { error } = await serviceSupabase.from('profiles').update({
+      token_mint_address: null, token_ticker: null,
+      token_mint_address_pending: null, token_ticker_pending: null,
+      token_submission_status: 'none', token_submitted_at: null,
+      token_reviewed_at: null, token_review_note: null,
+    }).eq('user_id', userId);
+    if (error) throw error;
+  };
+
+  afterAll(async () => {
+    const errors: string[] = [];
+    try {
+      try {
+        if (creator1?.id) await serviceSupabase.from('creator_tokens').delete().eq('user_id', creator1.id);
+      } catch (e: any) {
+        errors.push(`creator1 tokens cleanup failed: ${e?.message ?? String(e)}`);
+      }
+      try {
+        if (creator2?.id) await serviceSupabase.from('creator_tokens').delete().eq('user_id', creator2.id);
+      } catch (e: any) {
+        errors.push(`creator2 tokens cleanup failed: ${e?.message ?? String(e)}`);
+      }
+      try {
+        for (const id of [creator1?.id, creator2?.id].filter(Boolean) as string[]) {
+          await resetProfile(id);
+        }
+      } catch (e: any) {
+        errors.push(`profiles reset failed: ${e?.message ?? String(e)}`);
+      }
+      try {
+        if (creator1) await serviceSupabase.auth.admin.deleteUser(creator1.id);
+      } catch (e: any) {
+        errors.push(`deleteUser(creator1) failed: ${e?.message ?? String(e)}`);
+      }
+      try {
+        if (creator2) await serviceSupabase.auth.admin.deleteUser(creator2.id);
+      } catch (e: any) {
+        errors.push(`deleteUser(creator2) failed: ${e?.message ?? String(e)}`);
+      }
+      if (errors.length > 0) {
+        throw new Error(errors.join('; '));
+      }
+    } finally {
+      await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_set_primary(uuid);');
+      await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_demote_primary(uuid);');
+      await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_nested_profile_write(uuid, text, text);');
+      await pgPool?.end();
+    }
+  });
+
+  beforeEach(async () => {
+    // Reset both creators' profile token state between tests (service-role write bypasses the guard).
+    await resetProfile(creator1.id);
+    await resetProfile(creator2.id);
+    // Demote any primary token for BOTH creators via service role.
+    for (const id of [creator1.id, creator2.id]) {
+      const { error } = await serviceSupabase
+        .from('creator_tokens')
+        .update({ is_primary: false })
+        .eq('user_id', id)
+        .eq('is_primary', true);
+      if (error) throw error;
+    }
+  });
+
+  const signIn = async (email: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password: 'password123' });
+    if (error) throw error;
+  };
+
+  const readProfile = async (userId: string) => {
+    const { data, error } = await supabase.from('profiles').select('*').eq('user_id', userId).single();
+    if (error) throw error;
+    return data as Record<string, any>;
+  };
+
+  it('T1: direct creator profile edit remains routed to pending (no bypass)', async () => {
+    await signIn(`${tag}_a@example.com`);
+    const { error } = await supabase.from('profiles').update({
+      token_mint_address: '0x789', token_ticker: 'TST3',
+    }).eq('user_id', creator1.id);
+    if (error) throw error;
+    const p = await readProfile(creator1.id);
+    expect(p.token_mint_address).toBeNull();
+    expect(p.token_ticker).toBeNull();
+    expect(p.token_mint_address_pending).toBe('0x789');
+    expect(p.token_ticker_pending).toBe('TST3');
+    expect(p.token_submission_status).toBe('pending');
+  });
+
+  it('T2: canonical nested mirror write succeeds under a non-admin JWT (the Increment 1 fix)', async () => {
+    await signIn(`${tag}_a@example.com`);
+    const { error } = await supabase.rpc('__test188_set_primary', { p_token: creator1TokenId });
+    if (error) throw error;
+    const p = await readProfile(creator1.id);
+    expect(p.token_mint_address).toBe(`0x123-${tag}`);
+    expect(p.token_ticker).toBe('TST1');
+    expect(p.token_submission_status).toBe('none');
+    expect(p.token_mint_address_pending).toBeNull();
+    expect(p.token_ticker_pending).toBeNull();
+  });
+
+  it('T3: nested SECURITY DEFINER write with NON-canonical values is NOT exempt (values must match primary)', async () => {
+    await signIn(`${tag}_a@example.com`);
+    const { error: setErr } = await supabase.rpc('__test188_set_primary', { p_token: creator1TokenId });
+    if (setErr) throw setErr;
+    const { error } = await supabase.rpc('__test188_nested_profile_write', {
+      p_user: creator1.id, p_mint: '0x999', p_ticker: 'TST9',
+    });
+    if (error) throw error;
+    const p = await readProfile(creator1.id);
+    expect(p.token_mint_address).toBe(`0x123-${tag}`);
+    expect(p.token_ticker).toBe('TST1');
+    expect(p.token_mint_address_pending).toBe('0x999');
+    expect(p.token_ticker_pending).toBe('TST9');
+    expect(p.token_submission_status).toBe('pending');
+  });
+
+  it('T4: secondary (approved, non-primary) token values do NOT get the exemption', async () => {
+    await signIn(`${tag}_a@example.com`);
+    const { data, error } = await serviceSupabase.from('creator_tokens').insert({
+      user_id: creator1.id, mint_address: `0xabc-${tag}`, ticker: 'TST4', status: 'approved', is_primary: false, source: 'submission',
+    }).select('id').single();
+    if (error) throw error;
+    const secondaryId = (data as any).id as string;
+    try {
+      const rpc = await supabase.rpc('__test188_nested_profile_write', {
+        p_user: creator1.id, p_mint: `0xabc-${tag}`, p_ticker: 'TST4',
+      });
+      if (rpc.error) throw rpc.error;
+      const p = await readProfile(creator1.id);
+      expect(p.token_mint_address).toBeNull();
+      expect(p.token_mint_address_pending).toBe(`0xabc-${tag}`);
+      expect(p.token_ticker_pending).toBe('TST4');
+      expect(p.token_submission_status).toBe('pending');
+    } finally {
+      await serviceSupabase.from('creator_tokens').delete().eq('id', secondaryId);
+    }
+  });
+
+  it('T5: primary rows that are not approved (pending/rejected) do NOT get the exemption', async () => {
+    await signIn(`${tag}_a@example.com`);
+    const mk = async (mint: string, ticker: string, status: string) => {
+      const { data, error } = await serviceSupabase.from('creator_tokens').insert({
+        user_id: creator1.id, mint_address: mint, ticker, status, source: 'submission', is_primary: true,
+      }).select('id').single();
+      if (error) throw error;
+      return (data as any).id as string;
+    };
+    let pendingId: string | null = null;
+    let rejectedId: string | null = null;
+    try {
+      pendingId = await mk(`0xdef-${tag}`, 'TST5', 'pending');
+      const rpc1 = await supabase.rpc('__test188_nested_profile_write', {
+        p_user: creator1.id, p_mint: `0xdef-${tag}`, p_ticker: 'TST5',
+      });
+      if (rpc1.error) throw rpc1.error;
+      let p = await readProfile(creator1.id);
+      expect(p.token_mint_address).toBeNull();
+      expect(p.token_mint_address_pending).toBe(`0xdef-${tag}`);
+      expect(p.token_submission_status).toBe('pending');
+
+      // clear pending state, then try the rejected token's values
+      await resetProfile(creator1.id);
+      await serviceSupabase.from('creator_tokens').delete().eq('id', pendingId);
+      pendingId = null;
+
+      rejectedId = await mk(`0xfee-${tag}`, 'TST6', 'rejected');
+      const rpc2 = await supabase.rpc('__test188_nested_profile_write', {
+        p_user: creator1.id, p_mint: `0xfee-${tag}`, p_ticker: 'TST6',
+      });
+      if (rpc2.error) throw rpc2.error;
+      p = await readProfile(creator1.id);
+      expect(p.token_mint_address).toBeNull();
+      expect(p.token_mint_address_pending).toBe(`0xfee-${tag}`);
+      expect(p.token_submission_status).toBe('pending');
+    } finally {
+      for (const id of [pendingId, rejectedId].filter(Boolean) as string[]) {
+        try {
+          await serviceSupabase.from('creator_tokens').delete().eq('id', id);
+        } catch {
+          // ignore per-delete errors; we're in finally
+        }
+      }
+    }
+  });
+
+  it('T6: demotion clears the mirror without creating a phantom submission', async () => {
+    await signIn(`${tag}_a@example.com`);
+    const { error: setErr } = await supabase.rpc('__test188_set_primary', { p_token: creator1TokenId });
+    if (setErr) throw setErr;
+    const pSet = await readProfile(creator1.id);
+    expect(pSet.token_mint_address).toBe(`0x123-${tag}`);
+    expect(pSet.token_submission_status).toBe('none');
+    const { error: demoteErr } = await supabase.rpc('__test188_demote_primary', { p_user: creator1.id });
+    if (demoteErr) throw demoteErr;
+    const p = await readProfile(creator1.id);
+    expect(p.token_mint_address).toBeNull();
+    expect(p.token_ticker).toBeNull();
+    expect(p.token_mint_address_pending).toBeNull();
+    expect(p.token_ticker_pending).toBeNull();
+    expect(p.token_submission_status).toBe('none');
+  });
+
+  it('T7: service-role PostgREST mirror write still lands (existing bypass intact)', async () => {
+    const { error } = await serviceSupabase.from('creator_tokens').update({
+      is_primary: true, status: 'approved',
+    }).eq('id', creator2TokenId);
+    if (error) throw error;
+    const { data, error: selErr } = await serviceSupabase.from('profiles').select('*').eq('user_id', creator2.id).single();
+    if (selErr) throw selErr;
+    const p = data as Record<string, any>;
+    expect(p.token_mint_address).toBe(`0x456-${tag}`);
+    expect(p.token_ticker).toBe('TST2');
+    expect(p.token_submission_status).toBe('none');
+    expect(p.token_mint_address_pending).toBeNull();
+  });
+});
