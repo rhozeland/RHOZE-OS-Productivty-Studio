@@ -12,6 +12,7 @@ and selected production request handlers. Suites are skipped by default.
 | `approved-token-attachment.integration.test.ts` | `RUN_APPROVED_TOKEN_ATTACHMENT_INTEGRATION=1` | Supabase only |
 | `creator-token-mint-uniqueness.integration.test.ts` | `RUN_CREATOR_TOKEN_MINT_UNIQUENESS_INTEGRATION=1` | Local Supabase only; exercises RLS submissions, PostgreSQL uniqueness rules, and approved-token attachment by ID for Projects and Works |
 | `creator-token-mint-concurrency.integration.test.ts` | `RUN_CREATOR_TOKEN_MINT_CONCURRENCY_INTEGRATION=1` | Local Supabase only; coordinates competing approved inserts and pending-row approvals over independent PostgreSQL sessions |
+| `profile-token-approval-insert.integration.test.ts` | `RUN_PROFILE_TOKEN_APPROVAL_INSERT_INTEGRATION=1` | Local Supabase only; exercises authenticated profile INSERT authorization and token approval invariants |
 | `external-mint-attachment-workflow.integration.test.ts` | `RUN_EXTERNAL_MINT_ATTACHMENT_WORKFLOW_INTEGRATION=1` | Supabase plus mocked Solana RPC and pump.fun responses |
 
 ## Safe Supabase target
@@ -85,6 +86,29 @@ tests database uniqueness only; it does not verify creator-wallet ownership,
 application idempotency, or HTTP conflict responses. Run it with
 `RUN_CREATOR_TOKEN_MINT_CONCURRENCY_INTEGRATION=1` and
 `npm test -- src/test/integration/creator-token-mint-concurrency.integration.test.ts`.
+
+The profile token approval insert suite creates two throwaway auth users and
+uses a signed-in anon-key client for every profile INSERT under test. The
+service-role client is limited to auth/profile fixture setup, readback, and
+cleanup. Because signup automatically creates profiles, the suite removes
+those fixture rows before each insertion case and verifies they are absent
+before testing the foreign-account and forged-approval attempts. The suite is
+strictly loopback-only even though the shared test-config helper also supports
+dedicated remote projects. It does not test `verification_status`, wallet
+verification, or `creator_tokens` synchronization.
+
+Run it against local Supabase only:
+
+```powershell
+supabase start
+# Copy API_URL, ANON_KEY, and SERVICE_ROLE_KEY from `supabase status --output env`.
+$env:SUPABASE_TEST_URL = "http://127.0.0.1:54321"
+$env:SUPABASE_TEST_ANON_KEY = "<local anon/publishable key>"
+$env:SUPABASE_TEST_SERVICE_ROLE_KEY = "<local service-role key>"
+$env:SUPABASE_TEST_ENVIRONMENT = "local"
+$env:RUN_PROFILE_TOKEN_APPROVAL_INSERT_INTEGRATION = "1"
+npm test -- src/test/integration/profile-token-approval-insert.integration.test.ts
+```
 
 ## Running
 
