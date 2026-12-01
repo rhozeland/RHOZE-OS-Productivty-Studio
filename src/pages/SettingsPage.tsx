@@ -20,6 +20,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Link, useNavigate } from "react-router-dom";
 import { useArtistVerification } from "@/hooks/useArtistVerification";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
+import { verifyArtistMintOwnership } from "@/lib/verifyArtistMintOwnership";
 import VerifiedArtistBadge from "@/components/profile/VerifiedArtistBadge";
 import LogoCustomizer from "@/components/onboarding/LogoCustomizer";
 import ClaimLimitsControl from "@/components/settings/ClaimLimitsControl";
@@ -33,6 +36,7 @@ import CreatorTiersCard from "@/components/settings/CreatorTiersCard";
 import LaunchpadIdlSettings from "@/components/launchpad/LaunchpadIdlSettings";
 import LaunchpadIdlVersions from "@/components/launchpad/LaunchpadIdlVersions";
 import CreatorReadinessCard from "@/components/profile/CreatorReadinessCard";
+import ArtistTokenVerificationCard from "@/components/settings/ArtistTokenVerificationCard";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { REGIONS } from "@/lib/regions";
@@ -103,12 +107,58 @@ const PAGE_BACKGROUNDS = [
   { label: "Deep Ocean", value: "linear-gradient(180deg, hsl(200,40%,18%) 0%, hsl(210,35%,12%) 100%)" },
 ];
 
+type TokenSubmissionProfile = {
+  token_submission_status?: string | null;
+  token_mint_address_pending?: string | null;
+  token_ticker_pending?: string | null;
+  token_mint_address?: string | null;
+  token_ticker?: string | null;
+};
+
+type TokenSubmission = { mintAddress: string; ticker: string | null };
+
+function getTokenSubmission(mint: string, ticker: string): TokenSubmission {
+  return {
+    mintAddress: mint.trim(),
+    ticker: ticker.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) || null,
+  };
+}
+
+function isPendingTokenSubmission(
+  profile: TokenSubmissionProfile | undefined,
+  submission: TokenSubmission,
+): boolean {
+  if (!profile) return false;
+  if (profile.token_submission_status !== "pending") return false;
+  if (profile.token_mint_address_pending !== submission.mintAddress) return false;
+  return (profile.token_ticker_pending ?? null) === submission.ticker;
+}
+
+function isApprovedTokenSubmission(
+  profile: TokenSubmissionProfile | undefined,
+  submission: TokenSubmission,
+): boolean {
+  if (!profile) return false;
+  if (profile.token_submission_status !== "approved") return false;
+  if (profile.token_mint_address !== submission.mintAddress) return false;
+  return (profile.token_ticker ?? null) === submission.ticker;
+}
+
 const SettingsPage = () => {
   const { user, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { connected, publicKey, signMessage } = useWallet();
+  const { setVisible: setWalletModalVisible } = useWalletModal();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bannerFileRef = useRef<HTMLInputElement>(null);
+  const invalidateProfileQueries = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["my-profile"] }),
+      queryClient.invalidateQueries({ queryKey: ["profiles"] }),
+      queryClient.invalidateQueries({ queryKey: ["profile"] }),
+    ]);
+  };
 
   // Active sub-section is driven by the URL hash (e.g. /settings#wallet) via
   // a tiny hook that defaults safely when the hash is missing or unknown.
@@ -147,6 +197,7 @@ const SettingsPage = () => {
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [tokenMint, setTokenMint] = useState("");
   const [tokenTicker, setTokenTicker] = useState("");
+  const [verifyingToken, setVerifyingToken] = useState(false);
 
   // Shipping fields
   const [addressLine1, setAddressLine1] = useState("");
@@ -224,8 +275,8 @@ const SettingsPage = () => {
       setTiktokUrl(p.tiktok_url ?? "");
       setTwitterUrl(p.twitter_url ?? "");
       setYoutubeUrl(p.youtube_url ?? "");
-      setTokenMint(p.token_mint_address ?? "");
-      setTokenTicker(p.token_ticker ?? "");
+      setTokenMint(p.token_mint_address_pending ?? p.token_mint_address ?? "");
+      setTokenTicker(p.token_ticker_pending ?? p.token_ticker ?? "");
       setAddressLine1(p.shipping_address_line1 ?? "");
       setAddressLine2(p.shipping_address_line2 ?? "");
       setCity(p.shipping_city ?? "");
@@ -320,8 +371,6 @@ const SettingsPage = () => {
         tiktok_url: tiktokUrl || null,
         twitter_url: twitterUrl || null,
         youtube_url: youtubeUrl || null,
-        token_mint_address: tokenMint.trim() || null,
-        token_ticker: tokenTicker.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) || null,
       } as any).eq("user_id", user!.id);
       if (error) throw error;
     },
@@ -333,6 +382,113 @@ const SettingsPage = () => {
     },
     onError: (e: any) => toast.error(e.message),
   });
+
+  const getTokenVerificationWallet = () => {
+    if (!connected) return null;
+    if (!publicKey) return null;
+    if (!signMessage) return null;
+    return { publicKey, signMessage };
+  };
+
+  const saveTokenSubmission = async (
+    userId: string,
+    submission: TokenSubmission,
+  ) => {
+    const { error } = await supabase
+      .from("profiles")
+      .update({
+        token_mint_address: submission.mintAddress,
+        token_ticker: submission.ticker,
+      })
+      .eq("user_id", userId);
+    if (error) throw error;
+    await invalidateProfileQueries();
+  };
+
+  const reportTokenVerificationError = async (
+    error: unknown,
+    submissionSaved: boolean,
+  ) => {
+    if (submissionSaved) {
+      await queryClient.invalidateQueries({ queryKey: ["my-profile"] });
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    const title = submissionSaved
+      ? "Token verification did not finish"
+      : "Token submission could not be saved";
+    const description = submissionSaved
+      ? `${message} The submission remains pending; choose Verify token to retry.`
+      : message;
+    toast.error(title, { description });
+  };
+
+  const submitTokenForVerification = async () => {
+    if (!user) return;
+    if (verifyingToken) return;
+
+    const submission = getTokenSubmission(tokenMint, tokenTicker);
+    if (!submission.mintAddress) {
+      toast.error("Enter a mint address before verifying the token.");
+      return;
+    }
+
+    const currentProfile = profile as TokenSubmissionProfile | undefined;
+    const alreadyPending = isPendingTokenSubmission(currentProfile, submission);
+    if (isApprovedTokenSubmission(currentProfile, submission)) {
+      toast.info("This token is already approved.");
+      return;
+    }
+
+    setVerifyingToken(true);
+    let submissionSaved = alreadyPending;
+    try {
+      if (!alreadyPending) {
+        await saveTokenSubmission(user.id, submission);
+        submissionSaved = true;
+      }
+
+      const wallet = getTokenVerificationWallet();
+      if (!wallet) {
+        toast.info("Token submission saved", {
+          description: "Connect a Solana wallet, then choose Verify token to finish.",
+        });
+        setWalletModalVisible(true);
+        return;
+      }
+
+      const approval = await verifyArtistMintOwnership({
+        mintAddress: submission.mintAddress,
+        publicKey: wallet.publicKey,
+        signMessage: wallet.signMessage,
+      });
+      await invalidateProfileQueries();
+      toast.success(`$${approval.ticker || "TOKEN"} approved and linked!`);
+    } catch (error) {
+      await reportTokenVerificationError(error, submissionSaved);
+    } finally {
+      setVerifyingToken(false);
+    }
+  };
+
+  const removeLinkedToken = async () => {
+    if (!user || verifyingToken) return;
+    setVerifyingToken(true);
+    try {
+      const { error } = await supabase.rpc("cancel_artist_token_submission");
+      if (error) throw error;
+      setTokenMint("");
+      setTokenTicker("");
+      await queryClient.invalidateQueries({ queryKey: ["my-profile"] });
+      await queryClient.invalidateQueries({ queryKey: ["profiles"] });
+      await queryClient.invalidateQueries({ queryKey: ["profile"] });
+      toast.success("Linked token removed.");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      toast.error("Could not remove linked token", { description: message });
+    } finally {
+      setVerifyingToken(false);
+    }
+  };
 
   const updateShipping = useMutation({
     mutationFn: async () => {
@@ -656,71 +812,17 @@ const SettingsPage = () => {
         </div>
       </div>
 
-      {/* Linked Solana token (pump.fun discovery overlay) — admin review gated */}
-      {(() => {
-        const p = (profile as any) ?? {};
-        const status: "none" | "pending" | "approved" | "rejected" = p.token_submission_status ?? "none";
-        const pendingMint: string | null = p.token_mint_address_pending ?? null;
-        const pendingTicker: string | null = p.token_ticker_pending ?? null;
-        const reviewNote: string | null = p.token_review_note ?? null;
-        const statusMeta = {
-          none: { label: "Not submitted", tone: "bg-muted text-muted-foreground" },
-          pending: { label: "Pending review", tone: "bg-amber-500/15 text-amber-700 dark:text-amber-300" },
-          approved: { label: "Approved · live", tone: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300" },
-          rejected: { label: "Rejected", tone: "bg-rose-500/15 text-rose-700 dark:text-rose-300" },
-        }[status];
-        return (
-          <div className="space-y-2 rounded-xl border border-border/60 bg-muted/20 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <Label className="flex items-center gap-2 text-sm">
-                🪙 Linked token <span className="text-[10px] uppercase tracking-wider text-muted-foreground">optional</span>
-              </Label>
-              <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusMeta.tone}`}>
-                {statusMeta.label}
-              </span>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              Paste your pump.fun mint — once submitted, Rhozeland admins review and approve so the network stays high-signal. We never custody or trade tokens.
-            </p>
-            {status === "pending" && (pendingMint || pendingTicker) && (
-              <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-[11px]">
-                <div className="font-medium text-amber-700 dark:text-amber-300 mb-0.5">In review</div>
-                <div className="font-mono text-muted-foreground break-all">
-                  {pendingTicker ? `$${pendingTicker} · ` : ""}{pendingMint}
-                </div>
-              </div>
-            )}
-            {status === "rejected" && reviewNote && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/5 p-2 text-[11px] text-rose-700 dark:text-rose-300">
-                <div className="font-medium mb-0.5">Reviewer note</div>
-                <div>{reviewNote}</div>
-              </div>
-            )}
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-2">
-              <Input
-                value={tokenMint}
-                onChange={(e) => {
-                  const raw = e.target.value.trim();
-                  const match = raw.match(/pump\.fun\/(?:coin\/)?([1-9A-HJ-NP-Za-km-z]{32,44})/i);
-                  setTokenMint(match ? match[1] : raw);
-                }}
-                placeholder="pump.fun URL or mint address"
-                className="font-mono text-xs"
-              />
-              <Input
-                value={tokenTicker}
-                onChange={(e) => setTokenTicker(e.target.value)}
-                placeholder="TICKER"
-                maxLength={10}
-                className="uppercase font-mono"
-              />
-            </div>
-            <p className="text-[10px] text-muted-foreground">
-              Submitting a new mint or ticker queues it for admin review — your current live token stays visible until the new one is approved. Clearing both fields removes the token immediately.
-            </p>
-          </div>
-        );
-      })()}
+      <ArtistTokenVerificationCard
+        profile={(profile as any) ?? {}}
+        tokenMint={tokenMint}
+        tokenTicker={tokenTicker}
+        onTokenMintChange={setTokenMint}
+        onTokenTickerChange={setTokenTicker}
+        onVerify={submitTokenForVerification}
+        onRemove={removeLinkedToken}
+        verifying={verifyingToken}
+        savingProfile={updateProfile.isPending}
+      />
 
       <Button type="submit" disabled={updateProfile.isPending}>
         {updateProfile.isPending ? "Saving..." : "Save Changes"}
@@ -941,18 +1043,18 @@ const SettingsPage = () => {
       <div className="space-y-4">
         <p className="text-xs text-muted-foreground">Your connected Solana wallet address is stored here for on-chain features.</p>
         {(profile as any)?.wallet_address ? (
-          <div className="flex items-center gap-3">
+          <div className="space-y-3">
             <code className="text-sm font-mono bg-muted px-3 py-2 rounded-lg flex-1 truncate">
               {(profile as any).wallet_address}
             </code>
-            <Button variant="outline" size="sm" onClick={async () => {
-              await supabase.from("profiles").update({ wallet_address: null } as any).eq("user_id", user!.id);
-              queryClient.invalidateQueries({ queryKey: ["my-profile"] });
-              toast.success("Wallet disconnected");
-            }}>Disconnect</Button>
+            <p className="text-xs text-muted-foreground">
+              Wallet changes require ownership verification and admin approval. Connect a replacement wallet, then choose “Request wallet change” from the wallet menu.
+            </p>
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">No wallet connected. Connect your wallet using the button in the header to link it to your profile.</p>
+          <p className="text-sm text-muted-foreground">
+            No wallet is linked to your profile. Connect a Solana wallet, then open its menu in the header and choose “Verify and link wallet.”
+          </p>
         )}
       </div>
 

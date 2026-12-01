@@ -89,6 +89,42 @@ export type Database = {
         }
         Relationships: []
       }
+      artist_mint_verification_challenges: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          creator_wallet: string
+          expires_at: string
+          id: string
+          message: string
+          mint_address: string
+          token_ticker: string | null
+          user_id: string
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          creator_wallet: string
+          expires_at: string
+          id: string
+          message: string
+          mint_address: string
+          token_ticker?: string | null
+          user_id: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          creator_wallet?: string
+          expires_at?: string
+          id?: string
+          message?: string
+          mint_address?: string
+          token_ticker?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       artist_verification_requests: {
         Row: {
           bio: string | null
@@ -5658,6 +5694,39 @@ export type Database = {
         }
         Relationships: []
       }
+      wallet_verification_challenges: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          intent: string
+          message: string
+          user_id: string
+          wallet_address: string
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id: string
+          intent: string
+          message: string
+          user_id: string
+          wallet_address: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          intent?: string
+          message?: string
+          user_id?: string
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       withdrawal_requests: {
         Row: {
           admin_note: string | null
@@ -6045,6 +6114,7 @@ export type Database = {
         Args: { _file_path: string; _user_id: string }
         Returns: boolean
       }
+      cancel_artist_token_submission: { Args: never; Returns: boolean }
       cancel_coin_launch: { Args: { _launch_id: string }; Returns: undefined }
       check_username_available: {
         Args: { _username: string }
@@ -6058,6 +6128,15 @@ export type Database = {
       complete_project_early: {
         Args: { _contract_id: string; _reason?: string; _requester_id: string }
         Returns: undefined
+      }
+      complete_wallet_verification: {
+        Args: {
+          _challenge_id: string
+          _intent: string
+          _user_id: string
+          _wallet_address: string
+        }
+        Returns: boolean
       }
       compute_proposal_terms_hash: {
         Args: { _proposal_id: string }
