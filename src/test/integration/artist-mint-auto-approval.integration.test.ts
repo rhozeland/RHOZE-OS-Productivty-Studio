@@ -16,6 +16,20 @@ const describeIntegration = ENABLED ? describe : describe.skip;
 const MINT = "So11111111111111111111111111111111111111112";
 const WALLET = "11111111111111111111111111111111";
 const TICKER = "RHOZE";
+const staleProfileCases = [
+  {
+    description: "the pending mint changed after challenge issuance",
+    update: { token_mint_address_pending: "ChangedMintAddress" },
+  },
+  {
+    description: "the pending ticker changed after challenge issuance",
+    update: { token_ticker_pending: "CHANGED" },
+  },
+  {
+    description: "the profile wallet no longer matches the creator",
+    update: { wallet_address: "11111111111111111111111111111112" },
+  },
+] as const;
 
 describeIntegration("verified artist mint auto-approval", () => {
   let admin: SupabaseClient;
@@ -122,40 +136,10 @@ describeIntegration("verified artist mint auto-approval", () => {
     expect(challenge?.consumed_at).toBeTruthy();
   });
 
-  it("does not approve when the pending mint changed after challenge issuance", async () => {
+  it.each(staleProfileCases)("does not approve when $description", async ({ update }) => {
     const { error: updateError } = await admin
       .from("profiles")
-      .update({ token_mint_address_pending: "ChangedMintAddress" })
-      .eq("user_id", userId);
-    expect(updateError).toBeNull();
-
-    const { data, error } = await admin.rpc(
-      "approve_verified_artist_token_submission",
-      { _challenge_id: challengeId, _user_id: userId },
-    );
-    expect(error).toBeNull();
-    expect(data).toEqual([]);
-  });
-
-  it("does not approve when the pending ticker changed after challenge issuance", async () => {
-    const { error: updateError } = await admin
-      .from("profiles")
-      .update({ token_ticker_pending: "CHANGED" })
-      .eq("user_id", userId);
-    expect(updateError).toBeNull();
-
-    const { data, error } = await admin.rpc(
-      "approve_verified_artist_token_submission",
-      { _challenge_id: challengeId, _user_id: userId },
-    );
-    expect(error).toBeNull();
-    expect(data).toEqual([]);
-  });
-
-  it("does not approve when the profile wallet no longer matches the creator", async () => {
-    const { error: updateError } = await admin
-      .from("profiles")
-      .update({ wallet_address: "11111111111111111111111111111112" })
+      .update(update)
       .eq("user_id", userId);
     expect(updateError).toBeNull();
 

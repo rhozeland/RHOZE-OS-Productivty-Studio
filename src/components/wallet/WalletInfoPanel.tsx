@@ -6,11 +6,39 @@ import { Separator } from "@/components/ui/separator";
 import ClaimLimitsControl from "@/components/settings/ClaimLimitsControl";
 import WalletButton from "@/components/WalletButton";
 
+type WalletUnlinkedStateProps = { connected: boolean };
+
+const WalletUnlinkedState = ({ connected }: WalletUnlinkedStateProps) => (
+  <div className="rounded-lg border border-dashed border-border bg-muted/20 p-4 space-y-3">
+    <p className="text-sm text-foreground font-medium">No wallet connected</p>
+    <p className="text-xs text-muted-foreground">
+      {connected
+        ? "Your wallet is connected in this browser but isn't linked to your Rhozeland account yet. Open the wallet menu and choose “Verify and link wallet.”"
+        : "Link Phantom, Solflare, or Backpack to claim $RHOZE and trade Artist Shares. You'll sign a free off-chain message to verify ownership."}
+    </p>
+    <WalletButton />
+  </div>
+);
+
+type WalletQueryErrorProps = { onRetry: () => void };
+
+const WalletQueryError = ({ onRetry }: WalletQueryErrorProps) => (
+  <div className="space-y-2">
+    <p className="text-sm text-destructive">Could not load your linked wallet.</p>
+    <button
+      type="button"
+      className="text-sm text-primary underline-offset-4 hover:underline"
+      onClick={onRetry}
+    >
+      Try again
+    </button>
+  </div>
+);
+
 /**
  * Self-contained wallet info panel — reused inside the Vault "Wallet" lightbox.
  * Shows the connected Solana wallet (or empty state) and the claim safety
- * limits control. Wallet binding is intentionally 1:1 and locked on connect
- * — disconnect here only unlinks it from the profile.
+ * limits control. Wallet binding is intentionally 1:1 and locked on connect.
  */
 const WalletInfoPanel = () => {
   const { user } = useAuth();
@@ -39,16 +67,7 @@ const WalletInfoPanel = () => {
         {walletProfileQuery.isLoading ? (
           <p className="text-sm text-muted-foreground">Checking linked wallet…</p>
         ) : walletProfileQuery.isError ? (
-          <div className="space-y-2">
-            <p className="text-sm text-destructive">Could not load your linked wallet.</p>
-            <button
-              type="button"
-              className="text-sm text-primary underline-offset-4 hover:underline"
-              onClick={() => void walletProfileQuery.refetch()}
-            >
-              Try again
-            </button>
-          </div>
+          <WalletQueryError onRetry={() => void walletProfileQuery.refetch()} />
         ) : walletProfileQuery.data?.walletAddress ? (
           <div className="flex items-center gap-2">
             <code className="text-xs font-mono bg-muted px-3 py-2 rounded-lg flex-1 truncate">
@@ -56,15 +75,7 @@ const WalletInfoPanel = () => {
             </code>
           </div>
         ) : (
-          <div className="rounded-lg border border-dashed border-border bg-muted/20 p-4 space-y-3">
-            <p className="text-sm text-foreground font-medium">No wallet connected</p>
-            <p className="text-xs text-muted-foreground">
-              {connected
-                ? "Your wallet is connected in this browser but isn't linked to your Rhozeland account yet. Open the wallet menu and choose “Verify and link wallet.”"
-                : "Link Phantom, Solflare, or Backpack to claim $RHOZE and trade Artist Shares. You'll sign a free off-chain message to verify ownership."}
-            </p>
-            <WalletButton />
-          </div>
+          <WalletUnlinkedState connected={connected} />
         )}
       </div>
       <Separator />

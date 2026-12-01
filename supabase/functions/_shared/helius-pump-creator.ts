@@ -36,7 +36,9 @@ type ParsedTransactionResult = {
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+  if (typeof value !== "object") return false;
+  if (value === null) return false;
+  return !Array.isArray(value);
 }
 
 function getAccount(
@@ -67,10 +69,65 @@ function getInstructionCreator(instruction: ParsedInstruction): string | null {
     getAccount(instruction.decoded?.accounts, "user");
 }
 
-function extractCreatorWallet(
-  data: unknown,
+function getSuccessfulInstructions(value: unknown): ParsedInstruction[] {
+  if (!isRecord(value)) {
+    throw new CreatorLookupError(
+      "invalid_response",
+      "Helius returned an invalid transaction result.",
+    );
+  }
+
+  const result = value as ParsedTransactionResult;
+  if (result.parserStatus !== "OK") {
+    throw new CreatorLookupError(
+      "invalid_response",
+      "Helius could not verify a Pump.fun creation transaction.",
+    );
+  }
+  if (result.parsed?.transactionStatus !== "OK") {
+    throw new CreatorLookupError(
+      "invalid_response",
+      "Helius could not verify a Pump.fun creation transaction.",
+    );
+  }
+
+  if (!Array.isArray(result.parsed.instructions)) {
+    throw new CreatorLookupError(
+      "invalid_response",
+      "Helius returned no decoded transaction instructions.",
+    );
+  }
+  return result.parsed.instructions;
+}
+
+function getMatchingInstructionCreator(
+  value: unknown,
   mintAddress: string,
 ): string | null {
+  if (!isRecord(value)) {
+    throw new CreatorLookupError(
+      "invalid_response",
+      "Helius returned an invalid decoded instruction.",
+    );
+  }
+
+  const instruction = value as ParsedInstruction;
+  if (instruction.programId !== PUMP_PROGRAM_ID) return null;
+  if (typeof instruction.instructionName !== "string") return null;
+  if (!CREATE_INSTRUCTIONS.has(instruction.instructionName)) return null;
+  if (getInstructionMint(instruction) !== mintAddress) return null;
+
+  const creator = getInstructionCreator(instruction);
+  if (!creator) {
+    throw new CreatorLookupError(
+      "invalid_response",
+      "Helius did not identify the creator in the Pump.fun creation instruction.",
+    );
+  }
+  return creator;
+}
+
+function extractCreatorWallet(data: unknown, mintAddress: string): string | null {
   if (!Array.isArray(data)) {
     throw new CreatorLookupError(
       "invalid_response",
@@ -80,53 +137,9 @@ function extractCreatorWallet(
 
   const creatorWallets = new Set<string>();
   for (const resultValue of data) {
-    if (!isRecord(resultValue)) {
-      throw new CreatorLookupError(
-        "invalid_response",
-        "Helius returned an invalid transaction result.",
-      );
-    }
-
-    const result = resultValue as ParsedTransactionResult;
-    if (result.parserStatus !== "OK" || result.parsed?.transactionStatus !== "OK") {
-      throw new CreatorLookupError(
-        "invalid_response",
-        "Helius could not verify a Pump.fun creation transaction.",
-      );
-    }
-
-    if (!Array.isArray(result.parsed.instructions)) {
-      throw new CreatorLookupError(
-        "invalid_response",
-        "Helius returned no decoded transaction instructions.",
-      );
-    }
-
-    for (const instructionValue of result.parsed.instructions) {
-      if (!isRecord(instructionValue)) {
-        throw new CreatorLookupError(
-          "invalid_response",
-          "Helius returned an invalid decoded instruction.",
-        );
-      }
-      const instruction = instructionValue as ParsedInstruction;
-      if (
-        instruction.programId !== PUMP_PROGRAM_ID ||
-        typeof instruction.instructionName !== "string" ||
-        !CREATE_INSTRUCTIONS.has(instruction.instructionName) ||
-        getInstructionMint(instruction) !== mintAddress
-      ) {
-        continue;
-      }
-
-      const creator = getInstructionCreator(instruction);
-      if (!creator) {
-        throw new CreatorLookupError(
-          "invalid_response",
-          "Helius did not identify the creator in the Pump.fun creation instruction.",
-        );
-      }
-      creatorWallets.add(creator);
+    for (const instruction of getSuccessfulInstructions(resultValue)) {
+      const creator = getMatchingInstructionCreator(instruction, mintAddress);
+      if (creator) creatorWallets.add(creator);
     }
   }
 
@@ -194,7 +207,13 @@ export async function getHeliusPumpCreatorWallet(
     );
   }
 
-  if (!isRecord(payload) || !isRecord(payload.scan)) {
+  if (!isRecord(payload)) {
+    throw new CreatorLookupError(
+      "invalid_response",
+      "Helius returned an incomplete scan result.",
+    );
+  }
+  if (!isRecord(payload.scan)) {
     throw new CreatorLookupError(
       "invalid_response",
       "Helius returned an incomplete scan result.",
@@ -204,7 +223,13 @@ export async function getHeliusPumpCreatorWallet(
   const creatorWallet = extractCreatorWallet(payload.data, mintAddress);
   if (creatorWallet) return creatorWallet;
 
-  if (payload.scan.stoppedOn !== "windowEnd" || payload.paginationToken) {
+  if (payload.scan.stoppedOn !== "windowEnd") {
+    throw new CreatorLookupError(
+      "incomplete",
+      "Helius did not finish searching this mint's creation history.",
+    );
+  }
+  if (payload.paginationToken) {
     throw new CreatorLookupError(
       "incomplete",
       "Helius did not finish searching this mint's creation history.",
