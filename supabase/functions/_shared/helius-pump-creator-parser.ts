@@ -1,37 +1,14 @@
+import { CreatorLookupError } from "./creator-lookup-error.ts";
+import {
+  getSuccessfulInstructions,
+  type ParsedInstruction,
+} from "./helius-pump-transaction.ts";
+
+export { CreatorLookupError };
 export const PUMP_PROGRAM_ID = "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P";
 export const CREATE_INSTRUCTIONS = new Set(["create", "create_v2"]);
 
-type CreatorLookupErrorCode =
-  | "not_found"
-  | "incomplete"
-  | "invalid_response"
-  | "unavailable";
-
-export class CreatorLookupError extends Error {
-  constructor(readonly code: CreatorLookupErrorCode, message: string) {
-    super(message);
-    this.name = "CreatorLookupError";
-  }
-}
-
-type ParsedInstruction = {
-  programId?: unknown;
-  instructionName?: unknown;
-  decoded?: {
-    args?: Record<string, unknown>;
-    accounts?: ParsedAccount[];
-  };
-};
-
 type ParsedAccount = { name?: unknown; pubkey?: unknown };
-
-type ParsedTransactionResult = {
-  parserStatus?: unknown;
-  parsed?: {
-    transactionStatus?: unknown;
-    instructions?: ParsedInstruction[];
-  };
-};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   if (typeof value !== "object") return false;
@@ -63,55 +40,6 @@ function getInstructionCreator(instruction: ParsedInstruction): string | null {
 
   return getAccount(instruction.decoded?.accounts, "creator") ??
     getAccount(instruction.decoded?.accounts, "user");
-}
-
-function requireParsedTransaction(value: unknown): ParsedTransactionResult {
-  if (!isRecord(value)) {
-    throw new CreatorLookupError(
-      "invalid_response",
-      "Helius returned an invalid transaction result.",
-    );
-  }
-
-  const result = value as ParsedTransactionResult;
-  if (!isRecord(result.parsed)) {
-    throw new CreatorLookupError(
-      "invalid_response",
-      "Helius could not verify a Pump.fun creation transaction.",
-    );
-  }
-  return result;
-}
-
-function assertSuccessfulTransaction(result: ParsedTransactionResult): void {
-  if (
-    result.parserStatus !== "OK" ||
-    result.parsed?.transactionStatus !== "OK"
-  ) {
-    throw new CreatorLookupError(
-      "invalid_response",
-      "Helius could not verify a Pump.fun creation transaction.",
-    );
-  }
-}
-
-function getTransactionInstructions(
-  result: ParsedTransactionResult,
-): ParsedInstruction[] {
-  const instructions = result.parsed?.instructions;
-  if (!Array.isArray(instructions)) {
-    throw new CreatorLookupError(
-      "invalid_response",
-      "Helius returned no decoded transaction instructions.",
-    );
-  }
-  return instructions;
-}
-
-function getSuccessfulInstructions(value: unknown): ParsedInstruction[] {
-  const result = requireParsedTransaction(value);
-  assertSuccessfulTransaction(result);
-  return getTransactionInstructions(result);
 }
 
 function isMatchingPumpCreate(
