@@ -1,50 +1,6 @@
 ALTER TABLE public.artist_mint_verification_challenges
   ADD COLUMN token_ticker text;
 
-CREATE OR REPLACE FUNCTION public.enforce_token_approval()
-RETURNS TRIGGER
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_is_admin boolean := false;
-BEGIN
-  IF auth.uid() IS NOT NULL THEN
-    v_is_admin := public.has_role(auth.uid(), 'admin');
-  END IF;
-
-  IF v_is_admin OR auth.role() = 'service_role' THEN
-    RETURN NEW;
-  END IF;
-
-  IF (NEW.token_mint_address IS DISTINCT FROM OLD.token_mint_address)
-     OR (NEW.token_ticker IS DISTINCT FROM OLD.token_ticker) THEN
-    IF (NEW.token_mint_address IS NULL OR NEW.token_mint_address = '')
-       AND (NEW.token_ticker IS NULL OR NEW.token_ticker = '') THEN
-      NEW.token_mint_address_pending := NULL;
-      NEW.token_ticker_pending := NULL;
-      NEW.token_submission_status := 'none';
-      NEW.token_submitted_at := NULL;
-      NEW.token_reviewed_at := now();
-      NEW.token_review_note := NULL;
-      RETURN NEW;
-    END IF;
-
-    NEW.token_mint_address_pending := NEW.token_mint_address;
-    NEW.token_ticker_pending := NEW.token_ticker;
-    NEW.token_mint_address := OLD.token_mint_address;
-    NEW.token_ticker := OLD.token_ticker;
-    NEW.token_submission_status := 'pending';
-    NEW.token_submitted_at := now();
-    NEW.token_reviewed_at := NULL;
-    NEW.token_review_note := NULL;
-  END IF;
-
-  RETURN NEW;
-END;
-$$;
-
 CREATE OR REPLACE FUNCTION public.approve_verified_artist_token_submission(
   _challenge_id uuid,
   _user_id uuid
@@ -65,7 +21,7 @@ DECLARE
   v_submission_status text;
   v_artist_name text;
   v_approved_ticker text;
-  v_approved_at timestamptz := now();
+  v_approved_at timestamptz;
 BEGIN
   IF auth.role() IS DISTINCT FROM 'service_role' THEN
     RAISE EXCEPTION 'service role only' USING ERRCODE = '42501';
@@ -77,16 +33,11 @@ BEGIN
    WHERE id = _challenge_id
      AND user_id = _user_id
      AND consumed_at IS NULL
-     AND expires_at > v_approved_at
    FOR UPDATE;
 
   IF NOT FOUND THEN
     RETURN;
   END IF;
-
-  UPDATE public.artist_mint_verification_challenges
-     SET consumed_at = v_approved_at
-   WHERE id = _challenge_id;
 
   SELECT token_mint_address_pending,
          token_ticker_pending,
@@ -110,9 +61,18 @@ BEGIN
     RETURN;
   END IF;
 
+  v_approved_at := clock_timestamp();
+  IF v_challenge.expires_at <= v_approved_at THEN
+    RETURN;
+  END IF;
+
+  UPDATE public.artist_mint_verification_challenges
+     SET consumed_at = v_approved_at
+   WHERE id = _challenge_id;
+
   UPDATE public.profiles
      SET token_mint_address = v_pending_mint,
-         token_ticker = COALESCE(v_pending_ticker, token_ticker),
+         token_ticker = v_pending_ticker,
          token_mint_address_pending = NULL,
          token_ticker_pending = NULL,
          token_submission_status = 'approved',

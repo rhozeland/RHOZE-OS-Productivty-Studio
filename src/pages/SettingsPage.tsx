@@ -474,18 +474,7 @@ const SettingsPage = () => {
     if (!user || verifyingToken) return;
     setVerifyingToken(true);
     try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          token_mint_address: null,
-          token_ticker: null,
-          token_mint_address_pending: null,
-          token_ticker_pending: null,
-          token_submission_status: "none",
-          token_submitted_at: null,
-          token_review_note: null,
-        })
-        .eq("user_id", user.id);
+      const { error } = await supabase.rpc("cancel_artist_token_submission");
       if (error) throw error;
       setTokenMint("");
       setTokenTicker("");

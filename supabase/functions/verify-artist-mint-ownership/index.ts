@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { z } from "https://esm.sh/zod@3.23.8";
-import nacl from "https://esm.sh/tweetnacl@1.0.3";
 import bs58 from "https://esm.sh/bs58@5.0.0";
+import { isValidWalletSignature } from "../_shared/wallet-signature.ts";
 import {
   CreatorLookupError,
   getHeliusPumpCreatorWallet,
@@ -289,25 +289,10 @@ Deno.serve(async (req) => {
     return json(410, { error: "verification challenge expired; request a new one" });
   }
 
-  let signatureBytes: Uint8Array;
-  let creatorWalletBytes: Uint8Array;
-  try {
-    signatureBytes = bs58.decode(signature);
-    creatorWalletBytes = bs58.decode(challenge.creator_wallet);
-  } catch {
-    return json(400, { error: "invalid signature encoding" });
-  }
-  if (
-    signatureBytes.length !== nacl.sign.signatureLength ||
-    creatorWalletBytes.length !== nacl.sign.publicKeyLength
-  ) {
-    return json(400, { error: "invalid signature or creator wallet length" });
-  }
-
-  const signatureValid = nacl.sign.detached.verify(
-    new TextEncoder().encode(challenge.message),
-    signatureBytes,
-    creatorWalletBytes,
+  const signatureValid = isValidWalletSignature(
+    challenge.message,
+    signature,
+    challenge.creator_wallet,
   );
   if (!signatureValid) {
     return json(401, { error: "signature does not match the mint creator wallet" });

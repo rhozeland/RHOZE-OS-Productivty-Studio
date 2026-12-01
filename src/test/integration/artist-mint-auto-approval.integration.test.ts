@@ -34,8 +34,11 @@ const staleProfileCases = [
 describeIntegration("verified artist mint auto-approval", () => {
   let admin: SupabaseClient;
   let anon: SupabaseClient;
+  let artist: SupabaseClient;
   let userId: string;
   let challengeId: string;
+  let userEmail: string;
+  let userPassword: string;
 
   beforeAll(async () => {
     admin = createClient(URL, SERVICE, {
@@ -45,16 +48,28 @@ describeIntegration("verified artist mint auto-approval", () => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
-    const email = `artist-mint-approval-${crypto.randomUUID()}@integration.test`;
+    userEmail = `artist-mint-approval-${crypto.randomUUID()}@integration.test`;
+    userPassword = `Tt!${crypto.randomUUID()}`;
     const { data, error } = await admin.auth.admin.createUser({
-      email,
-      password: `Tt!${crypto.randomUUID()}`,
+      email: userEmail,
+      password: userPassword,
       email_confirm: true,
     });
     if (error || !data.user) {
       throw new Error(`Failed to create integration user: ${error?.message ?? "no user"}`);
     }
     userId = data.user.id;
+
+    artist = createClient(URL, ANON, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { error: signInError } = await artist.auth.signInWithPassword({
+      email: userEmail,
+      password: userPassword,
+    });
+    if (signInError) {
+      throw new Error(`Failed to sign in integration user: ${signInError.message}`);
+    }
   }, 60_000);
 
   beforeEach(async () => {
@@ -62,6 +77,8 @@ describeIntegration("verified artist mint auto-approval", () => {
       .from("profiles")
       .update({
         wallet_address: WALLET,
+        token_mint_address: null,
+        token_ticker: null,
         token_mint_address_pending: MINT,
         token_ticker_pending: TICKER,
         token_submission_status: "pending",
@@ -96,6 +113,7 @@ describeIntegration("verified artist mint auto-approval", () => {
   });
 
   afterAll(async () => {
+    if (artist) await artist.auth.signOut();
     if (userId) await admin.auth.admin.deleteUser(userId);
   }, 30_000);
 
@@ -136,6 +154,42 @@ describeIntegration("verified artist mint auto-approval", () => {
     expect(challenge?.consumed_at).toBeTruthy();
   });
 
+  it("clears the previous ticker when the verified replacement ticker is null", async () => {
+    const { error: profileError } = await admin
+      .from("profiles")
+      .update({
+        token_mint_address: "PreviousMintAddress",
+        token_ticker: "OLD",
+        token_ticker_pending: null,
+      })
+      .eq("user_id", userId);
+    expect(profileError).toBeNull();
+
+    const { error: challengeError } = await admin
+      .from("artist_mint_verification_challenges")
+      .update({ token_ticker: null })
+      .eq("id", challengeId);
+    expect(challengeError).toBeNull();
+
+    const { data, error } = await admin.rpc(
+      "approve_verified_artist_token_submission",
+      { _challenge_id: challengeId, _user_id: userId },
+    );
+    expect(error).toBeNull();
+    expect(data?.[0]?.ticker).toBeNull();
+
+    const { data: profile, error: resultError } = await admin
+      .from("profiles")
+      .select("token_mint_address,token_ticker")
+      .eq("user_id", userId)
+      .single();
+    expect(resultError).toBeNull();
+    expect(profile).toMatchObject({
+      token_mint_address: MINT,
+      token_ticker: null,
+    });
+  });
+
   it.each(staleProfileCases)("does not approve when $description", async ({ update }) => {
     const { error: updateError } = await admin
       .from("profiles")
@@ -149,6 +203,28 @@ describeIntegration("verified artist mint auto-approval", () => {
     );
     expect(error).toBeNull();
     expect(data).toEqual([]);
+  });
+
+  it("allows the owner to cancel a pending-only token submission", async () => {
+    const { data, error } = await artist.rpc("cancel_artist_token_submission");
+    expect(error).toBeNull();
+    expect(data).toBe(true);
+
+    const { data: profile, error: profileError } = await admin
+      .from("profiles")
+      .select(
+        "token_mint_address,token_ticker,token_mint_address_pending,token_ticker_pending,token_submission_status",
+      )
+      .eq("user_id", userId)
+      .single();
+    expect(profileError).toBeNull();
+    expect(profile).toMatchObject({
+      token_mint_address: null,
+      token_ticker: null,
+      token_mint_address_pending: null,
+      token_ticker_pending: null,
+      token_submission_status: "none",
+    });
   });
 
   it("does not approve a challenge for a different user", async () => {
