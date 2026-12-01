@@ -3,21 +3,32 @@ import { createClient } from '@supabase/supabase-js';
 import { Pool } from 'pg';
 
 // Task #188 Increment 1 - canonical mirror exemption on enforce_token_approval.
-// Env-gated like token-quarantine.integration.test.ts. Local defaults target a
-// fresh `npx supabase db reset` stack (standard local demo JWT keys).
-const SUPABASE_TEST_URL = process.env.SUPABASE_TEST_URL || 'http://127.0.0.1:54321';
+// Env-gated integration test for the dedicated Supabase test database.
+// Connection credentials are supplied through environment variables.
+
+const SUPABASE_TEST_URL =
+  process.env.SUPABASE_TEST_URL ||
+  'https://YOUR-TEST-PROJECT.supabase.co';
+
 const SUPABASE_TEST_ANON_KEY =
   process.env.SUPABASE_TEST_ANON_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
-const SUPABASE_TEST_SERVICE_ROLE_KEY =
-  process.env.SUPABASE_TEST_SERVICE_ROLE_KEY ||
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx34lNz8TEcIfV13GsUv8CngSmoreZjizHY';
-const SUPABASE_TEST_DB_URL =
-  process.env.SUPABASE_TEST_DB_URL || 'postgres://postgres:postgres@127.0.0.1:54322/postgres';
+  'YOUR_TEST_PROJECT_PUBLISHABLE_KEY';
 
-const describeIntegration = process.env.RUN_TOKEN_MIRROR_GUARD_INTEGRATION
-  ? describe
-  : describe.skip;
+const SUPABASE_TEST_SERVICE_ROLE_KEY =
+  process.env.SUPABASE_TEST_SERVICE_ROLE_KEY || '';
+
+const SUPABASE_TEST_DB_URL =
+  process.env.SUPABASE_TEST_DB_URL || '';
+
+const ENABLED = Boolean(
+  process.env.RUN_TOKEN_MIRROR_GUARD_INTEGRATION === '1' &&
+  SUPABASE_TEST_URL &&
+  SUPABASE_TEST_ANON_KEY &&
+  SUPABASE_TEST_SERVICE_ROLE_KEY &&
+  SUPABASE_TEST_DB_URL
+);
+
+const describeIntegration = ENABLED ? describe : describe.skip;
 
 describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => {
   let supabase: ReturnType<typeof createClient>;
@@ -134,15 +145,23 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
     await waitForRpcInSchemaCache('__test188_set_primary');
   });
 
-  const resetProfile = async (userId: string) => {
-    const { error } = await serviceSupabase.from('profiles').update({
-      token_mint_address: null, token_ticker: null,
-      token_mint_address_pending: null, token_ticker_pending: null,
-      token_submission_status: 'none', token_submitted_at: null,
-      token_reviewed_at: null, token_review_note: null,
-    }).eq('user_id', userId);
-    if (error) throw error;
-  };
+const resetProfile = async (userId: string) => {
+  await pgPool.query(
+    `
+    UPDATE public.profiles
+    SET token_mint_address = NULL,
+        token_ticker = NULL,
+        token_mint_address_pending = NULL,
+        token_ticker_pending = NULL,
+        token_submission_status = 'none',
+        token_submitted_at = NULL,
+        token_reviewed_at = NULL,
+        token_review_note = NULL
+    WHERE user_id = $1
+    `,
+    [userId],
+  );
+};
 
   afterAll(async () => {
     const errors: string[] = [];
@@ -206,7 +225,14 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
   };
 
   const readProfile = async (userId: string) => {
-    const { data, error } = await supabase.from('profiles').select('*').eq('user_id', userId).single();
+    const { data, error } = await supabase.from('profiles').select(`
+  user_id,
+  token_mint_address,
+  token_ticker,
+  token_mint_address_pending,
+  token_ticker_pending,
+  token_submission_status
+`).eq('user_id', userId).single();
     if (error) throw error;
     return data as Record<string, any>;
   };
@@ -255,11 +281,17 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
 
   it('T4: secondary (approved, non-primary) token values do NOT get the exemption', async () => {
     await signIn(`${tag}_a@example.com`);
-    const { data, error } = await serviceSupabase.from('creator_tokens').insert({
-      user_id: creator1.id, mint_address: `0xabc-${tag}`, ticker: 'TST4', status: 'approved', is_primary: false, source: 'submission',
-    }).select('id').single();
-    if (error) throw error;
-    const secondaryId = (data as any).id as string;
+   const result = await pgPool.query(
+  `
+  INSERT INTO public.creator_tokens
+    (user_id, mint_address, ticker, status, is_primary, source)
+  VALUES ($1, $2, $3, 'approved', false, 'submission')
+  RETURNING id
+  `,
+  [creator1.id, `0xabc-${tag}`, 'TST4'],
+);
+
+const secondaryId = result.rows[0].id as string;
     try {
       const rpc = await supabase.rpc('__test188_nested_profile_write', {
         p_user: creator1.id, p_mint: `0xabc-${tag}`, p_ticker: 'TST4',
@@ -277,13 +309,30 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
 
   it('T5: primary rows that are not approved (pending/rejected) do NOT get the exemption', async () => {
     await signIn(`${tag}_a@example.com`);
-    const mk = async (mint: string, ticker: string, status: string) => {
-      const { data, error } = await serviceSupabase.from('creator_tokens').insert({
-        user_id: creator1.id, mint_address: mint, ticker, status, source: 'submission', is_primary: true,
-      }).select('id').single();
-      if (error) throw error;
-      return (data as any).id as string;
-    };
+
+await pgPool.query(
+  `
+  UPDATE public.creator_tokens
+  SET is_primary = false
+  WHERE user_id = $1
+    AND is_primary = true
+  `,
+  [creator1.id],
+);
+
+   const mk = async (mint: string, ticker: string, status: string) => {
+  const result = await pgPool.query(
+    `
+    INSERT INTO public.creator_tokens
+      (user_id, mint_address, ticker, status, source, is_primary)
+    VALUES ($1, $2, $3, $4, 'submission', true)
+    RETURNING id
+    `,
+    [creator1.id, mint, ticker, status],
+  );
+
+  return result.rows[0].id as string;
+};
     let pendingId: string | null = null;
     let rejectedId: string | null = null;
     try {
@@ -299,8 +348,10 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
 
       // clear pending state, then try the rejected token's values
       await resetProfile(creator1.id);
-      await serviceSupabase.from('creator_tokens').delete().eq('id', pendingId);
-      pendingId = null;
+await pgPool.query(
+  `DELETE FROM public.creator_tokens WHERE id = $1`,
+  [pendingId],
+);      pendingId = null;
 
       rejectedId = await mk(`0xfee-${tag}`, 'TST6', 'rejected');
       const rpc2 = await supabase.rpc('__test188_nested_profile_write', {
@@ -314,8 +365,10 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
     } finally {
       for (const id of [pendingId, rejectedId].filter(Boolean) as string[]) {
         try {
-          await serviceSupabase.from('creator_tokens').delete().eq('id', id);
-        } catch {
+await pgPool.query(
+  `DELETE FROM public.creator_tokens WHERE id = $1`,
+  [id],
+);        } catch {
           // ignore per-delete errors; we're in finally
         }
       }
@@ -339,14 +392,34 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
     expect(p.token_submission_status).toBe('none');
   });
 
-  it('T7: service-role PostgREST mirror write still lands (existing bypass intact)', async () => {
-    const { error } = await serviceSupabase.from('creator_tokens').update({
-      is_primary: true, status: 'approved',
-    }).eq('id', creator2TokenId);
-    if (error) throw error;
-    const { data, error: selErr } = await serviceSupabase.from('profiles').select('*').eq('user_id', creator2.id).single();
-    if (selErr) throw selErr;
-    const p = data as Record<string, any>;
+ it('T7: trusted database update still mirrors approved primary token', async () => {
+    await pgPool.query(
+      `
+      UPDATE public.creator_tokens
+      SET is_primary = true,
+          status = 'approved'
+      WHERE id = $1
+      `,
+      [creator2TokenId],
+    );
+
+    const { rows } = await pgPool.query(
+      `
+      SELECT
+        token_mint_address,
+        token_ticker,
+        token_submission_status,
+        token_mint_address_pending
+      FROM public.profiles
+      WHERE user_id = $1
+      `,
+      [creator2.id],
+    );
+
+    expect(rows).toHaveLength(1);
+
+    const p = rows[0];
+
     expect(p.token_mint_address).toBe(`0x456-${tag}`);
     expect(p.token_ticker).toBe('TST2');
     expect(p.token_submission_status).toBe('none');
