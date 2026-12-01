@@ -41,6 +41,52 @@ const BodySchema = z.discriminatedUnion("action", [
 
 type WalletIntent = z.infer<typeof ChallengeSchema>["intent"];
 
+type WalletProfile = {
+  wallet_address: string | null;
+  username: string | null;
+  display_name: string | null;
+};
+
+type AuthenticateInput = {
+  authorization: string;
+  supabaseUrl: string;
+  anonKey: string;
+};
+
+type ProfileLookupInput = {
+  admin: SupabaseClient;
+  userId: string;
+};
+
+type WalletChallengeInput = {
+  admin: SupabaseClient;
+  userId: string;
+  walletAddress: string;
+  intent: WalletIntent;
+};
+
+type ChallengeCreationInput = WalletChallengeInput & {
+  profile: WalletProfile;
+};
+
+type WalletChallenge = {
+  id: string;
+  wallet_address: string;
+  intent: string;
+  message: string;
+  expires_at: string;
+  consumed_at: string | null;
+};
+
+type VerifyChallengeInput = {
+  admin: SupabaseClient;
+  userId: string;
+  challengeId: string;
+  walletAddress: string;
+  message: string;
+  signature: string;
+};
+
 function isOwnableAddress(address: string): boolean {
   try {
     const bytes = bs58.decode(address);
@@ -50,11 +96,11 @@ function isOwnableAddress(address: string): boolean {
   }
 }
 
-async function authenticate(
-  authorization: string,
-  supabaseUrl: string,
-  anonKey: string,
-): Promise<{ userId: string; client: SupabaseClient } | Response> {
+async function authenticate({
+  authorization,
+  supabaseUrl,
+  anonKey,
+}: AuthenticateInput): Promise<{ userId: string } | Response> {
   if (!authorization.startsWith("Bearer ")) {
     return json(401, { error: "invalid authorization" });
   }
@@ -66,13 +112,13 @@ async function authenticate(
   });
   const { data, error } = await client.auth.getUser(token);
   if (error || !data.user) return json(401, { error: "invalid authorization" });
-  return { userId: data.user.id, client };
+  return { userId: data.user.id };
 }
 
-async function getProfile(
-  admin: SupabaseClient,
-  userId: string,
-): Promise<Record<string, unknown> | Response> {
+async function getProfile({
+  admin,
+  userId,
+}: ProfileLookupInput): Promise<WalletProfile | Response> {
   const { data, error } = await admin
     .from("profiles")
     .select("wallet_address,username,display_name")
@@ -87,16 +133,14 @@ async function getProfile(
   return data;
 }
 
-async function createChallenge(
-  admin: SupabaseClient,
-  userId: string,
-  profile: Record<string, unknown>,
-  walletAddress: string,
-  intent: WalletIntent,
-): Promise<Response> {
-  const currentWallet =
-    typeof profile.wallet_address === "string" ? profile.wallet_address : null;
-
+function getWalletConflict(
+  {
+    profile,
+    walletAddress,
+    intent,
+  }: Pick<ChallengeCreationInput, "profile" | "walletAddress" | "intent">,
+): Response | null {
+  const currentWallet = profile.wallet_address;
   if (intent === "link" && currentWallet) {
     return json(409, {
       error: "A wallet is already linked. Request a wallet change instead.",
@@ -115,7 +159,14 @@ async function createChallenge(
       code: "wallet_already_linked",
     });
   }
+  return null;
+}
 
+async function checkWalletAvailability({
+  admin,
+  userId,
+  walletAddress,
+}: Pick<WalletChallengeInput, "admin" | "userId" | "walletAddress">): Promise<Response | null> {
   const { data: existingWallet, error: existingWalletError } = await admin
     .from("profiles")
     .select("user_id")
@@ -133,17 +184,32 @@ async function createChallenge(
       code: "wallet_already_in_use",
     });
   }
+  return null;
+}
 
-  const challengeId = crypto.randomUUID();
-  const issuedAt = new Date();
-  const expiresAt = new Date(issuedAt.getTime() + 5 * 60_000);
-  const handle =
-    typeof profile.username === "string" && profile.username
-      ? `@${profile.username}`
-      : typeof profile.display_name === "string" && profile.display_name
-        ? profile.display_name
-        : "your account";
-  const message = [
+function getProfileHandle(profile: WalletProfile): string {
+  if (profile.username) return `@${profile.username}`;
+  if (profile.display_name) return profile.display_name;
+  return "your account";
+}
+
+function buildChallengeMessage({
+  profile,
+  userId,
+  walletAddress,
+  intent,
+  challengeId,
+  issuedAt,
+}: {
+  profile: WalletProfile;
+  userId: string;
+  walletAddress: string;
+  intent: WalletIntent;
+  challengeId: string;
+  issuedAt: Date;
+}): string {
+  const handle = getProfileHandle(profile);
+  return [
     "Rhozeland wallet ownership verification",
     `Action: ${intent}`,
     `Wallet: ${walletAddress}`,
@@ -151,6 +217,36 @@ async function createChallenge(
     `Nonce: ${challengeId}`,
     `Issued At: ${issuedAt.toISOString()}`,
   ].join("\n");
+}
+
+async function createChallenge({
+  admin,
+  userId,
+  profile,
+  walletAddress,
+  intent,
+}: ChallengeCreationInput): Promise<Response> {
+  const walletConflict = getWalletConflict({ profile, walletAddress, intent });
+  if (walletConflict) return walletConflict;
+
+  const availabilityError = await checkWalletAvailability({
+    admin,
+    userId,
+    walletAddress,
+  });
+  if (availabilityError) return availabilityError;
+
+  const challengeId = crypto.randomUUID();
+  const issuedAt = new Date();
+  const expiresAt = new Date(issuedAt.getTime() + 5 * 60_000);
+  const message = buildChallengeMessage({
+    profile,
+    userId,
+    walletAddress,
+    intent,
+    challengeId,
+    issuedAt,
+  });
 
   const { error } = await admin.from("wallet_verification_challenges").insert({
     id: challengeId,
@@ -172,14 +268,11 @@ async function createChallenge(
   });
 }
 
-async function verifyChallenge(
-  admin: SupabaseClient,
-  userId: string,
-  challengeId: string,
-  walletAddress: string,
-  message: string,
-  signature: string,
-): Promise<Response> {
+async function loadChallenge({
+  admin,
+  userId,
+  challengeId,
+}: Pick<VerifyChallengeInput, "admin" | "userId" | "challengeId">): Promise<WalletChallenge | Response> {
   const { data: challenge, error: challengeError } = await admin
     .from("wallet_verification_challenges")
     .select("id,wallet_address,intent,message,expires_at,consumed_at")
@@ -192,6 +285,18 @@ async function verifyChallenge(
     return json(500, { error: "could not load wallet verification challenge" });
   }
   if (!challenge) return json(404, { error: "wallet verification challenge not found" });
+  return challenge;
+}
+
+function getChallengeError(
+  {
+    challenge,
+    walletAddress,
+    message,
+  }: Pick<VerifyChallengeInput, "walletAddress" | "message"> & {
+    challenge: WalletChallenge;
+  },
+): Response | null {
   if (challenge.consumed_at) {
     return json(409, { error: "wallet verification challenge has already been used" });
   }
@@ -201,10 +306,14 @@ async function verifyChallenge(
   if (challenge.wallet_address !== walletAddress || challenge.message !== message) {
     return json(400, { error: "wallet verification challenge does not match" });
   }
-  if (!isValidWalletSignature(message, signature, walletAddress)) {
-    return json(401, { error: "signature does not match the wallet" });
-  }
+  return null;
+}
 
+async function completeChallenge(
+  challenge: WalletChallenge,
+  input: VerifyChallengeInput,
+): Promise<Response> {
+  const { admin, userId, challengeId, walletAddress } = input;
   const intent = challenge.intent as WalletIntent;
   const { data: completed, error: completionError } = await admin.rpc(
     "complete_wallet_verification",
@@ -233,6 +342,23 @@ async function verifyChallenge(
   });
 }
 
+async function verifyChallenge(input: VerifyChallengeInput): Promise<Response> {
+  const challenge = await loadChallenge(input);
+  if (challenge instanceof Response) return challenge;
+
+  const challengeError = getChallengeError({
+    challenge,
+    walletAddress: input.walletAddress,
+    message: input.message,
+  });
+  if (challengeError) return challengeError;
+  if (!isValidWalletSignature(input.message, input.signature, input.walletAddress)) {
+    return json(401, { error: "signature does not match the wallet" });
+  }
+
+  return completeChallenge(challenge, input);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json(405, { error: "method not allowed" });
@@ -259,7 +385,11 @@ Deno.serve(async (req) => {
     return json(400, { error: "invalid request", details: parsed.error.flatten() });
   }
 
-  const authenticated = await authenticate(authorization, supabaseUrl, anonKey);
+  const authenticated = await authenticate({
+    authorization,
+    supabaseUrl,
+    anonKey,
+  });
   if (authenticated instanceof Response) return authenticated;
 
   const admin = createClient(supabaseUrl, serviceKey, {
@@ -270,25 +400,25 @@ Deno.serve(async (req) => {
     return json(400, { error: "invalid or non-signable Solana wallet address" });
   }
 
-  const profile = await getProfile(admin, authenticated.userId);
+  const profile = await getProfile({ admin, userId: authenticated.userId });
   if (profile instanceof Response) return profile;
 
   if (parsed.data.action === "challenge") {
-    return createChallenge(
+    return createChallenge({
       admin,
-      authenticated.userId,
+      userId: authenticated.userId,
       profile,
-      parsed.data.walletAddress,
-      parsed.data.intent,
-    );
+      walletAddress: parsed.data.walletAddress,
+      intent: parsed.data.intent,
+    });
   }
 
-  return verifyChallenge(
+  return verifyChallenge({
     admin,
-    authenticated.userId,
-    parsed.data.challengeId,
-    parsed.data.walletAddress,
-    parsed.data.message,
-    parsed.data.signature,
-  );
+    userId: authenticated.userId,
+    challengeId: parsed.data.challengeId,
+    walletAddress: parsed.data.walletAddress,
+    message: parsed.data.message,
+    signature: parsed.data.signature,
+  });
 });

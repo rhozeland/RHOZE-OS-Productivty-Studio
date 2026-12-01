@@ -36,10 +36,23 @@ function isExpectedWalletResponse(
   result: WalletVerificationResponse,
   expected: Pick<WalletVerificationOptions, "walletAddress" | "intent">,
 ): boolean {
-  if (!result.verified) return false;
-  if (result.walletAddress !== expected.walletAddress) return false;
-  if (expected.intent !== "change") return true;
-  return result.changeRequested === true;
+  return result.verified &&
+    matchesExpectedWallet(result, expected) &&
+    matchesExpectedIntent(result, expected);
+}
+
+function matchesExpectedWallet(
+  result: WalletVerificationResponse,
+  expected: Pick<WalletVerificationOptions, "walletAddress">,
+): boolean {
+  return result.walletAddress === expected.walletAddress;
+}
+
+function matchesExpectedIntent(
+  result: WalletVerificationResponse,
+  expected: Pick<WalletVerificationOptions, "intent">,
+): boolean {
+  return expected.intent !== "change" || result.changeRequested === true;
 }
 
 async function functionError(error: unknown): Promise<Error> {

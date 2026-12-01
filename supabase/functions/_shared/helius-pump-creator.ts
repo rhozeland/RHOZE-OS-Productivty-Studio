@@ -69,7 +69,7 @@ function getInstructionCreator(instruction: ParsedInstruction): string | null {
     getAccount(instruction.decoded?.accounts, "user");
 }
 
-function getSuccessfulInstructions(value: unknown): ParsedInstruction[] {
+function requireParsedTransaction(value: unknown): ParsedTransactionResult {
   if (!isRecord(value)) {
     throw new CreatorLookupError(
       "invalid_response",
@@ -84,20 +84,38 @@ function getSuccessfulInstructions(value: unknown): ParsedInstruction[] {
       "Helius could not verify a Pump.fun creation transaction.",
     );
   }
-  if (result.parserStatus !== "OK" || result.parsed.transactionStatus !== "OK") {
+  return result;
+}
+
+function assertSuccessfulTransaction(result: ParsedTransactionResult): void {
+  if (
+    result.parserStatus !== "OK" ||
+    result.parsed?.transactionStatus !== "OK"
+  ) {
     throw new CreatorLookupError(
       "invalid_response",
       "Helius could not verify a Pump.fun creation transaction.",
     );
   }
+}
 
-  if (!Array.isArray(result.parsed.instructions)) {
+function getTransactionInstructions(
+  result: ParsedTransactionResult,
+): ParsedInstruction[] {
+  const instructions = result.parsed?.instructions;
+  if (!Array.isArray(instructions)) {
     throw new CreatorLookupError(
       "invalid_response",
       "Helius returned no decoded transaction instructions.",
     );
   }
-  return result.parsed.instructions;
+  return instructions;
+}
+
+function getSuccessfulInstructions(value: unknown): ParsedInstruction[] {
+  const result = requireParsedTransaction(value);
+  assertSuccessfulTransaction(result);
+  return getTransactionInstructions(result);
 }
 
 function isMatchingPumpCreate(
