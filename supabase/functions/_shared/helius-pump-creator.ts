@@ -78,13 +78,13 @@ function getSuccessfulInstructions(value: unknown): ParsedInstruction[] {
   }
 
   const result = value as ParsedTransactionResult;
-  if (result.parserStatus !== "OK") {
+  if (!isRecord(result.parsed)) {
     throw new CreatorLookupError(
       "invalid_response",
       "Helius could not verify a Pump.fun creation transaction.",
     );
   }
-  if (result.parsed?.transactionStatus !== "OK") {
+  if (result.parserStatus !== "OK" || result.parsed.transactionStatus !== "OK") {
     throw new CreatorLookupError(
       "invalid_response",
       "Helius could not verify a Pump.fun creation transaction.",
@@ -100,6 +100,16 @@ function getSuccessfulInstructions(value: unknown): ParsedInstruction[] {
   return result.parsed.instructions;
 }
 
+function isMatchingPumpCreate(
+  instruction: ParsedInstruction,
+  mintAddress: string,
+): boolean {
+  if (instruction.programId !== PUMP_PROGRAM_ID) return false;
+  if (typeof instruction.instructionName !== "string") return false;
+  if (!CREATE_INSTRUCTIONS.has(instruction.instructionName)) return false;
+  return getInstructionMint(instruction) === mintAddress;
+}
+
 function getMatchingInstructionCreator(
   value: unknown,
   mintAddress: string,
@@ -112,10 +122,7 @@ function getMatchingInstructionCreator(
   }
 
   const instruction = value as ParsedInstruction;
-  if (instruction.programId !== PUMP_PROGRAM_ID) return null;
-  if (typeof instruction.instructionName !== "string") return null;
-  if (!CREATE_INSTRUCTIONS.has(instruction.instructionName)) return null;
-  if (getInstructionMint(instruction) !== mintAddress) return null;
+  if (!isMatchingPumpCreate(instruction, mintAddress)) return null;
 
   const creator = getInstructionCreator(instruction);
   if (!creator) {

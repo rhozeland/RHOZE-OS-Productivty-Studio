@@ -42,6 +42,51 @@ function shouldShowRemoveButton(
   return Boolean(pendingMint);
 }
 
+function getMintAddressInputValue(value: string): string {
+  const raw = value.trim();
+  const match = raw.match(/pump\.fun\/(?:coin\/)?([1-9A-HJ-NP-Za-km-z]{32,44})/i);
+  return match ? match[1] : raw;
+}
+
+function TokenVerificationActions({
+  status,
+  verifying,
+  disabled,
+  canRemoveToken,
+  onVerify,
+  onRemove,
+}: {
+  status: TokenSubmissionStatus;
+  verifying: boolean;
+  disabled: boolean;
+  canRemoveToken: boolean;
+  onVerify: () => void;
+  onRemove: () => void;
+}) {
+  let verifyLabel = "Submit & verify token";
+  if (verifying) verifyLabel = "Verifying...";
+  else if (status === "pending") verifyLabel = "Verify pending token";
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" size="sm" onClick={onVerify} disabled={disabled}>
+        {verifyLabel}
+      </Button>
+      {canRemoveToken && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={onRemove}
+          disabled={disabled}
+        >
+          Remove linked token
+        </Button>
+      )}
+    </div>
+  );
+}
+
 const STATUS_META: Record<TokenSubmissionStatus, { label: string; tone: string }> = {
   none: { label: "Not submitted", tone: "bg-muted text-muted-foreground" },
   pending: {
@@ -141,11 +186,7 @@ export default function ArtistTokenVerificationCard({
       <div className="grid grid-cols-1 sm:grid-cols-[1fr_140px] gap-2">
         <Input
           value={tokenMint}
-          onChange={(event) => {
-            const raw = event.target.value.trim();
-            const match = raw.match(/pump\.fun\/(?:coin\/)?([1-9A-HJ-NP-Za-km-z]{32,44})/i);
-            onTokenMintChange(match ? match[1] : raw);
-          }}
+          onChange={(event) => onTokenMintChange(getMintAddressInputValue(event.target.value))}
           placeholder="pump.fun URL or mint address"
           className="font-mono text-xs"
         />
@@ -160,26 +201,14 @@ export default function ArtistTokenVerificationCard({
       <p className="text-[10px] text-muted-foreground">
         Your current live token stays visible until the new mint is verified. If verification is cancelled or fails, choose Verify token to retry. These fields are saved separately from your profile.
       </p>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={onVerify} disabled={disabled}>
-          {verifying
-            ? "Verifying..."
-            : status === "pending"
-              ? "Verify pending token"
-              : "Submit & verify token"}
-        </Button>
-        {canRemoveToken && (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={onRemove}
-            disabled={disabled}
-          >
-            Remove linked token
-          </Button>
-        )}
-      </div>
+      <TokenVerificationActions
+        status={status}
+        verifying={verifying}
+        disabled={disabled}
+        canRemoveToken={canRemoveToken}
+        onVerify={onVerify}
+        onRemove={onRemove}
+      />
     </div>
   );
 }

@@ -34,12 +34,11 @@ export class WalletVerificationError extends Error {
 
 function isExpectedWalletResponse(
   result: WalletVerificationResponse,
-  walletAddress: string,
-  intent: WalletVerificationIntent,
+  expected: Pick<WalletVerificationOptions, "walletAddress" | "intent">,
 ): boolean {
   if (!result.verified) return false;
-  if (result.walletAddress !== walletAddress) return false;
-  if (intent !== "change") return true;
+  if (result.walletAddress !== expected.walletAddress) return false;
+  if (expected.intent !== "change") return true;
   return result.changeRequested === true;
 }
 
@@ -50,8 +49,7 @@ async function functionError(error: unknown): Promise<Error> {
 }
 
 async function requestChallenge(
-  walletAddress: string,
-  intent: WalletVerificationIntent,
+  options: Pick<WalletVerificationOptions, "walletAddress" | "intent">,
 ): Promise<ChallengeResponse> {
   const { data: challenge, error: challengeError } =
     await supabase.functions.invoke<ChallengeResponse>(
@@ -59,8 +57,8 @@ async function requestChallenge(
       {
         body: {
           action: "challenge",
-          walletAddress,
-          intent,
+          walletAddress: options.walletAddress,
+          intent: options.intent,
         },
       },
     );
@@ -75,13 +73,19 @@ async function requestChallenge(
   return challenge;
 }
 
-async function confirmWalletVerification(
-  challengeId: string,
-  walletAddress: string,
-  message: string,
-  signature: string,
-  intent: WalletVerificationIntent,
-): Promise<WalletVerificationResponse> {
+async function confirmWalletVerification({
+  challengeId,
+  walletAddress,
+  message,
+  signature,
+  intent,
+}: {
+  challengeId: string;
+  walletAddress: string;
+  message: string;
+  signature: string;
+  intent: WalletVerificationIntent;
+}): Promise<WalletVerificationResponse> {
   const { data: result, error: verificationError } =
     await supabase.functions.invoke<WalletVerificationResponse>(
       "verify-wallet-ownership",
@@ -100,7 +104,7 @@ async function confirmWalletVerification(
   if (!result) {
     throw new Error("Wallet verification was not confirmed by the server.");
   }
-  if (!isExpectedWalletResponse(result, walletAddress, intent)) {
+  if (!isExpectedWalletResponse(result, { walletAddress, intent })) {
     throw new Error("Wallet verification was not confirmed by the server.");
   }
 
@@ -119,15 +123,15 @@ export async function verifyWalletOwnership({
     throw new Error("Connect a wallet that supports message signing.");
   }
 
-  const challenge = await requestChallenge(walletAddress, intent);
+  const challenge = await requestChallenge({ walletAddress, intent });
   const signature = bs58.encode(
     await signMessage(new TextEncoder().encode(challenge.message)),
   );
-  return confirmWalletVerification(
-    challenge.challengeId,
+  return confirmWalletVerification({
+    challengeId: challenge.challengeId,
     walletAddress,
-    challenge.message,
+    message: challenge.message,
     signature,
     intent,
-  );
+  });
 }

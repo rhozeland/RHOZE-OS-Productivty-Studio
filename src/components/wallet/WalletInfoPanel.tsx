@@ -6,6 +6,16 @@ import { Separator } from "@/components/ui/separator";
 import ClaimLimitsControl from "@/components/settings/ClaimLimitsControl";
 import WalletButton from "@/components/WalletButton";
 
+async function fetchLinkedWallet() {
+  const { data, error } = await supabase.rpc("get_my_private_profile_fields");
+  if (error) throw error;
+
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new Error("Could not load your linked wallet.");
+
+  return { walletAddress: row.wallet_address || null };
+}
+
 type WalletUnlinkedStateProps = { connected: boolean };
 
 const WalletUnlinkedState = ({ connected }: WalletUnlinkedStateProps) => (
@@ -35,6 +45,34 @@ const WalletQueryError = ({ onRetry }: WalletQueryErrorProps) => (
   </div>
 );
 
+function WalletBindingResult({
+  isLoading,
+  isError,
+  walletAddress,
+  connected,
+  onRetry,
+}: {
+  isLoading: boolean;
+  isError: boolean;
+  walletAddress?: string | null;
+  connected: boolean;
+  onRetry: () => void;
+}) {
+  if (isLoading) {
+    return <p className="text-sm text-muted-foreground">Checking linked wallet…</p>;
+  }
+  if (isError) return <WalletQueryError onRetry={onRetry} />;
+  if (!walletAddress) return <WalletUnlinkedState connected={connected} />;
+
+  return (
+    <div className="flex items-center gap-2">
+      <code className="text-xs font-mono bg-muted px-3 py-2 rounded-lg flex-1 truncate">
+        {walletAddress}
+      </code>
+    </div>
+  );
+}
+
 /**
  * Self-contained wallet info panel — reused inside the Vault "Wallet" lightbox.
  * Shows the connected Solana wallet (or empty state) and the claim safety
@@ -47,15 +85,7 @@ const WalletInfoPanel = () => {
   const walletProfileQuery = useQuery({
     queryKey: ["wallet-binding", user?.id],
     enabled: !!user,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_my_private_profile_fields");
-      if (error) throw error;
-
-      const row = Array.isArray(data) ? data[0] : data;
-      if (!row) throw new Error("Could not load your linked wallet.");
-
-      return { walletAddress: row.wallet_address || null };
-    },
+    queryFn: fetchLinkedWallet,
   });
 
   return (
@@ -64,19 +94,13 @@ const WalletInfoPanel = () => {
         <p className="text-xs text-muted-foreground">
           One verified wallet is linked per account. To change it, connect the replacement wallet and choose “Request wallet change” from the wallet menu; the request requires admin approval.
         </p>
-        {walletProfileQuery.isLoading ? (
-          <p className="text-sm text-muted-foreground">Checking linked wallet…</p>
-        ) : walletProfileQuery.isError ? (
-          <WalletQueryError onRetry={() => void walletProfileQuery.refetch()} />
-        ) : walletProfileQuery.data?.walletAddress ? (
-          <div className="flex items-center gap-2">
-            <code className="text-xs font-mono bg-muted px-3 py-2 rounded-lg flex-1 truncate">
-              {walletProfileQuery.data.walletAddress}
-            </code>
-          </div>
-        ) : (
-          <WalletUnlinkedState connected={connected} />
-        )}
+        <WalletBindingResult
+          isLoading={walletProfileQuery.isLoading}
+          isError={walletProfileQuery.isError}
+          walletAddress={walletProfileQuery.data?.walletAddress}
+          connected={connected}
+          onRetry={() => void walletProfileQuery.refetch()}
+        />
       </div>
       <Separator />
       <ClaimLimitsControl />
