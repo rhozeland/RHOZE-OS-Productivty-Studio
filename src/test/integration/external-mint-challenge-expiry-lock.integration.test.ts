@@ -16,10 +16,10 @@ const getLocalDatabaseUrl = (): string => {
   try {
     const command = process.platform === "win32"
       ? process.env.ComSpec ?? process.env.COMSPEC ?? "cmd.exe"
-      : "npx";
+      : "supabase";
     const args = process.platform === "win32"
-      ? ["/d", "/s", "/c", "npx.cmd --no-install supabase status --output env"]
-      : ["--no-install", "supabase", "status", "--output", "env"];
+      ? ["/d", "/s", "/c", "supabase status --output env"]
+      : ["status", "--output", "env"];
     statusOutput = execFileSync(command, args, {
       encoding: "utf8",
       timeout: 15_000,
