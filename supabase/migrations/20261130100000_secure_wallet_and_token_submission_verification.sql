@@ -1,6 +1,6 @@
 -- Wallet ownership verification (the wallet_verification_challenges table and
 -- complete_wallet_verification) was removed from this migration: it is provided
--- by the US114 wallet migrations (20261021120000_wallet_verification_challenges,
+-- by the US114 wallet migrations (20261021130000_wallet_verification_challenges,
 -- 20261118120000_atomic_wallet_verification_writes) and the verify-wallet-ownership
 -- function that uses them. This migration keeps the artist token submission changes.
 
