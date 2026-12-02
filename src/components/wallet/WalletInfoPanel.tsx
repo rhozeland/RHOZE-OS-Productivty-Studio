@@ -5,6 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Separator } from "@/components/ui/separator";
 import ClaimLimitsControl from "@/components/settings/ClaimLimitsControl";
 import WalletButton from "@/components/WalletButton";
+import PendingWalletChangeNotice from "@/components/wallet/PendingWalletChangeNotice";
 
 async function fetchLinkedWallet() {
   const { data, error } = await supabase.rpc("get_my_private_profile_fields");
@@ -23,7 +24,7 @@ const WalletUnlinkedState = ({ connected }: WalletUnlinkedStateProps) => (
     <p className="text-sm text-foreground font-medium">No wallet connected</p>
     <p className="text-xs text-muted-foreground">
       {connected
-        ? "Your wallet is connected in this browser but isn't linked to your Rhozeland account yet. Open the wallet menu and choose “Verify and link wallet.”"
+        ? "Your wallet is connected in this browser but isn't linked to your Rhozeland account yet. Open the wallet menu and choose “Verify wallet.”"
         : "Link Phantom, Solflare, or Backpack to claim $RHOZE and trade Artist Shares. You'll sign a free off-chain message to verify ownership."}
     </p>
     <WalletButton />
@@ -65,25 +66,28 @@ function WalletBindingResult({
   if (!walletAddress) return <WalletUnlinkedState connected={connected} />;
 
   return (
-    <div className="flex items-center gap-2">
-      <code className="text-xs font-mono bg-muted px-3 py-2 rounded-lg flex-1 truncate">
+    <>
+      <code className="block text-xs font-mono bg-muted px-3 py-2 rounded-lg truncate">
         {walletAddress}
       </code>
-    </div>
+      <PendingWalletChangeNotice />
+    </>
   );
 }
 
 /**
  * Self-contained wallet info panel — reused inside the Vault "Wallet" lightbox.
  * Shows the connected Solana wallet (or empty state) and the claim safety
- * limits control. Wallet binding is intentionally 1:1 and locked on connect.
+ * limits control. Wallet binding is intentionally 1:1 and locked once
+ * verified; switching goes through an admin-approved change request.
  */
 const WalletInfoPanel = () => {
   const { user } = useAuth();
   const { connected } = useWallet();
 
+  // WalletButton refreshes this key after a wallet is linked or a change is filed.
   const walletProfileQuery = useQuery({
-    queryKey: ["wallet-binding", user?.id],
+    queryKey: ["wallet-panel-profile", user?.id],
     enabled: !!user,
     queryFn: fetchLinkedWallet,
   });
