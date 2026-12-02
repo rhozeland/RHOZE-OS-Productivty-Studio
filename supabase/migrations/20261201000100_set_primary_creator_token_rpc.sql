@@ -19,8 +19,12 @@
 --   equal the creator's current approved primary row) even under an authenticated non-admin JWT, so the RPC
 --   must not and does not touch public.profiles.
 --
--- Concurrency: the initial SELECT ... FOR UPDATE on the caller's own token row serializes concurrent
---   set_primary calls for the same creator; the non-deferrable unique index remains the hard backstop.
+-- Concurrency: all three state-changing RPCs (review_creator_token, submit_creator_token,
+--   set_primary_creator_token) now lock the creator's rows in deterministic `ORDER BY id` order
+--   first, eliminating the ABBA deadlock window against review_creator_token and
+--   submit_creator_token. The deterministic full-lock is taken before the target-row read,
+--   which becomes a re-read under the already-held lock set; the non-deferrable unique index
+--   remains the hard backstop.
 
 CREATE OR REPLACE FUNCTION public.set_primary_creator_token(
     p_token_id uuid
@@ -43,7 +47,10 @@ BEGIN
         USING ERRCODE = '42501';
     END IF;
 
-    -- Lock the target token row to prevent concurrent modifications
+    -- Lock all of the creator's token rows in deterministic order
+    PERFORM 1 FROM public.creator_tokens WHERE user_id = v_user ORDER BY id FOR UPDATE;
+
+    -- Re-read the target token row under the already-held lock
     SELECT 
         status,
         source,

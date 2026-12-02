@@ -616,4 +616,77 @@ _expected_updated_at: pendingRow.updated_at,
       );
     }
   });
+
+  it('8: approving a simulated-source pending token never auto-promotes to primary', async () => {
+    // Seed a pending 'simulated' token via pgPool (source CHECK constraint in
+    // migration 20261116033310 allows 'submission','backfill','simulated','external').
+    // Creator1 has no other primary at this point (beforeEach already demotes).
+    const simMint = `0xsim-${tag}`;
+    const simTicker = 'SIM';
+    const simSeed = await pgPool.query(
+      `
+      INSERT INTO public.creator_tokens (user_id, mint_address, ticker, status, source, is_primary)
+      VALUES ($1, $2, $3, 'pending', 'simulated', false)
+      RETURNING id, updated_at
+      `,
+      [creator1.id, simMint, simTicker],
+    );
+    const simId = simSeed.rows[0].id as string;
+    const simRow = await fetchTokenRow(simId);
+
+    try {
+      const { data, error } = await adminRpc({
+        _token_id: simId,
+        _decision: 'approved',
+        _expected_mint: simRow.mint_address,
+        _expected_ticker: simRow.ticker,
+        _expected_updated_at: simRow.updated_at,
+      });
+      expect(error).toBeNull();
+      expect(data).toMatchObject({
+        status: 'approved',
+        is_primary: false,
+        approved_by: admin.id,
+      });
+
+      // Mirror trigger must NOT fire for simulated source: profile mirror stays empty.
+      const p = await readProfile(creator1.id);
+      expect(p.token_mint_address).toBeNull();
+      expect(p.token_ticker).toBeNull();
+      expect(p.token_submission_status).toBe('none');
+
+      // Approving a 'submission' row afterwards DOES auto-promote: the simulated
+      // approval consumed neither the primary slot nor broke the unique-index path.
+      const rowA = await fetchTokenRow(creator1TokenIdA);
+      const { data: dataA, error: errA } = await adminRpc({
+        _token_id: creator1TokenIdA,
+        _decision: 'approved',
+        _expected_mint: rowA.mint_address,
+        _expected_ticker: rowA.ticker,
+        _expected_updated_at: rowA.updated_at,
+      });
+      expect(errA).toBeNull();
+      expect(dataA).toMatchObject({ status: 'approved', is_primary: true });
+
+      const pA = await readProfile(creator1.id);
+      expect(pA.token_mint_address).toBe(`0x123-${tag}`);
+      expect(pA.token_ticker).toBe('TST1');
+      expect(pA.token_submission_status).toBe('none');
+    } finally {
+      // Clean up the seeded simulated row so tests remain order-independent.
+      await pgPool.query(
+        `DELETE FROM public.creator_tokens WHERE id = $1`,
+        [simId],
+      );
+      await resetProfile(creator1.id);
+      for (const id of [creator1.id, creator2.id]) {
+        await serviceSupabase
+          .from('creator_tokens')
+          .update({ is_primary: false })
+          .eq('user_id', id)
+          .eq('is_primary', true);
+      }
+      await resetTokens();
+    }
+  });
 });

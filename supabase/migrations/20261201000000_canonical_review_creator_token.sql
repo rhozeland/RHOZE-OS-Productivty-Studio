@@ -1,7 +1,8 @@
 -- US169 / Task #188 Increment 2A — canonical admin review/approval for creator_tokens;
 -- supersedes the review_creator_token definition from 20260530064402 (never edit the historical migration);
 -- note the TOCTOU binding is unconditional (no _strict flag) following the review_token_submission v5 pattern;
--- note it relies on mirror_primary_token_to_profile for profiles sync and is compatible with the Increment 1 canonical-mirror exemption in enforce_token_approval.
+-- note it relies on mirror_primary_token_to_profile for profiles sync and is compatible with the Increment 1 canonical-mirror exemption in enforce_token_approval;
+-- auto-promotion is source-gated: only submission/backfill/external sources may become primary via review — simulated NEVER becomes primary via review.
 
 DROP FUNCTION IF EXISTS public.review_creator_token(uuid, text, text);
 
@@ -19,6 +20,7 @@ DECLARE
   v_user_id uuid;
   v_row public.creator_tokens;
   v_has_other_primary boolean;
+  v_source_is_eligible boolean;
 BEGIN
   -- Admin check
   IF auth.uid() IS NULL OR NOT public.has_role(auth.uid(), 'admin') THEN
@@ -67,12 +69,15 @@ BEGIN
         AND ct.status = 'approved'
     ) INTO v_has_other_primary;
 
+    -- Check if the source is eligible for auto-promotion
+    v_source_is_eligible := v_row.source IN ('submission', 'backfill', 'external');
+
     UPDATE public.creator_tokens
        SET status = 'approved',
            approved_at = now(),
            approved_by = auth.uid(),
            reject_reason = NULL,
-           is_primary = NOT v_has_other_primary
+           is_primary = (v_source_is_eligible AND NOT v_has_other_primary)
      WHERE id = _token_id
      RETURNING * INTO v_row;
 
@@ -95,6 +100,6 @@ REVOKE ALL ON FUNCTION public.review_creator_token(uuid, text, text, text, text,
 REVOKE ALL ON FUNCTION public.review_creator_token(uuid, text, text, text, text, timestamptz) FROM anon;
 GRANT EXECUTE ON FUNCTION public.review_creator_token(uuid, text, text, text, text, timestamptz) TO authenticated;
 
-COMMENT ON FUNCTION public.review_creator_token(uuid, text, text, text, text, timestamptz) IS 'US169 Task #188 Increment 2A: admin-only canonical creator-token review. Locks the creator''s token rows FOR UPDATE, binds to expected mint/ticker/updated_at (TOCTOU), only reviews pending rows, auto-promotes to primary when no other approved primary exists, relies on mirror_primary_token_to_profile for profiles sync.';
+COMMENT ON FUNCTION public.review_creator_token(uuid, text, text, text, text, timestamptz) IS 'US169 Task #188 Increment 2A: admin-only canonical creator-token review. Locks the creator''s token rows FOR UPDATE, binds to expected mint/ticker/updated_at (TOCTOU), only reviews pending rows, auto-promotes to primary when no other approved primary exists and source is submission/backfill/external (simulated NEVER becomes primary via review), relies on mirror_primary_token_to_profile for profiles sync.';
 
 -- Callers must pass the row's mint/ticker/updated_at as displayed, and that reason is stored verbatim (NULL allowed).

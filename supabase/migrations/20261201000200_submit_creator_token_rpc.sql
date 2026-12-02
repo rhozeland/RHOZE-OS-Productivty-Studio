@@ -1,4 +1,5 @@
--- Submit Creator Token RPC-- US169 / Task #188 Increment 2A
+-- Submit Creator Token RPC
+-- US169 / Task #188 Increment 2A
 -- Implements canonical creator token submission workflow per Docs/canonical-creator-token-data-model.md §6
 -- and enforces invariants §12 (1-3).
 --
@@ -14,15 +15,26 @@
 --    - reject mints ending in 'RHOZE' (simulated launchpad tokens)
 --    - ticker: required; normalize to uppercase alphanumeric, 1..10 chars
 --    - name: optional; trim; empty string → NULL; cap at 120 chars
--- 4. Duplicate handling with FOR UPDATE locks (resolution order):
---    a. Lock/inspect row with the submitted mint.
+-- 4. Lock ordering (deterministic, deadlock-safe):
+--    a. FIRST lock ALL of the caller's token rows in deterministic `ORDER BY id` order
+--       (the same convention shared with review_creator_token and set_primary_creator_token,
+--       eliminating any ABBA deadlock window between the three state-changing RPCs).
+--    b. Inspect the row with the submitted mint as a PLAIN read (no FOR UPDATE):
 --       - other user's row → ERRCODE 42501 'mint address already submitted'
+--         (deliberately WITHOUT taking a lock on a foreign row — a FOR UPDATE on another
+--         user's row after locking our own rows is exactly the cross-user ABBA cycle
+--         P4/P5 identified; the UNIQUE(mint_address) constraint remains the concurrency
+--         backstop: a concurrent insert of the same mint hits the existing
+--         unique_violation handlers on the UPDATE and INSERT paths,
+--         'mint address already registered', 23505)
 --       - own row, status='approved' → ERRCODE 22023 'token already approved'
+--         (already covered by the user-wide lock, so the plain read is race-free)
 --       - own row, status IN ('pending','rejected') → check if caller has a DIFFERENT open pending row;
 --         if yes → ERRCODE 22023 'duplicate open submission: a pending submission already exists for this creator'
 --         else → UPDATE this row (clearing approval/rejection metadata)
---    b. No mint match: find caller's oldest pending row FOR UPDATE; if found, UPDATE it (with unique_violation handler)
---    c. Else INSERT (with unique_violation handler), RETURNING *.
+--    c. No mint match: find caller's oldest pending row FOR UPDATE (already held via the
+--       user-wide lock; kept for clarity); if found, UPDATE it (with unique_violation handler)
+--    d. Else INSERT (with unique_violation handler), RETURNING *.
 -- 5. Never writes to profiles (mirror trigger handles approved+primary rows only).
 --    Never creates simulated tokens (source is always 'submission').
 
@@ -100,11 +112,24 @@ BEGIN
         END IF;
     END IF;
 
-    -- 5a. Lock/inspect row with the submitted mint
+    -- Deterministic full-lock: take the common lock convention shared with
+    -- review_creator_token and set_primary_creator_token — lock ALL of the
+    -- caller's token rows in `ORDER BY id` order BEFORE any per-row read, so
+    -- concurrent calls by the same creator can never deadlock (ABBA-free).
+    PERFORM 1 FROM public.creator_tokens WHERE user_id = v_user_id ORDER BY id FOR UPDATE;
+
+    -- 5a. Inspect row with the submitted mint (plain read, no FOR UPDATE):
+    --     (a) if the mint row belongs to the caller it is already locked by the
+    --         user-wide lock above;
+    --     (b) if it belongs to ANOTHER user, we must reject with 42501 WITHOUT
+    --         taking a lock on their row — a FOR UPDATE on a foreign row after
+    --         locking own rows is exactly the cross-user ABBA cycle P4/P5
+    --         identified. UNIQUE(mint_address) remains the concurrency backstop:
+    --         a concurrent insert of the same mint by another transaction hits
+    --         the existing unique_violation handlers below.
     SELECT * INTO v_existing_row
     FROM public.creator_tokens
-    WHERE mint_address = v_mint
-    FOR UPDATE;
+    WHERE mint_address = v_mint;
 
     IF FOUND THEN
         -- other user's row
@@ -124,6 +149,8 @@ BEGIN
             -- Check if caller has a DIFFERENT open pending row.
             -- EXISTS + FOR UPDATE inside the subquery: FOR UPDATE cannot be
             -- used directly with aggregates, so COUNT(*) is not an option here.
+            -- The FOR UPDATE is redundant-but-harmless: those rows are already
+            -- locked by the user-wide deterministic lock above.
             SELECT EXISTS (
                 SELECT 1
                 FROM public.creator_tokens
@@ -164,6 +191,7 @@ BEGIN
     END IF;
 
     -- 5b. No mint match: find caller's oldest pending row
+    -- (the FOR UPDATE is already-held via the user-wide deterministic lock; kept for clarity)
     SELECT id INTO v_oldest_pending_id
     FROM public.creator_tokens
     WHERE user_id = v_user_id
