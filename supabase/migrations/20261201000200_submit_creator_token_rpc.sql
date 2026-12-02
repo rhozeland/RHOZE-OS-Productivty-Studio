@@ -1,5 +1,4 @@
-tat-- Submit Creator Token RPC
--- US169 / Task #188 Increment 2A
+-- Submit Creator Token RPC-- US169 / Task #188 Increment 2A
 -- Implements canonical creator token submission workflow per Docs/canonical-creator-token-data-model.md §6
 -- and enforces invariants §12 (1-3).
 --
