@@ -580,4 +580,84 @@ describeIntegration(`Linked-wallet locking — live backend (${skipMessage})`, (
     const second = await requestChange(clientA, userA, replacement);
     expect(second).not.toBe(first);
   });
+
+  describe("wallet links made before signed verification", () => {
+    // beforeEach links walletA to user A directly, with no signed proof —
+    // the way the old WalletButton saved any connected wallet.
+    const linkWithProof = async (client: SupabaseClient, wallet: TestWallet) => {
+      const challenge = await call(client, { action: "challenge", walletAddress: wallet.address });
+      expect(challenge.status).toBe(200);
+      const message = String(challenge.body?.message);
+      return call(client, {
+        action: "verify",
+        challengeId: String(challenge.body?.challengeId),
+        walletAddress: wallet.address,
+        message,
+        signature: wallet.sign(message),
+      });
+    };
+
+    const clearUnverified = async (userIds: string[]) => {
+      const { data, error } = await admin.rpc("clear_unverified_wallet_bindings", {
+        _user_ids: userIds,
+      });
+      if (error) throw error;
+      return data as number;
+    };
+
+    it("clears a link that was never verified and closes its pending change", async () => {
+      const requestId = await requestChange(clientA, userA, replacement);
+
+      expect(await clearUnverified([userA, userB])).toBe(1);
+
+      expect(await binding(userA)).toMatchObject({ wallet_address: null, wallet_locked: false });
+      const { data: request, error } = await admin
+        .from("wallet_change_requests")
+        .select("status, admin_note")
+        .eq("id", requestId)
+        .single();
+      if (error) throw error;
+      expect(request.status).toBe("rejected");
+      expect(request.admin_note).toContain("never verified");
+    });
+
+    it("frees an unverified wallet for the account that can sign for it", async () => {
+      try {
+        const blocked = await linkWithProof(clientB, walletA);
+        expect(blocked.body?.code).toBe("wallet_already_in_use");
+
+        await clearUnverified([userA]);
+
+        expect((await linkWithProof(clientB, walletA)).status).toBe(200);
+        expect((await binding(userB)).wallet_address).toBe(walletA.address);
+      } finally {
+        // beforeEach links walletA to user A again.
+        await admin
+          .from("profiles")
+          .update({ wallet_address: null, wallet_locked: false })
+          .eq("user_id", userB);
+      }
+    });
+
+    it("keeps a link backed by a signed proof", async () => {
+      expect((await linkWithProof(clientB, walletB)).status).toBe(200);
+
+      expect(await clearUnverified([userB])).toBe(0);
+
+      expect(await binding(userB)).toMatchObject({
+        wallet_address: walletB.address,
+        wallet_locked: true,
+      });
+    });
+
+    it("only the service role can clear wallet links", async () => {
+      for (const client of [clientA, clientAdmin]) {
+        const { error } = await client.rpc("clear_unverified_wallet_bindings", {
+          _user_ids: [userA],
+        });
+        expect(error).not.toBeNull();
+      }
+      expect((await binding(userA)).wallet_address).toBe(walletA.address);
+    });
+  });
 });

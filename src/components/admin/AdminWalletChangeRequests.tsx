@@ -5,7 +5,7 @@
  * process_wallet_change RPC, which re-checks that proof and swaps
  * profiles.wallet_address; the table itself has no UPDATE policy.
  */
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,15 +75,21 @@ async function fetchRequests(filter: Filter): Promise<Row[]> {
 function useWalletChangeRequests(filter: Filter) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  // Only the newest load may update the table: a slower response for a
+  // filter the admin already left is dropped.
+  const latestLoad = useRef(0);
 
   const reload = useCallback(async () => {
+    const load = ++latestLoad.current;
+    const isLatest = () => load === latestLoad.current;
     setLoading(true);
     try {
-      setRows(await fetchRequests(filter));
+      const next = await fetchRequests(filter);
+      if (isLatest()) setRows(next);
     } catch (e) {
-      toast.error((e as { message: string }).message);
+      if (isLatest()) toast.error((e as { message: string }).message);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   }, [filter]);
 

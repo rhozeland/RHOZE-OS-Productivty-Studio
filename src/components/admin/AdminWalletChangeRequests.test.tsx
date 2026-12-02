@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, cleanup, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, cleanup, screen, fireEvent, waitFor, act } from "@testing-library/react";
 
 /**
  * Admins review wallet change requests here. Decisions must go through the
@@ -91,6 +91,42 @@ describe("AdminWalletChangeRequests", () => {
     expect(screen.getByText("Curren…1234")).toBeInTheDocument();
     expect(screen.getByText("Reques…5678")).toBeInTheDocument();
     expect(mocks.statusFilters).toEqual(["pending"]);
+  });
+
+  it("ignores a slower response for a filter the admin already left", async () => {
+    let releasePending: (value: unknown) => void = () => {};
+    const pendingResult = new Promise((resolve) => { releasePending = resolve; });
+    mocks.from.mockImplementation((table: string) => {
+      if (table !== "wallet_change_requests") {
+        return query(() => ({
+          data: [
+            { user_id: "user-1", display_name: "Ada", username: "ada" },
+            { user_id: "user-2", display_name: "Bo", username: "bo" },
+          ],
+          error: null,
+        }));
+      }
+      let status: unknown;
+      return query(
+        () => status === "pending"
+          ? pendingResult
+          : { data: [request({ id: "request-2", user_id: "user-2", status: "rejected" })], error: null },
+        (column, value) => { if (column === "status") status = value; },
+      );
+    });
+
+    render(<AdminWalletChangeRequests />);
+    fireEvent.click(screen.getByRole("button", { name: "rejected" }));
+    expect(await screen.findByText("Bo")).toBeInTheDocument();
+
+    // The first (pending) load finishes last; its rows must not replace the
+    // rejected list the admin is now looking at.
+    await act(async () => {
+      releasePending({ data: [request()], error: null });
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(screen.queryByText("Ada")).not.toBeInTheDocument();
+    expect(screen.getByText("Bo")).toBeInTheDocument();
   });
 
   it("approves through process_wallet_change with the admin's note", async () => {

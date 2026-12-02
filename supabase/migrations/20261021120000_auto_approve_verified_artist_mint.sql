@@ -1,5 +1,5 @@
 ALTER TABLE public.artist_mint_verification_challenges
-  ADD COLUMN IF NOT EXISTS token_ticker text;
+  ADD COLUMN token_ticker text;
 
 CREATE OR REPLACE FUNCTION public.approve_verified_artist_token_submission(
   _challenge_id uuid,
