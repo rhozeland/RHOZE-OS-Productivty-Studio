@@ -26,6 +26,7 @@ import { verifyArtistMintOwnership } from "@/lib/verifyArtistMintOwnership";
 import VerifiedArtistBadge from "@/components/profile/VerifiedArtistBadge";
 import LogoCustomizer from "@/components/onboarding/LogoCustomizer";
 import ClaimLimitsControl from "@/components/settings/ClaimLimitsControl";
+import PendingWalletChangeNotice from "@/components/wallet/PendingWalletChangeNotice";
 import SettingsSubNav, {
   useActiveSettingsSection,
 } from "@/components/settings/SettingsSubNav";
@@ -1043,13 +1044,17 @@ const SettingsPage = () => {
       <div className="space-y-4">
         <p className="text-xs text-muted-foreground">Your connected Solana wallet address is stored here for on-chain features.</p>
         {(profile as any)?.wallet_address ? (
-          <div className="space-y-3">
-            <code className="text-sm font-mono bg-muted px-3 py-2 rounded-lg flex-1 truncate">
+          <div className="space-y-2">
+            <code className="block text-sm font-mono bg-muted px-3 py-2 rounded-lg truncate">
               {(profile as any).wallet_address}
             </code>
-            <p className="text-xs text-muted-foreground">
-              Wallet changes require ownership verification and admin approval. Connect a replacement wallet, then choose “Request wallet change” from the wallet menu.
-            </p>
+            <PendingWalletChangeNotice
+              fallback={
+                <p className="text-xs text-muted-foreground">
+                  This wallet is locked to your account. To switch, connect the new wallet and choose “Request wallet change” from the Wallet menu.
+                </p>
+              }
+            />
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">

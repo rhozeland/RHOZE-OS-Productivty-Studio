@@ -15,6 +15,7 @@ import {
   getSolanaConfig,
   solscanTransactionUrl,
 } from "../_shared/solana-config.ts";
+import { parseProposalId, resolveProposalAnchorState } from "../_shared/proposal-anchor.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -59,8 +60,8 @@ Deno.serve(async (req) => {
       return respond(400, { error: "Invalid JSON body" });
     }
 
-    const proposal_id = body.proposal_id as string | undefined;
-    if (!proposal_id) return respond(400, { error: "proposal_id required" });
+    const proposal_id = parseProposalId(body);
+    if (!proposal_id) return respond(400, { error: "A valid proposal_id is required" });
 
     const adminClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -77,31 +78,24 @@ Deno.serve(async (req) => {
       return respond(404, { error: "Proposal not found" });
     }
 
-    // Caller must be a party.
-    const isClient = user.id === proposal.client_id;
-    const isSpecialist = user.id === proposal.specialist_id;
-    if (!isClient && !isSpecialist) {
+    const anchorState = resolveProposalAnchorState(user.id, proposal);
+    if (anchorState.kind === "not-a-party") {
       return respond(403, { error: "Not a party to this proposal" });
     }
-
-    const side: "client" | "specialist" = isClient ? "client" : "specialist";
-    const signatureHash: string | null =
-      side === "client" ? proposal.client_signature_hash : proposal.specialist_signature_hash;
-    const existingTx: string | null =
-      side === "client" ? proposal.client_signature_tx : proposal.specialist_signature_tx;
-
-    if (!signatureHash) {
+    if (anchorState.kind === "unsigned") {
       return respond(400, { error: "You haven't signed this proposal yet" });
     }
-    if (existingTx) {
+    if (anchorState.kind === "already-anchored") {
       // Idempotent — return what we already anchored.
       return respond(200, {
-        signature: existingTx,
-        explorer: solscanTransactionUrl(existingTx),
-        side,
+        signature: anchorState.signature,
+        explorer: solscanTransactionUrl(anchorState.signature),
+        side: anchorState.side,
         already_anchored: true,
       });
     }
+
+    const { side, signatureHash } = anchorState;
 
     const memo = JSON.stringify({
       protocol: "rhozeland",

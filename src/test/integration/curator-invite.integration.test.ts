@@ -91,10 +91,10 @@ describeIntegration(`Curator Invite flow — live backend (${skipMessage})`, () 
     createdNotificationOwners.push(inviterId, inviteeId);
 
     // Profiles for friendly, run-scoped names in trigger-emitted notifications.
-    const { error: profileErr } = await admin.from("profiles").insert([
-      { user_id: inviterId, username: `inviter_${RUN_TAG}`, display_name: `Test Inviter ${RUN_TAG}` },
-      { user_id: inviteeId, username: `invitee_${RUN_TAG}`, display_name: `Test Invitee ${RUN_TAG}` },
-    ]);
+    const { error: profileErr } = await admin.from("profiles").upsert([
+      { user_id: inviterId, username: `inv_${crypto.randomUUID().replace(/-/g, "").slice(0, 14)}`, display_name: `Test Inviter ${RUN_TAG}` },
+      { user_id: inviteeId, username: `inv_${crypto.randomUUID().replace(/-/g, "").slice(0, 14)}`, display_name: `Test Invitee ${RUN_TAG}` },
+    ], { onConflict: "user_id" });
     if (profileErr) throw new Error(`Profile seed failed: ${profileErr.message}`);
 
     // ── Sign in as both ───────────────────────────────────────────────

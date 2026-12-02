@@ -140,11 +140,10 @@ describeIntegration(`Flow Mode RLS — live backend (${skipMessage})`, () => {
     });
     if (signInErr) throw new Error(`Sign-in failed: ${signInErr.message}`);
 
-    const { error: profileErr } = await admin.from("profiles").insert({
-      user_id: throwawayUserId,
-      username: `flow_profile_${RUN_TAG}`,
+    const { error: profileErr } = await admin.from("profiles").update({
+      username: `flow_${crypto.randomUUID().replace(/-/g, "").slice(0, 14)}`,
       display_name: `Flow Test Profile ${RUN_TAG}`,
-    });
+    }).eq("user_id", throwawayUserId);
     if (profileErr) throw new Error(`Profile seed failed: ${profileErr.message}`);
     seededProfile = true;
   }, 60_000);

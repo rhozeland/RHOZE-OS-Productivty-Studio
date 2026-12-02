@@ -5665,6 +5665,7 @@ export type Database = {
           status: string
           updated_at: string
           user_id: string
+          verification_id: string | null
         }
         Insert: {
           admin_note?: string | null
@@ -5678,6 +5679,7 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id: string
+          verification_id?: string | null
         }
         Update: {
           admin_note?: string | null
@@ -5691,6 +5693,7 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
+          verification_id?: string | null
         }
         Relationships: []
       }
@@ -5700,19 +5703,27 @@ export type Database = {
           created_at: string
           expires_at: string
           id: string
-          intent: string
+          issued_at: string
           message: string
+          nonce: string
+          purpose: string
+          replaces_wallet: string | null
           user_id: string
+          verified_at: string | null
           wallet_address: string
         }
         Insert: {
           consumed_at?: string | null
           created_at?: string
           expires_at: string
-          id: string
-          intent: string
+          id?: string
+          issued_at?: string
           message: string
+          nonce: string
+          purpose?: string
+          replaces_wallet?: string | null
           user_id: string
+          verified_at?: string | null
           wallet_address: string
         }
         Update: {
@@ -5720,9 +5731,13 @@ export type Database = {
           created_at?: string
           expires_at?: string
           id?: string
-          intent?: string
+          issued_at?: string
           message?: string
+          nonce?: string
+          purpose?: string
+          replaces_wallet?: string | null
           user_id?: string
+          verified_at?: string | null
           wallet_address?: string
         }
         Relationships: []
@@ -6129,15 +6144,6 @@ export type Database = {
         Args: { _contract_id: string; _reason?: string; _requester_id: string }
         Returns: undefined
       }
-      complete_wallet_verification: {
-        Args: {
-          _challenge_id: string
-          _intent: string
-          _user_id: string
-          _wallet_address: string
-        }
-        Returns: boolean
-      }
       compute_proposal_terms_hash: {
         Args: { _proposal_id: string }
         Returns: string
@@ -6320,6 +6326,10 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      file_wallet_change_request: {
+        Args: { _challenge_id: string; _user_id: string }
+        Returns: string
+      }
       generate_rhoze_vanity_address: { Args: never; Returns: string }
       get_active_underwriting_rules: {
         Args: never
@@ -6497,6 +6507,10 @@ export type Database = {
         Returns: boolean
       }
       is_verified_artist: { Args: { _user_id: string }; Returns: boolean }
+      link_verified_wallet: {
+        Args: { _challenge_id: string; _user_id: string }
+        Returns: string
+      }
       list_my_buddies: {
         Args: never
         Returns: {
@@ -6603,7 +6617,6 @@ export type Database = {
       process_streaks_and_holds: { Args: never; Returns: Json }
       process_wallet_change: {
         Args: {
-          _admin_id: string
           _approve: boolean
           _note?: string
           _request_id: string
