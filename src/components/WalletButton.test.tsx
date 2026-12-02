@@ -36,6 +36,7 @@ const mocks = vi.hoisted(() => ({
     requested_wallet: string;
     created_at: string;
   },
+  pendingError: null as null | { message: string },
   verifyWalletOwnership: vi.fn(),
   toast: { success: vi.fn(), error: vi.fn() },
 }));
@@ -110,6 +111,7 @@ const renderWithClient = (ui: ReactNode) => {
   const result = render(wrap(ui));
   return {
     ...result,
+    client,
     rerender: (node: ReactNode) => result.rerender(wrap(node)),
   };
 };
@@ -128,7 +130,7 @@ const pendingChangeQuery = () => {
     select: () => query,
     eq: () => query,
     maybeSingle: () =>
-      Promise.resolve({ data: mocks.pendingChange, error: null }),
+      Promise.resolve({ data: mocks.pendingChange, error: mocks.pendingError }),
   };
   return query;
 };
@@ -147,6 +149,7 @@ describe("WalletButton wallet verification", () => {
     mocks.wallet.connected = true;
     mocks.auth.user = { id: "user-1" };
     mocks.pendingChange = null;
+    mocks.pendingError = null;
     mocks.from.mockImplementation((table: string) =>
       table === "wallet_change_requests" ? pendingChangeQuery() : undefined,
     );
@@ -183,6 +186,134 @@ describe("WalletButton wallet verification", () => {
     renderWithClient(<WalletButton />);
     await flush();
     expect(mocks.verifyWalletOwnership).not.toHaveBeenCalled();
+  });
+
+  it("says the linked wallet couldn't load and retries it on request", async () => {
+    const address = connectWallet();
+    mocks.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: "network down" },
+    });
+    mocks.verifyWalletOwnership.mockResolvedValue(address);
+
+    renderWithClient(<WalletButton />);
+    expect(
+      await screen.findByText("Couldn't load wallet status"),
+    ).toBeInTheDocument();
+    expect(screen.getByTitle("Couldn't load wallet status")).toBeInTheDocument();
+    expect(screen.queryByText("Verify wallet")).not.toBeInTheDocument();
+    expect(mocks.verifyWalletOwnership).not.toHaveBeenCalled();
+
+    mocks.rpc.mockResolvedValue(profileRow(null));
+    fireEvent.click(screen.getByText("Try again"));
+
+    // Once the linked-wallet state loads, the usual first-link prompt runs.
+    await waitFor(() =>
+      expect(mocks.verifyWalletOwnership).toHaveBeenCalledTimes(1),
+    );
+    expect(
+      screen.queryByText("Couldn't load wallet status"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("doesn't offer a wallet change while the pending-change lookup has failed", async () => {
+    connectWallet();
+    mocks.rpc.mockResolvedValue(profileRow(LINKED));
+    mocks.pendingError = { message: "network down" };
+
+    renderWithClient(<WalletButton />);
+    expect(
+      await screen.findByText("Couldn't load wallet status"),
+    ).toBeInTheDocument();
+    await flush();
+    // A failed lookup isn't "no change pending": no request, and the warning
+    // names the bound wallet without suggesting a switch.
+    expect(screen.queryByText("Request wallet change")).not.toBeInTheDocument();
+    expect(mocks.toast.error).toHaveBeenCalledTimes(1);
+    expect(mocks.toast.error).toHaveBeenCalledWith(
+      `Your account is bound to wallet ${LINKED.slice(0, 6)}...${LINKED.slice(-4)}.`,
+      expect.anything(),
+    );
+
+    mocks.pendingError = null;
+    fireEvent.click(screen.getByText("Try again"));
+
+    expect(await screen.findByText("Request wallet change")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't load wallet status"),
+    ).not.toBeInTheDocument();
+    // Once the answer is known, the usual advice follows.
+    expect(mocks.toast.error).toHaveBeenLastCalledWith(
+      expect.stringContaining("Request wallet change"),
+      expect.anything(),
+    );
+  });
+
+  it("drops a stale pending-change error once no wallet is linked", async () => {
+    connectWallet();
+    mocks.rpc.mockResolvedValue(profileRow(LINKED));
+    mocks.pendingError = { message: "network down" };
+    mocks.verifyWalletOwnership.mockReturnValue(new Promise(() => {}));
+
+    const view = renderWithClient(<WalletButton />);
+    expect(
+      await screen.findByText("Couldn't load wallet status"),
+    ).toBeInTheDocument();
+
+    // The link was cleared elsewhere; switching wallets re-reads it.
+    mocks.rpc.mockResolvedValue(profileRow(null));
+    connectWallet();
+    view.rerender(<WalletButton />);
+
+    await waitFor(() =>
+      expect(mocks.verifyWalletOwnership).toHaveBeenCalledTimes(1),
+    );
+    expect(
+      screen.queryByText("Couldn't load wallet status"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the last pending-change answer when a background refresh fails", async () => {
+    connectWallet();
+    mocks.rpc.mockResolvedValue(profileRow(LINKED));
+
+    const { client } = renderWithClient(<WalletButton />);
+    expect(await screen.findByText("Request wallet change")).toBeInTheDocument();
+
+    mocks.pendingError = { message: "network down" };
+    await act(() =>
+      client.invalidateQueries({ queryKey: ["wallet-change-pending"] }),
+    );
+    await flush();
+
+    expect(screen.getByText("Request wallet change")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't load wallet status"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps showing the linked wallet when a background refresh fails", async () => {
+    const address = connectWallet();
+    mocks.rpc.mockResolvedValue(profileRow(address));
+
+    const { client } = renderWithClient(<WalletButton />);
+    expect(
+      await screen.findByTitle("Wallet linked to your account"),
+    ).toBeInTheDocument();
+
+    mocks.rpc.mockResolvedValue({ data: null, error: { message: "network down" } });
+    await act(() =>
+      client.invalidateQueries({ queryKey: ["wallet-button-binding"] }),
+    );
+    await flush();
+
+    expect(mocks.rpc).toHaveBeenCalledTimes(2);
+    expect(
+      screen.getByTitle("Wallet linked to your account"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Couldn't load wallet status"),
+    ).not.toBeInTheDocument();
   });
 
   it("does nothing for the wallet that is already linked", async () => {

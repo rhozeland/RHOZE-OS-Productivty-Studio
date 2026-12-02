@@ -3,8 +3,8 @@
  *
  * Verifies that the caller (signed-in user) owns a Solana wallet that holds
  * the creator's pump.fun token, then upserts a 24h grant in
- * creator_token_grants. The works/storage RLS policies read this grant via
- * holds_creator_token() to unlock the creator's private feed.
+ * creator_token_grants. Works access uses holds_creator_token(); gated storage
+ * remains subscriber-only and is not unlocked directly by this grant.
  *
  * Body:
  *   { action: "challenge", creatorId, walletAddress }
