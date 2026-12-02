@@ -123,15 +123,15 @@ describeIntegration(
       });
     };
 
-    const linkWallet = async (userId: string, address: string | null) => {
+    const linkWallet = async (userId: string, wallet: TestWallet | null) => {
       const { error } = await admin
         .from("profiles")
-        .update({ wallet_address: address, wallet_locked: !!address })
+        .update({ wallet_address: wallet?.address ?? null, wallet_locked: !!wallet })
         .eq("user_id", userId);
       if (error) throw error;
     };
 
-    const seedGrant = async (userId: string, walletAddress: string) => {
+    const seedGrant = async (userId: string, wallet: TestWallet) => {
       const { data: creator, error: genErr } = await admin
         .from("profiles")
         .select("token_generation")
@@ -142,7 +142,7 @@ describeIntegration(
         {
           user_id: userId,
           creator_id: creatorId,
-          wallet_address: walletAddress,
+          wallet_address: wallet.address,
           mint_address: testMint,
           token_generation: creator.token_generation,
           balance: 1,
@@ -290,8 +290,8 @@ describeIntegration(
     }, 60_000);
 
     beforeEach(async () => {
-      await linkWallet(userA, walletA.address);
-      await linkWallet(userB, walletB.address);
+      await linkWallet(userA, walletA);
+      await linkWallet(userB, walletB);
       await admin
         .from("creator_token_grants")
         .delete()
@@ -407,31 +407,31 @@ describeIntegration(
 
     describe("holds_creator_token() and grant visibility", () => {
       it("unlocks gated works for a grant on the caller's linked wallet", async () => {
-        await seedGrant(userA, walletA.address);
+        await seedGrant(userA, walletA);
 
         expect(await canSeeGatedWork()).toBe(true);
         expect(await canSeeOwnGrant()).toBe(true);
       });
 
       it("does not unlock for a grant on another account's wallet", async () => {
-        await seedGrant(userA, walletB.address);
+        await seedGrant(userA, walletB);
 
         expect(await canSeeGatedWork()).toBe(false);
         expect(await canSeeOwnGrant()).toBe(false);
       });
 
       it("stops unlocking once the account's wallet is replaced", async () => {
-        await seedGrant(userA, walletA.address);
+        await seedGrant(userA, walletA);
         expect(await canSeeGatedWork()).toBe(true);
 
-        await linkWallet(userA, unlinkedWallet.address);
+        await linkWallet(userA, unlinkedWallet);
 
         expect(await canSeeGatedWork()).toBe(false);
         expect(await canSeeOwnGrant()).toBe(false);
       });
 
       it("does not unlock once the account has no linked wallet", async () => {
-        await seedGrant(userA, walletA.address);
+        await seedGrant(userA, walletA);
         await linkWallet(userA, null);
 
         expect(await canSeeGatedWork()).toBe(false);

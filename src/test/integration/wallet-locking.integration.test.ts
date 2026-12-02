@@ -82,11 +82,16 @@ describeIntegration(`Linked-wallet locking — live backend (${skipMessage})`, (
     expect(error?.message).toContain("wallet_binding_locked");
   };
 
-  const signChange = async (client: SupabaseClient, wallet: TestWallet) => {
+  // Requests a challenge for the wallet and returns the signed verify request.
+  const signChallenge = async (
+    client: SupabaseClient,
+    wallet: TestWallet,
+    intent: "link" | "change",
+  ) => {
     const challenge = await call(client, {
       action: "challenge",
       walletAddress: wallet.address,
-      intent: "change",
+      intent,
     });
     expect(challenge.status).toBe(200);
     const message = String(challenge.body?.message);
@@ -98,6 +103,9 @@ describeIntegration(`Linked-wallet locking — live backend (${skipMessage})`, (
       signature: wallet.sign(message),
     };
   };
+
+  const signChange = (client: SupabaseClient, wallet: TestWallet) =>
+    signChallenge(client, wallet, "change");
 
   const requestChange = async (client: SupabaseClient, userId: string, wallet: TestWallet) => {
     const verified = await call(client, await signChange(client, wallet));
@@ -584,18 +592,8 @@ describeIntegration(`Linked-wallet locking — live backend (${skipMessage})`, (
   describe("wallet links made before signed verification", () => {
     // beforeEach links walletA to user A directly, with no signed proof —
     // the way the old WalletButton saved any connected wallet.
-    const linkWithProof = async (client: SupabaseClient, wallet: TestWallet) => {
-      const challenge = await call(client, { action: "challenge", walletAddress: wallet.address });
-      expect(challenge.status).toBe(200);
-      const message = String(challenge.body?.message);
-      return call(client, {
-        action: "verify",
-        challengeId: String(challenge.body?.challengeId),
-        walletAddress: wallet.address,
-        message,
-        signature: wallet.sign(message),
-      });
-    };
+    const linkWithProof = async (client: SupabaseClient, wallet: TestWallet) =>
+      call(client, await signChallenge(client, wallet, "link"));
 
     const clearUnverified = async (userIds: string[]) => {
       const { data, error } = await admin.rpc("clear_unverified_wallet_bindings", {

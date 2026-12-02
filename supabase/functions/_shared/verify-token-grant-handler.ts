@@ -32,6 +32,9 @@ export type TokenGrantRequest =
     signature: string;
   };
 
+type ChallengeRequest = Extract<TokenGrantRequest, { action: "challenge" }>;
+type GrantRequest = Extract<TokenGrantRequest, { action: "grant" }>;
+
 export interface VerifyTokenGrantDependencies {
   getEnv(name: string): string | undefined;
   createAdminClient(url: string, serviceKey: string): unknown;
@@ -80,6 +83,9 @@ interface AdminClient {
   from(table: string): Query;
 }
 
+type Caller = { admin: AdminClient; userId: string };
+type LiveToken = { mint: string; ticker: unknown; generation: unknown };
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -87,17 +93,52 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const GRANT_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const TOKEN_GRANT_PURPOSE = "rhoze-token-grant";
+// Raised by the limit_open_wallet_verification_challenges trigger.
+const CHALLENGE_LIMIT_ERROR = "wallet_verification_challenge_limit";
+const UI_AMOUNT_PATH = ["account", "data", "parsed", "info", "tokenAmount", "uiAmount"];
+
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 
-const GRANT_TTL_HOURS = 24;
-const CHALLENGE_TTL_MS = 5 * 60 * 1000; // 5 minutes
-const TOKEN_GRANT_PURPOSE = "rhoze-token-grant";
-// Raised by the limit_open_wallet_verification_challenges trigger.
-const CHALLENGE_LIMIT_ERROR = "wallet_verification_challenge_limit";
+// Ends the request early with this response; the handler returns it.
+class Refusal extends Error {
+  response: Response;
+
+  constructor(response: Response) {
+    super("request refused");
+    this.response = response;
+  }
+}
+
+function refuse(status: number, body: unknown): never {
+  throw new Refusal(json(status, body));
+}
+
+// Database errors end the request with a 500 carrying the database message.
+function requireOk(error: DatabaseError | null): void {
+  if (error) refuse(500, { error: error.message });
+}
+
+function readRow(result: QueryResult): Row | null {
+  requireOk(result.error);
+  return result.data;
+}
+
+const isRecord = (value: unknown): value is Row =>
+  typeof value === "object" && value !== null;
+
+// Reads a nested field, or undefined when any step is missing.
+const pick = (value: unknown, path: string[]): unknown =>
+  path.reduce<unknown>(
+    (current, key) => (isRecord(current) ? current[key] : undefined),
+    value,
+  );
 
 const buildChallengeMessage = (p: {
   userId: string;
@@ -121,177 +162,284 @@ const buildChallengeMessage = (p: {
     `Expiration Time: ${p.expiresAt}`,
   ].join("\n");
 
-type Caller = { admin: AdminClient; userId: string };
+// ── Request intake ────────────────────────────────────────────────────────
+
+function preflight(req: Request): Response | null {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
+  return req.method === "POST" ? null : json(405, { error: "method not allowed" });
+}
+
+function createAdmin(deps: VerifyTokenGrantDependencies): AdminClient {
+  const url = deps.getEnv("SUPABASE_URL");
+  const serviceKey = deps.getEnv("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) {
+    refuse(500, { error: "server configuration is incomplete" });
+  }
+  return deps.createAdminClient(url, serviceKey) as AdminClient;
+}
+
+async function userIdFromToken(admin: AdminClient, authHeader: string): Promise<string> {
+  const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
+  const { data, error } = await admin.auth.getUser(jwt);
+  if (error || !data?.user) refuse(401, { error: "invalid auth" });
+  return data.user.id;
+}
+
+// Caller must be signed in.
+async function authenticate(
+  deps: VerifyTokenGrantDependencies,
+  req: Request,
+): Promise<Caller> {
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) refuse(401, { error: "missing auth" });
+  const admin = createAdmin(deps);
+  return { admin, userId: await userIdFromToken(admin, authHeader) };
+}
+
+async function readRequest(
+  deps: VerifyTokenGrantDependencies,
+  req: Request,
+): Promise<TokenGrantRequest> {
+  const body = await req.json().catch(() => refuse(400, { error: "invalid json" }));
+  const parsed = deps.parseBody(body);
+  if (!parsed.data) refuse(400, { error: "invalid body", details: parsed.details });
+  return parsed.data;
+}
 
 // The wallet must be the one verified and linked to this account.
-async function linkedWalletRefusal(
-  caller: Caller,
-  walletAddress: string,
-): Promise<Response | null> {
-  const { data: profile, error } = await caller.admin
-    .from("profiles")
-    .select("wallet_address")
-    .eq("user_id", caller.userId)
-    .maybeSingle();
-  if (error) return json(500, { error: error.message });
-  if (!profile?.wallet_address) {
-    return json(403, {
+async function requireLinkedWallet(caller: Caller, walletAddress: string): Promise<void> {
+  const profile = readRow(
+    await caller.admin
+      .from("profiles")
+      .select("wallet_address")
+      .eq("user_id", caller.userId)
+      .maybeSingle(),
+  );
+  const linkedWallet = profile?.wallet_address;
+  if (!linkedWallet) {
+    refuse(403, {
       error: "Verify a wallet in the Wallet menu before unlocking with a token.",
       code: "wallet_not_verified",
     });
   }
-  if (profile.wallet_address !== walletAddress) {
-    return json(403, {
-      error:
-        "Connect the wallet verified on your account to unlock with a token.",
+  if (linkedWallet !== walletAddress) {
+    refuse(403, {
+      error: "Connect the wallet verified on your account to unlock with a token.",
       code: "wallet_not_linked",
     });
   }
-  return null;
 }
 
-async function issueChallenge(
-  caller: Caller,
-  creatorId: string,
-  walletAddress: string,
-  nowIso: string,
-): Promise<Response> {
-  const { error: cleanupErr } = await caller.admin
+// ── action: "challenge" ───────────────────────────────────────────────────
+
+async function deleteExpiredChallenges(caller: Caller, nowIso: string): Promise<void> {
+  const { error } = await caller.admin
     .from("wallet_verification_challenges")
     .delete()
     .eq("user_id", caller.userId)
     .is("consumed_at", null)
     .lte("expires_at", nowIso);
-  if (cleanupErr) return json(500, { error: cleanupErr.message });
+  requireOk(error);
+}
+
+const isChallengeLimit = (error: DatabaseError | null) =>
+  Boolean(error?.message?.includes(CHALLENGE_LIMIT_ERROR));
+
+async function storeChallenge(caller: Caller, challenge: Row): Promise<unknown> {
+  const { data, error } = await caller.admin
+    .from("wallet_verification_challenges")
+    .insert(challenge)
+    .select("id")
+    .single();
+  if (isChallengeLimit(error)) {
+    refuse(429, {
+      error: "Too many pending requests. Wait a few minutes and try again.",
+      code: "too_many_requests",
+    });
+  }
+  return readRow({ data, error })?.id;
+}
+
+async function issueChallenge(
+  caller: Caller,
+  request: ChallengeRequest,
+  nowIso: string,
+): Promise<Response> {
+  await deleteExpiredChallenges(caller, nowIso);
 
   const nonce = crypto.randomUUID().replace(/-/g, "");
   const expiresAt = new Date(Date.now() + CHALLENGE_TTL_MS).toISOString();
   const message = buildChallengeMessage({
     userId: caller.userId,
-    creatorId,
-    walletAddress,
+    creatorId: request.creatorId,
+    walletAddress: request.walletAddress,
     nonce,
     issuedAt: nowIso,
     expiresAt,
   });
+  const challengeId = await storeChallenge(caller, {
+    user_id: caller.userId,
+    wallet_address: request.walletAddress,
+    purpose: TOKEN_GRANT_PURPOSE,
+    creator_id: request.creatorId,
+    nonce,
+    message,
+    issued_at: nowIso,
+    expires_at: expiresAt,
+  });
 
-  const { data: row, error: insertErr } = await caller.admin
-    .from("wallet_verification_challenges")
-    .insert({
-      user_id: caller.userId,
-      wallet_address: walletAddress,
-      purpose: TOKEN_GRANT_PURPOSE,
-      creator_id: creatorId,
-      nonce,
-      message,
-      issued_at: nowIso,
-      expires_at: expiresAt,
-    })
-    .select("id")
-    .single();
-  if (insertErr?.message?.includes(CHALLENGE_LIMIT_ERROR)) {
-    return json(429, {
-      error: "Too many pending requests. Wait a few minutes and try again.",
-      code: "too_many_requests",
-    });
-  }
-  if (insertErr || !row) {
-    return json(500, { error: insertErr?.message ?? "challenge not stored" });
-  }
-
-  return json(200, { challengeId: row.id, message, expiresAt });
+  return json(200, { challengeId, message, expiresAt });
 }
 
-// Sums the wallet's balance of the mint across its token accounts.
-async function fetchTokenBalance(
+// ── action: "grant" ───────────────────────────────────────────────────────
+
+// Consumes the challenge atomically: only one request can ever match.
+async function consumeChallenge(
+  caller: Caller,
+  request: GrantRequest,
+  nowIso: string,
+): Promise<Row> {
+  const challenge = readRow(
+    await caller.admin
+      .from("wallet_verification_challenges")
+      .update({ consumed_at: nowIso })
+      .eq("id", request.challengeId)
+      .eq("user_id", caller.userId)
+      .eq("wallet_address", request.walletAddress)
+      .eq("purpose", TOKEN_GRANT_PURPOSE)
+      .is("consumed_at", null)
+      .gt("expires_at", nowIso)
+      .select("message, creator_id")
+      .maybeSingle(),
+  );
+  if (!challenge) {
+    refuse(400, {
+      error:
+        "This unlock request is invalid, expired, or already used. Please try again.",
+      code: "invalid_challenge",
+    });
+  }
+  return challenge;
+}
+
+// Proves the caller controls the linked wallet right now.
+function requireSignature(
   deps: VerifyTokenGrantDependencies,
-  walletAddress: string,
-  mintAddress: string,
-): Promise<number> {
-  const rpcRes = await (deps.fetch ?? fetch)(deps.getSolanaConfig().rpcUrl, {
+  challenge: Row,
+  request: GrantRequest,
+): void {
+  const signed = deps.isValidWalletSignature(
+    String(challenge.message),
+    request.signature,
+    request.walletAddress,
+  );
+  if (!signed) refuse(401, { error: "signature does not match wallet" });
+}
+
+// Only admin approval sets the live mint; pending or rejected replacements
+// don't touch it.
+async function loadLiveToken(caller: Caller, creatorId: string): Promise<LiveToken> {
+  const creator = readRow(
+    await caller.admin
+      .from("profiles")
+      .select("token_mint_address, token_ticker, token_generation")
+      .eq("user_id", creatorId)
+      .maybeSingle(),
+  );
+  if (!creator?.token_mint_address) {
+    refuse(404, { error: "creator has not linked a token" });
+  }
+  return {
+    mint: String(creator.token_mint_address),
+    ticker: creator.token_ticker,
+    generation: creator.token_generation,
+  };
+}
+
+async function callSolanaRpc(
+  deps: VerifyTokenGrantDependencies,
+  params: unknown[],
+): Promise<unknown> {
+  const send = deps.fetch ?? fetch;
+  const res = await send(deps.getSolanaConfig().rpcUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       jsonrpc: "2.0",
       id: 1,
       method: "getTokenAccountsByOwner",
-      params: [walletAddress, { mint: mintAddress }, { encoding: "jsonParsed" }],
+      params,
     }),
   });
-  if (!rpcRes.ok) throw new Error(`rpc http ${rpcRes.status}`);
-  const rpcJson = await rpcRes.json();
-  if (rpcJson.error) throw new Error(rpcJson.error.message || "rpc error");
-  let balance = 0;
-  for (const acct of rpcJson?.result?.value ?? []) {
-    const amount = acct?.account?.data?.parsed?.info?.tokenAmount?.uiAmount;
-    if (typeof amount === "number") balance += amount;
+  if (!res.ok) throw new Error(`rpc http ${res.status}`);
+  const body = await res.json();
+  if (body.error) throw new Error(body.error.message || "rpc error");
+  return body;
+}
+
+// Sums uiAmount across the wallet's token accounts for the mint.
+function sumUiAmounts(rpcBody: unknown): number {
+  const accounts = pick(rpcBody, ["result", "value"]) ?? [];
+  if (!Array.isArray(accounts)) throw new Error("rpc result is not a list");
+  return accounts.reduce<number>((total, account) => {
+    const amount = pick(account, UI_AMOUNT_PATH);
+    return typeof amount === "number" ? total + amount : total;
+  }, 0);
+}
+
+async function fetchTokenBalance(
+  deps: VerifyTokenGrantDependencies,
+  walletAddress: string,
+  mint: string,
+): Promise<number> {
+  try {
+    const body = await callSolanaRpc(deps, [
+      walletAddress,
+      { mint },
+      { encoding: "jsonParsed" },
+    ]);
+    return sumUiAmounts(body);
+  } catch (e) {
+    return refuse(502, { error: `solana rpc failed: ${(e as Error).message}` });
   }
-  return balance;
+}
+
+// The grant only counts for this wallet and this token generation.
+async function saveGrant(
+  caller: Caller,
+  grant: { creatorId: string; walletAddress: string; token: LiveToken; balance: number },
+): Promise<string> {
+  const expiresAt = new Date(Date.now() + GRANT_TTL_MS).toISOString();
+  const { error } = await caller.admin.from("creator_token_grants").upsert(
+    {
+      user_id: caller.userId,
+      creator_id: grant.creatorId,
+      wallet_address: grant.walletAddress,
+      mint_address: grant.token.mint,
+      token_generation: grant.token.generation,
+      balance: grant.balance,
+      expires_at: expiresAt,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "user_id,creator_id" },
+  );
+  requireOk(error);
+  return expiresAt;
 }
 
 async function grantAccess(
   deps: VerifyTokenGrantDependencies,
   caller: Caller,
-  request: { challengeId: string; walletAddress: string; signature: string },
+  request: GrantRequest,
   nowIso: string,
 ): Promise<Response> {
-  const { challengeId, walletAddress, signature } = request;
-
-  // Consume the challenge atomically: only one request can ever match.
-  const { data: challenge, error: consumeErr } = await caller.admin
-    .from("wallet_verification_challenges")
-    .update({ consumed_at: nowIso })
-    .eq("id", challengeId)
-    .eq("user_id", caller.userId)
-    .eq("wallet_address", walletAddress)
-    .eq("purpose", TOKEN_GRANT_PURPOSE)
-    .is("consumed_at", null)
-    .gt("expires_at", nowIso)
-    .select("message, creator_id")
-    .maybeSingle();
-  if (consumeErr) return json(500, { error: consumeErr.message });
-  if (!challenge) {
-    return json(400, {
-      error:
-        "This unlock request is invalid, expired, or already used. Please try again.",
-      code: "invalid_challenge",
-    });
-  }
-  const creatorId = challenge.creator_id as string;
-
-  // Proves the caller controls the linked wallet right now.
-  if (
-    !deps.isValidWalletSignature(
-      challenge.message as string,
-      signature,
-      walletAddress,
-    )
-  ) {
-    return json(401, { error: "signature does not match wallet" });
-  }
-
-  // Only admin approval sets the live mint; pending or rejected replacements
-  // don't touch it.
-  const { data: creator, error: creatorErr } = await caller.admin
-    .from("profiles")
-    .select("token_mint_address, token_ticker, token_generation")
-    .eq("user_id", creatorId)
-    .maybeSingle();
-  if (creatorErr) return json(500, { error: creatorErr.message });
-  if (!creator?.token_mint_address) {
-    return json(404, { error: "creator has not linked a token" });
-  }
-
-  let balance: number;
-  try {
-    balance = await fetchTokenBalance(
-      deps,
-      walletAddress,
-      creator.token_mint_address as string,
-    );
-  } catch (e) {
-    return json(502, { error: `solana rpc failed: ${(e as Error).message}` });
-  }
+  const challenge = await consumeChallenge(caller, request, nowIso);
+  requireSignature(deps, challenge, request);
+  const creatorId = String(challenge.creator_id);
+  const token = await loadLiveToken(caller, creatorId);
+  const balance = await fetchTokenBalance(deps, request.walletAddress, token.mint);
 
   if (balance <= 0) {
     return json(200, {
@@ -301,77 +449,38 @@ async function grantAccess(
     });
   }
 
-  // The grant only counts for this token generation and this wallet.
-  const expiresAt = new Date(
-    Date.now() + GRANT_TTL_HOURS * 60 * 60 * 1000,
-  ).toISOString();
-  const { error: upsertErr } = await caller.admin
-    .from("creator_token_grants")
-    .upsert(
-      {
-        user_id: caller.userId,
-        creator_id: creatorId,
-        wallet_address: walletAddress,
-        mint_address: creator.token_mint_address,
-        token_generation: creator.token_generation,
-        balance,
-        expires_at: expiresAt,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,creator_id" },
-    );
-  if (upsertErr) return json(500, { error: upsertErr.message });
-
-  return json(200, {
-    granted: true,
+  const expiresAt = await saveGrant(caller, {
+    creatorId,
+    walletAddress: request.walletAddress,
+    token,
     balance,
-    ticker: creator.token_ticker,
-    expiresAt,
   });
+  return json(200, { granted: true, balance, ticker: token.ticker, expiresAt });
 }
+
+// ── Entry point ───────────────────────────────────────────────────────────
+
+async function handleRequest(
+  deps: VerifyTokenGrantDependencies,
+  req: Request,
+): Promise<Response> {
+  const caller = await authenticate(deps, req);
+  const request = await readRequest(deps, req);
+  await requireLinkedWallet(caller, request.walletAddress);
+
+  const nowIso = new Date().toISOString();
+  return request.action === "challenge"
+    ? issueChallenge(caller, request, nowIso)
+    : grantAccess(deps, caller, request, nowIso);
+}
+
+const toResponse = (error: unknown): Response => {
+  if (error instanceof Refusal) return error.response;
+  throw error;
+};
 
 export const createVerifyTokenGrantHandler = (
   deps: VerifyTokenGrantDependencies,
 ) =>
-async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
-  if (req.method !== "POST") return json(405, { error: "method not allowed" });
-
-  // Auth: caller must be signed in.
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json(401, { error: "missing auth" });
-
-  const supabaseUrl = deps.getEnv("SUPABASE_URL");
-  const serviceKey = deps.getEnv("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceKey) {
-    return json(500, { error: "server configuration is incomplete" });
-  }
-  const admin = deps.createAdminClient(supabaseUrl, serviceKey) as AdminClient;
-
-  const jwt = authHeader.replace(/^Bearer\s+/i, "").trim();
-  const { data: userData, error: userErr } = await admin.auth.getUser(jwt);
-  if (userErr || !userData?.user) return json(401, { error: "invalid auth" });
-  const caller: Caller = { admin, userId: userData.user.id };
-
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return json(400, { error: "invalid json" });
-  }
-  const parsed = deps.parseBody(body);
-  if (!parsed.data) {
-    return json(400, { error: "invalid body", details: parsed.details });
-  }
-  const request = parsed.data;
-
-  const refusal = await linkedWalletRefusal(caller, request.walletAddress);
-  if (refusal) return refusal;
-
-  const nowIso = new Date().toISOString();
-  return request.action === "challenge"
-    ? issueChallenge(caller, request.creatorId, request.walletAddress, nowIso)
-    : grantAccess(deps, caller, request, nowIso);
-};
+async (req: Request): Promise<Response> =>
+  preflight(req) ?? handleRequest(deps, req).catch(toResponse);
