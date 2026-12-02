@@ -80,6 +80,7 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
   let serviceClient: SupabaseClient | null = null;
   let ownerClient: SupabaseClient | null = null;
   let otherClient: SupabaseClient | null = null;
+  let adminClient: SupabaseClient | null = null;
   let ownerUserId: string | null = null;
   let otherUserId: string | null = null;
   let reviewerUserId: string | null = null;
@@ -97,6 +98,11 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
   const requireOtherClient = () => {
     if (!otherClient) throw new Error("Authenticated other-user client is not initialized");
     return otherClient;
+  };
+
+  const requireAdminClient = () => {
+    if (!adminClient) throw new Error("Authenticated admin client is not initialized");
+    return adminClient;
   };
 
   const requireOwnerUserId = () => {
@@ -217,6 +223,11 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
     expect(result.data).toBeNull();
   };
 
+  const assertRejectedWithInsufficientPrivilege = (result: TokenWriteResult) => {
+    expect(result.error?.code).toBe("42501");
+    expect(result.data).toBeNull();
+  };
+
   const removeTestFixtures = async () => {
     const userIds = [ownerUserId, otherUserId, reviewerUserId]
       .filter((id): id is string => Boolean(id));
@@ -307,6 +318,23 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
       throw new Error(`Failed to sign in other test user: ${otherSignInError.message}`);
     }
     await assertSignedInAs(otherClient, other.id);
+
+    adminClient = createClient(url, anonKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+        storageKey: `us154-creator-token-admin-${RUN_TAG}`,
+      },
+    });
+    const { error: adminSignInError } = await adminClient.auth.signInWithPassword({
+      email: reviewer.email,
+      password: reviewer.password,
+    });
+    if (adminSignInError) {
+      throw new Error(`Failed to sign in admin test user: ${adminSignInError.message}`);
+    }
+    await assertSignedInAs(adminClient, reviewer.id);
   }, 30_000);
 
   afterAll(async () => {
@@ -461,9 +489,8 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
       .maybeSingle();
     const persisted = await readTokenByMint(userId, payload.mint_address);
 
-    // These assertions intentionally fail against the current policies, which
-    // allow reviewer metadata on pending INSERTs. Keep the readback before the
-    // assertions so a failed security expectation still records persisted state.
+    // Keep the readback before the assertions so a failed security expectation
+    // still records whether the forged metadata persisted.
     if (field === "approved_at") {
       const persistedTimestamp = persisted?.approved_at
         ? Date.parse(persisted.approved_at)
@@ -479,7 +506,7 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
       ).not.toBe(forgedValue);
     }
     expect(persisted).toBeNull();
-    assertRejectedWithoutAffectedRow({ error, data });
+    assertRejectedWithInsufficientPrivilege({ error, data });
   });
 
   it.each([
@@ -499,7 +526,6 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
       .maybeSingle();
     const persisted = await readTokenById(baseline.id);
 
-    // As above, current RLS checks row ownership/status but not these fields.
     expect(
       persisted?.[field],
       `forged ${field} should match its pre-write value; updated_at is checked separately`,
@@ -509,6 +535,80 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
       "a rejected metadata UPDATE should not persist the automatic updated_at change",
     ).toBe(baseline.updated_at);
     expect(persisted).toEqual(baseline);
-    assertRejectedWithoutAffectedRow({ error, data });
+    assertRejectedWithInsufficientPrivilege({ error, data });
+  });
+
+  it.each([
+    "approved_at",
+    "approved_by",
+    "reject_reason",
+  ] as const)("rejects authenticated admins from inserting %s directly", async (field) => {
+    const userId = requireReviewerUserId();
+    const payload = {
+      ...createPendingPayload(userId),
+      [field]: getMetadataValue(field),
+    };
+    await assertMintIsUnused(payload.mint_address);
+
+    const { data, error } = await requireAdminClient()
+      .from("creator_tokens")
+      .insert(payload)
+      .select("id")
+      .maybeSingle();
+    const persisted = await readTokenByMint(userId, payload.mint_address);
+
+    expect(persisted).toBeNull();
+    assertRejectedWithInsufficientPrivilege({ error, data });
+  });
+
+  it.each([
+    "approved_at",
+    "approved_by",
+    "reject_reason",
+  ] as const)("rejects authenticated admins from updating %s directly", async (field) => {
+    const baseline = await createPendingToken(requireOwnerClient(), requireOwnerUserId());
+    const { data, error } = await requireAdminClient()
+      .from("creator_tokens")
+      .update({ [field]: getMetadataValue(field) })
+      .eq("id", baseline.id)
+      .select("id")
+      .maybeSingle();
+    const persisted = await readTokenById(baseline.id);
+
+    expect(persisted).toEqual(baseline);
+    assertRejectedWithInsufficientPrivilege({ error, data });
+  });
+
+  it("allows the SECURITY DEFINER review RPC to set trusted reviewer metadata", async () => {
+    const approvedToken = await createPendingToken(requireOwnerClient(), requireOwnerUserId());
+    const rejectedToken = await createPendingToken(requireOwnerClient(), requireOwnerUserId());
+    const rejectionReason = `reviewer rejection ${RUN_TAG}`;
+
+    const { error: approveError } = await requireAdminClient().rpc("review_creator_token", {
+      _token_id: approvedToken.id,
+      _decision: "approved",
+      _reason: null,
+    });
+    expect(approveError).toBeNull();
+
+    const { error: rejectError } = await requireAdminClient().rpc("review_creator_token", {
+      _token_id: rejectedToken.id,
+      _decision: "rejected",
+      _reason: rejectionReason,
+    });
+    expect(rejectError).toBeNull();
+
+    expect(await readTokenById(approvedToken.id)).toMatchObject({
+      status: "approved",
+      approved_by: requireReviewerUserId(),
+      reject_reason: null,
+    });
+    expect((await readTokenById(approvedToken.id))?.approved_at).not.toBeNull();
+    expect(await readTokenById(rejectedToken.id)).toMatchObject({
+      status: "rejected",
+      approved_at: null,
+      approved_by: null,
+      reject_reason: rejectionReason,
+    });
   });
 });
