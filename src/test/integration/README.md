@@ -41,8 +41,12 @@ Do not use production credentials or store test credentials in the repository.
 The token approval TOCTOU suite accepts loopback local Supabase or the
 allowlisted dedicated test project `rodqmawdrsafmwjeuqjz`. When
 `SUPABASE_TEST_DB_URL` is set, it must point to the same safe target; local
-database URLs must use a loopback host. This suite never falls back to app
-`VITE_SUPABASE_*` values.
+database URLs must use a loopback host. For the dedicated project, the API URL
+must use its exact Supabase hostname. The database URL must use either that
+project's direct database hostname or a Supabase pooler hostname with the
+project-qualified username. Probe connections use the database role name for
+direct and local connections, and the project-qualified role name for pooler
+connections. This suite never falls back to app `VITE_SUPABASE_*` values.
 
 Each suite also requires its own `RUN_*` flag as a final opt-in. If credentials
 or the flag are missing, the suite skips. If a suite is enabled with an

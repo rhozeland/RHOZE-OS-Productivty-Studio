@@ -48,6 +48,20 @@ const SUPABASE_TEST_SERVICE_ROLE_KEY = testConfig.serviceRoleKey;
 const SUPABASE_TEST_DB_URL = process.env.SUPABASE_TEST_DB_URL;
 const EXPECTED_TEST_PROJECT_ID = 'rodqmawdrsafmwjeuqjz';
 const TEST_ENVIRONMENT = process.env.SUPABASE_TEST_ENVIRONMENT;
+const EXPECTED_TEST_API_HOST = `${EXPECTED_TEST_PROJECT_ID}.supabase.co`;
+const EXPECTED_TEST_DB_HOST = `db.${EXPECTED_TEST_PROJECT_ID}.supabase.co`;
+
+const isSupabasePoolerHost = (hostname: string) =>
+  hostname.toLowerCase().endsWith('.pooler.supabase.com');
+
+const isAllowlistedDedicatedDb = (dbUrl: URL) => {
+  const hostname = dbUrl.hostname.toLowerCase();
+  const projectQualifiedUsername = decodeURIComponent(dbUrl.username)
+    .endsWith(`.${EXPECTED_TEST_PROJECT_ID}`);
+
+  return hostname === EXPECTED_TEST_DB_HOST ||
+    (isSupabasePoolerHost(hostname) && projectQualifiedUsername);
+};
 
 console.log({
   supabaseUrlLoaded: Boolean(SUPABASE_TEST_URL),
@@ -60,7 +74,7 @@ console.log({
 if (
   testConfig.enabled &&
   TEST_ENVIRONMENT === 'dedicated' &&
-  !SUPABASE_TEST_URL.includes(EXPECTED_TEST_PROJECT_ID)
+  new URL(SUPABASE_TEST_URL).hostname.toLowerCase() !== EXPECTED_TEST_API_HOST
 ) {
   throw new Error(
     `SAFETY CHECK FAILED: dedicated TOCTOU tests may only target ${EXPECTED_TEST_PROJECT_ID}.`,
@@ -81,10 +95,7 @@ if (testConfig.enabled && SUPABASE_TEST_DB_URL) {
   const dbHost = dbUrl.hostname.replace(/^\[|\]$/g, '').toLowerCase();
   const isPostgresUrl = ['postgres:', 'postgresql:'].includes(dbUrl.protocol) && dbUrl.pathname === '/postgres';
   const isLoopbackDb = ['localhost', '127.0.0.1', '::1'].includes(dbHost);
-  const dbUsername = decodeURIComponent(dbUrl.username);
-  const isAllowlistedDedicatedDb =
-    dbHost === `db.${EXPECTED_TEST_PROJECT_ID}.supabase.co` ||
-    dbUsername.endsWith(`.${EXPECTED_TEST_PROJECT_ID}`);
+  const allowlistedDedicatedDb = isAllowlistedDedicatedDb(dbUrl);
 
   if (!isPostgresUrl) {
     throw new Error('SAFETY CHECK FAILED: SUPABASE_TEST_DB_URL must use PostgreSQL and the postgres database.');
@@ -92,7 +103,7 @@ if (testConfig.enabled && SUPABASE_TEST_DB_URL) {
   if (TEST_ENVIRONMENT === 'local' && !isLoopbackDb) {
     throw new Error('SAFETY CHECK FAILED: local SUPABASE_TEST_DB_URL must use a loopback host.');
   }
-  if (TEST_ENVIRONMENT === 'dedicated' && !isAllowlistedDedicatedDb) {
+  if (TEST_ENVIRONMENT === 'dedicated' && !allowlistedDedicatedDb) {
     throw new Error(
       `SAFETY CHECK FAILED: dedicated SUPABASE_TEST_DB_URL must point at ${EXPECTED_TEST_PROJECT_ID}.`,
     );
@@ -1217,9 +1228,9 @@ it('token reviews are validated by default', async () => {
       await createProbeRole(adminDb, roleName, rolePassword);
 
       const probeUrl = new URL(SUPABASE_TEST_DB_URL);
-      probeUrl.username = TEST_ENVIRONMENT === 'local'
-        ? roleName
-        : `${roleName}.${EXPECTED_TEST_PROJECT_ID}`;
+      probeUrl.username = isSupabasePoolerHost(probeUrl.hostname)
+        ? `${roleName}.${EXPECTED_TEST_PROJECT_ID}`
+        : roleName;
       probeUrl.password = rolePassword;
       probeDb = new Client({ connectionString: probeUrl.toString() });
       await probeDb.connect();
