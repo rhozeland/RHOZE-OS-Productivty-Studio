@@ -10,8 +10,17 @@ import { getSolanaConnectionConfig } from "./solana-config";
 export const getConnection = () =>
   new Connection(getSolanaConnectionConfig().rpcUrl);
 
-export const solToLamports = (sol: number) =>
-  Math.round(sol * LAMPORTS_PER_SOL);
+export const solToLamports = (sol: number) => {
+  if (!Number.isFinite(sol) || sol <= 0) {
+    throw new Error("SOL amount must be a positive finite number.");
+  }
+
+  const lamports = Math.round(sol * LAMPORTS_PER_SOL);
+  if (!Number.isSafeInteger(lamports) || lamports < 1) {
+    throw new Error("SOL amount must convert to at least one safe lamport.");
+  }
+  return lamports;
+};
 
 export const lamportsToSol = (lamports: number) =>
   lamports / LAMPORTS_PER_SOL;

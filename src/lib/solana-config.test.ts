@@ -26,6 +26,22 @@ describe("resolveSolanaConfig", () => {
     });
   });
 
+  it("routes an explicitly configured production profile to Mainnet", () => {
+    expect(
+      resolveSolanaConnectionConfig(
+        {
+          environment: "mainnet",
+          rpcUrl: "https://rpc.example.test/mainnet",
+        },
+        "production",
+      ),
+    ).toEqual({
+      environment: "mainnet",
+      cluster: "mainnet-beta",
+      rpcUrl: "https://rpc.example.test/mainnet",
+    });
+  });
+
   it("defaults non-production builds to a disabled Devnet profile", () => {
     expect(resolveSolanaConfig(validInput)).toMatchObject({
       environment: "devnet",
@@ -57,6 +73,51 @@ describe("resolveSolanaConfig", () => {
         rpcUrl: "https://api.mainnet-beta.solana.com",
       }),
     ).toThrow(/devnet cannot use a mainnet RPC URL/);
+  });
+
+  it.each([
+    "https://api.mainnet-beta.solana.com",
+    "https://API.MAINNET.SOLANA.COM/rpc",
+  ])("rejects official Mainnet RPC hosts for Devnet (%s)", (rpcUrl) => {
+    expect(() => resolveSolanaConnectionConfig({ environment: "devnet", rpcUrl }))
+      .toThrow(/devnet cannot use a mainnet RPC URL/);
+  });
+
+  it.each([
+    "https://rpc.example.test/mainnet",
+    "https://api.mainnet-beta.solana.com.evil.test/rpc",
+  ])("allows custom or lookalike Devnet RPC URLs (%s)", (rpcUrl) => {
+    expect(resolveSolanaConnectionConfig({ environment: "devnet", rpcUrl }).rpcUrl)
+      .toBe(rpcUrl);
+  });
+
+  it("rejects the official Devnet endpoint for Mainnet but permits a path containing devnet", () => {
+    expect(() => resolveSolanaConnectionConfig({
+      environment: "mainnet",
+      rpcUrl: "https://api.devnet.solana.com",
+    }, "production")).toThrow(/mainnet cannot use a devnet RPC URL/);
+
+    expect(resolveSolanaConnectionConfig({
+      environment: "mainnet",
+      rpcUrl: "https://rpc.example.test/devnet",
+    }, "production").rpcUrl).toBe("https://rpc.example.test/devnet");
+  });
+
+  it.each([
+    ["rhozeMint", "rhozeMint is required", "bad-mint"],
+    ["tokenProgramId", "tokenProgramId is required", "bad-program"],
+    ["treasuryAddress", "treasuryAddress is required", "bad-treasury"],
+    ["payoutAddress", "payoutAddress is required", "bad-payout"],
+  ] as const)("requires valid production asset configuration: %s", (field, missingIssue, invalidValue) => {
+    const productionInput = {
+      ...validInput,
+      environment: "mainnet",
+      rpcUrl: "https://api.mainnet-beta.solana.com",
+    };
+    const missing = { ...productionInput, [field]: "" };
+    expect(() => resolveSolanaConfig(missing, "production")).toThrow(missingIssue);
+    expect(() => resolveSolanaConfig({ ...productionInput, [field]: invalidValue }, "production"))
+      .toThrow(`${field} must be a valid Solana public key`);
   });
 
   it("rejects invalid public keys and unsupported environments", () => {
