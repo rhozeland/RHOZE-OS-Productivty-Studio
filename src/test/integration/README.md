@@ -12,6 +12,7 @@ and selected production request handlers. Suites are skipped by default.
 | `approved-token-attachment.integration.test.ts` | `RUN_APPROVED_TOKEN_ATTACHMENT_INTEGRATION=1` | Supabase only |
 | `creator-token-mint-uniqueness.integration.test.ts` | `RUN_CREATOR_TOKEN_MINT_UNIQUENESS_INTEGRATION=1` | Local Supabase only; exercises RLS submissions, PostgreSQL uniqueness rules, and approved-token attachment by ID for Projects and Works |
 | `creator-token-mint-concurrency.integration.test.ts` | `RUN_CREATOR_TOKEN_MINT_CONCURRENCY_INTEGRATION=1` | Local Supabase only; coordinates competing approved inserts and pending-row approvals over independent PostgreSQL sessions |
+| `creator-token-direct-write.integration.test.ts` | `RUN_CREATOR_TOKEN_DIRECT_WRITE_INTEGRATION=1` | Local Supabase only; exercises authenticated `creator_tokens` INSERT/UPDATE RLS and reviewer metadata protection |
 | `profile-token-approval-insert.integration.test.ts` | `RUN_PROFILE_TOKEN_APPROVAL_INSERT_INTEGRATION=1` | Local Supabase only; exercises authenticated profile INSERT authorization and token approval invariants |
 | `profile-token-approval-update.integration.test.ts` | `RUN_PROFILE_TOKEN_APPROVAL_UPDATE_INTEGRATION=1` | Local Supabase only; exercises authenticated profile UPDATE authorization and token approval invariants |
 | `external-mint-attachment-workflow.integration.test.ts` | `RUN_EXTERNAL_MINT_ATTACHMENT_WORKFLOW_INTEGRATION=1` | Supabase plus mocked Solana RPC and pump.fun responses |
@@ -105,6 +106,15 @@ SQLSTATE `42501` for each of the six protected review-state fields, checks that
 a token submission accompanied by forged approval metadata is stored as pending,
 and confirms ordinary profile updates still work. It is strictly loopback-only.
 
+The creator-token direct-write suite uses separate signed-in owner and
+other-account PostgREST clients. The service-role client is limited to auth
+fixture setup, persisted-state readback, and cleanup. It covers pending
+submission/edit behavior, approved-status escalation, ownership boundaries,
+and independently attempts to forge `approved_at`, `approved_by`, and
+`reject_reason` during INSERT and UPDATE. The six metadata-protection cases
+are intentionally expected to fail against the current policies until those
+fields are protected by a database change. It is strictly loopback-only.
+
 Run it against local Supabase only:
 
 ```powershell
@@ -129,6 +139,21 @@ $env:SUPABASE_TEST_SERVICE_ROLE_KEY = "<local service-role key>"
 $env:SUPABASE_TEST_ENVIRONMENT = "local"
 $env:RUN_PROFILE_TOKEN_APPROVAL_UPDATE_INTEGRATION = "1"
 npm test -- src/test/integration/profile-token-approval-update.integration.test.ts
+```
+
+Run the creator-token direct-write suite only against a loopback Supabase
+database whose intended migrations are already applied. The suite does not
+apply migrations. While migration conflicts are being resolved, do not reset
+or migrate the local database to run it.
+
+```powershell
+# Copy API_URL, ANON_KEY, and SERVICE_ROLE_KEY from the approved local stack status.
+$env:SUPABASE_TEST_URL = "http://127.0.0.1:54321"
+$env:SUPABASE_TEST_ANON_KEY = "<local anon/publishable key>"
+$env:SUPABASE_TEST_SERVICE_ROLE_KEY = "<local service-role key>"
+$env:SUPABASE_TEST_ENVIRONMENT = "local"
+$env:RUN_CREATOR_TOKEN_DIRECT_WRITE_INTEGRATION = "1"
+npm test -- src/test/integration/creator-token-direct-write.integration.test.ts
 ```
 
 ## Running
