@@ -14,9 +14,9 @@
  *   - a grant for the caller's linked wallet unlocks gated works
  *   - a grant for another wallet, or for a since-replaced wallet, does not
  *
- * Requires the `20261201120000_bind_token_grants_to_linked_wallet`,
- * `20261201120100_token_grant_challenges`, `20261201120200_token_grant_revocation`
- * and `20261201120300_invalidate_revoked_token_grants` migrations and the
+ * Requires the `20261203100000_bind_token_grants_to_linked_wallet`,
+ * `20261203100100_token_grant_challenges`, `20261203100200_token_grant_revocation`
+ * and `20261203100300_invalidate_revoked_token_grants` migrations and the
  * updated `verify-token-grant` function on the target project.
  *
  * Skipped unless ALL of the following env vars are set:
@@ -235,12 +235,12 @@ describeIntegration(
           { onConflict: "user_id", ignoreDuplicates: true },
         );
 
-      const signIn = async (email: string) => {
+      const signIn = async (user: { email: string }) => {
         const client = createClient(URL, ANON, {
           auth: { persistSession: false, autoRefreshToken: false },
         });
         const { error } = await client.auth.signInWithPassword({
-          email,
+          email: user.email,
           password,
         });
         if (error) throw new Error(`Sign-in failed: ${error.message}`);
@@ -252,13 +252,13 @@ describeIntegration(
         .from("user_roles")
         .insert({ user_id: adminUserId, role: "admin" });
       if (roleErr) throw roleErr;
-      creatorClient = await signIn(creator.email);
+      creatorClient = await signIn(creator);
       const { error: submitErr } = await creatorClient
         .from("profiles")
         .update({ token_mint_address: testMint, token_ticker: "TKN" })
         .eq("user_id", creatorId);
       if (submitErr) throw submitErr;
-      adminUserClient = await signIn(adminUser.email);
+      adminUserClient = await signIn(adminUser);
       const { error: approveErr } = await adminUserClient.rpc(
         "review_token_submission",
         { _user_id: creatorId, _approve: true, ...(await pendingSubmission()) },

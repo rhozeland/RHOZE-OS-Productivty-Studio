@@ -81,6 +81,10 @@ interface AdminClient {
     }>;
   };
   from(table: string): Query;
+  rpc(name: string, args: Row): PromiseLike<{
+    data: unknown;
+    error: DatabaseError | null;
+  }>;
 }
 
 type Caller = { admin: AdminClient; userId: string };
@@ -406,26 +410,31 @@ async function fetchTokenBalance(
   }
 }
 
-// The grant only counts for this wallet and this token generation.
+// Saves the grant for this wallet and token generation, but only if both are
+// still current: a snapshot taken before the token or wallet changed (while
+// Solana was answering) must not replace a newer grant.
 async function saveGrant(
   caller: Caller,
   grant: { creatorId: string; walletAddress: string; token: LiveToken; balance: number },
 ): Promise<string> {
   const expiresAt = new Date(Date.now() + GRANT_TTL_MS).toISOString();
-  const { error } = await caller.admin.from("creator_token_grants").upsert(
-    {
-      user_id: caller.userId,
-      creator_id: grant.creatorId,
-      wallet_address: grant.walletAddress,
-      mint_address: grant.token.mint,
-      token_generation: grant.token.generation,
-      balance: grant.balance,
-      expires_at: expiresAt,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,creator_id" },
-  );
+  const { data: saved, error } = await caller.admin.rpc("record_token_grant", {
+    _user_id: caller.userId,
+    _creator_id: grant.creatorId,
+    _wallet_address: grant.walletAddress,
+    _mint_address: grant.token.mint,
+    _token_generation: grant.token.generation,
+    _balance: grant.balance,
+    _expires_at: expiresAt,
+  });
   requireOk(error);
+  if (saved !== true) {
+    refuse(409, {
+      error:
+        "This creator's token or your linked wallet changed while we checked your balance. Please try again.",
+      code: "grant_outdated",
+    });
+  }
   return expiresAt;
 }
 

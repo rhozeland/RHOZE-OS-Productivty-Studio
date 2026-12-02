@@ -9,7 +9,7 @@
  *     client-composed message format are refused
  *   - open token-grant challenges don't count toward the wallet-verification cap
  *
- * Requires the `20261201120100_token_grant_challenges` migration and the
+ * Requires the `20261203100100_token_grant_challenges` migration and the
  * updated `verify-token-grant` and `verify-wallet-ownership` functions on the
  * target project.
  *

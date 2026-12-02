@@ -8,7 +8,7 @@
  *   - a grant written from a pre-revocation snapshot stays invalid
  *   - token holders can't sign URLs for gated files
  *
- * Requires the `20261201120300_invalidate_revoked_token_grants` migration on
+ * Requires the `20261203100300_invalidate_revoked_token_grants` migration on
  * the target project.
  *
  * Skipped unless ALL of the following env vars are set:

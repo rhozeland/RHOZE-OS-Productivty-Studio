@@ -85,6 +85,8 @@ describeIntegration("successful token unlock through verify-token-grant", () => 
   const fanWallet = makeWallet();
   const mint = makeWallet().address;
   const rpcCalls: Array<{ owner: string; mint: string }> = [];
+  // Runs once while the handler waits on the Solana fixture.
+  let duringRpc: (() => Promise<void>) | null = null;
 
   const signIn = async (email: string, password: string) => {
     const client = createClient(URL, ANON, {
@@ -225,6 +227,9 @@ describeIntegration("successful token unlock through verify-token-grant", () => 
         if (String(input) !== TEST_RPC_URL) {
           throw new Error(`Unexpected outbound URL in integration fixture: ${String(input)}`);
         }
+        const hook = duringRpc;
+        duringRpc = null;
+        await hook?.();
         const request = JSON.parse(String(init?.body)) as {
           method: string;
           params: [string, { mint: string }];
@@ -248,6 +253,7 @@ describeIntegration("successful token unlock through verify-token-grant", () => 
   beforeEach(async () => {
     // Every test starts with the creator's mint approved and no grants.
     rpcCalls.length = 0;
+    duringRpc = null;
     await admin.from("creator_token_grants").delete().eq("user_id", fanId);
     if ((await liveToken()).token_mint_address !== mint) {
       const { error } = await creatorClient
@@ -316,9 +322,8 @@ describeIntegration("successful token unlock through verify-token-grant", () => 
     expect(await fanSeesGatedWork()).toBe(false);
   });
 
-  it("does not bring access back when the same mint is approved again", async () => {
-    expect((await unlock()).body.granted).toBe(true);
-
+  // Revokes the creator's token, then has an admin approve the same mint again.
+  const reissueToken = async () => {
     const { error } = await creatorClient
       .from("profiles")
       .update({ token_mint_address: null, token_ticker: null })
@@ -330,9 +335,61 @@ describeIntegration("successful token unlock through verify-token-grant", () => 
       .eq("user_id", creatorId);
     if (resubmitErr) throw resubmitErr;
     await approvePendingToken();
+  };
+
+  const grantArgs = (generation: number) => ({
+    _user_id: fanId,
+    _creator_id: creatorId,
+    _wallet_address: fanWallet.address,
+    _mint_address: mint,
+    _token_generation: generation,
+    _balance: 1,
+    _expires_at: new Date(Date.now() + DAY_MS).toISOString(),
+  });
+
+  it("does not bring access back when the same mint is approved again", async () => {
+    expect((await unlock()).body.granted).toBe(true);
+
+    await reissueToken();
 
     expect(await fanSeesGatedWork()).toBe(false);
     expect((await unlock()).body.granted).toBe(true);
     expect(await fanSeesGatedWork()).toBe(true);
+  });
+
+  it("doesn't replace a newer grant with a snapshot taken before the token changed", async () => {
+    let newerGeneration = 0;
+    // While this request waits on Solana, the token is reissued and a grant
+    // for the new generation is saved.
+    duringRpc = async () => {
+      await reissueToken();
+      newerGeneration = (await liveToken()).token_generation;
+      const { data, error } = await admin.rpc("record_token_grant", grantArgs(newerGeneration));
+      if (error) throw error;
+      expect(data).toBe(true);
+    };
+
+    const res = await unlock();
+
+    expect(res.status).toBe(409);
+    expect(res.body.code).toBe("grant_outdated");
+    const { data: grant, error } = await admin
+      .from("creator_token_grants")
+      .select("token_generation")
+      .eq("user_id", fanId)
+      .eq("creator_id", creatorId)
+      .single();
+    if (error) throw error;
+    expect(grant.token_generation).toBe(newerGeneration);
+    expect(await fanSeesGatedWork()).toBe(true);
+  });
+
+  it("only the server can save a grant directly", async () => {
+    const { token_generation: generation } = await liveToken();
+
+    const { error } = await fanClient.rpc("record_token_grant", grantArgs(generation));
+
+    expect(error).not.toBeNull();
+    expect(await fanSeesGatedWork()).toBe(false);
   });
 });

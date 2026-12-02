@@ -1,7 +1,7 @@
 /**
  * Token revocation rules — live backend integration test
- * Requires the `20261201120200_token_grant_revocation` and
- * `20261201120300_invalidate_revoked_token_grants` migrations on the target
+ * Requires the `20261203100200_token_grant_revocation` and
+ * `20261203100300_invalidate_revoked_token_grants` migrations on the target
  * project.
  *
  * Skipped unless ALL of the following env vars are set:
@@ -328,18 +328,6 @@ describeIntegration(
         .eq("user_id", creatorId);
       expect(await currentMint()).toBe(liveMint);
 
-      const { error: insertErr } = await fanClient
-        .from("creator_token_grants")
-        .insert({
-          user_id: fanId,
-          creator_id: creatorId,
-          wallet_address: fanWallet,
-          mint_address: liveMint,
-          balance: 1,
-          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-        });
-      expect(insertErr).not.toBeNull();
-
       // Refused by table privileges (error) or by RLS (no rows changed),
       // depending on the project's default grants.
       const { data: extended, error: updateErr } = await fanClient
@@ -362,14 +350,30 @@ describeIntegration(
         Date.now() + 2 * 24 * 60 * 60 * 1000,
       );
 
-      const { error: reviewErr } = await creatorClient.rpc(
-        "review_token_submission",
-        {
-          _user_id: creatorId,
-          _approve: true,
-        },
-      );
-      expect(reviewErr).not.toBeNull();
+      // With no grant in the way, a client still can't create one.
+      await admin.from("creator_token_grants").delete().eq("user_id", fanId);
+      const { error: insertErr } = await fanClient
+        .from("creator_token_grants")
+        .insert({
+          user_id: fanId,
+          creator_id: creatorId,
+          wallet_address: fanWallet,
+          mint_address: liveMint,
+          balance: 1,
+          expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        });
+      expect(insertErr).not.toBeNull();
+      expect(await fanSeesGrant()).toBe(false);
+
+      // With a real pending submission, the creator still can't approve it.
+      await submitToken(randomAddress());
+      const { error: reviewErr } = await creatorClient.rpc("review_token_submission", {
+        _user_id: creatorId,
+        _approve: true,
+        ...(await pendingSubmission()),
+      });
+      expect(reviewErr?.message).toContain("admin only");
+      expect(await currentMint()).toBe(liveMint);
     });
   },
 );

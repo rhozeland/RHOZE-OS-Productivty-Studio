@@ -522,6 +522,31 @@ describeIntegration(`Linked-wallet locking — live backend (${skipMessage})`, (
     ]);
   });
 
+  it("won't file a change once the signed-for wallet is no longer linked", async () => {
+    // Signed to replace walletA; the verify step consumes the challenge, but
+    // another change is approved before this one is filed.
+    const signed = await signChange(clientA, replacement);
+    const { error: consumeErr } = await admin
+      .from("wallet_verification_challenges")
+      .update({ consumed_at: new Date().toISOString() })
+      .eq("id", signed.challengeId);
+    if (consumeErr) throw consumeErr;
+    const { error: swapErr } = await admin
+      .from("profiles")
+      .update({ wallet_address: stranger.address })
+      .eq("user_id", userA);
+    if (swapErr) throw swapErr;
+
+    const { error } = await admin.rpc("file_wallet_change_request", {
+      _user_id: userA,
+      _challenge_id: signed.challengeId,
+    });
+
+    expect(error?.message).toContain("wallet_change_wallet_changed");
+    expect(await pendingRequests(userA)).toEqual([]);
+    expect(await challengeVerifiedAt(signed.challengeId)).toBeNull();
+  });
+
   it("users cannot file a change request through file_wallet_change_request", async () => {
     const challenge = await call(clientA, {
       action: "challenge",
