@@ -14,8 +14,10 @@
 --   approved_at/approved_by/reject_reason ← NULL
 --
 -- Eligibility: token_submission_status='pending' AND token_mint_address_pending non-null/non-blank after trim.
--- Conflict policy: skip if mint owned by another creator, or creator already has another open pending row.
--- Idempotency: already-migrated rows (same user+mint+pending) are counted but not re-inserted.
+-- Conflict policy:
+--   - Duplicate mint addresses across creators are allowed while pending/rejected.
+--   - Skip if the mint is already approved for another creator.
+--   - Skip if this creator already has another open pending row.-- Idempotency: already-migrated rows (same user+mint+pending) are counted but not re-inserted.
 -- Profiles pending columns are intentionally left intact (legacy workflow stays live until Increment 2C/4).
 
 CREATE OR REPLACE FUNCTION public.migrate_legacy_pending_tokens(
@@ -81,11 +83,14 @@ BEGIN
             CONTINUE;
         END IF;
 
-        -- Classify CONFLICT: mint owned by another creator
+       -- Classify CONFLICT: mint is already APPROVED for another creator.
+        -- Duplicate mint addresses are allowed across creators while pending/rejected.
         SELECT COUNT(*) INTO v_existing_mint_count
         FROM public.creator_tokens
         WHERE mint_address = v_mint
-          AND user_id <> v_user_id;
+        AND user_id <> v_user_id
+        AND status = 'approved';
+
         IF v_existing_mint_count > 0 THEN
             v_conflicts := v_conflicts + 1;
             CONTINUE;
