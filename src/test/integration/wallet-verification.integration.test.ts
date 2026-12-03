@@ -14,8 +14,8 @@
  *   - unauthenticated callers, existing wallets and challenge spam are refused
  *   - a wallet linked to one account can't be linked to another, even in a race
  *
- * Requires the `20261021130000_wallet_verification_challenges` and
- * `20261024210000_unique_profile_wallets` migrations and a deployed
+ * Requires all wallet-verification migrations to be applied (including
+ * `20261118120000_atomic_wallet_verification_writes`) and a deployed
  * `verify-wallet-ownership` function on the target project.
  *
  * Skipped unless ALL of the following env vars are set:

@@ -187,6 +187,49 @@ describe("AdminWalletChangeRequests", () => {
     expect(mocks.toast.success).not.toHaveBeenCalled();
   });
 
+  it("re-enables the decision buttons when the call itself fails", async () => {
+    mocks.rpc.mockRejectedValue(new Error("Failed to fetch"));
+    render(<AdminWalletChangeRequests />);
+    await openFirstRequest();
+
+    fireEvent.click(screen.getByRole("button", { name: /Approve/ }));
+
+    await waitFor(() =>
+      expect(mocks.toast.error).toHaveBeenCalledWith("Failed to fetch"),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /Approve/ })).toBeEnabled(),
+    );
+    expect(screen.getByRole("button", { name: /Reject/ })).toBeEnabled();
+    expect(mocks.toast.success).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed name lookup instead of listing requesters as Anon, and retries", async () => {
+    let profilesFail = true;
+    mocks.from.mockImplementation((table: string) =>
+      table === "wallet_change_requests"
+        ? query(() => ({ data: mocks.requests, error: null }))
+        : query(() =>
+            profilesFail
+              ? { data: null, error: { message: "profiles unavailable" } }
+              : { data: [{ user_id: "user-1", display_name: "Ada", username: "ada" }], error: null },
+          ),
+    );
+    render(<AdminWalletChangeRequests />);
+
+    expect(await screen.findByText("Couldn't load requests.")).toBeInTheDocument();
+    expect(mocks.toast.error).toHaveBeenCalledWith("profiles unavailable");
+    // A failed load isn't an empty queue.
+    expect(screen.queryByText("No requests.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Anon")).not.toBeInTheDocument();
+
+    profilesFail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(await screen.findByText("Ada")).toBeInTheDocument();
+    expect(screen.queryByText("Couldn't load requests.")).not.toBeInTheDocument();
+  });
+
   it("can't approve a request that has no ownership proof, but can reject it", async () => {
     mocks.requests = [request({ verification_id: null })];
     render(<AdminWalletChangeRequests />);
