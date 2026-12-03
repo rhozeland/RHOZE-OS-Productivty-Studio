@@ -159,6 +159,15 @@ type DbError = { code?: string; message?: string } | null;
 const violates = (error: DbError, index: UniqueIndex) =>
   error?.code === "23505" && !!error.message?.includes(index);
 
+// Raised by file_wallet_change_request when the signed-for wallet is no
+// longer the linked one (another change was approved meanwhile).
+const WALLET_CHANGED_ERROR = "wallet_change_wallet_changed";
+
+const changeFilingFailure = (error: DbError): Failure | null => {
+  if (violates(error, CHANGE_PENDING_INDEX)) return FAILURES.changePending;
+  return error?.message?.includes(WALLET_CHANGED_ERROR) ? FAILURES.walletChanged : null;
+};
+
 // tweetnacl accepts small-order public keys, for which one fixed signature
 // verifies every message. No private key stands behind them, so they can
 // never prove ownership. fromHex also rejects off-curve and non-canonical
@@ -513,7 +522,8 @@ async function fileWalletChange(
     _user_id: caller.userId,
     _challenge_id: challenge.id,
   });
-  if (violates(error, CHANGE_PENDING_INDEX)) return fail(FAILURES.changePending);
+  const failure = changeFilingFailure(error);
+  if (failure) return fail(failure);
   if (error) throw error;
 
   return json(200, {

@@ -34,6 +34,8 @@ import {
   ShieldCheck,
   ArrowLeftRight,
   Clock,
+  AlertTriangle,
+  RefreshCw,
 } from "lucide-react";
 
 type WalletBinding = { walletAddress: string | null; walletLocked: boolean };
@@ -45,7 +47,14 @@ type WalletStatus = {
   walletLocked: boolean;
   bindingLoaded: boolean;
   pendingWallet: string | null;
+  // A pending-change lookup has succeeded at least once. A failed refresh
+  // keeps that last answer; a lookup that never succeeded settles nothing, so
+  // the menu won't offer a request the backend would refuse.
   pendingSettled: boolean;
+  // No answer about the linked wallet could be loaded at all.
+  bindingFailed: boolean;
+  // No answer about a pending change could be loaded at all.
+  pendingFailed: boolean;
 };
 
 // Query keys of other views that show the linked wallet; refreshed once a
@@ -82,7 +91,7 @@ async function fetchWalletBinding(): Promise<WalletBinding> {
   };
 }
 
-function useWalletStatus(user: User | null): WalletStatus {
+function useWalletStatus(user: User | null) {
   // Shared by every mounted WalletButton so they agree on the linked wallet.
   const binding = useQuery({
     queryKey: bindingKey(user),
@@ -93,13 +102,28 @@ function useWalletStatus(user: User | null): WalletStatus {
     binding.data ?? UNBOUND;
   // A change can only be pending while a wallet is linked.
   const pending = usePendingWalletChange({ enabled: !!storedWallet });
-  return {
+  // React Query keeps the last good data when a refresh fails, so both
+  // lookups keep their last answer; only one that never succeeded has failed.
+  const bindingKnown = binding.data !== undefined;
+  const pendingKnown = pending.data !== undefined;
+  const bindingFailed = binding.isError && !bindingKnown;
+  // A disabled query keeps its last error, so only count it while it applies.
+  const pendingFailed = !!storedWallet && pending.isError && !pendingKnown;
+  const status: WalletStatus = {
     storedWallet,
     walletLocked,
-    bindingLoaded: binding.isSuccess,
+    bindingLoaded: bindingKnown,
     pendingWallet: pending.data?.requestedWallet ?? null,
-    pendingSettled: pending.isSuccess || pending.isError,
+    pendingSettled: pendingKnown,
+    bindingFailed,
+    pendingFailed,
   };
+  // Re-reads whichever lookup failed.
+  const retryLoad = () => {
+    if (bindingFailed) void binding.refetch();
+    if (pendingFailed) void pending.refetch();
+  };
+  return { status, retryLoad };
 }
 
 type VerificationRun = {
@@ -238,26 +262,28 @@ function useWalletSwitchRefresh(
   }, [user, connectedAddress, queryClient]);
 }
 
-type BoundWalletCheck = Omit<WalletStatus, "bindingLoaded"> & {
+type BoundWalletCheck = Omit<WalletStatus, "bindingLoaded" | "bindingFailed"> & {
   storedWallet: string;
   connectedAddress: string;
 };
 
 // The wallet a pending change asks for needs no warning: the user already
-// requested it, and the status shows it's under review.
+// requested it, and the status shows it's under review. If the pending change
+// couldn't be loaded, the warning still names the bound wallet, without
+// advice that may not apply.
+function boundMessage(c: BoundWalletCheck, bound: string) {
+  if (c.pendingFailed) return `Your account is bound to wallet ${bound}.`;
+  if (!c.pendingSettled || c.pendingWallet === c.connectedAddress) return null;
+  return c.pendingWallet
+    ? `Your account is bound to wallet ${bound}. A change to another wallet is waiting for admin review.`
+    : `Your account is bound to wallet ${bound}. To switch, choose “Request wallet change” in the Wallet menu.`;
+}
+
 function warnIfBoundElsewhere(c: BoundWalletCheck) {
-  const boundElsewhere =
-    c.walletLocked && c.storedWallet !== c.connectedAddress;
-  const notRequested =
-    c.pendingSettled && c.pendingWallet !== c.connectedAddress;
-  if (!(boundElsewhere && notRequested)) return;
+  if (!c.walletLocked || c.storedWallet === c.connectedAddress) return;
   const bound = `${c.storedWallet.slice(0, 6)}...${c.storedWallet.slice(-4)}`;
-  toast.error(
-    c.pendingWallet
-      ? `Your account is bound to wallet ${bound}. A change to another wallet is waiting for admin review.`
-      : `Your account is bound to wallet ${bound}. To switch, choose “Request wallet change” in the Wallet menu.`,
-    { id: "wallet-bound-mismatch" },
-  );
+  const message = boundMessage(c, bound);
+  if (message) toast.error(message, { id: "wallet-bound-mismatch" });
 }
 
 type AutoVerifyInput = {
@@ -281,11 +307,12 @@ function useAutoVerify({
     walletLocked,
     pendingSettled,
     pendingWallet,
+    pendingFailed,
   } = status;
   useEffect(() => {
     if (!user || !connectedAddress) return;
     // Wait for the linked-wallet state: acting on a profile read that hasn't
-    // finished (or failed) would look like "no wallet linked yet".
+    // finished (or never succeeded) would look like "no wallet linked yet".
     if (!bindingLoaded) return;
 
     if (storedWallet) {
@@ -294,6 +321,7 @@ function useAutoVerify({
         walletLocked,
         pendingSettled,
         pendingWallet,
+        pendingFailed,
         connectedAddress,
       });
       return;
@@ -311,6 +339,7 @@ function useAutoVerify({
     walletLocked,
     pendingSettled,
     pendingWallet,
+    pendingFailed,
     verifyWallet,
   ]);
 }
@@ -324,11 +353,16 @@ async function disconnectWallet(disconnect: () => Promise<void>) {
   }
 }
 
+const LOAD_FAILED_LABEL = "Couldn't load wallet status";
+
 function statusLabel(s: {
   linked: boolean;
   verifying: boolean;
   pendingReview: boolean;
+  loadFailed: boolean;
 }) {
+  // First, so the title never states something the menu says it couldn't load.
+  if (s.loadFailed) return LOAD_FAILED_LABEL;
   if (s.linked) return "Wallet linked to your account";
   if (s.verifying) return "Verifying wallet…";
   if (s.pendingReview) return "Wallet change pending admin review";
@@ -363,8 +397,24 @@ type WalletMenuProps = {
   ready: boolean;
   onVerify: () => void;
   onRequestChange: () => void;
+  onRetry: () => void;
   onDisconnect: () => void;
 };
+
+// Says the wallet state couldn't be loaded and lets the user try again,
+// instead of silently hiding the verify and change actions.
+const LoadFailedItems = ({ onRetry }: { onRetry: () => void }) => (
+  <>
+    <DropdownMenuItem disabled>
+      <AlertTriangle className="h-3.5 w-3.5 mr-2" />
+      {LOAD_FAILED_LABEL}
+    </DropdownMenuItem>
+    <DropdownMenuItem onClick={onRetry}>
+      <RefreshCw className="h-3.5 w-3.5 mr-2" />
+      Try again
+    </DropdownMenuItem>
+  </>
+);
 
 const WalletMenu = ({
   address,
@@ -373,15 +423,19 @@ const WalletMenu = ({
   ready,
   onVerify,
   onRequestChange,
+  onRetry,
   onDisconnect,
 }: WalletMenuProps) => {
   const linked = status.storedWallet === address;
+  // A pending change only matters when this isn't the linked wallet.
+  const loadFailed = status.bindingFailed || (status.pendingFailed && !linked);
   const canVerify = ready && !status.storedWallet;
   const canRequestChange = ready && !linked && changeAvailable(status);
   const title = statusLabel({
     linked,
     verifying,
     pendingReview: status.pendingWallet === address,
+    loadFailed,
   });
 
   return (
@@ -394,6 +448,7 @@ const WalletMenu = ({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
+        {loadFailed && <LoadFailedItems onRetry={onRetry} />}
         {canVerify && (
           <DropdownMenuItem onClick={onVerify}>
             <ShieldCheck className="h-3.5 w-3.5 mr-2" />
@@ -434,7 +489,7 @@ const WalletButton = () => {
   const { publicKey, connected, disconnect, signMessage } = useWallet();
   const { user } = useAuth();
   const connectedAddress = connected && publicKey ? publicKey.toBase58() : null;
-  const status = useWalletStatus(user);
+  const { status, retryLoad } = useWalletStatus(user);
   const { verifying, canStart, verifyWallet, requestWalletChange } =
     useWalletVerification(user, signMessage);
   useWalletSwitchRefresh(user, connectedAddress);
@@ -450,6 +505,7 @@ const WalletButton = () => {
       ready={canStart && status.bindingLoaded}
       onVerify={() => void verifyWallet(connectedAddress)}
       onRequestChange={() => void requestWalletChange(connectedAddress)}
+      onRetry={retryLoad}
       onDisconnect={() => void disconnectWallet(disconnect)}
     />
   );

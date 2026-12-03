@@ -53,10 +53,12 @@ const displayName = (p: { display_name: string | null; username: string | null }
 async function withUserNames(list: Row[]): Promise<Row[]> {
   const ids = [...new Set(list.map((r) => r.user_id))];
   if (!ids.length) return list;
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("profiles")
     .select("user_id, display_name, username")
     .in("user_id", ids);
+  // A failed lookup must surface, not show every requester as "Anon".
+  if (error) throw error;
   const names = new Map((data ?? []).map((p) => [p.user_id, displayName(p)]));
   return list.map((r) => ({ ...r, user_name: names.get(r.user_id) ?? "Anon" }));
 }
@@ -75,6 +77,8 @@ async function fetchRequests(filter: Filter): Promise<Row[]> {
 function useWalletChangeRequests(filter: Filter) {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as an empty queue.
+  const [failed, setFailed] = useState(false);
   // Only the newest load may update the table: a slower response for a
   // filter the admin already left is dropped.
   const latestLoad = useRef(0);
@@ -85,9 +89,15 @@ function useWalletChangeRequests(filter: Filter) {
     setLoading(true);
     try {
       const next = await fetchRequests(filter);
-      if (isLatest()) setRows(next);
+      if (isLatest()) {
+        setRows(next);
+        setFailed(false);
+      }
     } catch (e) {
-      if (isLatest()) toast.error((e as { message: string }).message);
+      if (isLatest()) {
+        setFailed(true);
+        toast.error((e as { message: string }).message);
+      }
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -95,7 +105,7 @@ function useWalletChangeRequests(filter: Filter) {
 
   useEffect(() => { reload(); }, [reload]);
 
-  return { rows, loading, reload };
+  return { rows, loading, failed, reload };
 }
 
 const FilterBar = ({ value, onChange }: { value: Filter; onChange: (f: Filter) => void }) => (
@@ -138,9 +148,24 @@ const RequestRow = ({ request, onReview }: { request: Row; onReview: (r: Row) =>
   </TableRow>
 );
 
-type ListProps = { loading: boolean; rows: Row[]; onReview: (r: Row) => void };
+type ListProps = {
+  loading: boolean;
+  failed: boolean;
+  rows: Row[];
+  onReview: (r: Row) => void;
+  onRetry: () => void;
+};
 
-const RequestList = ({ loading, rows, onReview }: ListProps) => {
+const LoadFailed = ({ onRetry }: { onRetry: () => void }) => (
+  <div className="flex flex-col items-center gap-2 py-10">
+    <p className="text-sm text-destructive">Couldn't load requests.</p>
+    <Button size="sm" variant="outline" onClick={onRetry}>
+      Try again
+    </Button>
+  </div>
+);
+
+const RequestList = ({ loading, failed, rows, onReview, onRetry }: ListProps) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-10">
@@ -148,6 +173,7 @@ const RequestList = ({ loading, rows, onReview }: ListProps) => {
       </div>
     );
   }
+  if (failed) return <LoadFailed onRetry={onRetry} />;
   if (!rows.length) {
     return <p className="py-10 text-center text-sm text-muted-foreground">No requests.</p>;
   }
@@ -187,13 +213,24 @@ const DecisionForm = ({ request, onDecided, onFailed }: DecisionProps) => {
   const [note, setNote] = useState(request.admin_note ?? "");
   const [busy, setBusy] = useState(false);
 
+  // Only the RPC decides success or failure; a call that throws must not
+  // leave the buttons disabled.
+  const runDecision = async (approve: boolean) => {
+    try {
+      const { error } = await supabase.rpc("process_wallet_change", {
+        _request_id: request.id,
+        _approve: approve,
+        _note: note.trim() || undefined,
+      });
+      return error;
+    } catch (e) {
+      return { message: e instanceof Error ? e.message : "Could not update wallet request." };
+    }
+  };
+
   const decide = async (approve: boolean) => {
     setBusy(true);
-    const { error } = await supabase.rpc("process_wallet_change", {
-      _request_id: request.id,
-      _approve: approve,
-      _note: note.trim() || undefined,
-    });
+    const error = await runDecision(approve);
     setBusy(false);
     if (error) {
       toast.error(describeWalletChangeError(error));
@@ -288,7 +325,7 @@ const ReviewDialog = ({ request, onClose, onDecided, onFailed }: ReviewDialogPro
 const AdminWalletChangeRequests = () => {
   const [filter, setFilter] = useState<Filter>("pending");
   const [selected, setSelected] = useState<Row | null>(null);
-  const { rows, loading, reload } = useWalletChangeRequests(filter);
+  const { rows, loading, failed, reload } = useWalletChangeRequests(filter);
 
   const close = () => setSelected(null);
   const onDecided = () => {
@@ -307,7 +344,13 @@ const AdminWalletChangeRequests = () => {
         <FilterBar value={filter} onChange={setFilter} />
       </CardHeader>
       <CardContent>
-        <RequestList loading={loading} rows={rows} onReview={setSelected} />
+        <RequestList
+          loading={loading}
+          failed={failed}
+          rows={rows}
+          onReview={setSelected}
+          onRetry={() => void reload()}
+        />
       </CardContent>
       <ReviewDialog request={selected} onClose={close} onDecided={onDecided} onFailed={reload} />
     </Card>
