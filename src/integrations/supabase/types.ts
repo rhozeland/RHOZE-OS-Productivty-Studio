@@ -89,6 +89,42 @@ export type Database = {
         }
         Relationships: []
       }
+      artist_mint_verification_challenges: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          creator_wallet: string
+          expires_at: string
+          id: string
+          message: string
+          mint_address: string
+          token_ticker: string | null
+          user_id: string
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          creator_wallet: string
+          expires_at: string
+          id: string
+          message: string
+          mint_address: string
+          token_ticker?: string | null
+          user_id: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          creator_wallet?: string
+          expires_at?: string
+          id?: string
+          message?: string
+          mint_address?: string
+          token_ticker?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       artist_verification_requests: {
         Row: {
           bio: string | null
@@ -5629,6 +5665,7 @@ export type Database = {
           status: string
           updated_at: string
           user_id: string
+          verification_id: string | null
         }
         Insert: {
           admin_note?: string | null
@@ -5642,6 +5679,7 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id: string
+          verification_id?: string | null
         }
         Update: {
           admin_note?: string | null
@@ -5655,6 +5693,52 @@ export type Database = {
           status?: string
           updated_at?: string
           user_id?: string
+          verification_id?: string | null
+        }
+        Relationships: []
+      }
+      wallet_verification_challenges: {
+        Row: {
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          issued_at: string
+          message: string
+          nonce: string
+          purpose: string
+          replaces_wallet: string | null
+          user_id: string
+          verified_at: string | null
+          wallet_address: string
+        }
+        Insert: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          issued_at?: string
+          message: string
+          nonce: string
+          purpose?: string
+          replaces_wallet?: string | null
+          user_id: string
+          verified_at?: string | null
+          wallet_address: string
+        }
+        Update: {
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          issued_at?: string
+          message?: string
+          nonce?: string
+          purpose?: string
+          replaces_wallet?: string | null
+          user_id?: string
+          verified_at?: string | null
+          wallet_address?: string
         }
         Relationships: []
       }
@@ -6045,6 +6129,7 @@ export type Database = {
         Args: { _file_path: string; _user_id: string }
         Returns: boolean
       }
+      cancel_artist_token_submission: { Args: never; Returns: boolean }
       cancel_coin_launch: { Args: { _launch_id: string }; Returns: undefined }
       check_username_available: {
         Args: { _username: string }
@@ -6241,6 +6326,10 @@ export type Database = {
         Args: { payload: Json; queue_name: string }
         Returns: number
       }
+      file_wallet_change_request: {
+        Args: { _challenge_id: string; _user_id: string }
+        Returns: string
+      }
       generate_rhoze_vanity_address: { Args: never; Returns: string }
       get_active_underwriting_rules: {
         Args: never
@@ -6418,6 +6507,10 @@ export type Database = {
         Returns: boolean
       }
       is_verified_artist: { Args: { _user_id: string }; Returns: boolean }
+      link_verified_wallet: {
+        Args: { _challenge_id: string; _user_id: string }
+        Returns: string
+      }
       list_my_buddies: {
         Args: never
         Returns: {
@@ -6524,7 +6617,6 @@ export type Database = {
       process_streaks_and_holds: { Args: never; Returns: Json }
       process_wallet_change: {
         Args: {
-          _admin_id: string
           _approve: boolean
           _note?: string
           _request_id: string

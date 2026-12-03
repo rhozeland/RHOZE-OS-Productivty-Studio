@@ -25,18 +25,17 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseTestConfig } from "./supabase-test-config";
 
 // ── Env-gate ─────────────────────────────────────────────────────────────
-const URL =
-  process.env.SUPABASE_TEST_URL ?? process.env.VITE_SUPABASE_URL ?? "";
-const ANON =
-  process.env.SUPABASE_TEST_ANON_KEY ??
-  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
-  "";
-const SERVICE = process.env.SUPABASE_TEST_SERVICE_ROLE_KEY ?? "";
+const testConfig = getSupabaseTestConfig("RUN_CURATOR_INVITE_INTEGRATION");
+const {
+  url: URL,
+  anonKey: ANON,
+  serviceRoleKey: SERVICE,
+  enabled: ENABLED,
+} = testConfig;
 const OPT_IN = process.env.RUN_CURATOR_INVITE_INTEGRATION === "1";
-
-const ENABLED = Boolean(URL && ANON && SERVICE && OPT_IN);
 const skipMessage = !OPT_IN
   ? "skipped: set RUN_CURATOR_INVITE_INTEGRATION=1 to enable"
   : "skipped: missing SUPABASE_TEST_URL / SUPABASE_TEST_ANON_KEY / SUPABASE_TEST_SERVICE_ROLE_KEY";
@@ -92,10 +91,10 @@ describeIntegration(`Curator Invite flow — live backend (${skipMessage})`, () 
     createdNotificationOwners.push(inviterId, inviteeId);
 
     // Profiles for friendly, run-scoped names in trigger-emitted notifications.
-    const { error: profileErr } = await admin.from("profiles").insert([
-      { user_id: inviterId, username: `inviter_${RUN_TAG}`, display_name: `Test Inviter ${RUN_TAG}` },
-      { user_id: inviteeId, username: `invitee_${RUN_TAG}`, display_name: `Test Invitee ${RUN_TAG}` },
-    ]);
+    const { error: profileErr } = await admin.from("profiles").upsert([
+      { user_id: inviterId, username: `inv_${crypto.randomUUID().replace(/-/g, "").slice(0, 14)}`, display_name: `Test Inviter ${RUN_TAG}` },
+      { user_id: inviteeId, username: `inv_${crypto.randomUUID().replace(/-/g, "").slice(0, 14)}`, display_name: `Test Invitee ${RUN_TAG}` },
+    ], { onConflict: "user_id" });
     if (profileErr) throw new Error(`Profile seed failed: ${profileErr.message}`);
 
     // ── Sign in as both ───────────────────────────────────────────────
