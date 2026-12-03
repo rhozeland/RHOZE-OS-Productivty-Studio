@@ -10,6 +10,12 @@
 //
 // Network: mainnet-beta (same wallet/cluster as anchor-contribution).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { Buffer } from "node:buffer";
+import {
+  getSolanaConfig,
+  solscanTransactionUrl,
+} from "../_shared/solana-config.ts";
+import { parseProposalId, resolveProposalAnchorState } from "../_shared/proposal-anchor.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -42,6 +48,11 @@ Deno.serve(async (req) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return respond(401, { error: "Unauthorized" });
 
+    const config = getSolanaConfig();
+    if (!config.anchoringEnabled) {
+      return respond(503, { error: "On-chain anchoring is disabled for this environment" });
+    }
+
     let body: Record<string, unknown>;
     try {
       body = await req.json();
@@ -49,8 +60,8 @@ Deno.serve(async (req) => {
       return respond(400, { error: "Invalid JSON body" });
     }
 
-    const proposal_id = body.proposal_id as string | undefined;
-    if (!proposal_id) return respond(400, { error: "proposal_id required" });
+    const proposal_id = parseProposalId(body);
+    if (!proposal_id) return respond(400, { error: "A valid proposal_id is required" });
 
     const adminClient = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -67,31 +78,24 @@ Deno.serve(async (req) => {
       return respond(404, { error: "Proposal not found" });
     }
 
-    // Caller must be a party.
-    const isClient = user.id === proposal.client_id;
-    const isSpecialist = user.id === proposal.specialist_id;
-    if (!isClient && !isSpecialist) {
+    const anchorState = resolveProposalAnchorState(user.id, proposal);
+    if (anchorState.kind === "not-a-party") {
       return respond(403, { error: "Not a party to this proposal" });
     }
-
-    const side: "client" | "specialist" = isClient ? "client" : "specialist";
-    const signatureHash: string | null =
-      side === "client" ? proposal.client_signature_hash : proposal.specialist_signature_hash;
-    const existingTx: string | null =
-      side === "client" ? proposal.client_signature_tx : proposal.specialist_signature_tx;
-
-    if (!signatureHash) {
+    if (anchorState.kind === "unsigned") {
       return respond(400, { error: "You haven't signed this proposal yet" });
     }
-    if (existingTx) {
+    if (anchorState.kind === "already-anchored") {
       // Idempotent — return what we already anchored.
       return respond(200, {
-        signature: existingTx,
-        explorer: `https://solscan.io/tx/${existingTx}`,
-        side,
+        signature: anchorState.signature,
+        explorer: solscanTransactionUrl(anchorState.signature),
+        side: anchorState.side,
         already_anchored: true,
       });
     }
+
+    const { side, signatureHash } = anchorState;
 
     const memo = JSON.stringify({
       protocol: "rhozeland",
@@ -125,12 +129,12 @@ Deno.serve(async (req) => {
 
     const privateKeyArray = JSON.parse(privateKeyStr);
     const keypair = Keypair.fromSecretKey(new Uint8Array(privateKeyArray));
-    const connection = new Connection(clusterApiUrl("mainnet-beta"), "confirmed");
+    const connection = new Connection(config.rpcUrl, "confirmed");
 
     const memoInstruction = new TransactionInstruction({
       keys: [{ pubkey: keypair.publicKey, isSigner: true, isWritable: false }],
       programId: MEMO_PROGRAM_ID,
-      data: new TextEncoder().encode(memo),
+      data: Buffer.from(memo, "utf8"),
     });
 
     const transaction = new Transaction().add(memoInstruction);
@@ -150,7 +154,7 @@ Deno.serve(async (req) => {
 
     return respond(200, {
       signature,
-      explorer: `https://solscan.io/tx/${signature}`,
+      explorer: solscanTransactionUrl(signature),
       side,
       hash: signatureHash,
     });

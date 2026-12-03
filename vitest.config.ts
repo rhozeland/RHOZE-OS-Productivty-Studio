@@ -15,6 +15,8 @@ export default defineConfig({
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
       "src/**/*.integration.test.ts",
+      "supabase/functions/_shared/proposal-anchor.test.ts",
+      "supabase/functions/_shared/rhoze-claim-request.test.ts",
     ],
     // Integration suites talk to a real backend — give them more headroom.
     testTimeout: 30_000,
