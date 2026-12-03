@@ -19,14 +19,6 @@
 --    a. FIRST lock ALL of the caller's token rows in deterministic `ORDER BY id` order
 --       (the same convention shared with review_creator_token and set_primary_creator_token,
 --       eliminating any ABBA deadlock window between the three state-changing RPCs).
---    b. Inspect the row with the submitted mint as a PLAIN read (no FOR UPDATE):
---       - other user's row → ERRCODE 42501 'mint address already submitted'
---         (deliberately WITHOUT taking a lock on a foreign row — a FOR UPDATE on another
---         user's row after locking our own rows is exactly the cross-user ABBA cycle
---         P4/P5 identified; the UNIQUE(mint_address) constraint remains the concurrency
---         backstop: a concurrent insert of the same mint hits the existing
---         unique_violation handlers on the UPDATE and INSERT paths,
---         'mint address already registered', 23505)
 --       - own row, status='approved' → ERRCODE 22023 'token already approved'
 --         (already covered by the user-wide lock, so the plain read is race-free)
 --       - own row, status IN ('pending','rejected') → check if caller has a DIFFERENT open pending row;
@@ -118,25 +110,15 @@ BEGIN
     -- concurrent calls by the same creator can never deadlock (ABBA-free).
     PERFORM 1 FROM public.creator_tokens WHERE user_id = v_user_id ORDER BY id FOR UPDATE;
 
-    -- 5a. Inspect row with the submitted mint (plain read, no FOR UPDATE):
-    --     (a) if the mint row belongs to the caller it is already locked by the
-    --         user-wide lock above;
-    --     (b) if it belongs to ANOTHER user, we must reject with 42501 WITHOUT
-    --         taking a lock on their row — a FOR UPDATE on a foreign row after
-    --         locking own rows is exactly the cross-user ABBA cycle P4/P5
-    --         identified. UNIQUE(mint_address) remains the concurrency backstop:
-    --         a concurrent insert of the same mint by another transaction hits
-    --         the existing unique_violation handlers below.
+   -- 5a. Inspect the CALLER'S existing row for this mint.
+    -- Different creators may hold the same mint while pending/rejected.
+    -- Approved-mint exclusivity is enforced at approval/database level.
     SELECT * INTO v_existing_row
     FROM public.creator_tokens
-    WHERE mint_address = v_mint;
+    WHERE mint_address = v_mint
+    AND user_id = v_user_id;
 
     IF FOUND THEN
-        -- other user's row
-        IF v_existing_row.user_id != v_user_id THEN
-            RAISE EXCEPTION 'mint address already submitted'
-                USING ERRCODE = '42501';
-        END IF;
 
         -- own row, status='approved'
         IF v_existing_row.status = 'approved' THEN

@@ -381,48 +381,80 @@ describeIntegration('Submit creator token RPC (Task #188 Increment 2A)', () => {
     expect(count).toBe(0);
   });
 
-  it('T6: duplicate mint owned by another creator -> error', async () => {
-    await signIn(`${tag}_a@example.com`);
-    
-    const mint = generateTestMint('T6');
-    
-    // Creator 1 submits first (via service role to bypass auth)
-    const { error: seedError } = await serviceSupabase
-      .from('creator_tokens')
-      .insert({
-        user_id: creator1.id,
-        mint_address: mint,
-        ticker: 'TST6A',
-        status: 'pending',
-        source: 'submission'
-      });
-    
-    expect(seedError).toBeNull();
-    
-    // Creator 2 tries to submit same mint
-    await supabase.auth.signOut();
-    await signIn(`${tag}_b@example.com`);
-    
-    const { data, error } = await supabase.rpc('submit_creator_token', {
-      p_mint_address: mint,
-      p_ticker: 'TST6B',
-      p_name: 'Test Token 6B'
+it('T6: same mint may be submitted by different creators while pending', async () => {
+  const mint = generateTestMint('T6');
+
+  // Creator 1 already has this mint pending.
+  const { error: seedError } = await serviceSupabase
+    .from('creator_tokens')
+    .insert({
+      user_id: creator1.id,
+      mint_address: mint,
+      ticker: 'TST6A',
+      status: 'pending',
+      source: 'submission'
     });
-    
-    expect(error).toBeDefined();
-    expect(error?.message).toContain('mint address already submitted');
-    expect(error?.code).toMatch(/42501|23505/);
-    expect(data).toBeNull();
-    
-    // Verify creator 2 has no tokens
-    const { count, error: countError } = await serviceSupabase
-      .from('creator_tokens')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', creator2.id);
-    
-    expect(countError).toBeNull();
-    expect(count).toBe(0);
+
+  expect(seedError).toBeNull();
+
+  // Creator 2 submits the same mint.
+  // This is allowed because Creator 1's token is not approved.
+  await supabase.auth.signOut();
+  await signIn(`${tag}_b@example.com`);
+
+  const { data, error } = await supabase.rpc('submit_creator_token', {
+    p_mint_address: mint,
+    p_ticker: 'TST6B',
+    p_name: 'Test Token 6B'
   });
+
+  // Submission should succeed.
+  expect(error).toBeNull();
+  expect(data).toBeDefined();
+
+  expect(data).toMatchObject({
+    user_id: creator2.id,
+    mint_address: mint,
+    ticker: 'TST6B',
+    name: 'Test Token 6B',
+    status: 'pending',
+    source: 'submission',
+    is_primary: false
+  });
+
+  
+
+  // Verify both creators now have the same mint pending.
+ const { rows: tokenRows } = await pgPool.query(
+  `
+  SELECT user_id, mint_address, ticker, status
+  FROM public.creator_tokens
+  WHERE mint_address = $1
+  ORDER BY user_id
+  `,
+  [mint]
+);
+
+expect(tokenRows).toHaveLength(2);
+
+  expect(
+    tokenRows?.some(
+      (row) =>
+        row.user_id === creator1.id &&
+        row.mint_address === mint &&
+        row.status === 'pending'
+    )
+  ).toBe(true);
+
+  expect(
+    tokenRows?.some(
+      (row) =>
+        row.user_id === creator2.id &&
+        row.mint_address === mint &&
+        row.status === 'pending'
+    )
+  ).toBe(true);
+});
 
   it('T7: resubmission of caller\'s own rejected row', async () => {
     await signIn(`${tag}_a@example.com`);

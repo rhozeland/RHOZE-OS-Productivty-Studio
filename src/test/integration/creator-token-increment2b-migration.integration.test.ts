@@ -23,8 +23,10 @@ if (!RUN_INTEGRATION || !SUPABASE_TEST_URL || !SUPABASE_TEST_ANON_KEY || !SUPABA
         });
         const pgPool = new Pool({ connectionString: SUPABASE_TEST_DB_URL });
         const testTag = `test-${Date.now()}`;
-        // creator_tokens.mint_address is GLOBALLY UNIQUE and the migration scans
         // ALL pending profiles rows on every run — so every mint is used at most
+        // Duplicate mint addresses are allowed across different creators while
+        // pending/rejected. Only approved mint ownership is globally exclusive.
+        // Each test uses dedicated users/mints to avoid cross-test contamination.
         // once across the whole suite and every test that seeds a pending profile
         // gets its own dedicated creator user (no cross-test contamination).
         const mints: string[] = [];
@@ -143,7 +145,7 @@ if (!RUN_INTEGRATION || !SUPABASE_TEST_URL || !SUPABASE_TEST_ANON_KEY || !SUPABA
             adminId = admin.id;
 
             // Dedicated creator users — one (or more) per test that seeds a profile
-            for (let i = 0; i < 20; i++) {
+            for (let i = 0; i < 24; i++) {
                 creators.push(await mkUser(`creator${i}`));
             }
 
@@ -486,37 +488,178 @@ if (!RUN_INTEGRATION || !SUPABASE_TEST_URL || !SUPABASE_TEST_ANON_KEY || !SUPABA
             // token_mint_address should NOT be overwritten by the pending mint
             expect(rows[0].token_mint_address).not.toBe(mint);
         });
+        it('same mint cannot migrate when it is already approved for another creator', async () => {
+    const owner = creators[14];
+    const claimant = creators[15];
+    const mint = mints[13];
 
-        it('conflict: mint owned by another creator → conflict counted, no insert', async () => {
-            const owner = creators[14];
-            const claimant = creators[15];
-            const mint = mints[13];
+    // Owner already has this mint approved.
+    await pgPool.query(
+        `INSERT INTO public.creator_tokens (
+            user_id,
+            mint_address,
+            ticker,
+            name,
+            is_primary,
+            status,
+            source,
+            created_at,
+            updated_at,
+            approved_at,
+            approved_by
+        ) VALUES (
+            $1, $2, 'TEST', NULL, false, 'approved',
+            'submission', now(), now(), now(), $1
+        )`,
+        [owner.id, mint]
+    );
 
-            // Insert a creator_tokens row for the owner
-            await pgPool.query(
-                `INSERT INTO public.creator_tokens (
-                    user_id, mint_address, ticker, name, is_primary, status, source, created_at, updated_at
-                ) VALUES (
-                    $1, $2, 'TEST', NULL, false, 'pending', 'submission', now(), now()
-                )`,
-                [owner.id, mint]
-            );
+    // Another creator has a legacy pending submission for the same mint.
+    await seedPendingProfile(claimant.id, mint, 'TEST');
 
-            // Seed legacy pending row for the claimant with the same mint
-            await seedPendingProfile(claimant.id, mint, 'TEST');
+    const summary = (await runMigration())[0];
 
-            // Run migration
-            const summary = (await runMigration())[0];
+    // The approved owner makes this a conflict.
+    expect(Number(summary.conflicts)).toBeGreaterThanOrEqual(1);
 
-            // Verify conflict count and no insert for the claimant
-            expect(Number(summary.conflicts)).toBeGreaterThanOrEqual(1);
+    // Claimant must not receive a creator_tokens row for this mint.
+    const { rows: claimantRows } = await pgPool.query(
+        `SELECT id
+         FROM public.creator_tokens
+         WHERE mint_address = $1
+           AND user_id = $2`,
+        [mint, claimant.id]
+    );
 
-            const { rows: tokenRows } = await pgPool.query(
-                `SELECT * FROM public.creator_tokens WHERE mint_address = $1 AND user_id = $2`,
-                [mint, claimant.id]
-            );
-            expect(tokenRows.length).toBe(0);
-        });
+    expect(claimantRows.length).toBe(0);
+
+    // The approved owner's record remains intact.
+    const { rows: approvedRows } = await pgPool.query(
+        `SELECT user_id, status
+         FROM public.creator_tokens
+         WHERE mint_address = $1
+           AND status = 'approved'`,
+        [mint]
+    );
+
+    expect(approvedRows.length).toBe(1);
+    expect(approvedRows[0].user_id).toBe(owner.id);
+});
+
+      it('same mint may exist for different creators while pending', async () => {
+        const owner = creators[20];
+        const claimant = creators[21];
+        const mint = newMint();
+
+        // Owner already has this mint pending.
+        await pgPool.query(
+            `INSERT INTO public.creator_tokens (
+                user_id,
+                mint_address,
+                ticker,
+                name,
+                is_primary,
+                status,
+                source,
+                created_at,
+                updated_at
+            ) VALUES (
+                $1, $2, 'TEST', NULL, false, 'pending', 'submission', now(), now()
+            )`,
+            [owner.id, mint]
+        );
+
+        // Another creator has a legacy pending submission for the same mint.
+        await seedPendingProfile(claimant.id, mint, 'TEST');
+
+        // Run 2B migration.
+        const summary = (await runMigration())[0];
+
+        // Same mint is allowed because neither record is approved.
+        expect(Number(summary.migrated)).toBeGreaterThanOrEqual(1);
+
+        const { rows: tokenRows } = await pgPool.query(
+            `SELECT user_id, mint_address, status
+            FROM public.creator_tokens
+            WHERE mint_address = $1
+            ORDER BY user_id`,
+            [mint]
+        );
+
+        // Both creators should now have their own pending row for the same mint.
+        expect(tokenRows.length).toBe(2);
+
+        expect(tokenRows.some(
+            (row: any) =>
+                row.user_id === owner.id &&
+                row.status === 'pending'
+        )).toBe(true);
+
+        expect(tokenRows.some(
+            (row: any) =>
+                row.user_id === claimant.id &&
+                row.status === 'pending'
+        )).toBe(true);
+    });
+
+    it('same mint may exist for different creators when existing row is rejected', async () => {
+        const owner = creators[22];
+        const claimant = creators[23];
+        const mint = newMint();
+
+        // Another creator previously submitted this mint and was rejected.
+        await pgPool.query(
+            `INSERT INTO public.creator_tokens (
+                user_id,
+                mint_address,
+                ticker,
+                name,
+                is_primary,
+                status,
+                source,
+                created_at,
+                updated_at,
+                reject_reason
+            ) VALUES (
+                $1, $2, 'TEST', NULL, false, 'rejected',
+                'submission', now(), now(), 'test rejection'
+            )`,
+            [owner.id, mint]
+        );
+
+        // Claimant has a legacy pending submission for the same mint.
+        await seedPendingProfile(claimant.id, mint, 'TEST');
+
+        const summary = (await runMigration())[0];
+
+        expect(Number(summary.migrated)).toBeGreaterThanOrEqual(1);
+
+        const { rows } = await pgPool.query(
+            `SELECT user_id, status
+            FROM public.creator_tokens
+            WHERE mint_address = $1`,
+            [mint]
+        );
+
+        expect(rows.length).toBe(2);
+
+        expect(
+            rows.some(
+                (row: any) =>
+                    row.user_id === owner.id &&
+                    row.status === 'rejected'
+            )
+        ).toBe(true);
+
+        expect(
+            rows.some(
+                (row: any) =>
+                    row.user_id === claimant.id &&
+                    row.status === 'pending'
+            )
+        ).toBe(true);
+    });
+
 
         it('conflict: creator already has another open pending creator_tokens row → conflict counted, skip', async () => {
             const user = creators[16];
