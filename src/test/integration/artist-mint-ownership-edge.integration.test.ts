@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { readFile, rm } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { build } from "esbuild";
+import { build, type Plugin } from "esbuild";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { ed25519 } from "@noble/curves/ed25519";
 import bs58 from "bs58";
@@ -52,17 +52,55 @@ function isLoopback(value: string, protocols: string[]): boolean {
   }
 }
 
-async function loadActualEdgeHandler(): Promise<{ handle: EdgeHandler; cleanup: () => Promise<void> }> {
-  const functionPath = resolve(process.cwd(), "supabase/functions/verify-artist-mint-ownership/index.ts");
-  let source = await readFile(functionPath, "utf8");
-  source = source.replace(
+async function readHandlerSource(functionPath: string): Promise<string> {
+  const source = await readFile(functionPath, "utf8");
+  const handlerSource = source.replace(
     "Deno.serve(async (req) => {",
     "export async function handle(req: Request) {",
-  );
-  source = source.replace(/Deno\.env\.get\("([A-Z0-9_]+)"\)/g, "process.env[\"$1\"]");
-  const finalServe = source.lastIndexOf("\n});");
+  ).replace(/Deno\.env\.get\("([A-Z0-9_]+)"\)/g, "process.env[\"$1\"]");
+  const finalServe = handlerSource.lastIndexOf("\n});");
   if (finalServe < 0) throw new Error("Could not expose the production Edge Function request handler for the test harness.");
-  source = `${source.slice(0, finalServe)}\n}`;
+  return `${handlerSource.slice(0, finalServe)}\n}`;
+}
+
+function resolveTestDependency(path: string) {
+  if (path.includes("/@supabase/supabase-js@")) return { path: "@supabase/supabase-js", external: true };
+  if (path.includes("/zod@")) return { path: "zod", external: true };
+  if (path.includes("/bs58@")) return { path: "bs58", external: true };
+  if (path.includes("/tweetnacl@")) return { path: "task160-tweetnacl", namespace: "task160-test" };
+  if (path.includes("/@noble/curves@") && path.endsWith("/ed25519")) {
+    return { path: "@noble/curves/ed25519", external: true };
+  }
+  return { errors: [{ text: `No local test dependency mapping for ${path}` }] };
+}
+
+function createRemoteDependencyPlugin(): Plugin {
+  return {
+    name: "map-deno-remote-dependencies-to-local-test-dependencies",
+    setup(pluginBuild) {
+      pluginBuild.onResolve({ filter: /^https:\/\/esm\.sh\// }, ({ path }) => resolveTestDependency(path));
+      pluginBuild.onLoad({ filter: /^task160-tweetnacl$/, namespace: "task160-test" }, () => ({
+        contents: `
+          import { ed25519 } from "@noble/curves/ed25519";
+          export default {
+            sign: {
+              signatureLength: 64,
+              publicKeyLength: 32,
+              detached: {
+                verify: (message, signature, publicKey) => ed25519.verify(signature, message, publicKey),
+              },
+            },
+          };
+        `,
+        loader: "js",
+      }));
+    },
+  };
+}
+
+async function loadActualEdgeHandler(): Promise<{ handle: EdgeHandler; cleanup: () => Promise<void> }> {
+  const functionPath = resolve(process.cwd(), "supabase/functions/verify-artist-mint-ownership/index.ts");
+  const source = await readHandlerSource(functionPath);
 
   const outputPath = join(dirname(fileURLToPath(import.meta.url)), `.verify-artist-mint-${randomUUID()}.mjs`);
   await build({
@@ -78,36 +116,7 @@ async function loadActualEdgeHandler(): Promise<{ handle: EdgeHandler; cleanup: 
     platform: "node",
     target: "node20",
     external: ["@supabase/supabase-js", "zod", "bs58", "@noble/curves/ed25519"],
-    plugins: [{
-      name: "map-deno-remote-dependencies-to-local-test-dependencies",
-      setup(pluginBuild) {
-        pluginBuild.onResolve({ filter: /^https:\/\/esm\.sh\// }, ({ path }) => {
-          if (path.includes("/@supabase/supabase-js@")) return { path: "@supabase/supabase-js", external: true };
-          if (path.includes("/zod@")) return { path: "zod", external: true };
-          if (path.includes("/bs58@")) return { path: "bs58", external: true };
-          if (path.includes("/tweetnacl@")) return { path: "task160-tweetnacl", namespace: "task160-test" };
-          if (path.includes("/@noble/curves@") && path.endsWith("/ed25519")) {
-            return { path: "@noble/curves/ed25519", external: true };
-          }
-          return { errors: [{ text: `No local test dependency mapping for ${path}` }] };
-        });
-        pluginBuild.onLoad({ filter: /^task160-tweetnacl$/, namespace: "task160-test" }, () => ({
-          contents: `
-            import { ed25519 } from "@noble/curves/ed25519";
-            export default {
-              sign: {
-                signatureLength: 64,
-                publicKeyLength: 32,
-                detached: {
-                  verify: (message, signature, publicKey) => ed25519.verify(signature, message, publicKey),
-                },
-              },
-            };
-          `,
-          loader: "js",
-        }));
-      },
-    }],
+    plugins: [createRemoteDependencyPlugin()],
   });
 
   try {
@@ -117,6 +126,65 @@ async function loadActualEdgeHandler(): Promise<{ handle: EdgeHandler; cleanup: 
   } catch (error) {
     await rm(outputPath, { force: true });
     throw error;
+  }
+}
+
+function createHeliusResponse(body: { address?: string }, creators: Map<string, string[]>): Response {
+  const address = body.address ?? "";
+  const queued = creators.get(address) ?? [];
+  const creatorWallet = queued.shift();
+  if (!creatorWallet) throw new Error(`No deterministic Helius fixture was queued for mint ${address || "(missing)"}`);
+  creators.set(address, queued);
+
+  return new Response(JSON.stringify({
+    data: [{
+      parserStatus: "OK",
+      parsed: {
+        transactionStatus: "OK",
+        instructions: [{
+          programId: "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+          instructionName: "create",
+          decoded: {
+            accounts: [
+              { name: "mint", pubkey: body.address },
+              { name: "creator", pubkey: creatorWallet },
+            ],
+          },
+        }],
+      },
+    }],
+    scan: { stoppedOn: "windowEnd" },
+  }), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+
+function createHeliusFetchMock(originalFetch: typeof fetch, creators: Map<string, string[]>): typeof fetch {
+  return async (input, init) => {
+    const requestUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (!requestUrl.startsWith("https://mainnet.helius-rpc.com/v1/parsed-events/scan")) {
+      return originalFetch(input, init);
+    }
+    const body = JSON.parse(String(init?.body ?? "{}")) as { address?: string };
+    return createHeliusResponse(body, creators);
+  };
+}
+
+async function cleanupChallenges(admin: SupabaseClient, challengeIds: string[]): Promise<void> {
+  if (!challengeIds.length) return;
+  const { error } = await admin.from("artist_mint_verification_challenges").delete().in("id", challengeIds);
+  if (error) throw new Error(`Failed to clean Edge Function challenges: ${error.message}`);
+}
+
+async function cleanupProofFixtures(fixtures: VerifiedCreatorWalletFixture[]): Promise<void> {
+  for (const fixture of fixtures) await fixture.cleanup();
+}
+
+async function cleanupAccounts(admin: SupabaseClient, accounts: AccountContext[]): Promise<void> {
+  for (const account of accounts) {
+    const { error } = await admin.from("creator_tokens").delete().eq("user_id", account.userId);
+    if (error) throw new Error(`Failed to clean creator tokens: ${error.message}`);
+    await account.client.auth.signOut();
+    const { error: deleteError } = await admin.auth.admin.deleteUser(account.userId);
+    if (deleteError) throw new Error(`Failed to delete integration user: ${deleteError.message}`);
   }
 }
 
@@ -162,38 +230,7 @@ describeLocalIntegration("Task160 Increment B creator mint verification regressi
     disposeEdgeHandler = bundle.cleanup;
 
     originalFetch = globalThis.fetch;
-    globalThis.fetch = async (input, init) => {
-      const requestUrl = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-      if (!requestUrl.startsWith("https://mainnet.helius-rpc.com/v1/parsed-events/scan")) {
-        return originalFetch(input, init);
-      }
-
-      const body = JSON.parse(String(init?.body ?? "{}")) as { address?: string };
-      const queued = heliusCreators.get(body.address ?? "") ?? [];
-      const creatorWallet = queued.shift();
-      if (!creatorWallet) throw new Error(`No deterministic Helius fixture was queued for mint ${body.address ?? "(missing)"}`);
-      heliusCreators.set(body.address ?? "", queued);
-
-      return new Response(JSON.stringify({
-        data: [{
-          parserStatus: "OK",
-          parsed: {
-            transactionStatus: "OK",
-            instructions: [{
-              programId: "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
-              instructionName: "create",
-              decoded: {
-                accounts: [
-                  { name: "mint", pubkey: body.address },
-                  { name: "creator", pubkey: creatorWallet },
-                ],
-              },
-            }],
-          },
-        }],
-        scan: { stoppedOn: "windowEnd" },
-      }), { status: 200, headers: { "Content-Type": "application/json" } });
-    };
+    globalThis.fetch = createHeliusFetchMock(originalFetch, heliusCreators);
   }, 60_000);
 
   beforeEach(() => {
@@ -204,18 +241,9 @@ describeLocalIntegration("Task160 Increment B creator mint verification regressi
   });
 
   afterEach(async () => {
-    if (edgeChallengeIds.length) {
-      const { error } = await admin.from("artist_mint_verification_challenges").delete().in("id", edgeChallengeIds);
-      if (error) throw new Error(`Failed to clean Edge Function challenges: ${error.message}`);
-    }
-    for (const fixture of proofFixtures) await fixture.cleanup();
-    for (const account of accounts) {
-      const { error } = await admin.from("creator_tokens").delete().eq("user_id", account.userId);
-      if (error) throw new Error(`Failed to clean creator tokens: ${error.message}`);
-      await account.client.auth.signOut();
-      const { error: deleteError } = await admin.auth.admin.deleteUser(account.userId);
-      if (deleteError) throw new Error(`Failed to delete integration user: ${deleteError.message}`);
-    }
+    await cleanupChallenges(admin, edgeChallengeIds);
+    await cleanupProofFixtures(proofFixtures);
+    await cleanupAccounts(admin, accounts);
   });
 
   afterAll(async () => {
