@@ -728,4 +728,38 @@ const originalId = seedResult.rows[0].id as string;
     expect(countError).toBeNull();
     expect(count).toBe(1);
   });
+
+  it('T13: identical same-account retry is idempotent and creates no duplicate token row', async () => {
+    await signIn(`${tag}_a@example.com`);
+
+    const mint = generateTestMint('T13');
+    const submission = {
+      p_mint_address: mint,
+      p_ticker: 'RETRY13',
+      p_name: 'Idempotent retry token',
+    };
+
+    const first = await supabase.rpc('submit_creator_token', submission);
+    const retry = await supabase.rpc('submit_creator_token', submission);
+
+    expect(first.error).toBeNull();
+    expect(retry.error).toBeNull();
+    expect(retry.data.id).toBe(first.data.id);
+    expect(retry.data).toMatchObject({
+      user_id: creator1.id,
+      mint_address: mint,
+      ticker: 'RETRY13',
+      name: 'Idempotent retry token',
+      status: 'pending',
+    });
+
+    const { data: rows, error: rowsError } = await serviceSupabase
+      .from('creator_tokens')
+      .select('id')
+      .eq('user_id', creator1.id)
+      .eq('mint_address', mint);
+
+    expect(rowsError).toBeNull();
+    expect(rows).toEqual([{ id: first.data.id }]);
+  });
 });

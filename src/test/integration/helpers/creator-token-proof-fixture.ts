@@ -43,6 +43,7 @@ export interface PreparedCreatorTokenApproval {
 
 export interface VerifiedCreatorWalletFixture {
   walletAddress: string;
+  signMessage: (message: string) => string;
   prepareApproval: (tokenId: string) => Promise<PreparedCreatorTokenApproval>;
   approve: (tokenId: string) => Promise<{
     challengeId: string;
@@ -207,6 +208,9 @@ export async function createVerifiedCreatorWalletFixture(input: {
 
   return {
     walletAddress,
+    signMessage: (message: string) => bs58.encode(
+      ed25519.sign(new TextEncoder().encode(message), walletSeed),
+    ),
     prepareApproval,
     approve,
     attemptApproval,
