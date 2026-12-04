@@ -1,6 +1,6 @@
 # Token Registration and Approval Audit
 
-> **Status: Work in progress.** This is a static repository audit prepared for engineering review. Task #155 is not marked complete. No live database or deployed environment was inspected, so migration-derived behavior has not been runtime verified.
+> **Status as of 2026-12-03: Task #155 audit complete for the combined integration branch.** The registration and approval paths, agreed authority, automatic approval workflow, and uniqueness rules are documented below. The audit includes local integration evidence, not production or deployed-database certification. The original audit snapshot is retained in Sections 2–9 as historical context; the current disposition below is authoritative.
 
 ## 1. Purpose and Scope
 
@@ -24,11 +24,64 @@ The supplied acceptance criteria are the source of truth:
 
 ### Task #155 — Audit token registration and approval paths
 
-**Definition of done:** Every registration and approval path is documented, and the intended verification and uniqueness rules are agreed upon. This revision records the agreed `creator_tokens` authority direction and intended security rules. The document remains a work in progress and Task #155 is not declared complete here; no runtime behavior is claimed as verified.
+**Definition of done:** Every registration and approval path is documented, and the intended verification and uniqueness rules are agreed upon. **Satisfied by this audit:** the combined-branch path inventory and status are recorded below, and the team-agreed `creator_tokens` authority, automatic proof-based approval, and approved-only uniqueness rules are explicit. Task #155 is complete as an audit deliverable; US #154 and Task #156 implementation are not thereby complete.
 
-The review is limited to repository source and migration history. It does not establish which migrations have been applied to any deployed database, inspect production data, or prove behavior under live Supabase/Postgres roles.
+The review covers repository source, migration history, and the local integration evidence listed below. It does not establish which migrations have been applied to a deployed database, inspect production data, or certify deployed Supabase/Postgres behavior.
 
-## 2. Current Architecture
+## Current Combined-Branch Status (2026-12-03)
+
+### Agreed workflow and authority
+
+`creator_tokens` is the authoritative record for creator-mint claims. `profiles.token_mint_address` and `token_ticker` are compatibility fields for the selected approved primary token; they are a projection, not a second claim authority. Project/Work attachment remains a separate workflow.
+
+The agreed registration workflow automatically approves a claim after successful server-side proof; there is no additional manual-review gate after proof succeeds. The server resolves the mint's creator wallet from the trusted mint source, checks that it matches the authenticated creator's linked wallet, issues a short-lived challenge bound to the account, mint, ticker, and creator wallet, verifies the wallet signature, and consumes the challenge once. Invalid, stale, expired, replayed, mismatched, or conflicting submissions must not create an approved claim. Each proof attempt uses its own single-use challenge. Registration retries for the same account and mint should resolve idempotently.
+
+The agreed uniqueness rule is one approved claim per mint across accounts, with at most one approved primary token per creator. Pending or rejected submissions do not reserve a mint. The database is the concurrency boundary for approved-mint uniqueness.
+
+### Current registration and approval path inventory
+
+| Path | Current behavior on the combined branch | Status against the agreed workflow |
+| --- | --- | --- |
+| Signup and Settings profile paths | Signup creates a profile without token fields. Settings still submits token edits through profile fields; the profile guards route unauthorized live-field edits to pending state and reject protected approval/review-field writes. | The direct-write bypass protections are implemented. The legacy profile submission/review path still needs to be closed or proof-gated as part of Task #156 and the client cutover. |
+| `verify-artist-mint-ownership` | The Edge Function resolves the Pump.fun creator wallet through Helius, checks the linked profile wallet, verifies the signed challenge, and calls the service-only `approve_verified_artist_token_submission` RPC. The RPC automatically approves the legacy profile fields and consumes the challenge. | Proof verification and automatic profile approval exist, but the successful claim is not written to canonical `creator_tokens`. This is the main Task #156 integration gap. |
+| `submit_creator_token` and authenticated direct `creator_tokens` writes | The canonical RPC creates or reuses a pending row. Direct authenticated row writes are constrained to pending workflows; direct reviewer-metadata changes are blocked. Pending rows do not reserve a mint. | Submission is available, but proof must gate every transition to approved. The existing RPC's same-account pending-row reuse does not complete Task #156's end-to-end verified-registration retry contract. |
+| `review_creator_token` | The canonical admin RPC locks the creator's rows, binds the decision to the expected pending values, and writes reviewer metadata through the trusted path. | Its TOCTOU and metadata protections are implemented. It can still approve a pending row without a verified wallet challenge, so it remains an alternative approval path that Task #156 must gate or retire for approval decisions. |
+| `review_token_submission` and the legacy profile review UI | The admin RPC can approve or reject the profile submission. It does not require creator-wallet proof and does not update `creator_tokens`. | Outstanding alternative approval path. It must not approve an unverified claim under US #154. |
+| `set_primary_creator_token` | The RPC selects an already-approved `creator_tokens` row as primary; it does not itself create an approval. | Primary selection and per-creator uniqueness are implemented. It must continue to operate only on rows whose approval was proof-authorized. |
+| Increment 2B legacy-pending migration | Eligible profile submissions are copied to `creator_tokens` as `pending`, with approval metadata null; the legacy pending fields are retained. The migration does not manufacture wallet proof or approve the migrated row. | The mapping preserves the proof-before-approval state at migration time. The dedicated Increment 2B migration integration suite remains untested. Later approval still requires the Task #156 proof gate. |
+| `mirror_primary_token_to_profile` and profile approval guard | An approved primary row is mirrored through the narrowly scoped nested-trigger exception. Demotion, deletion, switching, explicit cancellation, and stale mirror clearing preserve unrelated pending/review metadata; stale clearing compares the profile association before clearing. Reconciliation fills only completely empty profile associations and warns about non-empty conflicts instead of overwriting them. | The combined migration reconciles the trigger behavior while retaining authorization and PR25 token-grant revocation protections. |
+
+External mint attachment and coin-creation workflows remain separately documented in the historical inventory; neither is a profile or `creator_tokens` registration path.
+
+### Implemented protections and disposition of historical findings
+
+| Historical finding | Current disposition |
+| --- | --- |
+| Profile insert/update paths could set live or approved token fields without going through the pending workflow. | Profile insert/update approval guards now block unauthorized approval writes. The legacy admin review path's lack of wallet proof remains open under Task #156. |
+| Authenticated `creator_tokens` writes could forge reviewer metadata or bypass approved-only uniqueness. | The reviewer-metadata guard protects reviewer fields; approved-mint uniqueness is enforced by the partial `creator_tokens_one_approved_per_mint` index while pending mints can be reused. Direct-write regression coverage passes. Admin review still needs proof gating. |
+| Review decisions could apply to stale pending values, and primary changes could race. | Canonical submission, review, and primary RPCs use per-creator row-locking conventions; `review_creator_token` also binds the decision to expected pending values. Current review coverage exercises stale-review rejection. |
+| Mirror writes could clear unrelated pending/review data, authorize from a transaction marker alone, or clear a newer profile association. | The reconciliation migration preserves pending/review fields, scopes mirror authorization to trusted nested trigger execution, retains explicit cancellation and compare-and-clear protection, and preserves PR25 grant-revocation behavior. The mirror-guard suite passes. |
+| Verified-wallet approval was not connected to the canonical claim record; existing and admin-approved rows lack persisted proof linkage. | Still outstanding. The current verifier writes legacy profile fields, and canonical admin review can approve without a verified challenge. Existing approved rows have no per-row proof evidence in the audited schema. |
+| Legacy profile and canonical primary associations can conflict. | Reconciliation is non-destructive: it populates only fully empty profile associations and reports conflicting non-empty values. The actual deployed data population and any required reverification remain unverified. |
+
+### Local integration evidence
+
+The executed integration suites against the combined **local** Supabase database total **121 passing test cases**: the existing US #154 security regression set passed 50/50, and the focused canonical creator-token, Increment 2A, mirror-guard, artist-mint automatic-approval/cancellation, and PR25 token-grant revocation suites passed 71/71 after the mirror-guard fixture corrections. These results are local test evidence only.
+
+The dedicated Increment 2B legacy-migration integration suite was not run and is not included in the 121 passing cases. Its fallback can execute migration SQL when the expected procedure is absent; it was therefore left untested under the no-migrations constraint. Static review of the migration source does not substitute for that suite.
+
+### Remaining Task #156 implementation
+
+1. Route successful `verify-artist-mint-ownership` verification into the canonical `creator_tokens` claim and approved-primary projection instead of approving only the legacy profile fields.
+2. Make the approval transaction bind the authenticated account, canonical mint, verified creator wallet, and exact unexpired, unconsumed challenge; recheck the current wallet and pending submission snapshot under lock, then consume the challenge atomically.
+3. Require verified proof for every path that can set a claim to approved. In particular, close the unverified approval paths in `review_creator_token` and `review_token_submission`, and keep direct table writes unable to approve or forge reviewer metadata.
+4. Complete idempotent same-account/mint retries and stable conflict errors without permitting challenge replay or another account to claim an approved mint.
+5. Cut the registration UI over from legacy profile writes/review to the canonical submission and verification flow, then verify synchronization and token-grant behavior through the integrated path.
+6. Add end-to-end coverage for verified approval, failed/mismatched/expired/replayed proof, stale pending values, alternative approval paths, same-account retry, concurrent claims, and profile projection. Run the dedicated Increment 2B migration suite separately when it can be executed without applying migrations.
+
+The historical audit below is retained as evidence of the original pre-integration analysis. Statements in Sections 2–9 that describe what was “current,” absent, or unverified refer to that earlier baseline; use this section for the combined-branch disposition.
+
+## 2. Historical Architecture Snapshot (original static audit)
 
 ### Profile token registration
 
@@ -68,7 +121,7 @@ The historical bridge is a migration backfill, not an active registration path. 
 
 Consequently, changing the registration authority affects more than Settings: profile fields feed discovery and holder gating, while CT IDs/status feed approved-token selection and Project/Work links. `creator_tokens_public` would remain profile-backed unless a separate consumer contract were changed.
 
-## 3. Registration and Approval Path Inventory
+## 3. Historical Registration and Approval Path Inventory
 
 | Entry point and caller | Records and fields affected | Checks, approval, and uniqueness | Evidence |
 | --- | --- | --- | --- |
@@ -88,7 +141,7 @@ Consequently, changing the registration authority affects more than Settings: pr
 
 The initial profile approval trigger/RPC and state columns were added in `20260527224622_2947817b-6d72-4c5b-918d-4aa6c003f305.sql`. `20261027034058_bind_token_approval_to_submission.sql` bound review to expected submitted values but exposed a `_strict` option; `20261030205236_enforce_strict_token_approval_validation.sql` made strict validation the default while retaining that option. `20261104000000_remove_strict_flag_from_review_token_submission.sql` drops the bypass-capable signature and makes expected-value checks unconditional. The latest profile trigger replacement found is `20261108000000_enforce_token_approval_reject_unauthorized.sql`; it replaces earlier trigger behavior and explicitly rejects unauthorized review-state edits.
 
-## 4. Existing Security Protections
+## 4. Historical Security Protections Snapshot
 
 - **Profile approval trigger:** On `UPDATE`, ordinary callers cannot directly set review-state columns. A live token change is converted to a pending submission; clearing the live pair resets state. The latest trigger has explicit admin, service-role HTTP, and canonical maintenance-session branches. No matching `BEFORE INSERT` token-approval trigger was found.
 - **Profile admin review safeguards:** The profile review RPC is admin-only, locks the profile row, requires the current status to be pending, and compares the exact pending mint, ticker, and submission time to the queue snapshot. The latest migration removes an earlier optional strictness bypass.
@@ -100,7 +153,7 @@ The initial profile approval trigger/RPC and state columns were added in `202605
 - **Token attachment database enforcement:** A trigger guards Project/Work token-field changes, and approved-token links use a database helper that checks token owner and approved status. The latest `enforce_project_work_token_linking` migration preserves trusted token metadata for verified paths.
 - **Mint uniqueness:** `creator_tokens.mint_address` is globally unique within that table; a partial unique index permits only one primary row per `user_id`. These rules do not span `profiles`, pending profile fields, or external attachment challenges.
 
-## 5. Identified Security Gaps
+## 5. Historical Security Gaps Snapshot
 
 Labels below distinguish code facts from conditions whose practical exploitability depends on data, grants, deployment, or caller state.
 
@@ -129,7 +182,7 @@ Labels below distinguish code facts from conditions whose practical exploitabili
 - **Orphaned creator-token rows after account deletion:** Profile rows cascade from Auth deletion, but the CT schema declares no `user_id` foreign key and the account deletion function does not show CT cleanup. Whether service-side cleanup exists outside this repository is unverified.
 - **Profile token visibility:** Because the public view does not filter approval status, a profile row containing a live mint may be exposed regardless of its submission state if it passes the view’s other filters. Consumer impact depends on view access and application handling.
 
-## 6. Current Sources of Truth
+## 6. Historical Sources of Truth Snapshot
 
 This section separates the current implementation from the authority direction agreed for the planned security work. The agreed direction is not a claim that current records already satisfy it.
 
@@ -144,7 +197,7 @@ The profile backfill attempted to copy the most recent non-cancelled `coin_launc
 
 These are migration/backward-compatibility behaviors, not a complete synchronization contract. Divergence is possible after independent review, primary/status changes, profile edits, or deletion.
 
-## 7. Agreed Security Rules and Task Alignment
+## 7. Original Agreed Security Rules and Task Alignment
 
 The following are intended rules for US #154 implementation, recorded as agreed direction in this task. They describe target invariants, not current behavior. No implementation or runtime verification is claimed.
 
@@ -205,7 +258,7 @@ The supplied Scrum titles and US #154 criteria are used below. Verification item
 - **Regression risks:** Tests tied to migration setup or remote RPC behavior may be flaky; tests must distinguish verification from any separate manual review gate. Existing profile approval and external attachment tests do not substitute for registration-specific coverage.
 - **US #154 criteria:** 1–11.
 
-## 8. Authority Options and Agreed Architectural Direction
+## 8. Historical Authority Options and Agreed Architectural Direction
 
 The repository currently has two partially overlapping records and no record that stores creator-wallet proof. The options below are assessed against the supplied US #154 rules. **Team-approved for Task #155:** option B as the authority direction, with the security rules in Section 7. **Not approved here:** detailed schema, API, migration, or rollout choices. Options A and C remain comparison alternatives; Section 9 lists unresolved product requirements.
 
@@ -245,7 +298,7 @@ The repository currently has two partially overlapping records and no record tha
 
 This is the smallest architectural change in this comparison because it reuses the existing multi-token record and attachment foreign keys rather than introducing a third authority. It is not a small code patch: the profile registration entry point, client-write boundaries, CT pending uniqueness, approval transition, and mirror/status behavior all need to align. Existing discovery and token-gating consumers make profile projection compatibility a material constraint. This agreed direction does not prescribe detailed schema/API changes or resolve legacy-token, deletion, or US #8 decisions.
 
-## 9. Outstanding Questions and Unverified Findings
+## 9. Original Outstanding Questions and Unverified Findings
 
 - **Verifier availability/reuse:** No `verify-artist-mint-ownership` symbol/path was found in this checkout. Does it exist in another branch or deployed project? The existing external attachment verifier binds proof to a Project/Work target; whether it can support a registration claim without changing its scope is unresolved.
 - **Trusted mint source:** Which source is authoritative for mint validity and creator-wallet identity, and what behavior is expected during source/API outages or stale metadata?
