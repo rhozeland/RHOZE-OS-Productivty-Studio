@@ -19,12 +19,11 @@ import AdminRewardCaps from "@/components/admin/AdminRewardCaps";
 import AdminPlatformFees from "@/components/admin/AdminPlatformFees";
 import AdminConciergeRequests from "@/components/admin/AdminConciergeRequests";
 import ConciergeProgramDashboard from "@/components/concierge/ConciergeProgramDashboard";
-import AdminTokenSubmissions from "@/components/admin/AdminTokenSubmissions";
 import AdminWalletChangeRequests from "@/components/admin/AdminWalletChangeRequests";
 
 const VALID_TABS = new Set([
   "overview", "rewards", "caps", "users", "badges", "studios", "ip",
-  "artists", "disputes", "withdrawals", "wallets", "moderation", "flow", "capital", "fees", "concierge", "tokens",
+  "artists", "disputes", "withdrawals", "wallets", "moderation", "flow", "capital", "fees", "concierge",
 ]);
 
 const AdminPage = () => {
@@ -118,9 +117,6 @@ const AdminPage = () => {
           <TabsTrigger value="concierge" className="gap-1.5 text-xs shrink-0">
             <Wand2 className="h-3.5 w-3.5" /> Concierge
           </TabsTrigger>
-          <TabsTrigger value="tokens" className="gap-1.5 text-xs shrink-0">
-            <Coins className="h-3.5 w-3.5" /> Tokens
-          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview"><AdminOverview /></TabsContent>
@@ -145,7 +141,6 @@ const AdminPage = () => {
           <ConciergeProgramDashboard />
           <AdminConciergeRequests />
         </TabsContent>
-        <TabsContent value="tokens"><AdminTokenSubmissions /></TabsContent>
       </Tabs>
     </div>
   );
