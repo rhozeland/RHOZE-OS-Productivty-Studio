@@ -17,24 +17,48 @@
  *   SUPABASE_TEST_SERVICE_ROLE_KEY               — service role key (users, fixtures, cleanup)
  *   RUN_TOKEN_GRANT_INVALIDATION_INTEGRATION=1   — explicit opt-in safety toggle
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { generateKeyPairSync } from "node:crypto";
 import bs58 from "bs58";
+import { Pool } from "pg";
+import {
+  createVerifiedCreatorWalletFixture,
+  type VerifiedCreatorWalletFixture,
+} from "./helpers/creator-token-proof-fixture";
 
-const URL =
-  process.env.SUPABASE_TEST_URL ?? process.env.VITE_SUPABASE_URL ?? "";
-const ANON =
-  process.env.SUPABASE_TEST_ANON_KEY ??
-  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ??
-  "";
+const URL = process.env.SUPABASE_TEST_URL ?? "";
+const ANON = process.env.SUPABASE_TEST_ANON_KEY ?? "";
 const SERVICE = process.env.SUPABASE_TEST_SERVICE_ROLE_KEY ?? "";
+const DATABASE_URL = process.env.SUPABASE_TEST_DB_URL ?? "";
 const OPT_IN = process.env.RUN_TOKEN_GRANT_INVALIDATION_INTEGRATION === "1";
 
-const ENABLED = Boolean(URL && ANON && SERVICE && OPT_IN);
+const isLoopbackEndpoint = (value: string, protocols: string[]) => {
+  try {
+    const endpoint = new globalThis.URL(value);
+    return protocols.includes(endpoint.protocol) &&
+      ["localhost", "127.0.0.1", "::1"].includes(
+        endpoint.hostname.replace(/^\[|\]$/g, "").toLowerCase(),
+      );
+  } catch {
+    return false;
+  }
+};
+
+if (OPT_IN && (
+  process.env.SUPABASE_TEST_ENVIRONMENT !== "local" ||
+  !isLoopbackEndpoint(URL, ["http:", "https:"]) ||
+  !isLoopbackEndpoint(DATABASE_URL, ["postgres:", "postgresql:"])
+)) {
+  throw new Error(
+    "RUN_TOKEN_GRANT_INVALIDATION_INTEGRATION=1 requires loopback local Supabase API and database targets.",
+  );
+}
+
+const ENABLED = Boolean(URL && ANON && SERVICE && DATABASE_URL && OPT_IN);
 const skipMessage = !OPT_IN
   ? "skipped: set RUN_TOKEN_GRANT_INVALIDATION_INTEGRATION=1 to enable"
-  : "skipped: missing SUPABASE_TEST_URL / SUPABASE_TEST_ANON_KEY / SUPABASE_TEST_SERVICE_ROLE_KEY";
+  : "skipped: missing SUPABASE_TEST_URL / SUPABASE_TEST_ANON_KEY / SUPABASE_TEST_SERVICE_ROLE_KEY / SUPABASE_TEST_DB_URL";
 
 const describeIntegration = ENABLED ? describe : describe.skip;
 
@@ -51,6 +75,8 @@ describeIntegration(
     let creatorClient: SupabaseClient;
     let fanClient: SupabaseClient;
     let adminUserClient: SupabaseClient;
+    let pgPool: InstanceType<typeof Pool>;
+    let creatorWalletProof: VerifiedCreatorWalletFixture;
     let creatorId: string;
     let fanId: string;
     let adminUserId: string;
@@ -59,46 +85,58 @@ describeIntegration(
 
     const fanWallet = randomAddress();
     let liveMint: string;
+    let liveTokenId: string;
 
     const submitToken = async (mint: string) => {
-      const { error } = await creatorClient
-        .from("profiles")
-        .update({ token_mint_address: mint, token_ticker: "TKN" })
-        .eq("user_id", creatorId);
+      const { data, error } = await creatorClient.rpc("submit_creator_token", {
+        p_mint_address: mint,
+        p_ticker: "TKN",
+        p_name: "Token grant invalidation fixture",
+      });
       if (error) throw error;
+      if (!data?.id) throw new Error("submit_creator_token returned no creator-token id");
+      return data.id as string;
     };
 
-    const removeToken = async () => {
-      const { error } = await creatorClient
-        .from("profiles")
-        .update({ token_mint_address: null, token_ticker: null })
+    const removeToken = async (tokenId: string) => {
+      // Exercise canonical primary removal and its mirror/grant triggers.
+      const { error } = await admin
+        .from("creator_tokens")
+        .delete()
+        .eq("id", tokenId)
         .eq("user_id", creatorId);
       if (error) throw error;
-    };
-
-    // review_token_submission only acts on the exact submission the admin saw.
-    const pendingSubmission = async () => {
-      const { data, error } = await admin
-        .from("profiles")
-        .select("token_mint_address_pending, token_ticker_pending, token_submitted_at")
-        .eq("user_id", creatorId)
-        .single();
-      if (error) throw error;
-      return {
-        _expected_mint: data.token_mint_address_pending,
-        _expected_ticker: data.token_ticker_pending,
-        _expected_submitted_at: data.token_submitted_at,
-      };
     };
 
     const approveToken = async (mint: string) => {
-      await submitToken(mint);
-      const { error } = await adminUserClient.rpc("review_token_submission", {
-        _user_id: creatorId,
-        _approve: true,
-        ...(await pendingSubmission()),
+      const tokenId = await submitToken(mint);
+      const { approval } = await creatorWalletProof.approve(tokenId);
+      return { tokenId, approval };
+    };
+
+    const setPrimaryToken = async (tokenId: string) => {
+      const { error } = await creatorClient.rpc("set_primary_creator_token", {
+        p_token_id: tokenId,
       });
       if (error) throw error;
+    };
+
+    const rejectApprovedToken = async (tokenId: string) => {
+      // Authenticated admins may reject without wallet proof. Keep this update
+      // to status only; reviewer metadata remains server controlled.
+      const { error } = await adminUserClient
+        .from("creator_tokens")
+        .update({ status: "rejected" })
+        .eq("id", tokenId)
+        .eq("status", "approved");
+      if (error) throw error;
+      const { data, error: readError } = await admin
+        .from("creator_tokens")
+        .select("status")
+        .eq("id", tokenId)
+        .single();
+      if (readError) throw readError;
+      if (data.status !== "rejected") throw new Error("Admin rejection did not resolve the approved token");
     };
 
     const liveToken = async () => {
@@ -148,6 +186,7 @@ describeIntegration(
     };
 
     beforeAll(async () => {
+      pgPool = new Pool({ connectionString: DATABASE_URL });
       admin = createClient(URL, SERVICE, {
         auth: { persistSession: false, autoRefreshToken: false },
       });
@@ -182,6 +221,11 @@ describeIntegration(
       ({ id: creatorId, client: creatorClient } = await signedInUser("creator"));
       ({ id: fanId, client: fanClient } = await signedInUser("fan"));
       ({ id: adminUserId, client: adminUserClient } = await signedInUser("admin"));
+      creatorWalletProof = await createVerifiedCreatorWalletFixture({
+        serviceClient: admin,
+        pgPool,
+        userId: creatorId,
+      });
 
       const { error: roleErr } = await admin
         .from("user_roles")
@@ -216,33 +260,48 @@ describeIntegration(
     }, 60_000);
 
     beforeEach(async () => {
-      // Every test starts with an approved live token and a current grant.
+      // Every test starts with a proof-approved canonical primary and a grant.
       await admin.from("creator_tokens").delete().eq("user_id", creatorId);
-      await removeToken();
       liveMint = randomAddress();
-      await approveToken(liveMint);
+      ({ tokenId: liveTokenId } = await approveToken(liveMint));
       await seedGrant(liveMint);
       expect(await fanSeesGatedWork()).toBe(true);
     }, 30_000);
 
+    afterEach(async () => {
+      await creatorWalletProof?.cleanupChallenges();
+    });
+
     afterAll(async () => {
+      const cleanupErrors: string[] = [];
+      const attemptCleanup = async (label: string, action: () => Promise<unknown>) => {
+        try {
+          const result = await action() as { error?: { message?: string } | null } | null;
+          if (result?.error) cleanupErrors.push(`${label}: ${result.error.message ?? "cleanup failed"}`);
+        } catch (error) {
+          cleanupErrors.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      };
+      const ids = [creatorId, fanId, adminUserId].filter(Boolean);
       try {
-        const ids = [creatorId, fanId, adminUserId].filter(Boolean);
-        await admin.from("creator_token_grants").delete().in("user_id", ids);
-        await admin.from("creator_tokens").delete().in("user_id", ids);
-        if (gatedWorkId) await admin.from("works").delete().eq("id", gatedWorkId);
-        if (gatedPath) await admin.storage.from("gated-works").remove([gatedPath]);
-        await admin.from("user_roles").delete().in("user_id", ids);
-        await admin.from("profiles").delete().in("user_id", ids);
-        for (const id of ids) await admin.auth.admin.deleteUser(id);
-      } catch {
-        // Best-effort cleanup — never mask the real assertion failure.
+        await attemptCleanup("wallet proof", async () => creatorWalletProof?.cleanup());
+        await attemptCleanup("grants", () => admin.from("creator_token_grants").delete().in("user_id", ids));
+        await attemptCleanup("creator tokens", () => admin.from("creator_tokens").delete().in("user_id", ids));
+        if (gatedWorkId) await attemptCleanup("gated work", () => admin.from("works").delete().eq("id", gatedWorkId));
+        if (gatedPath) await attemptCleanup("gated object", () => admin.storage.from("gated-works").remove([gatedPath]));
+        await attemptCleanup("user roles", () => admin.from("user_roles").delete().in("user_id", ids));
+        await attemptCleanup("profiles", () => admin.from("profiles").delete().in("user_id", ids));
+        for (const id of ids) await attemptCleanup(`auth user ${id}`, () => admin.auth.admin.deleteUser(id));
+        if (cleanupErrors.length) throw new Error(cleanupErrors.join("; "));
+      } finally {
+        await pgPool?.end();
       }
     }, 30_000);
 
-    it("doesn't revive grants when a replaced mint is re-approved", async () => {
-      await approveToken(randomAddress());
-      await approveToken(liveMint);
+    it("doesn't revive grants when switching away from and back to an old mint", async () => {
+      const replacement = await approveToken(randomAddress());
+      await setPrimaryToken(replacement.tokenId);
+      await setPrimaryToken(liveTokenId);
 
       expect((await liveToken()).token_mint_address).toBe(liveMint);
       expect(await fanSeesGatedWork()).toBe(false);
@@ -253,36 +312,27 @@ describeIntegration(
     });
 
     it("doesn't revive grants when a removed mint is re-approved", async () => {
-      await removeToken();
-      await approveToken(liveMint);
+      await removeToken(liveTokenId);
+      const reapproved = await approveToken(liveMint);
 
       expect((await liveToken()).token_mint_address).toBe(liveMint);
       expect(await fanSeesGatedWork()).toBe(false);
+      expect(reapproved.approval.is_primary).toBe(true);
     });
 
     it("doesn't revive grants when a rejected primary coin is re-approved", async () => {
       const coinMint = randomAddress();
-      const { error: insertErr } = await creatorClient
-        .from("creator_tokens")
-        .insert({ user_id: creatorId, mint_address: coinMint, ticker: "TK3", status: "pending" });
-      if (insertErr) throw insertErr;
-      const setCoin = async (patch: Record<string, unknown>) => {
-        const { error } = await adminUserClient
-          .from("creator_tokens")
-          .update(patch)
-          .eq("mint_address", coinMint);
-        if (error) throw error;
-      };
-
-      await setCoin({ status: "approved", is_primary: true });
+      const coin = await approveToken(coinMint);
+      await setPrimaryToken(coin.tokenId);
       await seedGrant(coinMint);
       expect(await fanSeesGatedWork()).toBe(true);
 
-      await setCoin({ status: "rejected" });
-      await setCoin({ status: "approved" });
+      await rejectApprovedToken(coin.tokenId);
+      const reapprovedCoin = await approveToken(coinMint);
 
       expect((await liveToken()).token_mint_address).toBe(coinMint);
       expect(await fanSeesGatedWork()).toBe(false);
+      expect(reapprovedCoin.approval.is_primary).toBe(true);
     });
 
     it("ignores grants without a token generation", async () => {
@@ -294,14 +344,17 @@ describeIntegration(
 
     it("keeps token generations out of client control", async () => {
       const { token_generation: generation } = await liveToken();
-      await approveToken(randomAddress());
-      await approveToken(liveMint);
+      const replacement = await approveToken(randomAddress());
+      await setPrimaryToken(replacement.tokenId);
+      await setPrimaryToken(liveTokenId);
 
       await creatorClient
         .from("profiles")
         .update({ token_generation: generation })
         .eq("user_id", creatorId);
-      expect((await liveToken()).token_generation).toBe(generation + 2);
+      // Each authenticated primary switch demotes the old primary (clearing
+      // its mirror) and promotes the new one, advancing two profile changes.
+      expect((await liveToken()).token_generation).toBe(generation + 4);
 
       // Refused by table privileges (error) or by RLS (no rows changed),
       // depending on the project's default grants.
@@ -323,7 +376,7 @@ describeIntegration(
 
     it("keeps a grant written from a pre-revocation snapshot invalid", async () => {
       const snapshot = await liveToken();
-      await removeToken();
+      await removeToken(liveTokenId);
       await approveToken(liveMint);
 
       await seedGrant(liveMint, snapshot.token_generation);

@@ -17,13 +17,24 @@ type ChallengeResponse = {
   ticker: string | null;
 };
 
+type IdempotentApprovalResponse = {
+  verified: true;
+  approved: true;
+  idempotent: true;
+  creatorTokenId: string;
+  creatorWallet: string;
+  mintAddress: string;
+  ticker: string | null;
+};
+
 type VerificationResponse = {
   verified: true;
   approved: true;
   creatorWallet: string;
   mintAddress: string;
   ticker: string | null;
-  approvedAt: string;
+  approvedAt?: string;
+  idempotent?: boolean;
 };
 
 export class ArtistMintOwnershipError extends Error {
@@ -45,9 +56,9 @@ async function functionError(error: unknown): Promise<Error> {
 async function requestChallenge(
   mintAddress: string,
   signerWallet: string,
-): Promise<ChallengeResponse> {
+): Promise<ChallengeResponse | IdempotentApprovalResponse> {
   const { data: challenge, error: challengeError } =
-    await supabase.functions.invoke<ChallengeResponse>(
+    await supabase.functions.invoke<ChallengeResponse | IdempotentApprovalResponse>(
       "verify-artist-mint-ownership",
       {
         body: {
@@ -59,6 +70,9 @@ async function requestChallenge(
     );
 
   if (challengeError) throw await functionError(challengeError);
+  if (challenge && "idempotent" in challenge && challenge.idempotent && challenge.approved && challenge.verified) {
+    return challenge;
+  }
   if (!challenge?.challengeId) {
     throw new Error("The server returned an invalid verification challenge.");
   }
@@ -108,6 +122,7 @@ export async function verifyArtistMintOwnership({
   }
 
   const challenge = await requestChallenge(mintAddress, publicKey.toBase58());
+  if ("idempotent" in challenge && challenge.idempotent) return challenge;
   const signature = bs58.encode(
     await signMessage(new TextEncoder().encode(challenge.message)),
   );

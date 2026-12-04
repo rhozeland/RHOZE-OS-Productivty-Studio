@@ -85,6 +85,29 @@ describe("verifyArtistMintOwnership", () => {
     );
   });
 
+  it("accepts an idempotent approved retry without requesting another signature", async () => {
+    const signMessage = vi.fn();
+    const result = {
+      verified: true as const,
+      approved: true as const,
+      idempotent: true as const,
+      creatorTokenId: "8bce773a-1597-4dc8-92ae-77e4b3618158",
+      creatorWallet: publicKey.toBase58(),
+      mintAddress,
+      ticker: "RHOZE",
+    };
+    invoke.mockResolvedValueOnce({ data: result, error: null });
+
+    await expect(
+      verifyArtistMintOwnership({ mintAddress, publicKey, signMessage }),
+    ).resolves.toEqual(result);
+
+    expect(invoke).toHaveBeenCalledExactlyOnceWith("verify-artist-mint-ownership", {
+      body: { action: "challenge", mintAddress, signerWallet: publicKey.toBase58() },
+    });
+    expect(signMessage).not.toHaveBeenCalled();
+  });
+
   it("surfaces the backend wallet-mismatch message and does not prompt for a signature", async () => {
     const signMessage = vi.fn();
     invoke.mockResolvedValueOnce({

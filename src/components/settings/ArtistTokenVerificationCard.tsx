@@ -12,6 +12,8 @@ type TokenProfile = {
   token_mint_address?: string | null;
 };
 
+type ApprovedCreatorToken = { id: string; mint_address: string; ticker: string | null; is_primary: boolean };
+
 type ArtistTokenVerificationCardProps = {
   profile?: TokenProfile;
   tokenMint: string;
@@ -19,7 +21,8 @@ type ArtistTokenVerificationCardProps = {
   onTokenMintChange: (value: string) => void;
   onTokenTickerChange: (value: string) => void;
   onVerify: () => void;
-  onRemove: () => void;
+  approvedTokens: ApprovedCreatorToken[];
+  onSelectPrimary: (tokenId: string) => void;
   verifying: boolean;
   savingProfile: boolean;
 };
@@ -32,16 +35,6 @@ function hasPendingToken(
   return Boolean(pendingTicker);
 }
 
-function shouldShowRemoveButton(
-  status: TokenSubmissionStatus,
-  profileMint: string | null | undefined,
-  pendingMint: string | null,
-): boolean {
-  if (status !== "none") return true;
-  if (profileMint) return true;
-  return Boolean(pendingMint);
-}
-
 function getMintAddressInputValue(value: string): string {
   const raw = value.trim();
   const match = raw.match(/pump\.fun\/(?:coin\/)?([1-9A-HJ-NP-Za-km-z]{32,44})/i);
@@ -52,16 +45,12 @@ function TokenVerificationActions({
   status,
   verifying,
   disabled,
-  canRemoveToken,
   onVerify,
-  onRemove,
 }: {
   status: TokenSubmissionStatus;
   verifying: boolean;
   disabled: boolean;
-  canRemoveToken: boolean;
   onVerify: () => void;
-  onRemove: () => void;
 }) {
   let verifyLabel = "Submit & verify token";
   if (verifying) verifyLabel = "Verifying...";
@@ -72,17 +61,6 @@ function TokenVerificationActions({
       <Button type="button" size="sm" onClick={onVerify} disabled={disabled}>
         {verifyLabel}
       </Button>
-      {canRemoveToken && (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={onRemove}
-          disabled={disabled}
-        >
-          Remove linked token
-        </Button>
-      )}
     </div>
   );
 }
@@ -146,7 +124,8 @@ export default function ArtistTokenVerificationCard({
   onTokenMintChange,
   onTokenTickerChange,
   onVerify,
-  onRemove,
+  approvedTokens,
+  onSelectPrimary,
   verifying,
   savingProfile,
 }: ArtistTokenVerificationCardProps) {
@@ -154,12 +133,9 @@ export default function ArtistTokenVerificationCard({
   const pendingMint = profile?.token_mint_address_pending ?? null;
   const pendingTicker = profile?.token_ticker_pending ?? null;
   const statusMeta = STATUS_META[status];
-  const canRemoveToken = shouldShowRemoveButton(
-    status,
-    profile?.token_mint_address,
-    pendingMint,
-  );
   const disabled = verifying || savingProfile;
+  const currentPrimary = approvedTokens.find((token) => token.is_primary);
+  const showPrimarySelector = approvedTokens.length > 1 || (approvedTokens.length === 1 && !currentPrimary);
 
   return (
     <div className="space-y-2 rounded-xl border border-border/60 bg-muted/20 p-4">
@@ -205,10 +181,27 @@ export default function ArtistTokenVerificationCard({
         status={status}
         verifying={verifying}
         disabled={disabled}
-        canRemoveToken={canRemoveToken}
         onVerify={onVerify}
-        onRemove={onRemove}
       />
+      {showPrimarySelector && (
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          Primary token
+          <select
+            aria-label="Primary token"
+            className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-foreground"
+            value={currentPrimary?.id ?? ""}
+            onChange={(event) => onSelectPrimary(event.target.value)}
+            disabled={disabled}
+          >
+            {!currentPrimary && <option value="" disabled>Select a primary token</option>}
+            {approvedTokens.map((token) => (
+              <option key={token.id} value={token.id}>
+                {token.ticker ? `$${token.ticker} · ` : ""}{token.mint_address}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </div>
   );
 }
