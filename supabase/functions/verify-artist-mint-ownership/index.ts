@@ -6,6 +6,10 @@ import {
   CreatorLookupError,
   getHeliusPumpCreatorWallet,
 } from "../_shared/helius-pump-creator.ts";
+import {
+  buildArtistMintChallengeMessage,
+  verifyAndApproveArtistMintChallenge,
+} from "../_shared/artist-mint-challenge.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -53,13 +57,28 @@ function isSolanaAddress(address: string): boolean {
 
 async function getPendingSubmission(
   admin: SupabaseClient,
+  userClient: SupabaseClient,
   userId: string,
   creatorWallet: string,
   mintAddress: string,
-): Promise<{ ticker: string | null } | Response> {
+): Promise<{
+  token: {
+    id: string;
+    user_id: string;
+    mint_address: string;
+    ticker: string;
+    name: string | null;
+    status: string;
+    updated_at: string;
+  };
+  legacyProfilePending: boolean;
+  profilePendingMint: string | null;
+  profilePendingTicker: string | null;
+  profileSubmittedAt: string | null;
+} | Response> {
   const { data: profile, error: profileError } = await admin
     .from("profiles")
-    .select("wallet_address,token_mint_address_pending,token_ticker_pending,token_submission_status")
+    .select("wallet_address,token_mint_address_pending,token_ticker_pending,token_submission_status,token_submitted_at")
     .eq("user_id", userId)
     .maybeSingle();
 
@@ -95,18 +114,130 @@ async function getPendingSubmission(
     });
   }
 
-  if (
-    profile.token_submission_status !== "pending" ||
-    profile.token_mint_address_pending !== mintAddress
-  ) {
+  const { data: approvedRows, error: approvedError } = await admin
+    .from("creator_tokens")
+    .select("id,mint_address,ticker,verified_creator_wallet,wallet_verified_at")
+    .eq("user_id", userId)
+    .eq("mint_address", mintAddress)
+    .eq("status", "approved")
+    .limit(2);
+
+  if (approvedError) {
+    return json(500, { verified: false, code: "token_lookup_failed", error: "Unable to retrieve the creator token" });
+  }
+  if (approvedRows?.length) {
+    if (approvedRows.length === 1 &&
+        approvedRows[0].wallet_verified_at &&
+        approvedRows[0].verified_creator_wallet === creatorWallet) {
+      return json(200, {
+        verified: true,
+        approved: true,
+        idempotent: true,
+        creatorTokenId: approvedRows[0].id,
+        mintAddress,
+        creatorWallet,
+        ticker: approvedRows[0].ticker,
+      });
+    }
     return json(409, {
       verified: false,
-      code: "submission_not_pending",
-      error: "Submit this mint for review before verifying ownership.",
+      approved: false,
+      code: "legacy_claim_requires_reverification",
+      error: "This existing token claim has no recorded creator-wallet proof. Contact support to arrange reverification.",
     });
   }
 
-  return { ticker: profile.token_ticker_pending };
+  const { data: matchingPending, error: pendingError } = await admin
+    .from("creator_tokens")
+    .select("id,user_id,mint_address,ticker,name,status,updated_at")
+    .eq("user_id", userId)
+    .eq("mint_address", mintAddress)
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .limit(2);
+
+  if (pendingError) {
+    return json(500, { verified: false, code: "token_lookup_failed", error: "Unable to retrieve the pending creator token" });
+  }
+  if (matchingPending && matchingPending.length > 1) {
+    return json(409, {
+      verified: false,
+      code: "duplicate_pending_creator_tokens",
+      error: "More than one pending creator-token row matches this mint. Resolve the duplicate before verifying ownership.",
+    });
+  }
+
+  let token = matchingPending?.[0];
+  if (!token) {
+    const { data: openRows, error: openError } = await admin
+      .from("creator_tokens")
+      .select("id,mint_address")
+      .eq("user_id", userId)
+      .eq("status", "pending")
+      .limit(1);
+
+    if (openError) {
+      return json(500, { verified: false, code: "token_lookup_failed", error: "Unable to retrieve pending creator tokens" });
+    }
+    if (openRows?.length) {
+      return json(409, {
+        verified: false,
+        code: "pending_creator_token_conflict",
+        error: "Resolve the existing pending creator-token submission before verifying another mint.",
+      });
+    }
+
+    // Compatibility bridge for the existing Settings flow: create a pending
+    // canonical row under the caller's JWT, without approving or reserving it.
+    if (profile.token_submission_status !== "pending" ||
+        profile.token_mint_address_pending !== mintAddress ||
+        !profile.token_ticker_pending) {
+      return json(409, {
+        verified: false,
+        code: "submission_not_pending",
+        error: "Submit this mint through the creator-token submission flow before verifying ownership.",
+      });
+    }
+
+    const { data: submitted, error: submitError } = await userClient.rpc("submit_creator_token", {
+      p_mint_address: mintAddress,
+      p_ticker: profile.token_ticker_pending,
+      p_name: null,
+    });
+    if (submitError) {
+      const conflict = /duplicate open submission|already registered|token already approved/i.test(submitError.message);
+      return json(conflict ? 409 : 400, {
+        verified: false,
+        code: conflict ? "creator_token_submission_conflict" : "creator_token_submission_invalid",
+        error: conflict
+          ? "The creator-token submission changed or conflicts with an existing claim. Refresh and try again."
+          : "The pending creator-token submission is invalid. Review its mint and ticker, then try again.",
+      });
+    }
+    token = Array.isArray(submitted) ? submitted[0] : submitted;
+  }
+
+  if (!token || token.user_id !== userId || token.status !== "pending" ||
+      token.mint_address !== mintAddress || !token.updated_at) {
+    return json(409, {
+      verified: false,
+      code: "submission_changed",
+      error: "The pending creator-token submission changed. Refresh it before requesting a new challenge.",
+    });
+  }
+
+  const legacyProfilePending =
+    profile.token_submission_status === "pending" &&
+    profile.token_mint_address_pending === mintAddress &&
+    profile.token_ticker_pending === token.ticker;
+
+  return {
+    token,
+    legacyProfilePending,
+    profilePendingMint: legacyProfilePending ? profile.token_mint_address_pending : null,
+    profilePendingTicker: legacyProfilePending ? profile.token_ticker_pending : null,
+    profileSubmittedAt: legacyProfilePending ? profile.token_submitted_at : null,
+  };
 }
 
 Deno.serve(async (req) => {
@@ -212,6 +343,7 @@ Deno.serve(async (req) => {
 
     const submission = await getPendingSubmission(
       admin,
+      userClient,
       userId,
       creatorWallet,
       mintAddress,
@@ -221,22 +353,28 @@ Deno.serve(async (req) => {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + CHALLENGE_TTL_MS);
     const challengeId = crypto.randomUUID();
-    const message = [
-      "Rhozeland artist mint ownership verification",
-      `Mint: ${mintAddress}`,
-      `Ticker: ${submission.ticker ?? "(not set)"}`,
-      `Creator wallet: ${creatorWallet}`,
-      `Rhozeland user: ${userId}`,
-      `Challenge: ${challengeId}`,
-      `Issued: ${now.toISOString()}`,
-      `Expires: ${expiresAt.toISOString()}`,
-      "Sign this message to prove control of the creator wallet. This is not a transaction and does not spend SOL.",
-    ].join("\n");
+    const message = buildArtistMintChallengeMessage({
+      creatorTokenId: submission.token.id,
+      mintAddress: submission.token.mint_address,
+      ticker: submission.token.ticker,
+      name: submission.token.name,
+      creatorWallet,
+      userId,
+      tokenUpdatedAt: submission.token.updated_at,
+      legacyProfilePending: submission.legacyProfilePending,
+      profilePendingMint: submission.profilePendingMint,
+      profilePendingTicker: submission.profilePendingTicker,
+      profileSubmittedAt: submission.profileSubmittedAt,
+      challengeId,
+      issuedAt: now.toISOString(),
+      expiresAt: expiresAt.toISOString(),
+    });
 
     const { error: cleanupError } = await admin
       .from("artist_mint_verification_challenges")
       .delete()
-      .lt("expires_at", now.toISOString());
+      .lt("expires_at", now.toISOString())
+      .is("consumed_at", null);
     if (cleanupError) {
       console.error("Expired mint challenge cleanup failed", cleanupError);
       return json(500, { error: "could not create a verification challenge" });
@@ -247,8 +385,15 @@ Deno.serve(async (req) => {
       .insert({
         id: challengeId,
         user_id: userId,
-        mint_address: mintAddress,
-        token_ticker: submission.ticker,
+        creator_token_id: submission.token.id,
+        mint_address: submission.token.mint_address,
+        token_ticker: submission.token.ticker,
+        token_name: submission.token.name,
+        token_updated_at: submission.token.updated_at,
+        legacy_profile_pending: submission.legacyProfilePending,
+        profile_pending_mint: submission.profilePendingMint,
+        profile_pending_ticker: submission.profilePendingTicker,
+        profile_submitted_at: submission.profileSubmittedAt,
         creator_wallet: creatorWallet,
         message,
         expires_at: expiresAt.toISOString(),
@@ -262,17 +407,18 @@ Deno.serve(async (req) => {
       challengeId,
       message,
       creatorWallet,
-      mintAddress,
-      ticker: submission.ticker,
+      creatorTokenId: submission.token.id,
+      mintAddress: submission.token.mint_address,
+      ticker: submission.token.ticker,
+      name: submission.token.name,
       expiresAt: expiresAt.toISOString(),
     });
   }
 
   const { challengeId, signature } = parsed.data;
-  const now = new Date().toISOString();
   const { data: challenge, error: challengeError } = await admin
     .from("artist_mint_verification_challenges")
-    .select("id,mint_address,token_ticker,creator_wallet,message,expires_at,consumed_at")
+    .select("id,user_id,creator_token_id,mint_address,token_ticker,token_name,token_updated_at,profile_submitted_at,creator_wallet,message,expires_at,consumed_at")
     .eq("id", challengeId)
     .eq("user_id", userId)
     .maybeSingle();
@@ -282,55 +428,74 @@ Deno.serve(async (req) => {
     return json(500, { error: "could not load verification challenge" });
   }
   if (!challenge) return json(404, { error: "verification challenge not found" });
-  if (challenge.consumed_at) {
-    return json(409, { error: "verification challenge has already been used" });
-  }
-  if (new Date(challenge.expires_at).getTime() <= Date.now()) {
-    return json(410, { error: "verification challenge expired; request a new one" });
-  }
-
-  const signatureValid = isValidWalletSignature(
-    challenge.message,
+  const result = await verifyAndApproveArtistMintChallenge(
+    challenge,
+    userId,
     signature,
-    challenge.creator_wallet,
-  );
-  if (!signatureValid) {
-    return json(401, { error: "signature does not match the mint creator wallet" });
-  }
-
-  const { data: approvals, error: approvalError } = await admin.rpc(
-    "approve_verified_artist_token_submission",
     {
-      _challenge_id: challengeId,
-      _user_id: userId,
+      now: Date.now(),
+      verifySignature: isValidWalletSignature,
+      approve: async (_challengeId, _userId) => {
+        const { data, error } = await admin.rpc("approve_verified_creator_token", {
+          _challenge_id: _challengeId,
+          _user_id: _userId,
+        });
+        return { data, error };
+      },
     },
   );
-  if (approvalError) {
-    console.error("Verified mint approval failed", approvalError);
+
+  if (!result.ok) {
+    if (result.code === "challenge_expired") {
+      return json(410, { error: "verification challenge expired; request a new one" });
+    }
+    if (result.code === "challenge_reused") {
+      return json(409, { error: "verification challenge has already been used" });
+    }
+    if (result.code === "invalid_signature") {
+      return json(401, { error: "signature does not match the mint creator wallet" });
+    }
+    if (result.code === "submission_changed") {
+      return json(409, {
+        verified: true,
+        approved: false,
+        code: "submission_changed",
+        error: "The pending creator-token values or wallet changed. Refresh and request a new challenge.",
+      });
+    }
+    if (result.code === "wallet_binding_unverified") {
+      return json(409, {
+        verified: false,
+        approved: false,
+        code: "wallet_binding_unverified",
+        error: "Verify and link this wallet to the account again before approving the token.",
+      });
+    }
+    if (result.code === "approval_failed" && /mint_already_claimed/i.test(result.error ?? "")) {
+      return json(409, {
+        verified: true,
+        approved: false,
+        code: "mint_already_claimed",
+        error: "This mint is already approved for another creator account.",
+      });
+    }
+    console.error("Verified creator-token approval failed", result.error ?? result.code);
     return json(500, {
       verified: false,
       approved: false,
       code: "approval_failed",
-      error: "Could not complete automatic mint approval. Try again.",
-    });
-  }
-
-  const approval = Array.isArray(approvals) ? approvals[0] : null;
-  if (!approval) {
-    return json(409, {
-      verified: true,
-      approved: false,
-      code: "submission_changed",
-      error: "The pending token submission changed or was already processed. Submit it again and verify ownership.",
+      error: "Could not complete automatic creator-token approval. Try again.",
     });
   }
 
   return json(200, {
     verified: true,
     approved: true,
-    mintAddress: challenge.mint_address,
+    creatorTokenId: result.approval.creator_token_id,
+    mintAddress: result.approval.mint_address,
     creatorWallet: challenge.creator_wallet,
-    ticker: approval.ticker,
-    approvedAt: approval.approved_at,
+    ticker: result.approval.ticker,
+    approvedAt: result.approval.approved_at,
+    isPrimary: result.approval.is_primary,
   });
 });
