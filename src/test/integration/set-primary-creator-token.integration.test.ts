@@ -1,27 +1,50 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
+import { Pool } from 'pg';
+import {
+  createVerifiedCreatorWalletFixture,
+  type VerifiedCreatorWalletFixture,
+} from './helpers/creator-token-proof-fixture';
 
-const ENABLED = process.env.RUN_SET_PRIMARY_TOKEN_INTEGRATION === '1';
+const RUN_FLAG = 'RUN_SET_PRIMARY_TOKEN_INTEGRATION';
+const SUPABASE_TEST_URL = process.env.SUPABASE_TEST_URL ?? '';
+const SUPABASE_TEST_ANON_KEY = process.env.SUPABASE_TEST_ANON_KEY ?? '';
+const SUPABASE_TEST_SERVICE_ROLE_KEY = process.env.SUPABASE_TEST_SERVICE_ROLE_KEY ?? '';
+const SUPABASE_TEST_DB_URL = process.env.SUPABASE_TEST_DB_URL ?? '';
+const OPTED_IN = process.env[RUN_FLAG] === '1';
+const isLoopbackEndpoint = (value: string, protocols: string[]) => {
+    try {
+        const endpoint = new URL(value);
+        return protocols.includes(endpoint.protocol) &&
+            ['localhost', '127.0.0.1', '::1'].includes(endpoint.hostname.replace(/^\[|\]$/g, '').toLowerCase());
+    } catch {
+        return false;
+    }
+};
+if (OPTED_IN && (
+    !isLoopbackEndpoint(SUPABASE_TEST_URL, ['http:', 'https:']) ||
+    !isLoopbackEndpoint(SUPABASE_TEST_DB_URL, ['postgres:', 'postgresql:'])
+)) {
+    throw new Error(`${RUN_FLAG}=1 requires loopback local Supabase API and database targets.`);
+}
+const ENABLED = OPTED_IN && Boolean(
+    SUPABASE_TEST_URL && SUPABASE_TEST_ANON_KEY && SUPABASE_TEST_SERVICE_ROLE_KEY && SUPABASE_TEST_DB_URL,
+);
 const describeIntegration = ENABLED ? describe : describe.skip;
 
 describeIntegration('Set Primary Creator Token Integration Tests', () => {
-    const SUPABASE_TEST_URL = process.env.SUPABASE_TEST_URL ?? process.env.VITE_SUPABASE_URL;
-    const SUPABASE_TEST_ANON_KEY = process.env.SUPABASE_TEST_ANON_KEY ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-    const SUPABASE_TEST_SERVICE_ROLE_KEY = process.env.SUPABASE_TEST_SERVICE_ROLE_KEY;
-
-    if (!SUPABASE_TEST_URL || !SUPABASE_TEST_ANON_KEY || !SUPABASE_TEST_SERVICE_ROLE_KEY) {
-        throw new Error('Missing Supabase environment variables');
-    }
-
     const adminClient = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_SERVICE_ROLE_KEY, {
         db: { schema: 'public' },
     });
+    const pgPool = new Pool({ connectionString: SUPABASE_TEST_DB_URL });
 
     let creatorAClient: ReturnType<typeof createClient>;
     let creatorBClient: ReturnType<typeof createClient>;
 
     let creatorAId: string;
     let creatorBId: string;
+    let creatorAWalletProof: VerifiedCreatorWalletFixture;
+    let creatorBWalletProof: VerifiedCreatorWalletFixture;
 
     let tokenA1Id: string; // Approved 'submission' token, initially primary
     let tokenBId: string;  // Approved 'submission' token, initially not primary
@@ -53,6 +76,17 @@ describeIntegration('Set Primary Creator Token Integration Tests', () => {
         });
         if (creatorBError) throw creatorBError;
         creatorBId = creatorB.user.id;
+
+        creatorAWalletProof = await createVerifiedCreatorWalletFixture({
+            serviceClient: adminClient,
+            pgPool,
+            userId: creatorAId,
+        });
+        creatorBWalletProof = await createVerifiedCreatorWalletFixture({
+            serviceClient: adminClient,
+            pgPool,
+            userId: creatorBId,
+        });
 
         // Verify handle_new_user auto-created profiles
         const { data: profileA, error: profileAError } = await adminClient
@@ -91,124 +125,58 @@ describeIntegration('Set Primary Creator Token Integration Tests', () => {
         });
         if (creatorBSignInError) throw creatorBSignInError;
 
-        // Seed tokens for Creator A
-        const { data: tokenA1, error: tokenA1Error } = await adminClient
-            .from('creator_tokens')
-            .insert({
-                user_id: creatorAId,
-                mint_address: `${RUN_TAG}_mint_a1`,
-                ticker: 'A1',
-                name: 'Token A1',
-                status: 'approved',
-                source: 'submission',
-                is_primary: true,
-            })
-            .select()
-            .single();
-        if (tokenA1Error) throw tokenA1Error;
-        tokenA1Id = tokenA1.id;
+        const seedPendingToken = async (userId: string, mint: string, ticker: string, name: string, source = 'submission') => {
+            const { data, error } = await adminClient
+                .from('creator_tokens')
+                .insert({ user_id: userId, mint_address: mint, ticker, name, status: 'pending', source, is_primary: false })
+                .select('id')
+                .single();
+            if (error) throw error;
+            return data.id as string;
+        };
 
-        const { data: tokenB, error: tokenBError } = await adminClient
-            .from('creator_tokens')
-            .insert({
-                user_id: creatorAId,
-                mint_address: `${RUN_TAG}_mint_b`,
-                ticker: 'B',
-                name: 'Token B',
-                status: 'approved',
-                source: 'submission',
-                is_primary: false,
-            })
-            .select()
-            .single();
-        if (tokenBError) throw tokenBError;
-        tokenBId = tokenB.id;
+        // Eligible approved fixtures are created through the Task156 proof path.
+        tokenA1Id = await seedPendingToken(creatorAId, `${RUN_TAG}_mint_a1`, 'A1', 'Token A1');
+        await creatorAWalletProof.approve(tokenA1Id);
+        tokenBId = await seedPendingToken(creatorAId, `${RUN_TAG}_mint_b`, 'B', 'Token B');
+        await creatorAWalletProof.approve(tokenBId);
 
-        const { data: tokenPending, error: tokenPendingError } = await adminClient
-            .from('creator_tokens')
-            .insert({
-                user_id: creatorAId,
-                mint_address: `${RUN_TAG}_mint_pending`,
-                ticker: 'PEND',
-                name: 'Token Pending',
-                status: 'pending',
-                source: 'submission',
-                is_primary: false,
-            })
-            .select()
-            .single();
-        if (tokenPendingError) throw tokenPendingError;
-        tokenPendingId = tokenPending.id;
+        tokenPendingId = await seedPendingToken(creatorAId, `${RUN_TAG}_mint_pending`, 'PEND', 'Token Pending');
 
-        const { data: tokenRejected, error: tokenRejectedError } = await adminClient
+        tokenRejectedId = await seedPendingToken(creatorAId, `${RUN_TAG}_mint_rejected`, 'REJ', 'Token Rejected');
+        const { error: rejectFixtureError } = await adminClient
             .from('creator_tokens')
-            .insert({
-                user_id: creatorAId,
-                mint_address: `${RUN_TAG}_mint_rejected`,
-                ticker: 'REJ',
-                name: 'Token Rejected',
-                status: 'rejected',
-                source: 'submission',
-                is_primary: false,
-            })
-            .select()
-            .single();
-        if (tokenRejectedError) throw tokenRejectedError;
-        tokenRejectedId = tokenRejected.id;
+            .update({ status: 'rejected', reject_reason: 'pre-existing rejected selection fixture' })
+            .eq('id', tokenRejectedId);
+        if (rejectFixtureError) throw rejectFixtureError;
 
-        const { data: tokenSimulated, error: tokenSimulatedError } = await adminClient
-            .from('creator_tokens')
-            .insert({
-                user_id: creatorAId,
-                mint_address: `${RUN_TAG}_mint_simulated`,
-                ticker: 'SIM',
-                name: 'Token Simulated',
-                status: 'approved',
-                source: 'simulated',
-                is_primary: false,
-            })
-            .select()
-            .single();
-        if (tokenSimulatedError) throw tokenSimulatedError;
-        tokenSimulatedId = tokenSimulated.id;
+        // Model a pre-Task156 legacy simulated row. Historical approved rows
+        // remain readable, but the source guard must still prevent selection.
+        const simulatedSeed = await pgPool.query(
+            `INSERT INTO public.creator_tokens
+               (user_id, mint_address, ticker, name, status, source, is_primary)
+             VALUES ($1, $2, 'SIM', 'Token Simulated', 'approved', 'simulated', false)
+             RETURNING id`,
+            [creatorAId, `${RUN_TAG}_mint_simulated`],
+        );
+        tokenSimulatedId = simulatedSeed.rows[0].id as string;
 
-        // Seed tokens for Creator B
-        const { data: tokenBackfill, error: tokenBackfillError } = await adminClient
-            .from('creator_tokens')
-            .insert({
-                user_id: creatorBId,
-                mint_address: `${RUN_TAG}_mint_backfill`,
-                ticker: 'BF',
-                name: 'Token Backfill',
-                status: 'approved',
-                source: 'backfill',
-                is_primary: false,
-            })
-            .select()
-            .single();
-        if (tokenBackfillError) throw tokenBackfillError;
-        tokenBackfillId = tokenBackfill.id;
+        tokenBackfillId = await seedPendingToken(creatorBId, `${RUN_TAG}_mint_backfill`, 'BF', 'Token Backfill', 'backfill');
+        await creatorBWalletProof.approve(tokenBackfillId);
 
-        const { data: creatorBToken, error: creatorBTokenError } = await adminClient
-            .from('creator_tokens')
-            .insert({
-                user_id: creatorBId,
-                mint_address: `${RUN_TAG}_mint_creator_b`,
-                ticker: 'CB',
-                name: 'Token Creator B',
-                status: 'approved',
-                source: 'submission',
-                is_primary: false,
-            })
-            .select()
-            .single();
-        if (creatorBTokenError) throw creatorBTokenError;
-        creatorBTokenId = creatorBToken.id;
+        creatorBTokenId = await seedPendingToken(creatorBId, `${RUN_TAG}_mint_creator_b`, 'CB', 'Token Creator B');
+        await creatorBWalletProof.approve(creatorBTokenId);
     }, 60000);
 
     afterAll(async () => {
         // Cleanup: Delete all test data
         const cleanupErrors: Error[] = [];
+
+        try {
+            try { await creatorAWalletProof?.cleanup(); }
+            catch (error) { cleanupErrors.push(error as Error); }
+            try { await creatorBWalletProof?.cleanup(); }
+            catch (error) { cleanupErrors.push(error as Error); }
 
         // Delete creator_tokens rows
         if (creatorAId && creatorBId) {
@@ -239,8 +207,11 @@ describeIntegration('Set Primary Creator Token Integration Tests', () => {
             if (authErrorB) cleanupErrors.push(authErrorB);
         }
 
-        if (cleanupErrors.length > 0) {
-            throw new Error(`Cleanup failed: ${cleanupErrors.map(e => e.message).join(', ')}`);
+            if (cleanupErrors.length > 0) {
+                throw new Error(`Cleanup failed: ${cleanupErrors.map(e => e.message).join(', ')}`);
+            }
+        } finally {
+            await pgPool.end();
         }
     }, 30000);
 
@@ -420,14 +391,27 @@ describeIntegration('Set Primary Creator Token Integration Tests', () => {
         expect(tokenB).toBeDefined();
         expect(tokenB.is_primary).toBe(true);
 
-        // Verify Creator B has no primary token
+        // Creator B's existing proof-approved primary remains unchanged; the
+        // foreign selection attempt neither changes nor clears that association.
         const { data: creatorBPrimaryTokens, error: creatorBPrimaryTokensError } = await adminClient
             .from('creator_tokens')
             .select('*')
             .eq('user_id', creatorBId)
             .eq('is_primary', true);
         expect(creatorBPrimaryTokensError).toBeNull();
-        expect(creatorBPrimaryTokens).toHaveLength(0);
+        expect(creatorBPrimaryTokens).toHaveLength(1);
+        expect(creatorBPrimaryTokens[0].id).toBe(tokenBackfillId);
+
+        const { data: creatorBProfile, error: creatorBProfileError } = await adminClient
+            .from('profiles')
+            .select('token_mint_address,token_ticker')
+            .eq('user_id', creatorBId)
+            .single();
+        expect(creatorBProfileError).toBeNull();
+        expect(creatorBProfile).toMatchObject({
+            token_mint_address: `${RUN_TAG}_mint_backfill`,
+            token_ticker: 'BF',
+        });
     });
 
     it('T7: Final mirror assertion', async () => {

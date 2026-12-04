@@ -1,6 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { Pool } from 'pg';
+import {
+  createVerifiedCreatorWalletFixture,
+  type VerifiedCreatorWalletFixture,
+} from './helpers/creator-token-proof-fixture';
 
 // US169 / Task #188 Increment 2A - canonical admin review/approval for creator_tokens.
 // Env-gated integration test for the dedicated Supabase test database.
@@ -41,11 +45,17 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
   let creator1TokenIdA: string;
   let creator1TokenIdB: string;
   let creator2TokenId: string;
+  let creator1WalletProof: VerifiedCreatorWalletFixture;
+  let creator2WalletProof: VerifiedCreatorWalletFixture;
   const tag = `qa169${Date.now().toString(36).slice(-6)}${Math.random().toString(36).slice(2, 6)}`;
 
   beforeAll(async () => {
-    supabase = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_ANON_KEY);
-    serviceSupabase = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_SERVICE_ROLE_KEY);
+    supabase = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    serviceSupabase = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     pgPool = new Pool({ connectionString: SUPABASE_TEST_DB_URL });
 
     const mkUser = async (label: string, isAdmin = false) => {
@@ -69,6 +79,17 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
     admin = await mkUser('admin', true);
     creator1 = await mkUser('a');
     creator2 = await mkUser('b');
+
+    creator1WalletProof = await createVerifiedCreatorWalletFixture({
+      serviceClient: serviceSupabase,
+      pgPool,
+      userId: creator1.id,
+    });
+    creator2WalletProof = await createVerifiedCreatorWalletFixture({
+      serviceClient: serviceSupabase,
+      pgPool,
+      userId: creator2.id,
+    });
 
     // Profile rows are auto-created by the handle_new_user trigger; make usernames compliant.
     for (const [label, user] of [['a', creator1], ['b', creator2]] as const) {
@@ -136,6 +157,8 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
   afterAll(async () => {
     const errors: string[] = [];
     try {
+      await creator1WalletProof?.cleanup();
+      await creator2WalletProof?.cleanup();
       try {
         if (creator1?.id) await serviceSupabase.from('creator_tokens').delete().eq('user_id', creator1.id);
       } catch (e: any) {
@@ -176,6 +199,11 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
     }
   });
 
+  afterEach(async () => {
+    await creator1WalletProof?.cleanupChallenges();
+    await creator2WalletProof?.cleanupChallenges();
+  });
+
   const resetTokens = async () => {
     // Guard: skip if beforeAll failed and ids are not set
     if (!creator1TokenIdA) return;
@@ -202,7 +230,11 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
       `
       UPDATE public.creator_tokens
          SET status = 'pending', is_primary = false, approved_at = NULL,
-             approved_by = NULL, reject_reason = NULL, updated_at = now()
+             approved_by = NULL, reject_reason = NULL,
+             verification_challenge_id = NULL,
+             verified_creator_wallet = NULL,
+             wallet_verified_at = NULL,
+             updated_at = now()
        WHERE id IN ($1, $2, $3)
       `,
       [creator1TokenIdA, creator1TokenIdB, creator2TokenId],
@@ -248,7 +280,7 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
   const fetchTokenRow = async (tokenId: string) => {
     const { data, error } = await serviceSupabase
       .from('creator_tokens')
-      .select('id, user_id, mint_address, ticker, status, is_primary, updated_at')
+      .select('id, user_id, mint_address, ticker, status, is_primary, approved_at, approved_by, reject_reason, updated_at')
       .eq('id', tokenId)
       .single();
     if (error) throw error;
@@ -269,20 +301,19 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
   };
 
   it('1: first approved token auto-promotes to primary and mirrors to profile', async () => {
-    const row = await fetchTokenRow(creator1TokenIdA);
-    const { data, error } = await adminRpc({
-      _token_id: creator1TokenIdA,
-      _decision: 'approved',
-      _expected_mint: row.mint_address,
-      _expected_ticker: row.ticker,
-      _expected_updated_at: row.updated_at,
+    const { approval } = await creator1WalletProof.approve(creator1TokenIdA);
+    const data = await fetchTokenRow(creator1TokenIdA);
+    expect(approval).toMatchObject({
+      creator_token_id: creator1TokenIdA,
+      mint_address: `0x123-${tag}`,
+      ticker: 'TST1',
+      is_primary: true,
     });
-    expect(error).toBeNull();
     expect(data).toMatchObject({
       status: 'approved',
       is_primary: true,
       approved_at: expect.any(String),
-      approved_by: admin.id,
+      approved_by: null,
       reject_reason: null,
     });
     const p = await readProfile(creator1.id);
@@ -295,31 +326,15 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
 
   it('2: approval with an existing approved primary does not replace it', async () => {
     // Approve A -> auto-primary
-    let row = await fetchTokenRow(creator1TokenIdA);
-    let { data, error } = await adminRpc({
-      _token_id: creator1TokenIdA,
-      _decision: 'approved',
-      _expected_mint: row.mint_address,
-      _expected_ticker: row.ticker,
-      _expected_updated_at: row.updated_at,
-    });
-    expect(error).toBeNull();
-    expect(data).toMatchObject({ status: 'approved', is_primary: true });
+    const { approval: approvedA } = await creator1WalletProof.approve(creator1TokenIdA);
+    expect(approvedA).toMatchObject({ creator_token_id: creator1TokenIdA, is_primary: true });
     let p = await readProfile(creator1.id);
     expect(p.token_mint_address).toBe(`0x123-${tag}`);
     expect(p.token_ticker).toBe('TST1');
 
     // Approve B -> not primary
-    row = await fetchTokenRow(creator1TokenIdB);
-    const resp = await adminRpc({
-      _token_id: creator1TokenIdB,
-      _decision: 'approved',
-      _expected_mint: row.mint_address,
-      _expected_ticker: row.ticker,
-      _expected_updated_at: row.updated_at,
-    });
-    expect(resp.error).toBeNull();
-    expect(resp.data).toMatchObject({ status: 'approved', is_primary: false });
+    const { approval: approvedB } = await creator1WalletProof.approve(creator1TokenIdB);
+    expect(approvedB).toMatchObject({ creator_token_id: creator1TokenIdB, is_primary: false });
     p = await readProfile(creator1.id);
     expect(p.token_mint_address).toBe(`0x123-${tag}`);
     expect(p.token_ticker).toBe('TST1');
@@ -379,7 +394,9 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
     expect(post1?.status).toBe('pending');
 
     // Anon (unauthenticated) client call must fail
-    const anon = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_ANON_KEY);
+    const anon = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     const { error: anonError } = await anon.rpc('review_creator_token', {
       _token_id: creator1TokenIdA,
       _decision: 'approved',
@@ -401,10 +418,10 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
       .eq('status', 'pending');
     expect(editErr).toBeNull();
 
-    // Admin approves with STALE expected values -> fails
-    const { data, error } = await adminRpc({
+    // Admin rejection with STALE expected values -> fails before it can resolve the row.
+    const { error } = await adminRpc({
       _token_id: creator1TokenIdA,
-      _decision: 'approved',
+      _decision: 'rejected',
       _expected_mint: row.mint_address,
       _expected_ticker: row.ticker,
       _expected_updated_at: row.updated_at,
@@ -422,23 +439,20 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
     expect(post2?.status).toBe('pending');
     expect(post2?.mint_address).toBe(`0x999-${tag}`);
 
-    // Approve with fresh expected values -> succeeds
-    const fresh = await fetchTokenRow(creator1TokenIdA);
-    const { data: freshData, error: freshErr } = await adminRpc({
-      _token_id: creator1TokenIdA,
-      _decision: 'approved',
-      _expected_mint: fresh.mint_address,
-      _expected_ticker: fresh.ticker,
-      _expected_updated_at: fresh.updated_at,
+    // A fresh proof is bound to the updated pending row and can approve it.
+    const { approval: freshApproval } = await creator1WalletProof.approve(creator1TokenIdA);
+    expect(freshApproval).toMatchObject({
+      creator_token_id: creator1TokenIdA,
+      mint_address: `0x999-${tag}`,
+      ticker: 'TST9',
     });
-    expect(freshErr).toBeNull();
-    expect(freshData).toMatchObject({ status: 'approved' });
 
-    // Omitting expected values entirely (old 3-arg call shape) fails with 'token_changed'
+    // The older call shape still cannot reject a stale pending row without
+    // acknowledging its current display values.
     await signIn(`${tag}_admin@example.com`);
     const { data: oldData, error: oldErr } = await supabase.rpc('review_creator_token', {
       _token_id: creator2TokenId,
-      _decision: 'approved',
+      _decision: 'rejected',
     });
     expect(oldErr).not.toBeNull();
     expect(oldErr!.message).toContain('token_changed');
@@ -453,14 +467,8 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
 
   it('6: double review: second call fails with token_already_resolved', async () => {
     const row = await fetchTokenRow(creator1TokenIdA);
-    const { error: err1 } = await adminRpc({
-      _token_id: creator1TokenIdA,
-      _decision: 'approved',
-      _expected_mint: row.mint_address,
-      _expected_ticker: row.ticker,
-      _expected_updated_at: row.updated_at,
-    });
-    expect(err1).toBeNull();
+    const { approval } = await creator1WalletProof.approve(creator1TokenIdA);
+    expect(approval.creator_token_id).toBe(creator1TokenIdA);
 
     const { error: err2 } = await adminRpc({
       _token_id: creator1TokenIdA,
@@ -481,20 +489,23 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
     expect(err).toBeNull();
     expect(post?.status).toBe('approved');
 
-    // Concurrent double-approve: exactly one winner and one 'token_already_resolved' loser
+    // Concurrent duplicate rejection: rejection remains available without proof,
+    // and exactly one review can resolve the pending row.
     await signIn(`${tag}_admin@example.com`);
     const fresh = await fetchTokenRow(creator1TokenIdB);
     const promises = [
       supabase.rpc('review_creator_token', {
         _token_id: creator1TokenIdB,
-        _decision: 'approved',
+        _decision: 'rejected',
+        _reason: 'duplicate review race',
         _expected_mint: fresh.mint_address,
         _expected_ticker: fresh.ticker,
         _expected_updated_at: fresh.updated_at,
       }),
       supabase.rpc('review_creator_token', {
         _token_id: creator1TokenIdB,
-        _decision: 'approved',
+        _decision: 'rejected',
+        _reason: 'duplicate review race',
         _expected_mint: fresh.mint_address,
         _expected_ticker: fresh.ticker,
         _expected_updated_at: fresh.updated_at,
@@ -516,37 +527,14 @@ describeIntegration('Creator token review (US169 Task #188 Increment 2A)', () =>
 
     it('7: rejecting a primary token does not leave an invalid mirror', async () => {
     // Approve A -> auto-primary, profile mirror = A
-    let row = await fetchTokenRow(creator1TokenIdA);
-
-    let { error } = await adminRpc({
-      _token_id: creator1TokenIdA,
-      _decision: 'approved',
-      _expected_mint: row.mint_address,
-      _expected_ticker: row.ticker,
-      _expected_updated_at: row.updated_at,
-    });
-
-    expect(error).toBeNull();
+    await creator1WalletProof.approve(creator1TokenIdA);
 
     let p = await readProfile(creator1.id);
     expect(p.token_mint_address).toBe(`0x123-${tag}`);
 
     // Approve B -> approved, but does not replace A as primary
-    row = await fetchTokenRow(creator1TokenIdB);
-
-    const resp = await adminRpc({
-      _token_id: creator1TokenIdB,
-      _decision: 'approved',
-      _expected_mint: row.mint_address,
-      _expected_ticker: row.ticker,
-      _expected_updated_at: row.updated_at,
-    });
-
-    expect(resp.error).toBeNull();
-    expect(resp.data).toMatchObject({
-      status: 'approved',
-      is_primary: false,
-    });
+    const { approval: approvalB } = await creator1WalletProof.approve(creator1TokenIdB);
+    expect(approvalB.is_primary).toBe(false);
 
     // Demote/reject A through the trusted test setup path.
     await pgPool.query(
@@ -632,22 +620,10 @@ _expected_updated_at: pendingRow.updated_at,
       [creator1.id, simMint, simTicker],
     );
     const simId = simSeed.rows[0].id as string;
-    const simRow = await fetchTokenRow(simId);
-
     try {
-      const { data, error } = await adminRpc({
-        _token_id: simId,
-        _decision: 'approved',
-        _expected_mint: simRow.mint_address,
-        _expected_ticker: simRow.ticker,
-        _expected_updated_at: simRow.updated_at,
-      });
-      expect(error).toBeNull();
-      expect(data).toMatchObject({
-        status: 'approved',
-        is_primary: false,
-        approved_by: admin.id,
-      });
+      const { result: simulatedApproval } = await creator1WalletProof.attemptApproval(simId);
+      expect(simulatedApproval).toMatchObject({ ok: false, code: 'submission_changed' });
+      expect((await fetchTokenRow(simId)).status).toBe('pending');
 
       // Mirror trigger must NOT fire for simulated source: profile mirror stays empty.
       const p = await readProfile(creator1.id);
@@ -657,16 +633,8 @@ _expected_updated_at: pendingRow.updated_at,
 
       // Approving a 'submission' row afterwards DOES auto-promote: the simulated
       // approval consumed neither the primary slot nor broke the unique-index path.
-      const rowA = await fetchTokenRow(creator1TokenIdA);
-      const { data: dataA, error: errA } = await adminRpc({
-        _token_id: creator1TokenIdA,
-        _decision: 'approved',
-        _expected_mint: rowA.mint_address,
-        _expected_ticker: rowA.ticker,
-        _expected_updated_at: rowA.updated_at,
-      });
-      expect(errA).toBeNull();
-      expect(dataA).toMatchObject({ status: 'approved', is_primary: true });
+      const { approval: approvalA } = await creator1WalletProof.approve(creator1TokenIdA);
+      expect(approvalA).toMatchObject({ creator_token_id: creator1TokenIdA, is_primary: true });
 
       const pA = await readProfile(creator1.id);
       expect(pA.token_mint_address).toBe(`0x123-${tag}`);

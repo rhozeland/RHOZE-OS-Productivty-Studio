@@ -1,6 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { Pool } from 'pg';
+import {
+  createVerifiedCreatorWalletFixture,
+  type VerifiedCreatorWalletFixture,
+} from './helpers/creator-token-proof-fixture';
 
 // US169 / Task #188 Increment 2A - end-to-end composition tests for the three
 // canonical creator-token RPCs (submit_creator_token, review_creator_token,
@@ -42,6 +46,7 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
   let admin: { id: string };
   let creator1: { id: string };
   let adminClient: ReturnType<typeof createClient>;
+  let creatorWalletProof: VerifiedCreatorWalletFixture;
 
   const password = 'password123';
   // Base58-safe tag (no 0, O, I, l) so every generated mint passes the RPC's regex.
@@ -128,6 +133,11 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
 
     admin = await mkUser('admin', true);
     creator1 = await mkUser('a');
+    creatorWalletProof = await createVerifiedCreatorWalletFixture({
+      serviceClient: serviceSupabase,
+      pgPool,
+      userId: creator1.id,
+    });
 
     // Profile rows are auto-created by the handle_new_user trigger; make usernames compliant.
     const { error: profileError } = await serviceSupabase
@@ -168,6 +178,11 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     const errors: string[] = [];
     try {
       try {
+        await creatorWalletProof?.cleanup();
+      } catch (e: any) {
+        errors.push(`wallet proof cleanup failed: ${e?.message ?? String(e)}`);
+      }
+      try {
         if (creator1?.id) await serviceSupabase.from('creator_tokens').delete().eq('user_id', creator1.id);
       } catch (e: any) {
         errors.push(`creator1 tokens cleanup failed: ${e?.message ?? String(e)}`);
@@ -193,6 +208,10 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     } finally {
       await pgPool?.end();
     }
+  });
+
+  afterEach(async () => {
+    await creatorWalletProof?.cleanupChallenges();
   });
 
   beforeEach(async () => {
@@ -271,21 +290,35 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     expect(canonical.ticker).toBe(ticker);
     expect(canonical.updated_at).toBe((submitted as any).updated_at);
 
-    // P2: admin reviews the exact displayed row (mint/ticker/updated_at binding).
-    const { data: reviewed, error: reviewError } = await adminClient.rpc('review_creator_token', {
+    const { error: prooflessReviewError } = await adminClient.rpc('review_creator_token', {
       _token_id: canonical.id,
       _decision: 'approved',
       _expected_mint: canonical.mint_address,
       _expected_ticker: canonical.ticker,
       _expected_updated_at: canonical.updated_at,
     });
-    expect(reviewError).toBeNull();
+    expect(prooflessReviewError?.message).toContain('wallet_verification_required');
+    expect((await fetchTokenRow(canonical.id)).status).toBe('pending');
+
+    // Proof approval binds the exact canonical row snapshot and selects its first primary.
+    const { approval: reviewed, challengeId } = await creatorWalletProof.approve(canonical.id);
     expect(reviewed).toMatchObject({
-      status: 'approved',
-      source: 'submission',
+      creator_token_id: canonical.id,
+      mint_address: canonical.mint_address,
+      ticker: canonical.ticker,
       is_primary: true,
-      approved_by: admin.id,
     });
+    const approved = await fetchTokenRow(canonical.id);
+    expect(approved).toMatchObject({ status: 'approved', source: 'submission', is_primary: true });
+    const { data: verifiedRow, error: verifiedRowError } = await serviceSupabase
+      .from('creator_tokens')
+      .select('verification_challenge_id,verified_creator_wallet,wallet_verified_at')
+      .eq('id', canonical.id)
+      .single();
+    expect(verifiedRowError).toBeNull();
+    expect(verifiedRow?.verification_challenge_id).toBe(challengeId);
+    expect(verifiedRow?.verified_creator_wallet).toBe(creatorWalletProof.walletAddress);
+    expect(verifiedRow?.wallet_verified_at).toBeTruthy();
 
     // Profile mirror equals the submitted mint/ticker; pending fields cleared.
     const p = await readProfile(creator1.id);
@@ -299,7 +332,7 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
   it('E2E-2: approve A -> approve B -> switch to B composes', async () => {
     const creatorClient = await clientAs(`${tag}_a@example.com`);
 
-    // Approve A (auto-primary).
+    // Wallet proof approves A as primary.
     const mintA = generateMint('E2A');
     const { data: subA, error: subAErr } = await creatorClient.rpc('submit_creator_token', {
       p_mint_address: mintA,
@@ -307,14 +340,8 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
       });
     expect(subAErr).toBeNull();
     const rowA = await fetchTokenRow((subA as any).id);
-    const { error: appAErr } = await adminClient.rpc('review_creator_token', {
-      _token_id: rowA.id,
-      _decision: 'approved',
-      _expected_mint: rowA.mint_address,
-      _expected_ticker: rowA.ticker,
-      _expected_updated_at: rowA.updated_at,
-    });
-    expect(appAErr).toBeNull();
+    const { approval: appA } = await creatorWalletProof.approve(rowA.id);
+    expect(appA.is_primary).toBe(true);
 
     // Approve B (approved non-primary, since A holds the primary slot).
     const mintB = generateMint('E2B');
@@ -324,15 +351,8 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     });
     expect(subBErr).toBeNull();
     const rowB = await fetchTokenRow((subB as any).id);
-    const { data: appB, error: appBErr } = await adminClient.rpc('review_creator_token', {
-      _token_id: rowB.id,
-      _decision: 'approved',
-      _expected_mint: rowB.mint_address,
-      _expected_ticker: rowB.ticker,
-      _expected_updated_at: rowB.updated_at,
-    });
-    expect(appBErr).toBeNull();
-    expect(appB).toMatchObject({ status: 'approved', is_primary: false });
+    const { approval: appB } = await creatorWalletProof.approve(rowB.id);
+    expect(appB).toMatchObject({ creator_token_id: rowB.id, is_primary: false });
 
     // Keep an independent pending creator_tokens row and its legacy profile
     // shadow while switching primaries. The authenticated RPC must not reset
@@ -386,7 +406,7 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     expect(pendingRow).toMatchObject({ status: 'pending', is_primary: false });
   });
 
-  it('E2E-3: simulated source cannot reach primary through review', async () => {
+  it('E2E-3: simulated source cannot be approved through the proof path', async () => {
     // Provenance invariant: seed a pending 'simulated' row via direct pgPool insert
     // (this is intentional - the submit RPC can never create simulated rows).
     const simMint = generateMint('E3S');
@@ -401,16 +421,9 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     const simId = simSeed.rows[0].id as string;
 
     try {
-      const simRow = await fetchTokenRow(simId);
-      const { data, error } = await adminClient.rpc('review_creator_token', {
-        _token_id: simId,
-        _decision: 'approved',
-        _expected_mint: simRow.mint_address,
-        _expected_ticker: simRow.ticker,
-        _expected_updated_at: simRow.updated_at,
-      });
-      expect(error).toBeNull();
-      expect(data).toMatchObject({ status: 'approved', is_primary: false });
+      const { result } = await creatorWalletProof.attemptApproval(simId);
+      expect(result).toMatchObject({ ok: false, code: 'submission_changed' });
+      expect((await fetchTokenRow(simId)).status).toBe('pending');
 
       // Mirror never published for simulated source.
       const p = await readProfile(creator1.id);
@@ -424,28 +437,29 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
   });
 
   it('E2E-4: concurrent primary switches never deadlock and leave exactly one primary', async () => {
-    // Seed approved primary A + approved B + approved C via service role.
-    const seedToken = async (label: string, ticker: string, isPrimary: boolean) => {
+    // Seed pending rows, then establish each eligible approved fixture through Task156.
+    const seedToken = async (label: string, ticker: string) => {
       const { data, error } = await serviceSupabase
         .from('creator_tokens')
         .insert({
           user_id: creator1.id,
           mint_address: generateMint(label),
           ticker,
-          status: 'approved',
+          status: 'pending',
           source: 'submission',
-          is_primary: isPrimary,
-          approved_at: new Date().toISOString(),
-          approved_by: admin.id,
+          is_primary: false,
         })
         .select('id')
         .single();
       if (error) throw error;
       return data.id as string;
     };
-    const tokenAId = await seedToken('E4A', 'E4AAA', true);
-    const tokenBId = await seedToken('E4B', 'E4BBB', false);
-    const tokenCId = await seedToken('E4C', 'E4CCC', false);
+    const tokenAId = await seedToken('E4A', 'E4AAA');
+    const tokenBId = await seedToken('E4B', 'E4BBB');
+    const tokenCId = await seedToken('E4C', 'E4CCC');
+    expect((await creatorWalletProof.approve(tokenAId)).approval.is_primary).toBe(true);
+    expect((await creatorWalletProof.approve(tokenBId)).approval.is_primary).toBe(false);
+    expect((await creatorWalletProof.approve(tokenCId)).approval.is_primary).toBe(false);
 
     // Two authenticated sessions of the SAME creator fire set_primary concurrently.
     const session1 = await clientAs(`${tag}_a@example.com`);
@@ -480,7 +494,7 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     expect(p.token_ticker).toBe(finalPrimary.ticker);
   });
 
-  it('E2E-5: concurrent submit/resubmit + review is deadlock-free and internally consistent', async () => {
+  it('E2E-5: concurrent submit/resubmit + proof approval is deadlock-free and internally consistent', async () => {
     const creatorClient = await clientAs(`${tag}_a@example.com`);
 
     // Seed one pending row via the REAL submit RPC, then pre-read its canonical
@@ -494,20 +508,15 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     const pendingRow = await fetchTokenRow((submitted as any).id);
     expect(pendingRow.status).toBe('pending');
 
-    // Concurrently: creator resubmits with a DIFFERENT mint (resubmit path),
-    // admin reviews the pre-read row.
+    // Issue proof against the exact row snapshot, then race its verification with
+    // the creator's different-mint resubmission.
     const mint2 = generateMint('E5B');
+    const approvalAttempt = await creatorWalletProof.prepareApproval(pendingRow.id);
     const [submitResult, reviewResult] = await Promise.allSettled([
       clientAs(`${tag}_a@example.com`).then((c) =>
         c.rpc('submit_creator_token', { p_mint_address: mint2, p_ticker: 'E5E5BB' }),
       ),
-      adminClient.rpc('review_creator_token', {
-        _token_id: pendingRow.id,
-        _decision: 'approved',
-        _expected_mint: pendingRow.mint_address,
-        _expected_ticker: pendingRow.ticker,
-        _expected_updated_at: pendingRow.updated_at,
-      }),
+      approvalAttempt.verify(),
     ]);
 
     expect(submitResult.status).toBe('fulfilled');
@@ -515,15 +524,14 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     const submitValue = (submitResult as PromiseFulfilledResult<any>).value;
     const reviewValue = (reviewResult as PromiseFulfilledResult<any>).value;
     expectNoDeadlock(submitValue.error);
-    expectNoDeadlock(reviewValue.error);
+    expectNoDeadlock(reviewValue.ok ? null : reviewValue.error);
 
-    // The review either succeeds cleanly OR fails with a clean stale-review
-    // error (a clean 'token_changed'/'token_already_resolved' error is a PASS).
-    if (reviewValue.error) {
-      const msg = String(reviewValue.error.message ?? '');
-      expect(msg.includes('token_changed') || msg.includes('token_already_resolved')).toBe(true);
+    // If resubmission wins, the old proof is stale; if proof approval wins,
+    // the resubmission creates the next pending claim. Both serializations are safe.
+    if (reviewValue.ok) {
+      expect(reviewValue.approval.creator_token_id).toBe(pendingRow.id);
     } else {
-      expect(reviewValue.data).toMatchObject({ status: 'approved' });
+      expect(reviewValue.code).toBe('submission_changed');
     }
     expect(submitValue.error).toBeNull();
 
@@ -545,9 +553,9 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     }
   });
 
-  it('E2E-6: concurrent review + primary switch converge to R2 in both interleavings', async () => {
-    // Seed via service role: R1 approved primary, R2 approved secondary, R3 pending.
-    const seedToken = async (label: string, ticker: string, status: string, isPrimary: boolean) => {
+  it('E2E-6: concurrent proof approval + primary switch converge to R2 in both interleavings', async () => {
+    // Seed R1/R2 as pending, then approve them with valid wallet proof. R3 stays pending.
+    const seedToken = async (label: string, ticker: string, status: string) => {
       const { data, error } = await serviceSupabase
         .from('creator_tokens')
         .insert({
@@ -556,36 +564,33 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
           ticker,
           status,
           source: 'submission',
-          is_primary: isPrimary,
-          ...(status === 'approved' ? { approved_at: new Date().toISOString(), approved_by: admin.id } : {}),
+          is_primary: false,
         })
         .select('id, mint_address, ticker, updated_at')
         .single();
       if (error) throw error;
       return data as Record<string, any>;
     };
-    const r1 = await seedToken('E6R1', 'E6RAAA', 'approved', true);
-    const r2 = await seedToken('E6R2', 'E6RBBB', 'approved', false);
-    const r3 = await seedToken('E6R3', 'E6RCCC', 'pending', false);
+    const r1 = await seedToken('E6R1', 'E6RAAA', 'pending');
+    const r2 = await seedToken('E6R2', 'E6RBBB', 'pending');
+    const r3 = await seedToken('E6R3', 'E6RCCC', 'pending');
+    expect((await creatorWalletProof.approve(r1.id)).approval.is_primary).toBe(true);
+    expect((await creatorWalletProof.approve(r2.id)).approval.is_primary).toBe(false);
+    const approvalAttempt = await creatorWalletProof.prepareApproval(r3.id);
 
-    // Concurrently: admin approves R3 (fresh expected values) and creator calls set_primary(R2).
+    // Concurrently: proof verifies R3 while the creator switches primary to R2.
     const creatorClient = await clientAs(`${tag}_a@example.com`);
     const [reviewResult, switchResult] = await Promise.allSettled([
-      adminClient.rpc('review_creator_token', {
-        _token_id: r3.id,
-        _decision: 'approved',
-        _expected_mint: r3.mint_address,
-        _expected_ticker: r3.ticker,
-        _expected_updated_at: r3.updated_at,
-      }),
+      approvalAttempt.verify(),
       creatorClient.rpc('set_primary_creator_token', { p_token_id: r2.id }),
     ]);
 
     expect(reviewResult.status).toBe('fulfilled');
     expect(switchResult.status).toBe('fulfilled');
-    expectNoDeadlock((reviewResult as PromiseFulfilledResult<any>).value.error);
+    const proofResult = (reviewResult as PromiseFulfilledResult<any>).value;
+    expectNoDeadlock(proofResult.ok ? null : proofResult.error);
     expectNoDeadlock((switchResult as PromiseFulfilledResult<any>).value.error);
-    expect((reviewResult as PromiseFulfilledResult<any>).value.error).toBeNull();
+    expect(proofResult.ok).toBe(true);
     expect((switchResult as PromiseFulfilledResult<any>).value.error).toBeNull();
 
     // WHY BOTH SERIALIZATIONS CONVERGE TO R2:

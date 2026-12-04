@@ -1,6 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach } from 'vitest';
 import { createClient } from '@supabase/supabase-js';
 import { Pool } from 'pg';
+import {
+  createVerifiedCreatorWalletFixture,
+  type VerifiedCreatorWalletFixture,
+} from './helpers/creator-token-proof-fixture';
 
 // Task #188 Increment 1 - canonical mirror exemption on enforce_token_approval.
 // Env-gated integration test for the dedicated Supabase test database.
@@ -38,11 +42,17 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
   let creator2: { id: string };
   let creator1TokenId: string;
   let creator2TokenId: string;
+  let creator1WalletProof: VerifiedCreatorWalletFixture;
+  let creator2WalletProof: VerifiedCreatorWalletFixture;
   const tag = `qa188${Date.now().toString(36).slice(-6)}${Math.random().toString(36).slice(2, 6)}`;
 
   beforeAll(async () => {
-    supabase = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_ANON_KEY);
-    serviceSupabase = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_SERVICE_ROLE_KEY);
+    supabase = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_ANON_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    serviceSupabase = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     pgPool = new Pool({ connectionString: SUPABASE_TEST_DB_URL });
 
     const mkUser = async (label: string) => {
@@ -68,6 +78,17 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
       if (error) throw error;
     }
 
+    creator1WalletProof = await createVerifiedCreatorWalletFixture({
+      serviceClient: serviceSupabase,
+      pgPool,
+      userId: creator1.id,
+    });
+    creator2WalletProof = await createVerifiedCreatorWalletFixture({
+      serviceClient: serviceSupabase,
+      pgPool,
+      userId: creator2.id,
+    });
+
     // Seed one pending creator_token per creator (service role bypasses RLS).
     const mkToken = async (userId: string, mint: string, ticker: string) => {
       const { data, error } = await serviceSupabase
@@ -84,14 +105,6 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
     // Test-only SECURITY DEFINER helpers. Invoked via PostgREST as the signed-in
     // creator so enforce_token_approval sees a NON-admin JWT and
     // session_user='authenticator' - the exact context Increment 2's RPC will use.
-    await pgPool.query(`
-      CREATE OR REPLACE FUNCTION public.__test188_set_primary(p_token uuid)
-      RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
-        -- test-only; ownership-checked
-        UPDATE public.creator_tokens SET is_primary = true, status = 'approved'
-         WHERE id = p_token AND user_id = auth.uid();
-      $$;
-    `);
     await pgPool.query(`
       CREATE OR REPLACE FUNCTION public.__test188_demote_primary(p_user uuid)
       RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
@@ -127,8 +140,6 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
       $$;
     `);
     await pgPool.query(`
-      REVOKE ALL ON FUNCTION public.__test188_set_primary(uuid) FROM public;
-      GRANT EXECUTE ON FUNCTION public.__test188_set_primary(uuid) TO authenticated;
       REVOKE ALL ON FUNCTION public.__test188_demote_primary(uuid) FROM public;
       GRANT EXECUTE ON FUNCTION public.__test188_demote_primary(uuid) TO authenticated;
       REVOKE ALL ON FUNCTION public.__test188_delete_primary(uuid) FROM public;
@@ -166,7 +177,6 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
     };
 
     // Wait for PostgREST to see the test functions before running tests.
-    await waitForRpcInSchemaCache('__test188_set_primary');
     await waitForRpcInSchemaCache('__test188_delete_primary');
     await waitForRpcInSchemaCache('__test188_marker_only_profile_approval');
   });
@@ -192,6 +202,12 @@ const resetProfile = async (userId: string) => {
   afterAll(async () => {
     const errors: string[] = [];
     try {
+      try {
+        await creator1WalletProof?.cleanup();
+        await creator2WalletProof?.cleanup();
+      } catch (e: any) {
+        errors.push(`wallet proof cleanup failed: ${e?.message ?? String(e)}`);
+      }
       try {
         if (creator1?.id) await serviceSupabase.from('creator_tokens').delete().eq('user_id', creator1.id);
       } catch (e: any) {
@@ -223,7 +239,6 @@ const resetProfile = async (userId: string) => {
         throw new Error(errors.join('; '));
       }
     } finally {
-      await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_set_primary(uuid);');
       await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_demote_primary(uuid);');
       await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_delete_primary(uuid);');
       await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_marker_only_profile_approval(uuid);');
@@ -236,15 +251,27 @@ const resetProfile = async (userId: string) => {
     // Reset both creators' profile token state between tests (service-role write bypasses the guard).
     await resetProfile(creator1.id);
     await resetProfile(creator2.id);
-    // Demote any primary token for BOTH creators via service role.
-    for (const id of [creator1.id, creator2.id]) {
-      const { error } = await serviceSupabase
-        .from('creator_tokens')
-        .update({ is_primary: false })
-        .eq('user_id', id)
-        .eq('is_primary', true);
-      if (error) throw error;
-    }
+    // Reset the fixture rows through the privileged PostgreSQL setup connection.
+    // The proof fixture re-approves them through Task156 for each test that needs approval.
+    await pgPool.query(
+      `UPDATE public.creator_tokens
+          SET status = 'pending',
+              is_primary = false,
+              approved_at = NULL,
+              approved_by = NULL,
+              reject_reason = NULL,
+              verification_challenge_id = NULL,
+              verified_creator_wallet = NULL,
+              wallet_verified_at = NULL,
+              updated_at = now()
+        WHERE id = ANY($1::uuid[])`,
+      [[creator1TokenId, creator2TokenId]],
+    );
+  });
+
+  afterEach(async () => {
+    await creator1WalletProof?.cleanupChallenges();
+    await creator2WalletProof?.cleanupChallenges();
   });
 
   const signIn = async (email: string) => {
@@ -284,8 +311,8 @@ const resetProfile = async (userId: string) => {
 
   it('T2: canonical nested mirror write succeeds under a non-admin JWT (the Increment 1 fix)', async () => {
     await signIn(`${tag}_a@example.com`);
-    const { error } = await supabase.rpc('__test188_set_primary', { p_token: creator1TokenId });
-    if (error) throw error;
+    const { approval } = await creator1WalletProof.approve(creator1TokenId);
+    expect(approval).toMatchObject({ creator_token_id: creator1TokenId, is_primary: true });
     const p = await readProfile(creator1.id);
     expect(p.token_mint_address).toBe(`0x123-${tag}`);
     expect(p.token_ticker).toBe('TST1');
@@ -296,8 +323,8 @@ const resetProfile = async (userId: string) => {
 
   it('T3: nested SECURITY DEFINER write with NON-canonical values is NOT exempt (values must match primary)', async () => {
     await signIn(`${tag}_a@example.com`);
-    const { error: setErr } = await supabase.rpc('__test188_set_primary', { p_token: creator1TokenId });
-    if (setErr) throw setErr;
+    const { approval } = await creator1WalletProof.approve(creator1TokenId);
+    expect(approval.is_primary).toBe(true);
     const { error } = await supabase.rpc('__test188_nested_profile_write', {
       p_user: creator1.id, p_mint: '0x999', p_ticker: 'TST9',
     });
@@ -312,11 +339,13 @@ const resetProfile = async (userId: string) => {
 
   it('T4: secondary (approved, non-primary) token values do NOT get the exemption', async () => {
     await signIn(`${tag}_a@example.com`);
+    const { approval: primaryApproval } = await creator1WalletProof.approve(creator1TokenId);
+    expect(primaryApproval.is_primary).toBe(true);
    const result = await pgPool.query(
   `
   INSERT INTO public.creator_tokens
     (user_id, mint_address, ticker, status, is_primary, source)
-  VALUES ($1, $2, $3, 'approved', false, 'submission')
+  VALUES ($1, $2, $3, 'pending', false, 'submission')
   RETURNING id
   `,
   [creator1.id, `0xabc-${tag}`, 'TST4'],
@@ -324,12 +353,15 @@ const resetProfile = async (userId: string) => {
 
 const secondaryId = result.rows[0].id as string;
     try {
+      const { approval: secondaryApproval } = await creator1WalletProof.approve(secondaryId);
+      expect(secondaryApproval.is_primary).toBe(false);
       const rpc = await supabase.rpc('__test188_nested_profile_write', {
         p_user: creator1.id, p_mint: `0xabc-${tag}`, p_ticker: 'TST4',
       });
       if (rpc.error) throw rpc.error;
       const p = await readProfile(creator1.id);
-      expect(p.token_mint_address).toBeNull();
+      expect(p.token_mint_address).toBe(`0x123-${tag}`);
+      expect(p.token_ticker).toBe('TST1');
       expect(p.token_mint_address_pending).toBe(`0xabc-${tag}`);
       expect(p.token_ticker_pending).toBe('TST4');
       expect(p.token_submission_status).toBe('pending');
@@ -416,8 +448,8 @@ await pgPool.query(
 
   it('T7: demotion clears only the live mirror and preserves pending and review metadata', async () => {
     await signIn(`${tag}_a@example.com`);
-    const { error: setErr } = await supabase.rpc('__test188_set_primary', { p_token: creator1TokenId });
-    if (setErr) throw setErr;
+    const { approval } = await creator1WalletProof.approve(creator1TokenId);
+    expect(approval.is_primary).toBe(true);
     const pSet = await readProfile(creator1.id);
     expect(pSet.token_mint_address).toBe(`0x123-${tag}`);
     expect(pSet.token_submission_status).toBe('none');
@@ -451,15 +483,8 @@ await pgPool.query(
   });
 
  it('T8: trusted database update still mirrors approved primary token', async () => {
-    await pgPool.query(
-      `
-      UPDATE public.creator_tokens
-      SET is_primary = true,
-          status = 'approved'
-      WHERE id = $1
-      `,
-      [creator2TokenId],
-    );
+    const { approval } = await creator2WalletProof.approve(creator2TokenId);
+    expect(approval.is_primary).toBe(true);
 
     const { rows } = await pgPool.query(
       `
@@ -492,7 +517,7 @@ await pgPool.query(
       `
       INSERT INTO public.creator_tokens
         (user_id, mint_address, ticker, status, is_primary, source)
-      VALUES ($1, $2, 'OLD', 'approved', false, 'submission')
+      VALUES ($1, $2, 'OLD', 'pending', false, 'submission')
       RETURNING id
       `,
       [creator1.id, staleMint],
@@ -500,16 +525,8 @@ await pgPool.query(
     const staleTokenId = inserted.rows[0].id as string;
 
     try {
-      // Reset the user-scoped primary explicitly before promoting this stale
-      // row, so the fixture remains valid even if a prior test left a primary.
-      await pgPool.query(
-        `UPDATE public.creator_tokens SET is_primary = false WHERE user_id = $1 AND is_primary = true`,
-        [creator1.id],
-      );
-      await pgPool.query(
-        `UPDATE public.creator_tokens SET is_primary = true WHERE id = $1`,
-        [staleTokenId],
-      );
+      const { approval } = await creator1WalletProof.approve(staleTokenId);
+      expect(approval.is_primary).toBe(true);
       await pgPool.query(
         `UPDATE public.profiles SET token_mint_address = $2, token_ticker = 'NEW' WHERE user_id = $1`,
         [creator1.id, newerMint],
@@ -528,8 +545,8 @@ await pgPool.query(
 
   it('T10: deleting the last approved primary preserves unrelated pending profile metadata', async () => {
     await signIn(`${tag}_a@example.com`);
-    const { error: setErr } = await supabase.rpc('__test188_set_primary', { p_token: creator1TokenId });
-    if (setErr) throw setErr;
+    const { approval } = await creator1WalletProof.approve(creator1TokenId);
+    expect(approval.is_primary).toBe(true);
 
     const submittedAt = '2026-02-03T04:05:06.000Z';
     const reviewedAt = '2026-01-31T23:59:59.000Z';

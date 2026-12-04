@@ -1,11 +1,17 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { Pool } from "pg";
 import { getSupabaseTestConfig } from "./supabase-test-config";
+import {
+  createVerifiedCreatorWalletFixture,
+  type VerifiedCreatorWalletFixture,
+} from "./helpers/creator-token-proof-fixture";
 
 const RUN_FLAG = "RUN_CREATOR_TOKEN_DIRECT_WRITE_INTEGRATION";
 const testConfig = getSupabaseTestConfig(RUN_FLAG);
 const { url, anonKey, serviceRoleKey, enabled } = testConfig;
+const databaseUrl = process.env.SUPABASE_TEST_DB_URL ?? "";
 
 const isLoopbackUrl = (value: string) => {
   try {
@@ -25,7 +31,7 @@ if (
   );
 }
 
-const describeLocalIntegration = enabled ? describe : describe.skip;
+const describeLocalIntegration = enabled && databaseUrl ? describe : describe.skip;
 const RUN_TAG = randomUUID().replace(/-/g, "").slice(0, 12);
 const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const TOKEN_SELECTION =
@@ -84,6 +90,8 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
   let ownerUserId: string | null = null;
   let otherUserId: string | null = null;
   let reviewerUserId: string | null = null;
+  let pgPool: Pool | null = null;
+  let walletProofFixture: VerifiedCreatorWalletFixture | null = null;
 
   const requireServiceClient = () => {
     if (!serviceClient) throw new Error("Integration fixture client is not initialized");
@@ -118,6 +126,11 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
   const requireReviewerUserId = () => {
     if (!reviewerUserId) throw new Error("Reviewer test user is not initialized");
     return reviewerUserId;
+  };
+
+  const requireWalletProofFixture = () => {
+    if (!walletProofFixture) throw new Error("Verified creator-wallet fixture is not initialized");
+    return walletProofFixture;
   };
 
   const createTestUser = async (role: string) => {
@@ -262,6 +275,7 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
   };
 
   beforeAll(async () => {
+    pgPool = new Pool({ connectionString: databaseUrl });
     serviceClient = createClient(url, serviceRoleKey, {
       auth: {
         persistSession: false,
@@ -277,6 +291,12 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
     otherUserId = other.id;
     const reviewer = await createTestUser("reviewer");
     reviewerUserId = reviewer.id;
+
+    walletProofFixture = await createVerifiedCreatorWalletFixture({
+      serviceClient: requireServiceClient(),
+      pgPool,
+      userId: requireOwnerUserId(),
+    });
 
     // Use a real auth user with an admin role as approved_by so reviewer
     // fixtures remain valid if a future schema adds a reviewer foreign key.
@@ -341,19 +361,29 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
     const cleanupErrors: string[] = [];
 
     try {
-      await removeTestFixtures();
-    } catch (error) {
-      cleanupErrors.push(error instanceof Error ? error.message : String(error));
-    }
+      try {
+        await walletProofFixture?.cleanup();
+      } catch (error) {
+        cleanupErrors.push(error instanceof Error ? error.message : String(error));
+      }
 
-    for (const userId of [ownerUserId, otherUserId, reviewerUserId]) {
-      if (!userId || !serviceClient) continue;
-      const { error } = await serviceClient.auth.admin.deleteUser(userId);
-      if (error) cleanupErrors.push(`Failed to delete test auth user: ${error.message}`);
-    }
+      try {
+        await removeTestFixtures();
+      } catch (error) {
+        cleanupErrors.push(error instanceof Error ? error.message : String(error));
+      }
 
-    if (cleanupErrors.length > 0) {
-      throw new Error(`Integration cleanup failed: ${cleanupErrors.join("; ")}`);
+      for (const userId of [ownerUserId, otherUserId, reviewerUserId]) {
+        if (!userId || !serviceClient) continue;
+        const { error } = await serviceClient.auth.admin.deleteUser(userId);
+        if (error) cleanupErrors.push(`Failed to delete test auth user: ${error.message}`);
+      }
+
+      if (cleanupErrors.length > 0) {
+        throw new Error(`Integration cleanup failed: ${cleanupErrors.join("; ")}`);
+      }
+    } finally {
+      await pgPool?.end();
     }
   }, 30_000);
 
@@ -579,12 +609,12 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
     assertRejectedWithInsufficientPrivilege({ error, data });
   });
 
-  it("allows the SECURITY DEFINER review RPC to set trusted reviewer metadata", async () => {
+  it("requires wallet proof for approval and preserves trusted rejection metadata", async () => {
     const approvedToken = await createPendingToken(requireOwnerClient(), requireOwnerUserId());
     const rejectedToken = await createPendingToken(requireOwnerClient(), requireOwnerUserId());
     const rejectionReason = `reviewer rejection ${RUN_TAG}`;
 
-    const { error: approveError } = await requireAdminClient().rpc("review_creator_token", {
+    const { error: prooflessApproveError } = await requireAdminClient().rpc("review_creator_token", {
       _token_id: approvedToken.id,
       _decision: "approved",
       _reason: null,
@@ -592,7 +622,26 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
       _expected_ticker: approvedToken.ticker,
       _expected_updated_at: approvedToken.updated_at,
     });
-    expect(approveError).toBeNull();
+    expect(prooflessApproveError?.message).toContain("wallet_verification_required");
+    expect(await readTokenById(approvedToken.id)).toMatchObject({
+      status: "pending",
+      approved_at: null,
+      approved_by: null,
+      reject_reason: null,
+    });
+
+    const proofApproval = await requireWalletProofFixture().approve(approvedToken.id);
+    expect(proofApproval.approval).toMatchObject({
+      creator_token_id: approvedToken.id,
+      mint_address: approvedToken.mint_address,
+      ticker: approvedToken.ticker,
+    });
+    expect(await readTokenById(approvedToken.id)).toMatchObject({
+      status: "approved",
+      approved_by: null,
+      reject_reason: null,
+    });
+    expect((await readTokenById(approvedToken.id))?.approved_at).not.toBeNull();
 
     const { error: rejectError } = await requireAdminClient().rpc("review_creator_token", {
       _token_id: rejectedToken.id,
@@ -606,7 +655,7 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
 
     expect(await readTokenById(approvedToken.id)).toMatchObject({
       status: "approved",
-      approved_by: requireReviewerUserId(),
+      approved_by: null,
       reject_reason: null,
     });
     expect((await readTokenById(approvedToken.id))?.approved_at).not.toBeNull();
