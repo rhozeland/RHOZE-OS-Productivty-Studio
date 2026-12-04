@@ -55,41 +55,51 @@ function isSolanaAddress(address: string): boolean {
   }
 }
 
-async function getPendingSubmission(
-  admin: SupabaseClient,
-  userClient: SupabaseClient,
-  userId: string,
-  creatorWallet: string,
-  mintAddress: string,
-): Promise<{
-  token: {
-    id: string;
-    user_id: string;
-    mint_address: string;
-    ticker: string;
-    name: string | null;
-    status: string;
-    updated_at: string;
-  };
+type PendingProfile = {
+  wallet_address: string | null;
+  token_mint_address_pending: string | null;
+  token_ticker_pending: string | null;
+  token_submission_status: string | null;
+  token_submitted_at: string | null;
+};
+
+type PendingCreatorToken = {
+  id: string;
+  user_id: string;
+  mint_address: string;
+  ticker: string;
+  name: string | null;
+  status: string;
+  updated_at: string;
+};
+
+type PendingSubmission = {
+  token: PendingCreatorToken;
   legacyProfilePending: boolean;
   profilePendingMint: string | null;
   profilePendingTicker: string | null;
   profileSubmittedAt: string | null;
-} | Response> {
-  const { data: profile, error: profileError } = await admin
+};
+
+async function loadSubmissionProfile(params: {
+  admin: SupabaseClient;
+  userId: string;
+  creatorWallet: string;
+}): Promise<PendingProfile | Response> {
+  const { admin, userId, creatorWallet } = params;
+  const { data: profile, error } = await admin
     .from("profiles")
     .select("wallet_address,token_mint_address_pending,token_ticker_pending,token_submission_status,token_submitted_at")
     .eq("user_id", userId)
     .maybeSingle();
 
-  if (profileError) {
+  if (error) {
     return json(500, {
       verified: false,
       code: "wallet_lookup_failed",
       error: "Unable to retrieve the account wallet",
     });
   }
-
   if (!profile) {
     return json(404, {
       verified: false,
@@ -97,7 +107,6 @@ async function getPendingSubmission(
       error: "Account profile could not be found. Complete your profile before submitting a token."
     });
   }
-
   if (!profile.wallet_address) {
     return json(409, {
       verified: false,
@@ -105,7 +114,6 @@ async function getPendingSubmission(
       error: "Verify and link your wallet before submitting the token.",
     });
   }
-
   if (profile.wallet_address !== creatorWallet) {
     return json(409, {
       verified: false,
@@ -113,8 +121,17 @@ async function getPendingSubmission(
       error: "The mint creator wallet must match the wallet connected to the account.",
     });
   }
+  return profile as PendingProfile;
+}
 
-  const { data: approvedRows, error: approvedError } = await admin
+async function findApprovedClaim(params: {
+  admin: SupabaseClient;
+  userId: string;
+  creatorWallet: string;
+  mintAddress: string;
+}): Promise<Response | null> {
+  const { admin, userId, creatorWallet, mintAddress } = params;
+  const { data: rows, error } = await admin
     .from("creator_tokens")
     .select("id,mint_address,ticker,verified_creator_wallet,wallet_verified_at")
     .eq("user_id", userId)
@@ -122,32 +139,37 @@ async function getPendingSubmission(
     .eq("status", "approved")
     .limit(2);
 
-  if (approvedError) {
+  if (error) {
     return json(500, { verified: false, code: "token_lookup_failed", error: "Unable to retrieve the creator token" });
   }
-  if (approvedRows?.length) {
-    if (approvedRows.length === 1 &&
-        approvedRows[0].wallet_verified_at &&
-        approvedRows[0].verified_creator_wallet === creatorWallet) {
-      return json(200, {
-        verified: true,
-        approved: true,
-        idempotent: true,
-        creatorTokenId: approvedRows[0].id,
-        mintAddress,
-        creatorWallet,
-        ticker: approvedRows[0].ticker,
-      });
-    }
-    return json(409, {
-      verified: false,
-      approved: false,
-      code: "legacy_claim_requires_reverification",
-      error: "This existing token claim has no recorded creator-wallet proof. Contact support to arrange reverification.",
+  if (!rows?.length) return null;
+
+  if (rows.length === 1 && rows[0].wallet_verified_at && rows[0].verified_creator_wallet === creatorWallet) {
+    return json(200, {
+      verified: true,
+      approved: true,
+      idempotent: true,
+      creatorTokenId: rows[0].id,
+      mintAddress,
+      creatorWallet,
+      ticker: rows[0].ticker,
     });
   }
+  return json(409, {
+    verified: false,
+    approved: false,
+    code: "legacy_claim_requires_reverification",
+    error: "This existing token claim has no recorded creator-wallet proof. Contact support to arrange reverification.",
+  });
+}
 
-  const { data: matchingPending, error: pendingError } = await admin
+async function findMatchingPendingToken(params: {
+  admin: SupabaseClient;
+  userId: string;
+  mintAddress: string;
+}): Promise<PendingCreatorToken | undefined | Response> {
+  const { admin, userId, mintAddress } = params;
+  const { data: rows, error } = await admin
     .from("creator_tokens")
     .select("id,user_id,mint_address,ticker,name,status,updated_at")
     .eq("user_id", userId)
@@ -156,67 +178,80 @@ async function getPendingSubmission(
     .order("created_at", { ascending: true })
     .limit(2);
 
-  if (pendingError) {
+  if (error) {
     return json(500, { verified: false, code: "token_lookup_failed", error: "Unable to retrieve the pending creator token" });
   }
-  if (matchingPending && matchingPending.length > 1) {
+  if (rows && rows.length > 1) {
     return json(409, {
       verified: false,
       code: "duplicate_pending_creator_tokens",
       error: "More than one pending creator-token row matches this mint. Resolve the duplicate before verifying ownership.",
     });
   }
+  return rows?.[0] as PendingCreatorToken | undefined;
+}
 
-  let token = matchingPending?.[0];
-  if (!token) {
-    const { data: openRows, error: openError } = await admin
-      .from("creator_tokens")
-      .select("id,mint_address")
-      .eq("user_id", userId)
-      .eq("status", "pending")
-      .limit(1);
+async function createLegacyPendingToken(params: {
+  admin: SupabaseClient;
+  userClient: SupabaseClient;
+  userId: string;
+  mintAddress: string;
+  profile: PendingProfile;
+}): Promise<PendingCreatorToken | Response> {
+  const { admin, userClient, userId, mintAddress, profile } = params;
+  const { data: openRows, error: openError } = await admin
+    .from("creator_tokens")
+    .select("id,mint_address")
+    .eq("user_id", userId)
+    .eq("status", "pending")
+    .limit(1);
 
-    if (openError) {
-      return json(500, { verified: false, code: "token_lookup_failed", error: "Unable to retrieve pending creator tokens" });
-    }
-    if (openRows?.length) {
-      return json(409, {
-        verified: false,
-        code: "pending_creator_token_conflict",
-        error: "Resolve the existing pending creator-token submission before verifying another mint.",
-      });
-    }
-
-    // Compatibility bridge for the existing Settings flow: create a pending
-    // canonical row under the caller's JWT, without approving or reserving it.
-    if (profile.token_submission_status !== "pending" ||
-        profile.token_mint_address_pending !== mintAddress ||
-        !profile.token_ticker_pending) {
-      return json(409, {
-        verified: false,
-        code: "submission_not_pending",
-        error: "Submit this mint through the creator-token submission flow before verifying ownership.",
-      });
-    }
-
-    const { data: submitted, error: submitError } = await userClient.rpc("submit_creator_token", {
-      p_mint_address: mintAddress,
-      p_ticker: profile.token_ticker_pending,
-      p_name: null,
+  if (openError) {
+    return json(500, { verified: false, code: "token_lookup_failed", error: "Unable to retrieve pending creator tokens" });
+  }
+  if (openRows?.length) {
+    return json(409, {
+      verified: false,
+      code: "pending_creator_token_conflict",
+      error: "Resolve the existing pending creator-token submission before verifying another mint.",
     });
-    if (submitError) {
-      const conflict = /duplicate open submission|already registered|token already approved/i.test(submitError.message);
-      return json(conflict ? 409 : 400, {
-        verified: false,
-        code: conflict ? "creator_token_submission_conflict" : "creator_token_submission_invalid",
-        error: conflict
-          ? "The creator-token submission changed or conflicts with an existing claim. Refresh and try again."
-          : "The pending creator-token submission is invalid. Review its mint and ticker, then try again.",
-      });
-    }
-    token = Array.isArray(submitted) ? submitted[0] : submitted;
   }
 
+  if (profile.token_submission_status !== "pending" ||
+      profile.token_mint_address_pending !== mintAddress ||
+      !profile.token_ticker_pending) {
+    return json(409, {
+      verified: false,
+      code: "submission_not_pending",
+      error: "Submit this mint through the creator-token submission flow before verifying ownership.",
+    });
+  }
+
+  const { data, error } = await userClient.rpc("submit_creator_token", {
+    p_mint_address: mintAddress,
+    p_ticker: profile.token_ticker_pending,
+    p_name: null,
+  });
+  if (error) {
+    const conflict = /duplicate open submission|already registered|token already approved/i.test(error.message);
+    return json(conflict ? 409 : 400, {
+      verified: false,
+      code: conflict ? "creator_token_submission_conflict" : "creator_token_submission_invalid",
+      error: conflict
+        ? "The creator-token submission changed or conflicts with an existing claim. Refresh and try again."
+        : "The pending creator-token submission is invalid. Review its mint and ticker, then try again.",
+    });
+  }
+  const token = Array.isArray(data) ? data[0] : data;
+  return token as PendingCreatorToken;
+}
+
+function validatePendingToken(params: {
+  token: PendingCreatorToken | undefined;
+  userId: string;
+  mintAddress: string;
+}): PendingCreatorToken | Response {
+  const { token, userId, mintAddress } = params;
   if (!token || token.user_id !== userId || token.status !== "pending" ||
       token.mint_address !== mintAddress || !token.updated_at) {
     return json(409, {
@@ -225,12 +260,18 @@ async function getPendingSubmission(
       error: "The pending creator-token submission changed. Refresh it before requesting a new challenge.",
     });
   }
+  return token;
+}
 
-  const legacyProfilePending =
-    profile.token_submission_status === "pending" &&
+function buildPendingSubmission(params: {
+  token: PendingCreatorToken;
+  profile: PendingProfile;
+  mintAddress: string;
+}): PendingSubmission {
+  const { token, profile, mintAddress } = params;
+  const legacyProfilePending = profile.token_submission_status === "pending" &&
     profile.token_mint_address_pending === mintAddress &&
     profile.token_ticker_pending === token.ticker;
-
   return {
     token,
     legacyProfilePending,
@@ -240,6 +281,31 @@ async function getPendingSubmission(
   };
 }
 
+async function getPendingSubmission(params: {
+  admin: SupabaseClient;
+  userClient: SupabaseClient;
+  userId: string;
+  creatorWallet: string;
+  mintAddress: string;
+}): Promise<PendingSubmission | Response> {
+  const { admin, userClient, userId, creatorWallet, mintAddress } = params;
+  const profile = await loadSubmissionProfile({ admin, userId, creatorWallet });
+  if (profile instanceof Response) return profile;
+
+  const approvedClaim = await findApprovedClaim({ admin, userId, creatorWallet, mintAddress });
+  if (approvedClaim) return approvedClaim;
+
+  let token = await findMatchingPendingToken({ admin, userId, mintAddress });
+  if (token instanceof Response) return token;
+  if (!token) {
+    token = await createLegacyPendingToken({ admin, userClient, userId, mintAddress, profile });
+    if (token instanceof Response) return token;
+  }
+
+  const validToken = validatePendingToken({ token, userId, mintAddress });
+  if (validToken instanceof Response) return validToken;
+  return buildPendingSubmission({ token: validToken, profile, mintAddress });
+}
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
   if (req.method !== "POST") return json(405, { error: "method not allowed" });
@@ -341,13 +407,13 @@ Deno.serve(async (req) => {
       });
     }
 
-    const submission = await getPendingSubmission(
+    const submission = await getPendingSubmission({
       admin,
       userClient,
       userId,
       creatorWallet,
       mintAddress,
-    );
+    });
     if (submission instanceof Response) return submission;
 
     const now = new Date();
