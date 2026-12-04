@@ -37,6 +37,12 @@ interface ScenarioContext {
   trackPendingStatement: (statement: Promise<QueryOutcome>) => void;
 }
 
+interface ScenarioFixture extends ScenarioContext {
+  connections: DatabaseConnection[];
+  cleanupErrors: Array<{ step: string; error: unknown }>;
+  pendingStatement?: Promise<QueryOutcome>;
+}
+
 interface TokenRow {
   id: string;
   user_id: string;
@@ -45,8 +51,7 @@ interface TokenRow {
   is_primary: boolean;
 }
 
-const getLocalDatabaseUrl = (): string => {
-  let statusOutput: string;
+const readSupabaseStatus = (): string => {
   try {
     const command = process.platform === "win32"
       ? process.env.ComSpec ?? process.env.COMSPEC ?? "cmd.exe"
@@ -54,7 +59,7 @@ const getLocalDatabaseUrl = (): string => {
     const args = process.platform === "win32"
       ? ["/d", "/s", "/c", "npx.cmd --no-install supabase status --output env"]
       : ["--no-install", "supabase", "status", "--output", "env"];
-    statusOutput = execFileSync(command, args, {
+    return execFileSync(command, args, {
       encoding: "utf8",
       timeout: 15_000,
       windowsHide: true,
@@ -63,28 +68,33 @@ const getLocalDatabaseUrl = (): string => {
   } catch {
     throw new Error("Could not read local Supabase CLI status; start the local stack before running this suite.");
   }
+};
 
+const parseDatabaseUrl = (statusOutput: string): { connectionString: string; url: URL } => {
   const dbUrlLine = statusOutput.split(/\r?\n/).find((line) => line.startsWith("DB_URL="));
   const connectionString = dbUrlLine?.slice("DB_URL=".length).trim().replace(/^["']|["']$/g, "");
   if (!connectionString) throw new Error("Supabase CLI status did not provide a local DB_URL.");
 
-  let parsedUrl: URL;
   try {
-    parsedUrl = new URL(connectionString);
+    return { connectionString, url: new URL(connectionString) };
   } catch {
     throw new Error("Supabase CLI returned an invalid local database URL.");
   }
+};
 
+const isLocalDatabaseUrl = (parsedUrl: URL): boolean => {
   const hostname = parsedUrl.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  if (
-    !["postgres:", "postgresql:"].includes(parsedUrl.protocol) ||
-    !["127.0.0.1", "localhost", "::1"].includes(hostname) ||
-    parsedUrl.pathname !== "/postgres"
-  ) {
+  return ["postgres:", "postgresql:"].includes(parsedUrl.protocol) &&
+    ["127.0.0.1", "localhost", "::1"].includes(hostname) &&
+    parsedUrl.pathname === "/postgres";
+};
+
+const getLocalDatabaseUrl = (): string => {
+  const parsed = parseDatabaseUrl(readSupabaseStatus());
+  if (!isLocalDatabaseUrl(parsed.url)) {
     throw new Error("This local database suite only connects to the loopback Supabase database.");
   }
-
-  return connectionString;
+  return parsed.connectionString;
 };
 
 const createConnection = (connectionString: string, applicationName: string): DatabaseConnection => ({
@@ -139,109 +149,121 @@ const captureCleanup = async (
   }
 };
 
-const withScenario = async (
-  label: string,
-  seedPendingRows: boolean,
-  action: (context: ScenarioContext) => Promise<void>,
-): Promise<void> => {
+const createScenarioFixture = (label: string): ScenarioFixture => {
   const control = createConnection(localConnectionString, `task159-${label}-control`);
   const claimants: [DatabaseConnection, DatabaseConnection] = [
     createConnection(localConnectionString, `task159-${label}-claimant-a`),
     createConnection(localConnectionString, `task159-${label}-claimant-b`),
   ];
-  const connections = [control, ...claimants];
-  const userIds: [string, string] = [randomUUID(), randomUUID()];
-  const tokenIds: [string, string] = [randomUUID(), randomUUID()];
-  const mint = `task159-${label}-${randomUUID()}`;
-  const cleanupErrors: Array<{ step: string; error: unknown }> = [];
-  let pendingStatement: Promise<QueryOutcome> | undefined;
+  const fixture: ScenarioFixture = {
+    control,
+    claimants,
+    connections: [control, ...claimants],
+    userIds: [randomUUID(), randomUUID()],
+    tokenIds: [randomUUID(), randomUUID()],
+    mint: `task159-${label}-${randomUUID()}`,
+    cleanupErrors: [],
+    trackPendingStatement: (statement) => {
+      fixture.pendingStatement = statement;
+    },
+  };
+  return fixture;
+};
+
+const seedScenarioFixtures = async (fixture: ScenarioFixture, seedPendingRows: boolean): Promise<void> => {
+  for (const connection of fixture.connections) await connect(connection);
+  await begin(fixture.control);
+  for (const userId of fixture.userIds) {
+    await fixture.control.client.query("INSERT INTO auth.users (id, email) VALUES ($1, $2)", [
+      userId,
+      `task159-${randomUUID()}@integration.test`,
+    ]);
+  }
+  if (seedPendingRows) await seedPendingTokenRows(fixture);
+  await commit(fixture.control);
+};
+
+const seedPendingTokenRows = async (fixture: ScenarioFixture): Promise<void> => {
+  for (let index = 0; index < fixture.userIds.length; index += 1) {
+    await fixture.control.client.query(
+      `INSERT INTO public.creator_tokens (
+         id, user_id, mint_address, ticker, name, status, is_primary
+       ) VALUES ($1, $2, $3, 'T159', 'Task 159 concurrency fixture', 'pending', false)`,
+      [fixture.tokenIds[index], fixture.userIds[index], fixture.mint],
+    );
+  }
+};
+
+const cleanupScenario = async (fixture: ScenarioFixture): Promise<void> => {
+  // Release claimant A first so a competing statement cannot remain blocked.
+  await captureCleanup(fixture.cleanupErrors, "rollback claimant A", () => rollback(fixture.claimants[0]));
+  await captureCleanup(fixture.cleanupErrors, "rollback setup/control transaction", () => rollback(fixture.control));
+  if (fixture.pendingStatement) {
+    await captureCleanup(fixture.cleanupErrors, "settle competing PostgreSQL statement", async () => {
+      await fixture.pendingStatement;
+    });
+  }
+  await captureCleanup(fixture.cleanupErrors, "rollback claimant B", () => rollback(fixture.claimants[1]));
+  await cleanupScenarioRows(fixture);
+  await closeScenarioConnections(fixture);
+};
+
+const cleanupScenarioRows = async (fixture: ScenarioFixture): Promise<void> => {
+  if (!fixture.control.connected) return;
+  await captureCleanup(fixture.cleanupErrors, "begin fixture cleanup transaction", () => begin(fixture.control));
+  if (!fixture.control.transactionOpen) return;
+  await captureCleanup(fixture.cleanupErrors, "delete creator-token fixtures and auth users", async () => {
+    await fixture.control.client.query("DELETE FROM public.creator_tokens WHERE id = ANY($1::uuid[])", [fixture.tokenIds]);
+    await fixture.control.client.query("DELETE FROM auth.users WHERE id = ANY($1::uuid[])", [fixture.userIds]);
+    await commit(fixture.control);
+  });
+  await captureCleanup(fixture.cleanupErrors, "rollback incomplete fixture cleanup", () => rollback(fixture.control));
+};
+
+const closeScenarioConnections = async (fixture: ScenarioFixture): Promise<void> => {
+  await Promise.all(fixture.connections.map(async (connection, index) => {
+    if (!connection.connected) return;
+    await captureCleanup(fixture.cleanupErrors, `close PostgreSQL connection ${index + 1}`, async () => {
+      await connection.client.end();
+      connection.connected = false;
+    });
+  }));
+};
+
+const reportScenarioCleanup = (label: string, errors: Array<{ step: string; error: unknown }>): void => {
+  if (!errors.length) return;
+  const details = errors.map(({ step, error }) => `${step}: ${String(error)}`).join("; ");
+  throw new Error(`Task #159 integration cleanup failed after ${label}: ${details}`);
+};
+
+const withScenario = async (
+  label: string,
+  seedPendingRows: boolean,
+  action: (context: ScenarioContext) => Promise<void>,
+): Promise<void> => {
+  const fixture = createScenarioFixture(label);
   let testError: unknown;
   let testFailed = false;
 
   try {
-    for (const connection of connections) await connect(connection);
-
-    await begin(control);
-    for (const userId of userIds) {
-      await control.client.query("INSERT INTO auth.users (id, email) VALUES ($1, $2)", [
-        userId,
-        `task159-${randomUUID()}@integration.test`,
-      ]);
-    }
-
-    if (seedPendingRows) {
-      for (let index = 0; index < userIds.length; index += 1) {
-        await control.client.query(
-          `INSERT INTO public.creator_tokens (
-             id, user_id, mint_address, ticker, name, status, is_primary
-           ) VALUES ($1, $2, $3, 'T159', 'Task 159 concurrency fixture', 'pending', false)`,
-          [tokenIds[index], userIds[index], mint],
-        );
-      }
-    }
-    await commit(control);
-
-    await action({
-      control,
-      claimants,
-      userIds,
-      tokenIds,
-      mint,
-      trackPendingStatement: (statement) => {
-        pendingStatement = statement;
-      },
-    });
+    await seedScenarioFixtures(fixture, seedPendingRows);
+    await action(fixture);
   } catch (error) {
     testFailed = true;
     testError = error;
   } finally {
-    // Releasing claimant A first unblocks a competing statement if an
-    // assertion or lock observation failed while A still held the index key.
-    await captureCleanup(cleanupErrors, "rollback claimant A", () => rollback(claimants[0]));
-    await captureCleanup(cleanupErrors, "rollback setup/control transaction", () => rollback(control));
-
-    if (pendingStatement) {
-      await captureCleanup(cleanupErrors, "settle competing PostgreSQL statement", async () => {
-        await pendingStatement;
-      });
-    }
-
-    await captureCleanup(cleanupErrors, "rollback claimant B", () => rollback(claimants[1]));
-
-    if (control.connected) {
-      await captureCleanup(cleanupErrors, "begin fixture cleanup transaction", () => begin(control));
-      if (control.transactionOpen) {
-        await captureCleanup(cleanupErrors, "delete creator-token fixtures and auth users", async () => {
-          await control.client.query("DELETE FROM public.creator_tokens WHERE id = ANY($1::uuid[])", [tokenIds]);
-          await control.client.query("DELETE FROM auth.users WHERE id = ANY($1::uuid[])", [userIds]);
-          await commit(control);
-        });
-        await captureCleanup(cleanupErrors, "rollback incomplete fixture cleanup", () => rollback(control));
-      }
-    }
-
-    await Promise.all(connections.map(async (connection, index) => {
-      if (!connection.connected) return;
-      await captureCleanup(cleanupErrors, `close PostgreSQL connection ${index + 1}`, async () => {
-        await connection.client.end();
-        connection.connected = false;
-      });
-    }));
+    await cleanupScenario(fixture);
   }
 
-  if (cleanupErrors.length > 0) {
-    if (testFailed) {
-      console.error(`Task #159 integration cleanup failed after ${label}`, cleanupErrors);
-    } else {
-      const details = cleanupErrors.map(({ step, error }) => `${step}: ${String(error)}`).join("; ");
-      throw new Error(`Task #159 integration cleanup failed after ${label}: ${details}`);
-    }
+  if (fixture.cleanupErrors.length > 0 && testFailed) {
+    console.error(`Task #159 integration cleanup failed after ${label}`, fixture.cleanupErrors);
+  } else {
+    reportScenarioCleanup(label, fixture.cleanupErrors);
   }
-
   if (testFailed) throw testError;
 };
 
-const expectTask158Schema = async (client: Client): Promise<void> => {
+const expectTask158Migration = async (client: Client): Promise<void> => {
   const migration = await client.query<{ applied: boolean }>(
     `SELECT EXISTS (
        SELECT 1
@@ -253,8 +275,9 @@ const expectTask158Schema = async (client: Client): Promise<void> => {
   if (!migration.rows[0]?.applied) {
     throw new Error(`Local Supabase is missing migration ${MIGRATION_VERSION}; apply local migrations first.`);
   }
+};
 
-  const approved = await client.query<{
+const loadApprovedMintIndex = async (client: Client) => client.query<{
     unique_index: boolean;
     valid_index: boolean;
     predicate: string | null;
@@ -269,7 +292,7 @@ const expectTask158Schema = async (client: Client): Promise<void> => {
     [APPROVED_INDEX],
   );
 
-  const account = await client.query<{
+const loadAccountMintConstraint = async (client: Client) => client.query<{
     validated: boolean;
     definition: string;
   }>(
@@ -282,7 +305,7 @@ const expectTask158Schema = async (client: Client): Promise<void> => {
     [ACCOUNT_MINT_CONSTRAINT],
   );
 
-  const primary = await client.query<{ unique_index: boolean; valid_index: boolean }>(
+const loadPrimaryTokenIndex = async (client: Client) => client.query<{ unique_index: boolean; valid_index: boolean }>(
     `SELECT i.indisunique AS unique_index, i.indisvalid AS valid_index
        FROM pg_index AS i
        JOIN pg_class AS index_class ON index_class.oid = i.indexrelid
@@ -291,7 +314,7 @@ const expectTask158Schema = async (client: Client): Promise<void> => {
     [PRIMARY_INDEX],
   );
 
-  const oldGlobalConstraint = await client.query<{ present: boolean }>(
+const hasObsoleteGlobalMintConstraint = async (client: Client) => client.query<{ present: boolean }>(
     `SELECT EXISTS (
        SELECT 1
          FROM pg_constraint
@@ -301,18 +324,38 @@ const expectTask158Schema = async (client: Client): Promise<void> => {
      ) AS present`,
   );
 
-  const approvedSchema = approved.rows[0];
-  const accountSchema = account.rows[0];
-  const primarySchema = primary.rows[0];
-  if (
-    !approvedSchema?.unique_index || !approvedSchema.valid_index ||
-    !approvedSchema.predicate?.includes("status = 'approved'") ||
-    !accountSchema?.validated || !accountSchema.definition.includes("(user_id, mint_address)") ||
-    !primarySchema?.unique_index || !primarySchema.valid_index ||
-    oldGlobalConstraint.rows[0]?.present
-  ) {
+const expectApprovedMintIndex = (row: Awaited<ReturnType<typeof loadApprovedMintIndex>>["rows"][number] | undefined): void => {
+  if (!row?.unique_index || !row.valid_index || !row.predicate?.includes("status = 'approved'")) {
     throw new Error("The local creator_tokens uniqueness schema does not match the Task #158 migration.");
   }
+};
+
+const expectAccountMintConstraint = (row: Awaited<ReturnType<typeof loadAccountMintConstraint>>["rows"][number] | undefined): void => {
+  if (!row?.validated || !row.definition.includes("(user_id, mint_address)")) {
+    throw new Error("The local creator_tokens uniqueness schema does not match the Task #158 migration.");
+  }
+};
+
+const expectPrimaryTokenIndex = (row: Awaited<ReturnType<typeof loadPrimaryTokenIndex>>["rows"][number] | undefined): void => {
+  if (!row?.unique_index || !row.valid_index) {
+    throw new Error("The local creator_tokens uniqueness schema does not match the Task #158 migration.");
+  }
+};
+
+const expectNoObsoleteGlobalMintConstraint = (present: boolean | undefined): void => {
+  if (present) throw new Error("The local creator_tokens uniqueness schema does not match the Task #158 migration.");
+};
+
+const expectTask158Schema = async (client: Client): Promise<void> => {
+  await expectTask158Migration(client);
+  const approved = await loadApprovedMintIndex(client);
+  const account = await loadAccountMintConstraint(client);
+  const primary = await loadPrimaryTokenIndex(client);
+  const obsoleteGlobal = await hasObsoleteGlobalMintConstraint(client);
+  expectApprovedMintIndex(approved.rows[0]);
+  expectAccountMintConstraint(account.rows[0]);
+  expectPrimaryTokenIndex(primary.rows[0]);
+  expectNoObsoleteGlobalMintConstraint(obsoleteGlobal.rows[0]?.present);
 };
 
 const startStatement = (
@@ -381,6 +424,35 @@ const expectApprovedIndexConflict = (outcome: QueryOutcome): void => {
   expect(error.constraint).toBe(APPROVED_INDEX);
 };
 
+const insertApprovedClaim = async (connection: DatabaseConnection, fixture: ScenarioContext, claimantIndex: number): Promise<void> => {
+  await connection.client.query(
+    `INSERT INTO public.creator_tokens (
+       id, user_id, mint_address, ticker, name, status, is_primary
+     ) VALUES ($1, $2, $3, 'T159', 'Task 159 concurrency fixture', 'approved', false)`,
+    [fixture.tokenIds[claimantIndex], fixture.userIds[claimantIndex], fixture.mint],
+  );
+};
+
+const prepareApprovedInsertRace = async (
+  fixture: ScenarioContext,
+): Promise<{ competingInsert: Promise<QueryOutcome> }> => {
+  const [holder, competitor] = fixture.claimants;
+  await begin(holder);
+  await begin(competitor);
+  await insertApprovedClaim(holder, fixture, 0);
+
+  const competingInsert = startStatement(
+    competitor,
+    `INSERT INTO public.creator_tokens (
+       id, user_id, mint_address, ticker, name, status, is_primary
+     ) VALUES ($1, $2, $3, 'T159', 'Task 159 concurrency fixture', 'approved', false)`,
+    [fixture.tokenIds[1], fixture.userIds[1], fixture.mint],
+  );
+  fixture.trackPendingStatement(competingInsert);
+  await waitForBlockedStatement(fixture.control.client, competitor.pid!, holder.pid!, "insert");
+  return { competingInsert };
+};
+
 const selectMintRows = async (client: Client, mint: string): Promise<TokenRow[]> => {
   const result = await client.query<TokenRow>(
     `SELECT id, user_id, mint_address, status, is_primary
@@ -419,31 +491,7 @@ describeLocalIntegration("creator-token approved mint concurrency database regre
   it("allows only one of two concurrent approved inserts for a mint", async () => {
     await withScenario("approved-insert", false, async (context) => {
       const [holder, competitor] = context.claimants;
-      await begin(holder);
-      await begin(competitor);
-
-      await holder.client.query(
-        `INSERT INTO public.creator_tokens (
-           id, user_id, mint_address, ticker, name, status, is_primary
-         ) VALUES ($1, $2, $3, 'T159', 'Task 159 concurrency fixture', 'approved', false)`,
-        [context.tokenIds[0], context.userIds[0], context.mint],
-      );
-
-      const competingInsert = startStatement(
-        competitor,
-        `INSERT INTO public.creator_tokens (
-           id, user_id, mint_address, ticker, name, status, is_primary
-         ) VALUES ($1, $2, $3, 'T159', 'Task 159 concurrency fixture', 'approved', false)`,
-        [context.tokenIds[1], context.userIds[1], context.mint],
-      );
-      context.trackPendingStatement(competingInsert);
-
-      await waitForBlockedStatement(
-        context.control.client,
-        competitor.pid!,
-        holder.pid!,
-        "insert",
-      );
+      const { competingInsert } = await prepareApprovedInsertRace(context);
 
       await commit(holder);
       const outcome = await competingInsert;
@@ -511,31 +559,7 @@ describeLocalIntegration("creator-token approved mint concurrency database regre
   it("lets the competing approved insert succeed when the holder rolls back", async () => {
     await withScenario("approved-insert-rollback", false, async (context) => {
       const [holder, competitor] = context.claimants;
-      await begin(holder);
-      await begin(competitor);
-
-      await holder.client.query(
-        `INSERT INTO public.creator_tokens (
-           id, user_id, mint_address, ticker, name, status, is_primary
-         ) VALUES ($1, $2, $3, 'T159', 'Task 159 concurrency fixture', 'approved', false)`,
-        [context.tokenIds[0], context.userIds[0], context.mint],
-      );
-
-      const competingInsert = startStatement(
-        competitor,
-        `INSERT INTO public.creator_tokens (
-           id, user_id, mint_address, ticker, name, status, is_primary
-         ) VALUES ($1, $2, $3, 'T159', 'Task 159 concurrency fixture', 'approved', false)`,
-        [context.tokenIds[1], context.userIds[1], context.mint],
-      );
-      context.trackPendingStatement(competingInsert);
-
-      await waitForBlockedStatement(
-        context.control.client,
-        competitor.pid!,
-        holder.pid!,
-        "insert",
-      );
+      const { competingInsert } = await prepareApprovedInsertRace(context);
 
       await rollback(holder);
       const outcome = await competingInsert;
