@@ -22,7 +22,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useArtistVerification } from "@/hooks/useArtistVerification";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { verifyArtistMintOwnership } from "@/lib/verifyArtistMintOwnership";
+import { ArtistMintOwnershipError, verifyArtistMintOwnership } from "@/lib/verifyArtistMintOwnership";
+import { getCreatorTokenStatus } from "@/lib/creatorTokenStatus";
 import VerifiedArtistBadge from "@/components/profile/VerifiedArtistBadge";
 import LogoCustomizer from "@/components/onboarding/LogoCustomizer";
 import ClaimLimitsControl from "@/components/settings/ClaimLimitsControl";
@@ -108,41 +109,22 @@ const PAGE_BACKGROUNDS = [
   { label: "Deep Ocean", value: "linear-gradient(180deg, hsl(200,40%,18%) 0%, hsl(210,35%,12%) 100%)" },
 ];
 
-type TokenSubmissionProfile = {
-  token_submission_status?: string | null;
-  token_mint_address_pending?: string | null;
-  token_ticker_pending?: string | null;
-  token_mint_address?: string | null;
-  token_ticker?: string | null;
-};
-
 type TokenSubmission = { mintAddress: string; ticker: string | null };
+type CreatorTokenRow = {
+  id: string;
+  mint_address: string;
+  ticker: string | null;
+  status: "pending" | "approved" | "rejected";
+  is_primary: boolean;
+  reject_reason: string | null;
+  created_at: string;
+};
 
 function getTokenSubmission(mint: string, ticker: string): TokenSubmission {
   return {
     mintAddress: mint.trim(),
     ticker: ticker.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10) || null,
   };
-}
-
-function isPendingTokenSubmission(
-  profile: TokenSubmissionProfile | undefined,
-  submission: TokenSubmission,
-): boolean {
-  if (!profile) return false;
-  if (profile.token_submission_status !== "pending") return false;
-  if (profile.token_mint_address_pending !== submission.mintAddress) return false;
-  return (profile.token_ticker_pending ?? null) === submission.ticker;
-}
-
-function isApprovedTokenSubmission(
-  profile: TokenSubmissionProfile | undefined,
-  submission: TokenSubmission,
-): boolean {
-  if (!profile) return false;
-  if (profile.token_submission_status !== "approved") return false;
-  if (profile.token_mint_address !== submission.mintAddress) return false;
-  return (profile.token_ticker ?? null) === submission.ticker;
 }
 
 const SettingsPage = () => {
@@ -250,6 +232,22 @@ const SettingsPage = () => {
     refetchOnWindowFocus: false,
   });
 
+  const { data: creatorTokens = [], isSuccess: creatorTokensLoaded } = useQuery({
+    queryKey: ["my-creator-tokens", user?.id],
+    queryFn: async () => {
+      if (!user) return [] as CreatorTokenRow[];
+      const { data, error } = await supabase
+        .from("creator_tokens")
+        .select("id,mint_address,ticker,status,is_primary,reject_reason,created_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as CreatorTokenRow[];
+    },
+    enabled: !!user,
+    refetchOnWindowFocus: false,
+  });
+
   useEffect(() => {
     if (profile && !initialized) {
       const p = profile as any;
@@ -276,8 +274,6 @@ const SettingsPage = () => {
       setTiktokUrl(p.tiktok_url ?? "");
       setTwitterUrl(p.twitter_url ?? "");
       setYoutubeUrl(p.youtube_url ?? "");
-      setTokenMint(p.token_mint_address_pending ?? p.token_mint_address ?? "");
-      setTokenTicker(p.token_ticker_pending ?? p.token_ticker ?? "");
       setAddressLine1(p.shipping_address_line1 ?? "");
       setAddressLine2(p.shipping_address_line2 ?? "");
       setCity(p.shipping_city ?? "");
@@ -291,6 +287,19 @@ const SettingsPage = () => {
       setInitialized(true);
     }
   }, [profile, initialized]);
+
+  const tokenInputsInitializedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!user || !creatorTokensLoaded || tokenInputsInitializedFor.current === user.id) return;
+    const pending = creatorTokens.find((token) => token.status === "pending");
+    const primary = creatorTokens.find((token) => token.status === "approved" && token.is_primary);
+    const approved = creatorTokens.find((token) => token.status === "approved");
+    const rejected = creatorTokens.find((token) => token.status === "rejected");
+    const editable = pending ?? primary ?? approved ?? rejected;
+    setTokenMint(editable?.mint_address ?? "");
+    setTokenTicker(editable?.ticker ?? "");
+    tokenInputsInitializedFor.current = user.id;
+  }, [creatorTokens, creatorTokensLoaded, user]);
 
   /* ─── Handlers ─── */
   const handleAvatarUpload = async (file: File) => {
@@ -391,34 +400,40 @@ const SettingsPage = () => {
     return { publicKey, signMessage };
   };
 
-  const saveTokenSubmission = async (
-    userId: string,
-    submission: TokenSubmission,
-  ) => {
-    const { error } = await supabase
-      .from("profiles")
-      .update({
-        token_mint_address: submission.mintAddress,
-        token_ticker: submission.ticker,
-      })
-      .eq("user_id", userId);
-    if (error) throw error;
-    await invalidateProfileQueries();
-  };
+  const pendingCreatorToken = creatorTokens.find((token) => token.status === "pending");
+  const primaryCreatorToken = creatorTokens.find((token) => token.status === "approved" && token.is_primary);
+  const approvedCreatorTokens = creatorTokens
+    .filter((token) => token.status === "approved")
+    .map(({ id, mint_address, ticker, is_primary }) => ({ id, mint_address, ticker, is_primary }));
+  const tokenStatusProfile = getCreatorTokenStatus(creatorTokens);
 
-  const reportTokenVerificationError = async (
-    error: unknown,
-    submissionSaved: boolean,
-  ) => {
+  const reportTokenVerificationError = async (error: unknown, submissionSaved: boolean) => {
     if (submissionSaved) {
-      await queryClient.invalidateQueries({ queryKey: ["my-profile"] });
+      await queryClient.invalidateQueries({ queryKey: ["my-creator-tokens", user?.id] });
     }
     const message = error instanceof Error ? error.message : String(error);
+    const code = error instanceof ArtistMintOwnershipError ? error.code : undefined;
+    if (code === "mint_already_claimed") {
+      toast.error("Mint already claimed", {
+        description: "This mint is approved for another creator account. Your submission remains pending and was not approved.",
+      });
+      return;
+    }
+    if (code === "account_wallet_mismatch" || code === "wallet_mismatch") {
+      toast.error("Wallet does not match the mint creator", { description: message });
+      return;
+    }
+    if (code === "4001" || /user (rejected|cancelled)|request (was )?rejected|signing (was )?cancelled/i.test(message)) {
+      toast.info("Wallet signature cancelled", {
+        description: "No approval was made. Your canonical submission remains pending; choose Verify token to try again.",
+      });
+      return;
+    }
     const title = submissionSaved
       ? "Token verification did not finish"
       : "Token submission could not be saved";
     const description = submissionSaved
-      ? `${message} The submission remains pending; choose Verify token to retry.`
+      ? `${message} Your submission remains pending; choose Verify token to retry.`
       : message;
     toast.error(title, { description });
   };
@@ -432,26 +447,35 @@ const SettingsPage = () => {
       toast.error("Enter a mint address before verifying the token.");
       return;
     }
-
-    const currentProfile = profile as TokenSubmissionProfile | undefined;
-    const alreadyPending = isPendingTokenSubmission(currentProfile, submission);
-    if (isApprovedTokenSubmission(currentProfile, submission)) {
-      toast.info("This token is already approved.");
+    if (!submission.ticker) {
+      toast.error("Enter a ticker before verifying the token.");
       return;
     }
 
     setVerifyingToken(true);
-    let submissionSaved = alreadyPending;
+    let submissionSaved = false;
+    const alreadyApproved = creatorTokens.some((token) =>
+      token.status === "approved" && token.mint_address === submission.mintAddress,
+    );
     try {
-      if (!alreadyPending) {
-        await saveTokenSubmission(user.id, submission);
+      if (!alreadyApproved) {
+        const { data, error } = await supabase.rpc("submit_creator_token", {
+          p_mint_address: submission.mintAddress,
+          p_ticker: submission.ticker,
+          p_name: null,
+        });
+        if (error) throw error;
+        if (!data?.id) throw new Error("The server did not return a creator-token submission.");
         submissionSaved = true;
+        await queryClient.invalidateQueries({ queryKey: ["my-creator-tokens", user.id] });
       }
 
       const wallet = getTokenVerificationWallet();
       if (!wallet) {
-        toast.info("Token submission saved", {
-          description: "Connect a Solana wallet, then choose Verify token to finish.",
+        toast.info(alreadyApproved ? "Token is already approved" : "Token submission saved", {
+          description: alreadyApproved
+            ? "Connect the linked Solana wallet to confirm the existing approved claim."
+            : "Connect a Solana wallet, then choose Verify token to finish.",
         });
         setWalletModalVisible(true);
         return;
@@ -462,8 +486,13 @@ const SettingsPage = () => {
         publicKey: wallet.publicKey,
         signMessage: wallet.signMessage,
       });
-      await invalidateProfileQueries();
-      toast.success(`$${approval.ticker || "TOKEN"} approved and linked!`);
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["my-creator-tokens", user.id] }),
+        invalidateProfileQueries(),
+      ]);
+      toast.success(approval.idempotent
+        ? `$${approval.ticker || "TOKEN"} is already approved and linked.`
+        : `$${approval.ticker || "TOKEN"} approved and linked!`);
     } catch (error) {
       await reportTokenVerificationError(error, submissionSaved);
     } finally {
@@ -471,23 +500,19 @@ const SettingsPage = () => {
     }
   };
 
-  const removeLinkedToken = async () => {
-    if (!user || verifyingToken) return;
-    setVerifyingToken(true);
+  const selectPrimaryCreatorToken = async (tokenId: string) => {
+    if (!user || !tokenId) return;
     try {
-      const { error } = await supabase.rpc("cancel_artist_token_submission");
+      const { error } = await supabase.rpc("set_primary_creator_token", { p_token_id: tokenId });
       if (error) throw error;
-      setTokenMint("");
-      setTokenTicker("");
-      await queryClient.invalidateQueries({ queryKey: ["my-profile"] });
-      await queryClient.invalidateQueries({ queryKey: ["profiles"] });
-      await queryClient.invalidateQueries({ queryKey: ["profile"] });
-      toast.success("Linked token removed.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["my-creator-tokens", user.id] }),
+        invalidateProfileQueries(),
+      ]);
+      toast.success("Primary token updated.");
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      toast.error("Could not remove linked token", { description: message });
-    } finally {
-      setVerifyingToken(false);
+      toast.error("Could not update primary token", { description: message });
     }
   };
 
@@ -814,13 +839,14 @@ const SettingsPage = () => {
       </div>
 
       <ArtistTokenVerificationCard
-        profile={(profile as any) ?? {}}
+        profile={tokenStatusProfile}
         tokenMint={tokenMint}
         tokenTicker={tokenTicker}
         onTokenMintChange={setTokenMint}
         onTokenTickerChange={setTokenTicker}
         onVerify={submitTokenForVerification}
-        onRemove={removeLinkedToken}
+        approvedTokens={approvedCreatorTokens}
+        onSelectPrimary={selectPrimaryCreatorToken}
         verifying={verifyingToken}
         savingProfile={updateProfile.isPending}
       />
