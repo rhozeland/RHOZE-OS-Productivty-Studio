@@ -588,6 +588,9 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
       _token_id: approvedToken.id,
       _decision: "approved",
       _reason: null,
+      _expected_mint: approvedToken.mint_address,
+      _expected_ticker: approvedToken.ticker,
+      _expected_updated_at: approvedToken.updated_at,
     });
     expect(approveError).toBeNull();
 
@@ -595,6 +598,9 @@ describeLocalIntegration("local creator_tokens direct-write security", () => {
       _token_id: rejectedToken.id,
       _decision: "rejected",
       _reason: rejectionReason,
+      _expected_mint: rejectedToken.mint_address,
+      _expected_ticker: rejectedToken.ticker,
+      _expected_updated_at: rejectedToken.updated_at,
     });
     expect(rejectError).toBeNull();
 

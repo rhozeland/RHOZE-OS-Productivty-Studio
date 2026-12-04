@@ -792,6 +792,92 @@ if (!RUN_INTEGRATION || !SUPABASE_TEST_URL || !SUPABASE_TEST_ANON_KEY || !SUPABA
             expect(profileRows[0].token_ticker).not.toBe(ticker);
         });
 
+        it('profile reconciliation: fills only empty associations and preserves conflicting legacy values', async () => {
+            const blankUser = creators[20];
+            const conflictingUser = creators[21];
+            const pendingLegacyUser = creators[22];
+            const canonicalMint = newMint();
+            const pendingMint = newMint();
+            const legacyMint = newMint();
+            const client = await pgPool.connect();
+
+            try {
+                await client.query('BEGIN');
+                await client.query(
+                    `INSERT INTO public.creator_tokens
+                       (user_id, mint_address, ticker, is_primary, status, source, approved_at)
+                     VALUES ($1, $2, 'CAN', true, 'approved', 'submission', now()),
+                            ($3, $4, 'PRI', true, 'approved', 'submission', now()),
+                            ($5, $6, 'PEND', false, 'pending', 'submission', NULL)`,
+                    [blankUser.id, canonicalMint, conflictingUser.id, `${canonicalMint}B`, pendingLegacyUser.id, pendingMint],
+                );
+                await client.query(
+                    `UPDATE public.profiles
+                        SET token_mint_address = NULL, token_ticker = NULL
+                      WHERE user_id = $1`,
+                    [blankUser.id],
+                );
+                await client.query(
+                    `UPDATE public.profiles
+                        SET token_mint_address = $2,
+                            token_ticker = 'LEG',
+                            token_submission_status = 'approved',
+                            token_reviewed_at = '2025-12-31T23:59:59.000Z',
+                            token_review_note = 'Automatically approved after wallet signature verification.'
+                      WHERE user_id = $1`,
+                    [conflictingUser.id, legacyMint],
+                );
+                await client.query(
+                    `UPDATE public.profiles
+                        SET token_mint_address = $2, token_ticker = 'PEND'
+                      WHERE user_id = $1`,
+                    [pendingLegacyUser.id, pendingMint],
+                );
+
+                const migrationSql = readFileSync(
+                    join(process.cwd(), 'supabase', 'migrations', '20261203120200_reconcile_token_profile_mirror_guards.sql'),
+                    'utf8',
+                );
+                const reconciliationStart = migrationSql.indexOf('-- Populate only profiles with no token association at all.');
+                const updateStart = migrationSql.indexOf('UPDATE public.profiles p', reconciliationStart);
+                const updateEnd = migrationSql.indexOf(';', updateStart) + 1;
+                const diagnosticsStart = migrationSql.indexOf('DO $$', updateEnd);
+                const diagnosticsEnd = migrationSql.indexOf('$$;', diagnosticsStart) + 3;
+                expect(reconciliationStart).toBeGreaterThanOrEqual(0);
+                expect(updateStart).toBeGreaterThan(reconciliationStart);
+                expect(updateEnd).toBeGreaterThan(updateStart);
+                expect(diagnosticsStart).toBeGreaterThan(updateEnd);
+                expect(diagnosticsEnd).toBeGreaterThan(diagnosticsStart);
+                await client.query(
+                    migrationSql.slice(updateStart, updateEnd) + migrationSql.slice(diagnosticsStart, diagnosticsEnd),
+                );
+
+                const { rows } = await client.query(
+                    `SELECT user_id, token_mint_address, token_ticker,
+                            token_submission_status, token_reviewed_at, token_review_note
+                       FROM public.profiles
+                      WHERE user_id = ANY($1::uuid[])
+                      ORDER BY user_id`,
+                    [[blankUser.id, conflictingUser.id, pendingLegacyUser.id]],
+                );
+                const blankProfile = rows.find((row: any) => row.user_id === blankUser.id);
+                const conflictingProfile = rows.find((row: any) => row.user_id === conflictingUser.id);
+                const pendingLegacyProfile = rows.find((row: any) => row.user_id === pendingLegacyUser.id);
+                expect(blankProfile).toMatchObject({ token_mint_address: canonicalMint, token_ticker: 'CAN' });
+                expect(conflictingProfile).toMatchObject({
+                    token_mint_address: legacyMint,
+                    token_ticker: 'LEG',
+                    token_submission_status: 'approved',
+                    token_review_note: 'Automatically approved after wallet signature verification.',
+                });
+                expect(Date.parse(conflictingProfile.token_reviewed_at)).toBe(Date.parse('2025-12-31T23:59:59.000Z'));
+                expect(pendingLegacyProfile).toMatchObject({ token_mint_address: pendingMint, token_ticker: 'PEND' });
+            } finally {
+                await client.query('ROLLBACK');
+                client.release();
+            }
+        });
+
         it('dry-run mode: p_dry_run=true inserts nothing, summary counts it, subsequent real run migrates', async () => {
             const user = creators[19];
             const mint = mints[18];

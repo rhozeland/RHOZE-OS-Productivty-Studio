@@ -212,7 +212,10 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
       token_ticker,
       token_mint_address_pending,
       token_ticker_pending,
-      token_submission_status
+      token_submission_status,
+      token_submitted_at,
+      token_reviewed_at,
+      token_review_note
     `).eq('user_id', userId).single();
     if (error) throw error;
     return data as Record<string, any>;
@@ -331,6 +334,31 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     expect(appBErr).toBeNull();
     expect(appB).toMatchObject({ status: 'approved', is_primary: false });
 
+    // Keep an independent pending creator_tokens row and its legacy profile
+    // shadow while switching primaries. The authenticated RPC must not reset
+    // profile submission/review metadata as a side effect of mirroring.
+    const pendingMint = generateMint('E2P');
+    const { data: subPending, error: subPendingErr } = await creatorClient.rpc('submit_creator_token', {
+      p_mint_address: pendingMint,
+      p_ticker: 'E2E2PD',
+    });
+    expect(subPendingErr).toBeNull();
+    const pendingSubmittedAt = '2026-01-02T03:04:05.000Z';
+    const priorReviewedAt = '2025-12-31T23:59:59.000Z';
+    const priorReviewNote = 'unrelated prior review context';
+    const { error: shadowError } = await serviceSupabase
+      .from('profiles')
+      .update({
+        token_mint_address_pending: pendingMint,
+        token_ticker_pending: 'E2E2PD',
+        token_submission_status: 'pending',
+        token_submitted_at: pendingSubmittedAt,
+        token_reviewed_at: priorReviewedAt,
+        token_review_note: priorReviewNote,
+      })
+      .eq('user_id', creator1.id);
+    expect(shadowError).toBeNull();
+
     // Creator switches primary to B via the real RPC.
     const { error: switchErr } = await creatorClient.rpc('set_primary_creator_token', {
       p_token_id: rowB.id,
@@ -348,10 +376,14 @@ describeIntegration('Creator token Increment 2A E2E composition', () => {
     const p = await readProfile(creator1.id);
     expect(p.token_mint_address).toBe(mintB);
     expect(p.token_ticker).toBe('E2E2BB');
-    // No phantom pending profile state.
-    expect(p.token_mint_address_pending).toBeNull();
-    expect(p.token_ticker_pending).toBeNull();
-    expect(p.token_submission_status).toBe('none');
+    expect(p.token_mint_address_pending).toBe(pendingMint);
+    expect(p.token_ticker_pending).toBe('E2E2PD');
+    expect(p.token_submission_status).toBe('pending');
+    expect(Date.parse(p.token_submitted_at)).toBe(Date.parse(pendingSubmittedAt));
+    expect(Date.parse(p.token_reviewed_at)).toBe(Date.parse(priorReviewedAt));
+    expect(p.token_review_note).toBe(priorReviewNote);
+    const pendingRow = await fetchTokenRow((subPending as any).id);
+    expect(pendingRow).toMatchObject({ status: 'pending', is_primary: false });
   });
 
   it('E2E-3: simulated source cannot reach primary through review', async () => {

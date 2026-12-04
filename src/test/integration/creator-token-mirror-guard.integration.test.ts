@@ -100,6 +100,26 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
       $$;
     `);
     await pgPool.query(`
+      CREATE OR REPLACE FUNCTION public.__test188_delete_primary(p_token uuid)
+      RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+        DELETE FROM public.creator_tokens
+         WHERE id = p_token AND user_id = auth.uid() AND is_primary = true AND status = 'approved';
+      $$;
+    `);
+    await pgPool.query(`
+      CREATE OR REPLACE FUNCTION public.__test188_marker_only_profile_approval(p_token uuid)
+      RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+      BEGIN
+        PERFORM set_config('rhoze.token_mirror_clear_user', auth.uid()::text, true);
+        PERFORM set_config('rhoze.token_mirror_clear_mint', 'forged-marker', true);
+        UPDATE public.profiles
+           SET token_submission_status = 'approved'
+         WHERE user_id = auth.uid()
+           AND user_id = p_token;
+      END;
+      $$;
+    `);
+    await pgPool.query(`
       CREATE OR REPLACE FUNCTION public.__test188_nested_profile_write(p_user uuid, p_mint text, p_ticker text)
       RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
         UPDATE public.profiles SET token_mint_address = p_mint, token_ticker = p_ticker
@@ -111,6 +131,10 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
       GRANT EXECUTE ON FUNCTION public.__test188_set_primary(uuid) TO authenticated;
       REVOKE ALL ON FUNCTION public.__test188_demote_primary(uuid) FROM public;
       GRANT EXECUTE ON FUNCTION public.__test188_demote_primary(uuid) TO authenticated;
+      REVOKE ALL ON FUNCTION public.__test188_delete_primary(uuid) FROM public;
+      GRANT EXECUTE ON FUNCTION public.__test188_delete_primary(uuid) TO authenticated;
+      REVOKE ALL ON FUNCTION public.__test188_marker_only_profile_approval(uuid) FROM public;
+      GRANT EXECUTE ON FUNCTION public.__test188_marker_only_profile_approval(uuid) TO authenticated;
       REVOKE ALL ON FUNCTION public.__test188_nested_profile_write(uuid, text, text) FROM public;
       GRANT EXECUTE ON FUNCTION public.__test188_nested_profile_write(uuid, text, text) TO authenticated;
     `);
@@ -143,6 +167,8 @@ describeIntegration('Creator token mirror guard (Task #188 Increment 1)', () => 
 
     // Wait for PostgREST to see the test functions before running tests.
     await waitForRpcInSchemaCache('__test188_set_primary');
+    await waitForRpcInSchemaCache('__test188_delete_primary');
+    await waitForRpcInSchemaCache('__test188_marker_only_profile_approval');
   });
 
 const resetProfile = async (userId: string) => {
@@ -199,6 +225,8 @@ const resetProfile = async (userId: string) => {
     } finally {
       await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_set_primary(uuid);');
       await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_demote_primary(uuid);');
+      await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_delete_primary(uuid);');
+      await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_marker_only_profile_approval(uuid);');
       await pgPool?.query('DROP FUNCTION IF EXISTS public.__test188_nested_profile_write(uuid, text, text);');
       await pgPool?.end();
     }
@@ -231,7 +259,10 @@ const resetProfile = async (userId: string) => {
   token_ticker,
   token_mint_address_pending,
   token_ticker_pending,
-  token_submission_status
+  token_submission_status,
+  token_submitted_at,
+  token_reviewed_at,
+  token_review_note
 `).eq('user_id', userId).single();
     if (error) throw error;
     return data as Record<string, any>;
@@ -375,24 +406,51 @@ await pgPool.query(
     }
   });
 
-  it('T6: demotion clears the mirror without creating a phantom submission', async () => {
+  it('T6: a transaction-local marker alone cannot authorize profile approval writes', async () => {
+    await signIn(`${tag}_a@example.com`);
+    const { error } = await supabase.rpc('__test188_marker_only_profile_approval', { p_token: creator1.id });
+    expect(error?.code).toBe('42501');
+    const p = await readProfile(creator1.id);
+    expect(p.token_submission_status).toBe('none');
+  });
+
+  it('T7: demotion clears only the live mirror and preserves pending and review metadata', async () => {
     await signIn(`${tag}_a@example.com`);
     const { error: setErr } = await supabase.rpc('__test188_set_primary', { p_token: creator1TokenId });
     if (setErr) throw setErr;
     const pSet = await readProfile(creator1.id);
     expect(pSet.token_mint_address).toBe(`0x123-${tag}`);
     expect(pSet.token_submission_status).toBe('none');
+    const submittedAt = '2026-01-02T03:04:05.000Z';
+    const reviewedAt = '2025-12-31T23:59:59.000Z';
+    const reviewNote = 'unrelated prior review context';
+    await pgPool.query(
+      `
+      UPDATE public.profiles
+         SET token_mint_address_pending = $2,
+             token_ticker_pending = 'PEND',
+             token_submission_status = 'pending',
+             token_submitted_at = $3,
+             token_reviewed_at = $4,
+             token_review_note = $5
+       WHERE user_id = $1
+      `,
+      [creator1.id, `0xpending-${tag}`, submittedAt, reviewedAt, reviewNote],
+    );
     const { error: demoteErr } = await supabase.rpc('__test188_demote_primary', { p_user: creator1.id });
     if (demoteErr) throw demoteErr;
     const p = await readProfile(creator1.id);
     expect(p.token_mint_address).toBeNull();
     expect(p.token_ticker).toBeNull();
-    expect(p.token_mint_address_pending).toBeNull();
-    expect(p.token_ticker_pending).toBeNull();
-    expect(p.token_submission_status).toBe('none');
+    expect(p.token_mint_address_pending).toBe(`0xpending-${tag}`);
+    expect(p.token_ticker_pending).toBe('PEND');
+    expect(p.token_submission_status).toBe('pending');
+    expect(Date.parse(p.token_submitted_at)).toBe(Date.parse(submittedAt));
+    expect(Date.parse(p.token_reviewed_at)).toBe(Date.parse(reviewedAt));
+    expect(p.token_review_note).toBe(reviewNote);
   });
 
- it('T7: trusted database update still mirrors approved primary token', async () => {
+ it('T8: trusted database update still mirrors approved primary token', async () => {
     await pgPool.query(
       `
       UPDATE public.creator_tokens
@@ -424,5 +482,83 @@ await pgPool.query(
     expect(p.token_ticker).toBe('TST2');
     expect(p.token_submission_status).toBe('none');
     expect(p.token_mint_address_pending).toBeNull();
+  });
+
+  it('T9: deleting a stale approved primary does not clear a newer profile association', async () => {
+    await signIn(`${tag}_a@example.com`);
+    const staleMint = `0xdelete-${tag}`;
+    const newerMint = `0xnewer-${tag}`;
+    const inserted = await pgPool.query(
+      `
+      INSERT INTO public.creator_tokens
+        (user_id, mint_address, ticker, status, is_primary, source)
+      VALUES ($1, $2, 'OLD', 'approved', false, 'submission')
+      RETURNING id
+      `,
+      [creator1.id, staleMint],
+    );
+    const staleTokenId = inserted.rows[0].id as string;
+
+    try {
+      // Reset the user-scoped primary explicitly before promoting this stale
+      // row, so the fixture remains valid even if a prior test left a primary.
+      await pgPool.query(
+        `UPDATE public.creator_tokens SET is_primary = false WHERE user_id = $1 AND is_primary = true`,
+        [creator1.id],
+      );
+      await pgPool.query(
+        `UPDATE public.creator_tokens SET is_primary = true WHERE id = $1`,
+        [staleTokenId],
+      );
+      await pgPool.query(
+        `UPDATE public.profiles SET token_mint_address = $2, token_ticker = 'NEW' WHERE user_id = $1`,
+        [creator1.id, newerMint],
+      );
+
+      const { error: deleteError } = await supabase.rpc('__test188_delete_primary', { p_token: staleTokenId });
+      if (deleteError) throw deleteError;
+
+      const p = await readProfile(creator1.id);
+      expect(p.token_mint_address).toBe(newerMint);
+      expect(p.token_ticker).toBe('NEW');
+    } finally {
+      await pgPool.query(`DELETE FROM public.creator_tokens WHERE id = $1`, [staleTokenId]);
+    }
+  });
+
+  it('T10: deleting the last approved primary preserves unrelated pending profile metadata', async () => {
+    await signIn(`${tag}_a@example.com`);
+    const { error: setErr } = await supabase.rpc('__test188_set_primary', { p_token: creator1TokenId });
+    if (setErr) throw setErr;
+
+    const submittedAt = '2026-02-03T04:05:06.000Z';
+    const reviewedAt = '2026-01-31T23:59:59.000Z';
+    const reviewNote = 'retained reviewer context';
+    await pgPool.query(
+      `
+      UPDATE public.profiles
+         SET token_mint_address_pending = $2,
+             token_ticker_pending = 'WAIT',
+             token_submission_status = 'pending',
+             token_submitted_at = $3,
+             token_reviewed_at = $4,
+             token_review_note = $5
+       WHERE user_id = $1
+      `,
+      [creator1.id, `0xwaiting-${tag}`, submittedAt, reviewedAt, reviewNote],
+    );
+
+    const { error: deleteError } = await supabase.rpc('__test188_delete_primary', { p_token: creator1TokenId });
+    if (deleteError) throw deleteError;
+
+    const p = await readProfile(creator1.id);
+    expect(p.token_mint_address).toBeNull();
+    expect(p.token_ticker).toBeNull();
+    expect(p.token_mint_address_pending).toBe(`0xwaiting-${tag}`);
+    expect(p.token_ticker_pending).toBe('WAIT');
+    expect(p.token_submission_status).toBe('pending');
+    expect(Date.parse(p.token_submitted_at)).toBe(Date.parse(submittedAt));
+    expect(Date.parse(p.token_reviewed_at)).toBe(Date.parse(reviewedAt));
+    expect(p.token_review_note).toBe(reviewNote);
   });
 });
