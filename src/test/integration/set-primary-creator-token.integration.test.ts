@@ -33,10 +33,8 @@ const ENABLED = OPTED_IN && Boolean(
 const describeIntegration = ENABLED ? describe : describe.skip;
 
 describeIntegration('Set Primary Creator Token Integration Tests', () => {
-    const adminClient = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_SERVICE_ROLE_KEY, {
-        db: { schema: 'public' },
-    });
-    const pgPool = new Pool({ connectionString: SUPABASE_TEST_DB_URL });
+    let adminClient: ReturnType<typeof createClient>;
+    let pgPool: Pool;
 
     let creatorAClient: ReturnType<typeof createClient>;
     let creatorBClient: ReturnType<typeof createClient>;
@@ -59,6 +57,11 @@ describeIntegration('Set Primary Creator Token Integration Tests', () => {
     const password = `Tt!${crypto.randomUUID()}`;
 
     beforeAll(async () => {
+        adminClient = createClient(SUPABASE_TEST_URL, SUPABASE_TEST_SERVICE_ROLE_KEY, {
+            db: { schema: 'public' },
+        });
+        pgPool = new Pool({ connectionString: SUPABASE_TEST_DB_URL });
+
         // Create Creator A
         const { data: creatorA, error: creatorAError } = await adminClient.auth.admin.createUser({
             email: `${RUN_TAG}_creator_a@example.com`,
