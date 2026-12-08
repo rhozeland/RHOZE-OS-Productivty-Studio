@@ -33,9 +33,10 @@ describe("partitionDockIds", () => {
   });
 
   it("classifies known ids as valid", () => {
+    // Stream was folded into Discover. A stored "stream" dock id is stale.
     const { valid, unknown } = partitionDockIds(["discover", "stream", "messages"]);
-    expect(valid).toEqual(["discover", "stream", "messages"]);
-    expect(unknown).toEqual([]);
+    expect(valid).toEqual(["discover", "messages"]);
+    expect(unknown).toEqual(["stream"]);
   });
 
   it("classifies unknown string ids as unknown", () => {
@@ -52,8 +53,8 @@ describe("partitionDockIds", () => {
       "messages",
       "old-3",
     ]);
-    expect(valid).toEqual(["stream", "messages"]);
-    expect(unknown).toEqual(["old-1", "old-2", "old-3"]);
+    expect(valid).toEqual(["messages"]);
+    expect(unknown).toEqual(["old-1", "stream", "old-2", "old-3"]);
   });
 
   it("silently drops non-string entries", () => {
@@ -65,7 +66,7 @@ describe("partitionDockIds", () => {
       "messages",
       undefined,
     ]);
-    expect(valid).toEqual(["stream", "messages"]);
-    expect(unknown).toEqual([]);
+    expect(valid).toEqual(["messages"]);
+    expect(unknown).toEqual(["stream"]);
   });
 });
