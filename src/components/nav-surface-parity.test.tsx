@@ -74,15 +74,15 @@ interface SurfaceProps {
   isMobile?: boolean;
 }
 
-/** Mirrors AppLayout's persistent header nav (top bar). */
+/** Mirrors the header links that still exist in NAV_ITEMS. */
 const HeaderNavSurface = ({ pathname }: SurfaceProps) => {
-  // v7: Stream is the unified social pillar. Boards/Drops still appear
-  // in the header for power users who deep-link in.
-  const ids = ["stream", "boards", "droprooms"] as const;
+  // Stream and Boards were retired. Skip a missing id instead of crashing.
+  const ids = ["discover", "messages", "droprooms"] as const;
   return (
     <nav aria-label="header-nav" data-testid="surface-header">
       {ids.map((id) => {
         const item = NAV_ITEMS_BY_ID[id];
+        if (!item) return null;
         const r = resolveNavLink(item, pathname);
         return (
           <Link
@@ -187,9 +187,9 @@ const ROUTE_MATRIX: Array<{ pathname: string; expectedId: string }> = [
   { pathname: "/discover", expectedId: "discover" },
   // Legacy /dashboard route still lights up Discover (matchPath alias).
   { pathname: "/dashboard", expectedId: "discover" },
-  { pathname: "/stream", expectedId: "stream" },
+  // /stream is a legacy alias of Discover, not its own nav item.
+  { pathname: "/stream", expectedId: "discover" },
   { pathname: "/messages", expectedId: "messages" },
-  { pathname: "/smartboards", expectedId: "boards" },
   { pathname: "/drop-rooms", expectedId: "droprooms" },
   { pathname: "/drop-rooms/xyz/chat", expectedId: "droprooms" },
   // Legacy alias — must still light Drops up.
