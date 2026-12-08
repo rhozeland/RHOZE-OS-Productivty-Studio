@@ -31,8 +31,29 @@ const PitchCardPage = () => {
     },
   });
 
+  const handoffQuery = useQuery({
+    queryKey: ["pitch-handoff", projectId],
+    enabled: !!projectId && !projectQuery.isLoading && !projectQuery.data,
+    queryFn: async () => {
+      const db = supabase as unknown as { from: (table: string) => any };
+      const { data, error } = await db
+        .from("distribution_handoffs")
+        .select("id, title, cover_url, creator_name, pitch, goal_cad, slug, tokenized, coin_mint, published")
+        .eq("id", projectId)
+        .eq("published", true)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+  });
+
   const project = projectQuery.data;
-  const goal = project?.pitch_ask_cad != null ? Number(project.pitch_ask_cad) : 0;
+  const handoff = handoffQuery.data;
+  const goal = project?.pitch_ask_cad != null
+    ? Number(project.pitch_ask_cad)
+    : handoff?.goal_cad != null
+      ? Number(handoff.goal_cad)
+      : 0;
   const hasGoal = Number.isFinite(goal) && goal > 0;
 
   const quoteQuery = useQuery({
@@ -47,8 +68,10 @@ const PitchCardPage = () => {
       }),
   });
 
-  const media = project?.pitch_media_url || project?.cover_image_url;
-  const tokenLinked = !!project?.backer_tokenized && !!project?.linked_token_mint;
+  const media = project?.pitch_media_url || project?.cover_image_url || handoff?.cover_url;
+  const tokenLinked = !!project?.backer_tokenized && !!project?.linked_token_mint || !!handoff?.tokenized && !!handoff?.coin_mint;
+  const title = project?.title || handoff?.title;
+  const story = project?.description || handoff?.pitch;
 
   return (
     <BackerShell>
@@ -65,11 +88,11 @@ const PitchCardPage = () => {
       {projectQuery.error && (
         <p className="mt-6 text-sm text-red-700">{(projectQuery.error as Error).message}</p>
       )}
-      {!projectQuery.isLoading && !project && (
+      {!projectQuery.isLoading && !handoffQuery.isLoading && !project && !handoff && (
         <p className="mt-6 text-sm text-neutral-600">That project is not public, or it does not exist.</p>
       )}
 
-      {project && (
+      {(project || handoff) && (
         <article className="backer-card mt-5 overflow-hidden rounded-3xl border border-white/80 bg-white shadow-sm">
           {media ? (
             <img src={media} alt="" className="aspect-[16/10] w-full object-cover" />
@@ -77,8 +100,9 @@ const PitchCardPage = () => {
             <div className="aspect-[16/10] w-full bg-gradient-to-br from-neutral-100 to-neutral-200" />
           )}
           <div className="space-y-4 p-5">
-            <h2 className="font-display text-3xl leading-tight">{project.title}</h2>
-            {project.description && <p className="text-sm text-neutral-600">{project.description}</p>}
+            <h2 className="font-display text-3xl leading-tight">{title}</h2>
+            {handoff?.creator_name && <p className="text-sm text-neutral-500">{handoff.creator_name}</p>}
+            {story && <p className="text-sm text-neutral-600">{story}</p>}
 
             <div className="rounded-2xl bg-neutral-50 px-4 py-4">
               <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Goal</p>
@@ -96,13 +120,15 @@ const PitchCardPage = () => {
 
             <p className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm font-medium text-neutral-700">
               {tokenLinked
-                ? `Token linked${project.linked_token_ticker ? ` · $${project.linked_token_ticker}` : ""}. Paste only. RhozeOS does not launch a coin.`
+                ? `Token linked${project?.linked_token_ticker ? ` · $${project.linked_token_ticker}` : ""}. The mint is stored for Atlas. RhozeOS does not launch a coin.`
                 : "No token linked"}
             </p>
 
-            <Button asChild className="w-full">
-              <Link to={`/backer/${project.id}`}>Back this project</Link>
-            </Button>
+            {project && (
+              <Button asChild className="w-full">
+                <Link to={`/backer/${project.id}`}>Back this project</Link>
+              </Button>
+            )}
           </div>
         </article>
       )}

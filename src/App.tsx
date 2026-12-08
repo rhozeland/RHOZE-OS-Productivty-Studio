@@ -19,6 +19,7 @@ import StudioPage from "@/pages/StudioPage";
 import ProjectDetailPage from "@/pages/ProjectDetailPage";
 import BackerDeskPage from "@/pages/BackerDeskPage";
 import PitchCardPage from "@/pages/PitchCardPage";
+import CollabDeskPage from "@/pages/CollabDeskPage";
 import ProjectCanvasPage from "@/pages/ProjectCanvasPage";
 import CalendarPage from "@/pages/CalendarPage";
 // FlowModePage is the public Verified-IP browser.
@@ -163,6 +164,7 @@ export const REGISTERED_ROUTE_PATHS: string[] = [
   "/backer",
   "/backer/:projectId",
   "/pitch/:projectId",
+  "/collab/:projectId",
   "/calendar",
   "/bookings",
   "/credits",
@@ -332,7 +334,8 @@ const App = () => (
                 <Route path="/projects-legacy" element={<ProjectsPage />} />
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
                 {/* Rhozeland distribution. rhozeland.com sends a project_id to these two URLs. */}
-                <Route path="/pitch/:projectId" element={<ProtectedRoute><PitchCardPage /></ProtectedRoute>} />
+                <Route path="/pitch/:projectId" element={<PitchCardPage />} />
+                <Route path="/collab/:projectId" element={<ProtectedRoute><CollabDeskPage /></ProtectedRoute>} />
                 <Route path="/backer" element={<ProtectedRoute><BackerDeskPage /></ProtectedRoute>} />
                 <Route path="/backer/:projectId" element={<ProtectedRoute><BackerDeskPage /></ProtectedRoute>} />
                 <Route path="/projects/:id/canvas" element={<ProjectCanvasPage />} />
