@@ -137,6 +137,86 @@ export type Database = {
         }
         Relationships: []
       }
+      backings: {
+        Row: {
+          amount_cad: number
+          amount_sol: number
+          amount_usd: number
+          backer_id: string
+          created_at: string
+          failure_reason: string | null
+          id: string
+          input_amount: number
+          input_currency: string
+          lamports: number
+          liquidity_pass: boolean | null
+          mint: string | null
+          network: string
+          project_id: string
+          quoted_at: string
+          rate_sol_cad: number
+          rate_sol_usd: number
+          status: string
+          tx_signature: string | null
+          updated_at: string
+          verified_at: string | null
+        }
+        Insert: {
+          amount_cad: number
+          amount_sol: number
+          amount_usd: number
+          backer_id: string
+          created_at?: string
+          failure_reason?: string | null
+          id?: string
+          input_amount: number
+          input_currency: string
+          lamports: number
+          liquidity_pass?: boolean | null
+          mint?: string | null
+          network?: string
+          project_id: string
+          quoted_at: string
+          rate_sol_cad: number
+          rate_sol_usd: number
+          status?: string
+          tx_signature?: string | null
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Update: {
+          amount_cad?: number
+          amount_sol?: number
+          amount_usd?: number
+          backer_id?: string
+          created_at?: string
+          failure_reason?: string | null
+          id?: string
+          input_amount?: number
+          input_currency?: string
+          lamports?: number
+          liquidity_pass?: boolean | null
+          mint?: string | null
+          network?: string
+          project_id?: string
+          quoted_at?: string
+          rate_sol_cad?: number
+          rate_sol_usd?: number
+          status?: string
+          tx_signature?: string | null
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "backings_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       badges: {
         Row: {
           auto_criteria: Json | null
@@ -3052,6 +3132,27 @@ export type Database = {
           },
         ]
       }
+      price_cache: {
+        Row: {
+          cache_key: string
+          expires_at: string
+          fetched_at: string
+          payload: Json
+        }
+        Insert: {
+          cache_key: string
+          expires_at: string
+          fetched_at?: string
+          payload: Json
+        }
+        Update: {
+          cache_key?: string
+          expires_at?: string
+          fetched_at?: string
+          payload?: Json
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           ar_splitter_address: string | null
@@ -4176,6 +4277,11 @@ export type Database = {
           curator_id: string | null
           currency: string
           description: string | null
+          devnet_treasury: string | null
+          backer_tokenized: boolean
+          backer_view_count: number
+          pitch_ask_cad: number | null
+          pitch_media_url: string | null
           featured_visual_external_url: string | null
           featured_visual_mime: string | null
           featured_visual_title: string | null
@@ -4213,6 +4319,11 @@ export type Database = {
           curator_id?: string | null
           currency?: string
           description?: string | null
+          devnet_treasury?: string | null
+          backer_tokenized?: boolean
+          backer_view_count?: number
+          pitch_ask_cad?: number | null
+          pitch_media_url?: string | null
           featured_visual_external_url?: string | null
           featured_visual_mime?: string | null
           featured_visual_title?: string | null
@@ -4250,6 +4361,11 @@ export type Database = {
           curator_id?: string | null
           currency?: string
           description?: string | null
+          devnet_treasury?: string | null
+          backer_tokenized?: boolean
+          backer_view_count?: number
+          pitch_ask_cad?: number | null
+          pitch_media_url?: string | null
           featured_visual_external_url?: string | null
           featured_visual_mime?: string | null
           featured_visual_title?: string | null
@@ -5983,6 +6099,26 @@ export type Database = {
       }
     }
     Functions: {
+      backer_trending_feed: {
+        Args: never
+        Returns: {
+          id: string
+          title: string
+          description: string | null
+          pitch_ask_cad: number | null
+          pitch_media_url: string | null
+          cover_image_url: string | null
+          linked_token_mint: string | null
+          linked_token_ticker: string | null
+          backer_tokenized: boolean
+          devnet_treasury: string | null
+          view_count: number
+          backing_count: number
+          backed_sol: number
+          trending_score: number
+        }[]
+      }
+      bump_backer_view: { Args: { _project_id: string }; Returns: undefined }
       _coin_drops_remaining: { Args: { _user: string }; Returns: number }
       _graduate_launch_payout: { Args: { _launch_id: string }; Returns: Json }
       adjust_user_credits: {
@@ -6139,6 +6275,11 @@ export type Database = {
               curator_id: string | null
               currency: string
               description: string | null
+              devnet_treasury: string | null
+              backer_tokenized: boolean
+              backer_view_count: number
+              pitch_ask_cad: number | null
+              pitch_media_url: string | null
               featured_visual_external_url: string | null
               featured_visual_mime: string | null
               featured_visual_title: string | null
@@ -6194,6 +6335,11 @@ export type Database = {
               curator_id: string | null
               currency: string
               description: string | null
+              devnet_treasury: string | null
+              backer_tokenized: boolean
+              backer_view_count: number
+              pitch_ask_cad: number | null
+              pitch_media_url: string | null
               featured_visual_external_url: string | null
               featured_visual_mime: string | null
               featured_visual_title: string | null

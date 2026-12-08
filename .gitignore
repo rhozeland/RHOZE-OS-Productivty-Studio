@@ -12,6 +12,8 @@ dist
 dist-ssr
 *.local
 docs/**
+# The Backer demo script is part of the hackathon submission.
+!docs/backer-demo-script.md
 
 # Editor directories and files
 .vscode/*

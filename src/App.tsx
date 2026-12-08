@@ -17,6 +17,7 @@ import AccessGatePage from "@/pages/AccessGatePage";
 import ProjectsPage from "@/pages/ProjectsPage";
 import StudioPage from "@/pages/StudioPage";
 import ProjectDetailPage from "@/pages/ProjectDetailPage";
+import BackerDeskPage from "@/pages/BackerDeskPage";
 import ProjectCanvasPage from "@/pages/ProjectCanvasPage";
 import CalendarPage from "@/pages/CalendarPage";
 // FlowModePage is the public Verified-IP browser.
@@ -158,6 +159,8 @@ export const REGISTERED_ROUTE_PATHS: string[] = [
   "/services",
   "/projects",
   "/projects/:id",
+  "/backer",
+  "/backer/:projectId",
   "/calendar",
   "/bookings",
   "/credits",
@@ -326,6 +329,9 @@ const App = () => (
                 <Route path="/studio" element={<StudioPage />} />
                 <Route path="/projects-legacy" element={<ProjectsPage />} />
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
+                {/* Rhozeland Backer desk. Devnet quotes stay off the main project editor. */}
+                <Route path="/backer" element={<ProtectedRoute><BackerDeskPage /></ProtectedRoute>} />
+                <Route path="/backer/:projectId" element={<ProtectedRoute><BackerDeskPage /></ProtectedRoute>} />
                 <Route path="/projects/:id/canvas" element={<ProjectCanvasPage />} />
                 {/* v11 Tier 3: public "build in public" release page. Owner
                     flips is_public on the project to surface this URL. */}

@@ -29,3 +29,12 @@ project_id = "puielauovddatgqvgxdy"
     verify_jwt = false
   [functions.payments-webhook]
     verify_jwt = false
+  # Rhozeland Backer checks the user inside the function. The CoinGecko key stays server-side.
+  [functions.coingecko-quote]
+    verify_jwt = false
+  [functions.liquidity-check]
+    verify_jwt = false
+  [functions.verify-backer-settlement]
+    verify_jwt = false
+  [functions.token-dashboard]
+    verify_jwt = false
