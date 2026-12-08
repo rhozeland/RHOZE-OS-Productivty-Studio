@@ -215,6 +215,11 @@ export interface PoolDetail {
   name: string | null;
   reserveUsd: number;
   volume24hUsd: number;
+  /** USD price of the linked mint, taken from this pool when the coin page is empty. */
+  priceUsd: number | null;
+  fdvUsd: number | null;
+  marketCapUsd: number | null;
+  poolCreatedAt: string | null;
 }
 
 export interface TokenSnapshot {
@@ -226,6 +231,8 @@ export interface TokenSnapshot {
   marketCapUsd: number | null;
   volume24hUsd: number | null;
   reserveUsd: number | null;
+  /** GeckoTerminal score, when CoinGecko sends one. */
+  gtScore: number | null;
 }
 
 export interface Candle {
@@ -264,6 +271,7 @@ export function parseTokenSnapshot(body: unknown): TokenSnapshot {
     marketCapUsd: null,
     volume24hUsd: null,
     reserveUsd: null,
+    gtScore: null,
   };
   if (!body || typeof body !== "object") return empty;
   const attributes = (body as { data?: { attributes?: unknown } }).data?.attributes;
@@ -279,11 +287,23 @@ export function parseTokenSnapshot(body: unknown): TokenSnapshot {
     marketCapUsd: positiveOrNull(row.market_cap_usd),
     volume24hUsd: volume && typeof volume === "object" ? positiveOrNull((volume as { h24?: unknown }).h24) : null,
     reserveUsd: positiveOrNull(row.total_reserve_in_usd),
+    gtScore: positiveOrNull(row.gt_score),
   };
 }
 
-/** Deepest pool, with the address the OHLCV and trades calls need. */
-export function pickTopPool(body: unknown): PoolDetail | null {
+function relationMatchesMint(row: unknown, side: "base_token" | "quote_token", mint: string): boolean {
+  if (!row || typeof row !== "object") return false;
+  const id = (row as { relationships?: Record<string, { data?: { id?: unknown } }> })
+    .relationships?.[side]?.data?.id;
+  if (typeof id !== "string") return false;
+  return id === mint || id.endsWith(`_${mint}`);
+}
+
+/**
+ * Deepest pool by reserve. Price comes from the side that is the mint.
+ * A pump.fun coin often has no coin page, so this pool price is the quote.
+ */
+export function pickTopPool(body: unknown, mint?: string): PoolDetail | null {
   if (!body || typeof body !== "object") return null;
   const data = (body as { data?: unknown }).data;
   if (!Array.isArray(data)) return null;
@@ -296,11 +316,19 @@ export function pickTopPool(body: unknown): PoolDetail | null {
     const address = textOrNull(record.address);
     if (!address) continue;
     const volume = record.volume_usd;
+    const quoteSide = mint && relationMatchesMint(row, "quote_token", mint);
+    const priceUsd = quoteSide
+      ? positiveOrNull(record.quote_token_price_usd)
+      : positiveOrNull(record.base_token_price_usd);
     const pool: PoolDetail = {
       address,
       name: textOrNull(record.name),
       reserveUsd: toNumber(record.reserve_in_usd),
       volume24hUsd: volume && typeof volume === "object" ? toNumber((volume as { h24?: unknown }).h24) : 0,
+      priceUsd,
+      fdvUsd: positiveOrNull(record.fdv_usd),
+      marketCapUsd: positiveOrNull(record.market_cap_usd),
+      poolCreatedAt: textOrNull(record.pool_created_at),
     };
     if (!best || pool.reserveUsd > best.reserveUsd) best = pool;
   }
@@ -371,14 +399,20 @@ export function evaluateLiquidity(
   }
 
   const reasons: string[] = [];
-  if (deepest.reserveUsd < thresholds.minReserveUsd) {
-    reasons.push(`Reserve is below the minimum of ${thresholds.minReserveUsd} USD.`);
+  const thin = deepest.reserveUsd < thresholds.minReserveUsd;
+  // A quiet pool is not a crash. Zero volume is "no trading yet", not a broken check.
+  if (thin) {
+    reasons.push(`Thin liquidity. Reserve is below the minimum of ${thresholds.minReserveUsd} USD.`);
+  } else if (deepest.reserveUsd < 10_000) {
+    reasons.push("Thin liquidity. The deepest pool is small.");
   }
-  if (deepest.volume24hUsd < thresholds.minVolume24hUsd) {
+  if (!(deepest.volume24hUsd > 0)) {
+    reasons.push("No trading yet.");
+  } else if (deepest.volume24hUsd < thresholds.minVolume24hUsd) {
     reasons.push(`24h volume is below the minimum of ${thresholds.minVolume24hUsd} USD.`);
   }
-  const pass = reasons.length === 0;
-  if (pass) {
+  const pass = !thin && !(deepest.volume24hUsd > 0 && deepest.volume24hUsd < thresholds.minVolume24hUsd);
+  if (pass && !reasons.some((reason) => reason.startsWith("Thin") || reason === "No trading yet.")) {
     reasons.push("The deepest pool clears the reserve and 24h volume minimums.");
   }
 

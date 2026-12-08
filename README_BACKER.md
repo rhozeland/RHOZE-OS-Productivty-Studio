@@ -36,7 +36,9 @@ The browser never calls CoinGecko. Four edge functions read the secret `COINGECK
 | `token-dashboard` | `GET /onchain/networks/solana/pools/{pool}/trades` | Recent market trades |
 | `token-dashboard` | `GET /simple/price` (shared with the quote) | Turns the USD price into CAD |
 
-`coingecko-quote` draws the CAD / USD / SOL panel on the desk. `liquidity-check` is the badge when a mint is linked but the token dashboard is off. `token-dashboard` is the read-only market view when Tokenize is on. It does not buy, sell, or mint.
+`coingecko-quote` draws the CAD / USD / SOL panel on the desk. When a mint has no coin page, the token price falls back to the deepest pool on `/onchain/networks/solana/tokens/{mint}/pools`. `liquidity-check` is the badge when a mint is linked but the token dashboard is off. Thin liquidity is called out in words. A pool with no volume says "No trading yet" instead of a zero or an error. `token-dashboard` is the read-only market view when Tokenize is on. It does not buy, sell, or mint.
+
+If a project has no DevNet treasury of its own, settlement uses the $RHOZE deployer `6znjR2ttDJ5c6ScePsE4jU8e2g29dChX7cCVk6xjizr`. Set `VITE_BACKER_DEVNET_TREASURY` or the function secret `BACKER_DEVNET_TREASURY` to override it. That address is already public in this repo. The CoinGecko key stays a secret.
 
 Rates are cached in `price_cache` for 45 seconds. Liquidity and the token dashboard are cached for 60 seconds. That keeps the Analyst plan inside a small call budget.
 

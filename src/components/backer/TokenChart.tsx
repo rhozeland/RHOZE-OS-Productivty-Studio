@@ -7,7 +7,7 @@ const TokenChart = ({ candles }: { candles: Candle[] }) => {
   if (candles.length < 2) {
     return (
       <div className="grid h-36 place-items-center rounded-2xl bg-neutral-50 text-xs text-neutral-500">
-        CoinGecko has no hourly candles for this pool yet.
+        No trading yet
       </div>
     );
   }

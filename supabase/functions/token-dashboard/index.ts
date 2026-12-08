@@ -93,27 +93,35 @@ Deno.serve(async (req) => {
       if (tradeRes.status >= 200 && tradeRes.status < 300) trades = parseTrades(tradeRes.body);
     }
 
-    const priceCad = snapshot.priceUsd && rates.solUsd > 0
-      ? Math.round(snapshot.priceUsd * (rates.solCad / rates.solUsd) * 1e8) / 1e8
+    // Coin page fields are often empty. The deepest pool fills price, FDV, and liquidity.
+    const priceUsd = snapshot.priceUsd ?? top?.priceUsd ?? null;
+    const priceCad = priceUsd && rates.solUsd > 0
+      ? Math.round(priceUsd * (rates.solCad / rates.solUsd) * 1e8) / 1e8
       : null;
+    const volume = snapshot.volume24hUsd ?? (top && top.volume24hUsd > 0 ? top.volume24hUsd : null);
+    const trading = (volume ?? 0) > 0 || trades.length > 0;
 
     const payload = {
       mint,
       name: snapshot.name,
       symbol: snapshot.symbol,
       image_url: snapshot.imageUrl,
-      price_usd: snapshot.priceUsd,
+      price_usd: priceUsd,
       price_cad: priceCad,
-      volume_24h_usd: snapshot.volume24hUsd ?? top?.volume24hUsd ?? null,
+      // Null, not zero, so the desk can say "No trading yet".
+      volume_24h_usd: trading ? volume : null,
       reserve_usd: snapshot.reserveUsd ?? top?.reserveUsd ?? null,
-      fdv_usd: snapshot.fdvUsd,
-      market_cap_usd: snapshot.marketCapUsd,
+      fdv_usd: snapshot.fdvUsd ?? top?.fdvUsd ?? null,
+      market_cap_usd: snapshot.marketCapUsd ?? top?.marketCapUsd ?? null,
+      gt_score: snapshot.gtScore,
+      trading,
       pool: top
         ? {
           address: top.address,
           name: top.name,
           reserve_usd: top.reserveUsd,
           volume_24h_usd: top.volume24hUsd,
+          created_at: top.poolCreatedAt,
         }
         : null,
       ohlcv,

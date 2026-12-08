@@ -2,6 +2,7 @@
  * Server-side CoinGecko Pro calls for Rhozeland Backer.
  * The API key is passed in by the edge function. It is never written to a response.
  */
+import { pickTopPool } from "./backer-math.ts";
 import { readFreshCache, writeCache } from "./price-cache.ts";
 
 const BASE = "https://pro-api.coingecko.com/api/v3";
@@ -131,8 +132,20 @@ export async function getTokenUsd(
   // Solana addresses are case-sensitive. CoinGecko sometimes lowercases the key.
   const entry = body?.[mint] ?? body?.[mint.toLowerCase()] ?? (body && typeof body === "object" ? Object.values(body)[0] : null);
   const usd = Number((entry as { usd?: unknown } | null)?.usd);
-  if (!(usd > 0)) return null;
+  if (usd > 0) {
+    await writeCache(admin, cacheKey, { usd }, QUOTE_CACHE_SECONDS);
+    return { usd, cached: false };
+  }
 
-  await writeCache(admin, cacheKey, { usd }, QUOTE_CACHE_SECONDS);
-  return { usd, cached: false };
+  // $RHOZE has no coin page, so /simple/token_price is empty.
+  // The deepest pool's price is the fallback.
+  const pools = await cgGet(
+    `/onchain/networks/solana/tokens/${encodeURIComponent(mint)}/pools`,
+    apiKey,
+  );
+  if (pools.status < 200 || pools.status >= 300) return null;
+  const top = pickTopPool(pools.body, mint);
+  if (!(top?.priceUsd && top.priceUsd > 0)) return null;
+  await writeCache(admin, cacheKey, { usd: top.priceUsd }, QUOTE_CACHE_SECONDS);
+  return { usd: top.priceUsd, cached: false };
 }

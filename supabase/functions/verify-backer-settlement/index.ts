@@ -113,10 +113,10 @@ Deno.serve(async (req) => {
       .select("id, devnet_treasury")
       .eq("id", backing.project_id)
       .maybeSingle();
-    const treasury = project?.devnet_treasury as string | null;
-    if (!treasury) {
-      return jsonResponse({ error: "This project has no DevNet treasury" }, 400);
-    }
+    // Project treasury wins. Otherwise use the $RHOZE DevNet deployer.
+    const treasury = (project?.devnet_treasury as string | null)
+      || Deno.env.get("BACKER_DEVNET_TREASURY")?.trim()
+      || "6znjR2ttDJ5c6ScePsE4jU8e2g29dChX7cCVk6xjizr";
 
     const rates = await getSolRates(admin, apiKey);
     const fresh = convertQuote(

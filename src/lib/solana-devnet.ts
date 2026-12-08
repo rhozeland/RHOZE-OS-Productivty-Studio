@@ -13,6 +13,16 @@ import {
 
 const DEVNET = "devnet" as const;
 
+/**
+ * Default DevNet treasury for Rhozeland Backer.
+ * This is the $RHOZE deployer address, already public as TREASURY_ADDRESS
+ * in verify-sol-payment. A project can still set its own devnet_treasury.
+ * VITE_BACKER_DEVNET_TREASURY overrides the default. It is not a secret.
+ */
+export const DEVNET_TREASURY_ADDRESS =
+  (import.meta.env.VITE_BACKER_DEVNET_TREASURY as string | undefined)?.trim()
+  || "6znjR2ttDJ5c6ScePsE4jU8e2g29dChX7cCVk6xjizr";
+
 export const getDevnetConnection = () => new Connection(clusterApiUrl(DEVNET), "confirmed");
 
 /** Build a transfer for an exact lamport count from a CoinGecko quote. */
