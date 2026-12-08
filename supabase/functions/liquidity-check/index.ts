@@ -6,6 +6,7 @@
 import {
   DEFAULT_LIQUIDITY_THRESHOLDS,
   evaluateLiquidity,
+  NO_TOKEN_LINKED,
   parsePoolList,
 } from "../_shared/backer-math.ts";
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
@@ -40,6 +41,10 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const mint = typeof body.mint === "string" ? body.mint.trim() : "";
+    // No mint is a normal project, not a failed check. Answer before CoinGecko.
+    if (!mint) {
+      return jsonResponse(NO_TOKEN_LINKED);
+    }
     if (!MINT_RE.test(mint)) {
       return jsonResponse({ error: "mint must be a Solana token address" }, 400);
     }

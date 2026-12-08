@@ -625,13 +625,13 @@ const ProjectDetailPage = () => {
       )}
       {/* Rhozeland Backer sits beside the project, not inside the cheer button. */}
       <Link
-        to={`/backer/${id}`}
+        to={`/pitch/${id}`}
         className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3 text-neutral-950 shadow-sm hover:bg-neutral-50"
       >
         <span>
           <span className="block text-sm font-semibold">Rhozeland Backer</span>
           <span className="block text-xs text-neutral-500">
-            See this project in CAD, USD, and SOL, then settle on Devnet.
+            Open the pitch card. The CAD goal is first. Backing happens on the desk.
           </span>
         </span>
         <span className="text-sm font-medium">Open desk</span>

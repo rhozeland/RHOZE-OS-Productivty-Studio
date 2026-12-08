@@ -3,6 +3,7 @@
  * The functions live next to the edge functions so both sides share one formula.
  */
 export {
+  NO_TOKEN_LINKED,
   convertQuote,
   evaluateLiquidity,
   parsePoolList,
@@ -49,17 +50,19 @@ export interface BackerQuote {
 
 /** JSON from the liquidity-check edge function. */
 export interface LiquidityCheck {
-  mint: string;
-  pass: boolean;
-  reserve_usd: number;
-  volume_24h_usd: number;
-  pool_count: number;
-  reasons: string[];
-  thresholds: { min_reserve_usd: number; min_volume_24h_usd: number };
-  token_symbol: string | null;
-  quoted_at: string;
-  cached: boolean;
-  source: "coingecko";
+  mint?: string;
+  /** null means the project has no token. That is not a failed check. */
+  pass: boolean | null;
+  reason?: string;
+  reserve_usd?: number;
+  volume_24h_usd?: number;
+  pool_count?: number;
+  reasons?: string[];
+  thresholds?: { min_reserve_usd: number; min_volume_24h_usd: number };
+  token_symbol?: string | null;
+  quoted_at?: string;
+  cached?: boolean;
+  source?: "coingecko";
 }
 
 export type BackerCurrency = "cad" | "usd" | "sol";

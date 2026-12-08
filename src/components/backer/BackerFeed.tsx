@@ -63,7 +63,7 @@ const BackerFeed = () => {
       if (!name) throw new Error("Give the project a title");
       const askCad = ask.trim() ? Number(ask) : null;
       if (askCad != null && (!Number.isFinite(askCad) || askCad < 0)) {
-        throw new Error("Ask must be a CAD amount, or leave it blank");
+        throw new Error("The CAD goal must be a number, or leave it blank");
       }
       const mintTrim = mint.trim();
       if (tokenize && !MINT_RE.test(mintTrim)) {
@@ -131,7 +131,7 @@ const BackerFeed = () => {
           return (
             <li key={project.id} className="backer-card" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
               <Link
-                to={`/backer/${project.id}`}
+                to={`/pitch/${project.id}`}
                 className="block overflow-hidden rounded-3xl border border-white/70 bg-white shadow-sm transition-transform duration-300 active:scale-[0.99]"
               >
                 {mediaUrl ? (
@@ -152,7 +152,7 @@ const BackerFeed = () => {
                     <p className="line-clamp-2 text-sm text-neutral-600">{project.description}</p>
                   )}
                   <p className="text-xs text-neutral-500">
-                    {project.pitch_ask_cad != null ? `Ask ${formatCad(Number(project.pitch_ask_cad))}` : "Open ask"}
+                    {project.pitch_ask_cad != null ? `Goal ${formatCad(Number(project.pitch_ask_cad))}` : "No CAD goal yet"}
                     {" · "}
                     {Number(project.backing_count)} recent backing{Number(project.backing_count) === 1 ? "" : "s"}
                     {" · "}
@@ -189,11 +189,11 @@ const BackerFeed = () => {
             <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Title" className="bg-white" />
             <Textarea value={story} onChange={(event) => setStory(event.target.value)} placeholder="The story, in a few lines" className="bg-white" />
             <Input value={media} onChange={(event) => setMedia(event.target.value)} placeholder="Image or video URL" className="bg-white" />
-            <Input value={ask} onChange={(event) => setAsk(event.target.value)} inputMode="decimal" placeholder="Ask in CAD (optional)" className="bg-white" />
+            <Input value={ask} onChange={(event) => setAsk(event.target.value)} inputMode="decimal" placeholder="CAD goal (optional)" className="bg-white" />
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 px-3 py-3">
               <div>
                 <p className="text-sm font-medium">Tokenize</p>
-                <p className="text-xs text-neutral-500">Link a mint that already exists. No sale.</p>
+                <p className="text-xs text-neutral-500">Paste a pump.fun address that already exists. RhozeOS does not launch a token.</p>
               </div>
               <Switch checked={tokenize} onCheckedChange={setTokenize} />
             </div>

@@ -5,7 +5,7 @@ Spoken lines are meant to land under three minutes at a calm pace. Do this on De
 | Time | On screen | Say |
 | --- | --- | --- |
 | 0:00–0:20 | The feed, phone or a narrow window. Scroll one card. | "This is Rhozeland Backer inside RhozeOS. Artists pitch a project. Backers scroll a feed. The order is simple: recent Devnet backings and views." |
-| 0:20–0:35 | Disclaimer on the feed | "Test network. No real funds. Not an investment. No token sale, and no promise of a return." |
+| 0:20–0:35 | Open the pitch with no token. Point at "No token linked". | "Test network. No real funds. Not an investment. This project has no token. That is a clean empty state, not an error. The goal is 1,000 CAD. CoinGecko shows the same goal in USD and SOL." |
 | 0:35–1:05 | Open the tokenized project. Dashboard cards and the chart. | "This artist turned Tokenize on and pasted a mint that already exists. We did not launch a coin. CoinGecko draws the price in CAD and USD, the hourly chart, volume, liquidity, FDV, market cap, and the top pool." |
 | 1:05–1:25 | Liquidity badge and the Devnet backings card | "The badge is a pass or fail on the deepest pool. Next to it, what people have already backed on Devnet. The market trades underneath are CoinGecko prints, not our test transfer." |
 | 1:25–1:50 | Type 25, CAD selected, quote panel | "I type 25 dollars. CoinGecko turns it into USD and SOL. The panel says Powered by CoinGecko." |

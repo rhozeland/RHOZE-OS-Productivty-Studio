@@ -17,7 +17,7 @@ ALTER TABLE public.projects
 COMMENT ON COLUMN public.projects.backer_tokenized IS
   'When true, Rhozeland Backer shows the CoinGecko dashboard for linked_token_mint. No minting.';
 COMMENT ON COLUMN public.projects.pitch_ask_cad IS
-  'What the artist hopes to raise, in CAD. Not a promise of return.';
+  'CAD goal shown on the pitch card. USD and SOL are quoted from CoinGecko.';
 
 -- One view per open of the desk. Clients cannot set the counter themselves.
 CREATE OR REPLACE FUNCTION public.bump_backer_view(_project_id uuid)

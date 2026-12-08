@@ -201,6 +201,6 @@ REVOKE ALL ON public.price_cache FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.price_cache TO service_role;
 
 COMMENT ON TABLE public.backings IS
-  'Rhozeland Backer quotes and Devnet settlements. Not an investment record of returns.';
+  'Rhozeland Backer quotes and Devnet settlements. Test network only.';
 COMMENT ON TABLE public.price_cache IS
   'Short CoinGecko cache for Rhozeland Backer. Service role only.';

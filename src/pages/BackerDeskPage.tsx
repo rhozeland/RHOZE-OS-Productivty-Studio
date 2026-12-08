@@ -111,10 +111,10 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
   const liquidityQuery = useQuery({
     queryKey: ["liquidity-check", mint],
-    enabled: !!mint && !tokenized,
+    enabled: !tokenized,
     staleTime: 60_000,
     retry: false,
-    queryFn: () => invokeEdge<LiquidityCheck>("liquidity-check", { mint }),
+    queryFn: () => invokeEdge<LiquidityCheck>("liquidity-check", { mint: mint ?? null }),
   });
 
   const dashboardQuery = useQuery({
@@ -334,8 +334,13 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
               <img src={mediaUrl} alt="" className="mt-4 aspect-[16/10] w-full rounded-2xl object-cover" />
             )}
             {project.pitch_ask_cad != null && (
-              <p className="mt-3 text-sm text-neutral-600">Ask {Number(project.pitch_ask_cad).toLocaleString("en-CA", { style: "currency", currency: "CAD" })}</p>
+              <p className="mt-3 text-sm text-neutral-600">
+                Goal {Number(project.pitch_ask_cad).toLocaleString("en-CA", { style: "currency", currency: "CAD" })}
+              </p>
             )}
+            <Link to={`/pitch/${projectId}`} className="mt-2 inline-block text-sm font-medium underline">
+              Pitch card
+            </Link>
             <div className="mt-4">
               <BackerDisclaimer />
             </div>
@@ -345,7 +350,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium">Tokenize</p>
-                    <p className="text-xs text-neutral-500">Link a mint that already exists. No launch, no sale.</p>
+                    <p className="text-xs text-neutral-500">Paste a pump.fun address that already exists. RhozeOS does not launch a token.</p>
                   </div>
                   <Switch checked={tokenizeOn} onCheckedChange={setTokenizeOn} />
                 </div>
@@ -415,9 +420,9 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
             </div>
 
             <div className="mt-4">
-              {!mint && !tokenized && (
-                <p className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-600">
-                  No Solana token is linked, so there is no liquidity check.
+              {!tokenized && !mint && (
+                <p className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm font-medium text-neutral-700">
+                  No token linked
                 </p>
               )}
               {!tokenized && mint && liquidityQuery.isFetching && (
@@ -426,7 +431,14 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
               {!tokenized && mint && liquidityQuery.error && (
                 <p className="text-sm text-red-700">{(liquidityQuery.error as Error).message}</p>
               )}
-              {!tokenized && liquidityQuery.data && <LiquidityBadge check={liquidityQuery.data} />}
+              {!tokenized && liquidityQuery.data?.pass != null && (
+                <LiquidityBadge check={liquidityQuery.data} />
+              )}
+              {!tokenized && mint && liquidityQuery.data?.pass == null && (
+                <p className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm font-medium text-neutral-700">
+                  No token linked
+                </p>
+              )}
             </div>
 
             <div className="mt-6 rounded-2xl border border-neutral-200 p-4">

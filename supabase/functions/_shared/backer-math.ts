@@ -45,6 +45,12 @@ export interface LiquidityResult {
   reasons: string[];
 }
 
+/** A project with no mint. liquidity-check returns this instead of an error. */
+export const NO_TOKEN_LINKED = {
+  pass: null,
+  reason: "No token linked",
+} as const;
+
 /** One SOL in lamports. Settlement uses this integer, not a float. */
 export const LAMPORTS_PER_SOL = 1_000_000_000;
 

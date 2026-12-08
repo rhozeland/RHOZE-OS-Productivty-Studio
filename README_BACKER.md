@@ -2,15 +2,15 @@
 
 Rhozeland Backer is a desk inside RhozeOS. A backer opens a project, types an amount, and sees that amount in CAD, USD, and SOL. CoinGecko supplies the rates. If the project has a linked Solana token, the desk also shows a liquidity check. The backer then sends test SOL on Devnet to the project's Devnet treasury. RhozeOS checks the signature, the treasury, and the amount, and marks the backing verified.
 
-This is a test-network tool for the Superteam x CoinGecko Long Tail hackathon (Consumer Apps). It does not sell tokens, touch mainnet, or promise a return.
+This is a test-network tool for the Superteam x CoinGecko Long Tail hackathon (Consumer Apps). It does not sell tokens and it does not touch mainnet. The people who support a project are backers. The act is a backing.
 
 The line on the desk says it plainly: **Test network. No real funds. Not an investment.**
 
 ## What you click
 
 1. Sign in to RhozeOS.
-2. Open `/backer`. Scroll the feed, or press **Pitch** and publish a project (title, media URL, ask in CAD, optional mint).
-3. Open a project. If Tokenize is on, read the dashboard: CAD and USD price, the hourly chart, volume, liquidity, FDV, market cap, the top pool, recent market trades, and the Devnet backings total. Then type an amount and choose CAD, USD, or SOL.
+2. rhozeland.com sends a project to distribution with its `project_id`. Open `/pitch/<project_id>` for the pitch card, then `/backer/<project_id>` for the desk. A project with no mint shows **No token linked**. A project with Tokenize on shows the dashboard.
+3. The pitch card leads with the CAD goal. CoinGecko fills in USD and SOL. On the desk, type an amount (CAD first) and read the quote.
 4. Read the quote panel. It is labeled **Powered by CoinGecko**.
 5. If the project has a mint, read the liquidity badge (reserve, 24h volume, pass or fail).
 6. The project owner pastes a Devnet treasury address and saves it.
@@ -27,6 +27,7 @@ The browser never calls CoinGecko. Four edge functions read the secret `COINGECK
 | --- | --- | --- |
 | `coingecko-quote` | `GET /simple/price?ids=solana&vs_currencies=cad,usd` | SOL price in CAD and USD |
 | `coingecko-quote` (only if a mint is linked) | `GET /simple/token_price/solana` | That token's USD price |
+| `liquidity-check` | no mint in the body | `{ "pass": null, "reason": "No token linked" }` with no CoinGecko call |
 | `liquidity-check` | `GET /onchain/networks/solana/tokens/{mint}/pools` | Reserve and 24h volume of the deepest pool |
 | `liquidity-check` | `GET /onchain/networks/solana/tokens/{mint}` | Token symbol on the badge |
 | `token-dashboard` | `GET /onchain/networks/solana/tokens/{mint}` | Price, FDV, market cap, 24h volume |
@@ -79,7 +80,9 @@ supabase db push --project-ref puielauovddatgqvgxdy
 
 `db push` applies `supabase/migrations/20261208160000_backer_desk.sql` and `supabase/migrations/20261208173000_backer_pitch_feed.sql`. You can paste both files into the Supabase SQL editor, desk migration first. They add `projects.devnet_treasury`, the pitch and tokenize columns, `backings`, and `price_cache`. They do not change credit purchases.
 
-Also deploy `token-dashboard` with the other three functions.
+Also deploy `token-dashboard` with the other three functions. All four live under `supabase/functions/`.
+
+The demo rows are in `supabase/seed/backer_demo.sql`. Run that file yourself in the SQL editor. It is not a migration, so a database push will not insert it. It creates one pitch with a 1,000 CAD goal and no token, and one tokenized sample. Fill in your user id, and optionally the Devnet treasury and an existing mint, before you run it.
 
 Optional, once, to see that the key is alive:
 

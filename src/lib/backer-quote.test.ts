@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  NO_TOKEN_LINKED,
   convertQuote,
   evaluateLiquidity,
   parseOhlcv,
@@ -19,6 +20,12 @@ import {
 } from "@/lib/backer";
 
 const rates = { solCad: 200, solUsd: 150 };
+
+describe("no token", () => {
+  it("returns the empty liquidity result instead of a failure", () => {
+    expect(NO_TOKEN_LINKED).toEqual({ pass: null, reason: "No token linked" });
+  });
+});
 
 describe("convertQuote", () => {
   it("turns CAD into USD and SOL with the CoinGecko rates", () => {
