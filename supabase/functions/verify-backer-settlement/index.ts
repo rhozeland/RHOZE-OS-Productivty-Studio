@@ -17,6 +17,7 @@ import {
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { CoinGeckoError, getSolRates } from "../_shared/coingecko.ts";
 import { coinGeckoKey, requireUser, serviceClient } from "../_shared/edge-auth.ts";
+import { issueBackerPass } from "../_shared/issue-backer-pass.ts";
 
 const SIGNATURE_RE = /^[1-9A-HJ-NP-Za-km-z]{64,128}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -203,6 +204,14 @@ Deno.serve(async (req) => {
       throw updateError;
     }
 
+    const wallet = accountKeyBase58(tx.transaction.message.staticAccountKeys?.[0]);
+    const pass = await issueBackerPass(admin, {
+      id: backingId,
+      project_id: backing.project_id,
+      backer_id: backing.backer_id,
+      amount_sol: settled.amountSol,
+    }, wallet || null);
+
     return jsonResponse({
       success: true,
       status: "verified",
@@ -212,6 +221,8 @@ Deno.serve(async (req) => {
       amount_sol: settled.amountSol,
       amount_cad: settled.amountCad,
       amount_usd: settled.amountUsd,
+      pass_id: pass.pass_id,
+      pass_skipped: pass.skipped,
     });
   } catch (err) {
     if (err instanceof CoinGeckoError) {

@@ -38,3 +38,9 @@ project_id = "puielauovddatgqvgxdy"
     verify_jwt = false
   [functions.token-dashboard]
     verify_jwt = false
+  [functions.distribution-handoff]
+    verify_jwt = false
+  [functions.run-collab-payout]
+    verify_jwt = false
+  [functions.holder-gate]
+    verify_jwt = false
