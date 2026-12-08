@@ -29,6 +29,7 @@ import { isValidSolanaAddress } from "@/lib/solana";
 import {
   confirmDevnetTransaction,
   createDevnetTransfer,
+  DEVNET_TREASURY_ADDRESS,
   devnetExplorerTxUrl,
   getDevnetConnection,
 } from "@/lib/solana-devnet";
@@ -205,7 +206,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
     mutationFn: async () => {
       if (!user) throw new Error("Sign in to settle");
       if (!publicKey) throw new Error("Connect a wallet that is set to Devnet");
-      if (!project?.devnet_treasury) throw new Error("This project has no DevNet treasury yet");
+      const treasuryAddress = project?.devnet_treasury || DEVNET_TREASURY_ADDRESS;
       const fresh = await quoteQuery.refetch();
       const quote = fresh.data;
       if (!quote) throw new Error(fresh.error instanceof Error ? fresh.error.message : "Could not refresh the CoinGecko quote");
@@ -239,7 +240,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
       try {
         const tx = await createDevnetTransfer(
           publicKey,
-          new PublicKey(project.devnet_treasury),
+          new PublicKey(treasuryAddress),
           quote.lamports,
         );
         // Pass the Devnet connection so the wallet does not broadcast on mainnet.
@@ -304,7 +305,8 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
   });
 
   const quote = quoteQuery.data;
-  const canSettle = !!quote && !!project?.devnet_treasury && !settle.isPending;
+  const treasuryAddress = project?.devnet_treasury || DEVNET_TREASURY_ADDRESS;
+  const canSettle = !!quote && !!treasuryAddress && !settle.isPending;
 
   const mediaUrl = project?.pitch_media_url || project?.cover_image_url;
   const backed = totalsQuery.data ?? { count: 0, sol: 0, cad: 0 };
@@ -443,11 +445,10 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
             <div className="mt-6 rounded-2xl border border-neutral-200 p-4">
               <h3 className="text-sm font-semibold">Devnet treasury</h3>
-              {project.devnet_treasury ? (
-                <p className="mt-1 break-all font-mono text-xs text-neutral-600">{project.devnet_treasury}</p>
-              ) : (
+              <p className="mt-1 break-all font-mono text-xs text-neutral-600">{treasuryAddress}</p>
+              {!project.devnet_treasury && (
                 <p className="mt-1 text-sm text-neutral-600">
-                  The owner has not set a Devnet address yet. Settlement stays off until they do.
+                  Using the Rhozeland DevNet treasury. This is the $RHOZE deployer address.
                 </p>
               )}
               {isOwner && (

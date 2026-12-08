@@ -153,12 +153,9 @@ describe("token dashboard parsers", () => {
         { attributes: { name: "no address" } },
       ],
     });
-    expect(pool).toEqual({
-      address: "deep",
-      name: "B / SOL",
-      reserveUsd: 9000,
-      volume24hUsd: 400,
-    });
+    expect(pool?.address).toBe("deep");
+    expect(pool?.reserveUsd).toBe(9000);
+    expect(pool?.priceUsd).toBeNull();
   });
 
   it("sorts hourly candles oldest first and drops junk rows", () => {
@@ -218,20 +215,54 @@ describe("liquidity", () => {
     expect(result.poolCount).toBe(2);
   });
 
-  it("names reserve and volume when either gate fails", () => {
+  it("names thin liquidity and a quiet pool without throwing", () => {
     const lowReserve = evaluateLiquidity(
       [{ reserveUsd: 100, volume24hUsd: 5_000 }],
       { minReserveUsd: 1000, minVolume24hUsd: 250 },
     );
     expect(lowReserve.pass).toBe(false);
-    expect(lowReserve.reasons.join(" ")).toMatch(/Reserve/);
+    expect(lowReserve.reasons.join(" ")).toMatch(/Thin liquidity/);
 
-    const lowVolume = evaluateLiquidity(
-      [{ reserveUsd: 5_000, volume24hUsd: 10 }],
+    const quiet = evaluateLiquidity(
+      [{ reserveUsd: 4_300, volume24hUsd: 0 }],
       { minReserveUsd: 1000, minVolume24hUsd: 250 },
     );
-    expect(lowVolume.pass).toBe(false);
-    expect(lowVolume.reasons.join(" ")).toMatch(/24h volume/);
+    expect(quiet.pass).toBe(true);
+    expect(quiet.reasons.join(" ")).toMatch(/No trading yet/);
+    expect(quiet.reasons.join(" ")).toMatch(/Thin liquidity/);
+  });
+
+  it("reads the mint price from the deepest pool when the coin page is empty", () => {
+    const mint = "7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump";
+    const pool = pickTopPool({
+      data: [
+        {
+          attributes: {
+            address: "retired",
+            name: "RHOZE / SOL",
+            reserve_in_usd: "0",
+            base_token_price_usd: "0.000001",
+          },
+          relationships: { base_token: { data: { id: `solana_${mint}` } } },
+        },
+        {
+          attributes: {
+            address: "AjCpwQxLsW3SbueGUD2sKpGbbtUPNt64JPcSBJ2uuUiJ",
+            name: "rhoze / SOL",
+            reserve_in_usd: "4300",
+            base_token_price_usd: "0.0000052",
+            fdv_usd: "12000",
+            pool_created_at: "2025-06-01T00:00:00Z",
+            volume_usd: { h24: "0" },
+          },
+          relationships: { base_token: { data: { id: `solana_${mint}` } } },
+        },
+      ],
+    }, mint);
+    expect(pool?.address).toBe("AjCpwQxLsW3SbueGUD2sKpGbbtUPNt64JPcSBJ2uuUiJ");
+    expect(pool?.priceUsd).toBe(0.0000052);
+    expect(pool?.fdvUsd).toBe(12000);
+    expect(pool?.volume24hUsd).toBe(0);
   });
 
   it("reads string numbers from a CoinGecko pools payload", () => {

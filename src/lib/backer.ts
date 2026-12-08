@@ -79,11 +79,15 @@ export interface TokenDashboard {
   reserve_usd: number | null;
   fdv_usd: number | null;
   market_cap_usd: number | null;
+  gt_score: number | null;
+  /** False when the top pool has no volume and no trades. */
+  trading: boolean;
   pool: {
     address: string;
     name: string | null;
     reserve_usd: number;
     volume_24h_usd: number;
+    created_at: string | null;
   } | null;
   ohlcv: { t: number; o: number; h: number; l: number; c: number; v: number }[];
   trades: { time: string; kind: string; volume_usd: number; tx: string | null }[];
