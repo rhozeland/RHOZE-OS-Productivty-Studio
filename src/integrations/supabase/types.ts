@@ -6920,6 +6920,10 @@ export type Database = {
         Args: { _file_path: string; _user_id: string }
         Returns: boolean
       }
+      cancel_artist_token_submission: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       cancel_coin_launch: { Args: { _launch_id: string }; Returns: undefined }
       check_username_available: {
         Args: { _username: string }
