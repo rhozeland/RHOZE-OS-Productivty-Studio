@@ -29,3 +29,17 @@ project_id = "puielauovddatgqvgxdy"
     verify_jwt = false
   [functions.payments-webhook]
     verify_jwt = false
+  [functions.coingecko-quote]
+    verify_jwt = false
+  [functions.liquidity-check]
+    verify_jwt = false
+  [functions.verify-backer-settlement]
+    verify_jwt = false
+  [functions.token-dashboard]
+    verify_jwt = false
+  [functions.distribution-handoff]
+    verify_jwt = false
+  [functions.run-collab-payout]
+    verify_jwt = false
+  [functions.holder-gate]
+    verify_jwt = false
