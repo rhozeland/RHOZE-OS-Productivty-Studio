@@ -11,7 +11,7 @@ The line on the desk says it plainly: **Test network. No real funds. Not an inve
 1. Sign in to RhozeOS.
 2. rhozeland.com sends a project to distribution with its `project_id`. Open `/pitch/<project_id>` for the pitch card, then `/backer/<project_id>` for the desk. A project with no mint shows **No token linked**. A project with Tokenize on shows the dashboard.
 3. The pitch card leads with the CAD goal. CoinGecko fills in USD and SOL. On the desk, type an amount (CAD first) and read the quote.
-4. Read the quote panel. It is labeled **Powered by CoinGecko**.
+4. Read the quote panel. It links **Price data by CoinGecko**.
 5. If the project has a mint, read the liquidity badge (reserve, 24h volume, pass or fail).
 6. The project owner pastes a Devnet treasury address and saves it.
 7. Set your wallet to Devnet, then press **Settle on DevNet**.

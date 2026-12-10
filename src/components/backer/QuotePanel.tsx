@@ -4,6 +4,7 @@
  */
 import type { BackerQuote } from "@/lib/backer";
 import { formatCad, formatSol, formatUsd } from "@/lib/backer-format";
+import CoinGeckoCredit from "./CoinGeckoCredit";
 
 const QuotePanel = ({ quote }: { quote: BackerQuote }) => {
   const cells = [
@@ -35,7 +36,8 @@ const QuotePanel = ({ quote }: { quote: BackerQuote }) => {
           Linked token about {formatUsd(quote.token.usd)} ({formatSol(quote.token.sol)})
         </p>
       )}
-      <p className="mt-3 text-xs font-medium text-neutral-700">Powered by CoinGecko</p>
+      {/* Live CAD, USD, and SOL sit above this credit. */}
+      <CoinGeckoCredit className="mt-3" />
     </section>
   );
 };

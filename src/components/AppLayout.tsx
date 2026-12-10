@@ -161,8 +161,10 @@ const AppLayout = () => {
   const queryEnabled = searchOpen && safeQuery.length >= 2;
 
 
-  // Only run reward streak for authenticated users
-  useRewardStreak();
+  // The Backer desk, pitch card, and payout page must not tick the old credit streak.
+  // That streak can write a reward and sits beside the admin approval queue.
+  const onDistributionDesk = /^\/(backer|pitch|collab)(\/|$)/.test(location.pathname);
+  useRewardStreak(!onDistributionDesk);
 
   // Redeem a pending referral code stored at signup. Runs once per session
   // after the user is authenticated.

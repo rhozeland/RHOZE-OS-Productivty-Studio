@@ -47,7 +47,8 @@ describe("Rhozeland Backer quote panel", () => {
     expect(screen.getByText(formatCad(100))).toBeInTheDocument();
     expect(screen.getByText(formatUsd(75))).toBeInTheDocument();
     expect(screen.getByText(formatSol(0.5))).toBeInTheDocument();
-    expect(screen.getByText("Powered by CoinGecko")).toBeInTheDocument();
+    const credit = screen.getByRole("link", { name: "Price data by CoinGecko" });
+    expect(credit).toHaveAttribute("href", "https://www.coingecko.com/");
   });
 
   it("prints the test-network warning in full", () => {

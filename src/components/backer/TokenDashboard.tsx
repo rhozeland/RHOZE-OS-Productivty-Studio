@@ -4,6 +4,7 @@
  */
 import type { TokenDashboard as Dash } from "@/lib/backer";
 import { formatCad, formatCompactUsd, formatUsd } from "@/lib/backer-format";
+import CoinGeckoCredit from "./CoinGeckoCredit";
 import LiquidityBadge from "./LiquidityBadge";
 import TokenChart from "./TokenChart";
 
@@ -41,7 +42,7 @@ const TokenDashboard = ({
         )}
         <div>
           <h3 className="text-base font-semibold">{dash.name ?? symbol}</h3>
-          <p className="text-xs text-neutral-500">Market data · Powered by CoinGecko</p>
+          <CoinGeckoCredit />
         </div>
       </div>
 
