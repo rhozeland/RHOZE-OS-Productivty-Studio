@@ -8,12 +8,13 @@ import { useAuth } from "@/contexts/AuthContext";
  * RLS on `user_credits`). The RPC handles the 20h debounce, the 48h
  * reset window, and signals when a 7-day milestone bonus is owed.
  */
-export const useRewardStreak = () => {
+export const useRewardStreak = (enabled = true) => {
   const { user } = useAuth();
   const checked = useRef(false);
 
   useEffect(() => {
-    if (!user || checked.current) return;
+    // Backer routes pass enabled=false so this credit streak stays off the demo path.
+    if (!enabled || !user || checked.current) return;
     checked.current = true;
 
     (async () => {

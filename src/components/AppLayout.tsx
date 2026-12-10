@@ -62,6 +62,7 @@ const PAGES: { name: string; path: string; icon: any; keywords?: string[] }[] = 
   { name: "Creators", path: "/discover", icon: User, keywords: ["artists", "people", "profiles"] },
   { name: "Offerings", path: "/marketplace", icon: ShoppingBag, keywords: ["marketplace", "services", "shop", "listings"] },
   { name: "Projects", path: "/projects", icon: FolderKanban, keywords: ["work", "collabs"] },
+  { name: "Backer desk", path: "/backer", icon: Coins, keywords: ["back", "coingecko", "devnet", "sol"] },
   { name: "Messages", path: "/messages", icon: User, keywords: ["dms", "inbox", "conversations", "chat"] },
   { name: "Subscriptions", path: "/subscriptions", icon: Coins, keywords: ["subscribe", "tiers", "creators", "back"] },
   { name: "Events", path: "/discover?view=events", icon: Calendar, keywords: ["shows", "tickets", "calendar", "happening"] },
@@ -160,8 +161,10 @@ const AppLayout = () => {
   const queryEnabled = searchOpen && safeQuery.length >= 2;
 
 
-  // Only run reward streak for authenticated users
-  useRewardStreak();
+  // The Backer desk, pitch card, and payout page must not tick the old credit streak.
+  // That streak can write a reward and sits beside the admin approval queue.
+  const onDistributionDesk = /^\/(backer|pitch|collab)(\/|$)/.test(location.pathname);
+  useRewardStreak(!onDistributionDesk);
 
   // Redeem a pending referral code stored at signup. Runs once per session
   // after the user is authenticated.

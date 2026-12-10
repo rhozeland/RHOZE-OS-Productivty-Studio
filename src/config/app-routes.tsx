@@ -23,6 +23,9 @@ import ServicesPage from "@/pages/ServicesPage";
 import StudioPage from "@/pages/StudioPage";
 import ProjectsPage from "@/pages/ProjectsPage";
 import ProjectDetailPage from "@/pages/ProjectDetailPage";
+import BackerDeskPage from "@/pages/BackerDeskPage";
+import PitchCardPage from "@/pages/PitchCardPage";
+import CollabDeskPage from "@/pages/CollabDeskPage";
 import ProjectCanvasPage from "@/pages/ProjectCanvasPage";
 import ReleasePage from "@/pages/ReleasePage";
 import ArSplitterGuidePage from "@/pages/ArSplitterGuidePage";
@@ -87,6 +90,11 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/studio", element: <StudioPage /> },
   { path: "/projects-legacy", element: <ProjectsPage /> },
   { path: "/projects/:id", element: <ProjectDetailPage /> },
+  // Rhozeland distribution. rhozeland.com sends a project_id to these two URLs.
+  { path: "/pitch/:projectId", element: <PitchCardPage /> },
+  { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },
+  { path: "/backer", element: <ProtectedRoute><BackerDeskPage /></ProtectedRoute> },
+  { path: "/backer/:projectId", element: <ProtectedRoute><BackerDeskPage /></ProtectedRoute> },
   { path: "/projects/:id/canvas", element: <ProjectCanvasPage /> },
   { path: "/release/:slug", element: <ReleasePage /> },
   { path: "/ar-splitter", element: <ArSplitterGuidePage /> },

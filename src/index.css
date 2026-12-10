@@ -407,3 +407,30 @@
 .kinetic-theme .kb-mono {
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
 }
+
+/* Rhozeland Backer wash. --c1 and --c2 are set per visit from the brand palette. */
+.backer-wash {
+  background-color: #fff;
+  background-image:
+    radial-gradient(70% 45% at 8% -10%, hsl(var(--c1) / 0.32), transparent 70%),
+    radial-gradient(55% 40% at 110% 0%, hsl(var(--c2) / 0.28), transparent 68%);
+  background-size: 140% 140%, 140% 140%;
+  animation: backer-wash 18s ease-in-out infinite alternate;
+}
+@keyframes backer-wash {
+  from { background-position: 0% 0%, 100% 0%; }
+  to { background-position: 12% 8%, 80% 12%; }
+}
+.backer-card {
+  animation: backer-fade 0.45s ease both;
+}
+@keyframes backer-fade {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backer-wash,
+  .backer-card {
+    animation: none;
+  }
+}
