@@ -352,7 +352,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium">Tokenize</p>
-                    <p className="text-xs text-neutral-500">Paste a pump.fun address that already exists. RhozeOS does not launch a token.</p>
+                    <p className="text-xs text-neutral-500">Optional. Paste a mint that already exists. RhozeOS does not launch a coin.</p>
                   </div>
                   <Switch checked={tokenizeOn} onCheckedChange={setTokenizeOn} />
                 </div>
@@ -447,8 +447,9 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
               <h3 className="text-sm font-semibold">Devnet treasury</h3>
               <p className="mt-1 break-all font-mono text-xs text-neutral-600">{treasuryAddress}</p>
               {!project.devnet_treasury && (
+                // The fallback address is public. The screen does not name a ticker.
                 <p className="mt-1 text-sm text-neutral-600">
-                  Using the Rhozeland DevNet treasury. This is the $RHOZE deployer address.
+                  Using the Rhozeland DevNet treasury.
                 </p>
               )}
               {isOwner && (

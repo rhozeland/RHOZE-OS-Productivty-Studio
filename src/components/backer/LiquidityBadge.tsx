@@ -4,6 +4,7 @@
  */
 import type { LiquidityCheck } from "@/lib/backer";
 import { formatCompactUsd } from "@/lib/backer-format";
+import CoinGeckoCredit from "./CoinGeckoCredit";
 
 const LiquidityBadge = ({ check }: { check: LiquidityCheck }) => {
   if (check.pass == null) {
@@ -37,6 +38,8 @@ const LiquidityBadge = ({ check }: { check: LiquidityCheck }) => {
           <li key={reason}>{reason}</li>
         ))}
       </ul>
+      {/* Reserve and volume are CoinGecko pool figures. */}
+      <CoinGeckoCredit className="mt-3" />
     </section>
   );
 };

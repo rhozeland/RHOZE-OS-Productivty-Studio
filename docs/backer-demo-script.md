@@ -1,5 +1,7 @@
 # Rhozeland Backer — 3 minute demo script
 
+The submission cut is 2:45 and lives in [DEMO_SCRIPT.md](../DEMO_SCRIPT.md). Use that one. This page is the earlier walkthrough.
+
 Spoken lines are meant to land under three minutes at a calm pace. Do this on Devnet. Have the CoinGecko secret set, the four functions deployed, both migrations applied, one public tokenized project on the feed, a Devnet treasury saved, and a wallet that already holds DevNet SOL and is switched to Devnet.
 
 | Time | On screen | Say |

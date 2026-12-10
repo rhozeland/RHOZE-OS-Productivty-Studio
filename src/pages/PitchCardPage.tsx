@@ -7,6 +7,7 @@ import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
 import BackerShell from "@/components/backer/BackerShell";
+import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import QuotePanel from "@/components/backer/QuotePanel";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
@@ -109,7 +110,9 @@ const PitchCardPage = () => {
               <p className="mt-1 text-3xl font-semibold tabular-nums">
                 {hasGoal ? formatCad(goal) : "No CAD goal yet"}
               </p>
-              <p className="mt-1 text-xs text-neutral-500">CAD first. USD and SOL come from CoinGecko.</p>
+              <p className="mt-1 text-xs text-neutral-500">CAD first. USD and SOL use the same live rates as the desk.</p>
+              {/* The goal conversion is a price, so the credit sits on the card. */}
+              <CoinGeckoCredit className="mt-2" />
             </div>
 
             {quoteQuery.isFetching && <p className="text-sm text-neutral-500">Asking CoinGecko…</p>}

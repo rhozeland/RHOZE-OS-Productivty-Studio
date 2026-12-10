@@ -1,5 +1,11 @@
 # Welcome to your Lovable project
 
+## Rhozeland Backer
+
+RhozeOS gained a Backer desk after 1 Dec 2026. A backer connects a wallet, reads a CAD / USD / SOL quote from CoinGecko, and settles a Backer Pass with test SOL on Solana DevNet. The same desk can split a backing pool and write a dry-run payout. The full submission note is [HACKATHON.md](HACKATHON.md). The spoken demo is [DEMO_SCRIPT.md](DEMO_SCRIPT.md). The build notes are [README_BACKER.md](README_BACKER.md).
+
+Price data by [CoinGecko](https://www.coingecko.com/). The line on the desk stays: **Test network. No real funds. Not an investment.**
+
 ## Project info
 
 **URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID

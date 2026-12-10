@@ -170,7 +170,10 @@ describe("Rhozeland Backer page", () => {
 
   it("shows the CoinGecko quote, a liquidity fail, and the Devnet settle button", async () => {
     renderAt("/backer/project-1");
-    expect(await screen.findByText("Powered by CoinGecko")).toBeInTheDocument();
+    // Quote and liquidity each carry the CoinGecko credit.
+    const credits = await screen.findAllByRole("link", { name: "Price data by CoinGecko" });
+    expect(credits.length).toBeGreaterThan(0);
+    expect(credits[0]).toHaveAttribute("href", "https://www.coingecko.com/");
     expect(screen.getAllByText("CAD").length).toBeGreaterThan(0);
     expect(screen.getAllByText("USD").length).toBeGreaterThan(0);
     expect(screen.getAllByText("SOL").length).toBeGreaterThan(0);

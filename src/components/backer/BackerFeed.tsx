@@ -193,7 +193,7 @@ const BackerFeed = () => {
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 px-3 py-3">
               <div>
                 <p className="text-sm font-medium">Tokenize</p>
-                <p className="text-xs text-neutral-500">Paste a pump.fun address that already exists. RhozeOS does not launch a token.</p>
+                <p className="text-xs text-neutral-500">Optional. Paste a mint that already exists. RhozeOS does not launch a coin.</p>
               </div>
               <Switch checked={tokenize} onCheckedChange={setTokenize} />
             </div>
