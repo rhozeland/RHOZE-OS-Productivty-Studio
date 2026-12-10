@@ -475,7 +475,8 @@ const SettingsPage = () => {
     if (!user || verifyingToken) return;
     setVerifyingToken(true);
     try {
-      const { error } = await supabase.rpc("cancel_artist_token_submission");
+      // Not in the generated types until its migration is applied to the database.
+      const { error } = await supabase.rpc("cancel_artist_token_submission" as never);
       if (error) throw error;
       setTokenMint("");
       setTokenTicker("");
