@@ -7,6 +7,16 @@ import { Link, useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
+import {
+  actionError,
+  BACKER_TOAST,
+  BackerEmpty,
+  BackerNotice,
+  FeedSkeleton,
+  FriendlyError,
+  isBusy,
+  plainError,
+} from "@/components/backer/BackerStates";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -25,13 +35,6 @@ import { formatCad } from "@/lib/backer-format";
 import { isValidSolanaAddress } from "@/lib/solana";
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-
-function friendlyFeedError(message: string): string {
-  if (/backer_trending_feed|pitch_ask_cad|backer_tokenized|schema cache/i.test(message)) {
-    return "The pitch feed is not on this database yet. Apply the Backer migrations, then reload.";
-  }
-  return message;
-}
 
 const BackerFeed = () => {
   const { user } = useAuth();
@@ -58,20 +61,20 @@ const BackerFeed = () => {
 
   const pitch = useMutation({
     mutationFn: async () => {
-      if (!user) throw new Error("Sign in to pitch");
+      if (!user) throw new FriendlyError("Sign in to pitch");
       const name = title.trim();
-      if (!name) throw new Error("Give the project a title");
+      if (!name) throw new FriendlyError("Give the project a title");
       const askCad = ask.trim() ? Number(ask) : null;
       if (askCad != null && (!Number.isFinite(askCad) || askCad < 0)) {
-        throw new Error("The CAD goal must be a number, or leave it blank");
+        throw new FriendlyError("The CAD goal must be a number, or leave it blank");
       }
       const mintTrim = mint.trim();
       if (tokenize && !MINT_RE.test(mintTrim)) {
-        throw new Error("Paste the existing Solana mint. This does not create a coin.");
+        throw new FriendlyError("Paste the existing Solana mint. This does not create a coin.");
       }
       const treasuryTrim = treasury.trim();
       if (treasuryTrim && !isValidSolanaAddress(treasuryTrim)) {
-        throw new Error("That Devnet treasury is not a Solana address");
+        throw new FriendlyError("That Devnet treasury is not a Solana address");
       }
       const mediaTrim = media.trim();
       const { data, error } = await supabase
@@ -96,12 +99,13 @@ const BackerFeed = () => {
       return data.id;
     },
     onSuccess: (id) => {
-      toast.success("Pitch is on the feed");
+      toast.success("Pitch is on the feed", BACKER_TOAST);
       setOpen(false);
       queryClient.invalidateQueries({ queryKey: ["backer-feed"] });
       navigate(`/backer/${id}`);
     },
-    onError: (error: Error) => toast.error(friendlyFeedError(error.message)),
+    onError: (error: Error) =>
+      toast.error(actionError(error, "We couldn't publish the pitch. Please try again."), BACKER_TOAST),
   });
 
   return (
@@ -109,7 +113,12 @@ const BackerFeed = () => {
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">RhozeOS</p>
       <div className="mt-2 flex items-end justify-between gap-3">
         <h1 className="font-display text-4xl leading-none">Rhozeland Backer</h1>
-        <Button type="button" className="shrink-0" onClick={() => setOpen(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          className="shrink-0 border-neutral-300 bg-white text-neutral-950 hover:bg-neutral-50 hover:text-neutral-950"
+          onClick={() => setOpen(true)}
+        >
           Pitch
         </Button>
       </div>
@@ -120,14 +129,27 @@ const BackerFeed = () => {
         <BackerDisclaimer />
       </div>
 
-      {feed.isLoading && <p className="mt-6 text-sm text-neutral-500">Loading the feed…</p>}
-      {feed.error && (
-        <p className="mt-6 text-sm text-red-700">{friendlyFeedError((feed.error as Error).message)}</p>
+      {isBusy(feed) && !feed.data && <FeedSkeleton />}
+      {feed.isError && !feed.isFetching && !feed.data && (
+        <BackerNotice
+          className="mt-6"
+          message={plainError(feed.error, "We couldn't load projects.")}
+          onRetry={() => feed.refetch()}
+        />
       )}
 
-      <ul className="mt-5 space-y-4">
+      <ul className="mt-6 space-y-5">
         {(feed.data ?? []).map((project, index) => {
           const mediaUrl = project.pitch_media_url || project.cover_image_url;
+          const goal = Number(project.pitch_ask_cad);
+          const backings = Number(project.backing_count);
+          const views = Number(project.view_count);
+          // Only facts that exist. A missing goal or a zero count is left out.
+          const meta = [
+            project.pitch_ask_cad != null && Number.isFinite(goal) && goal > 0 ? `Goal ${formatCad(goal)}` : null,
+            Number.isFinite(backings) && backings > 0 ? `${backings} recent backing${backings === 1 ? "" : "s"}` : null,
+            Number.isFinite(views) && views > 0 ? `${views} view${views === 1 ? "" : "s"}` : null,
+          ].filter(Boolean);
           return (
             <li key={project.id} className="backer-card" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
               <Link
@@ -139,25 +161,12 @@ const BackerFeed = () => {
                 ) : (
                   <div className="aspect-[16/10] w-full bg-gradient-to-br from-neutral-100 to-neutral-200" />
                 )}
-                <div className="space-y-1 px-4 py-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="font-display text-2xl leading-tight">{project.title}</h2>
-                    {project.backer_tokenized && (
-                      <span className="rounded-full bg-neutral-950 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
-                        {project.linked_token_ticker ? `$${project.linked_token_ticker}` : "Token"}
-                      </span>
-                    )}
-                  </div>
+                <div className="space-y-1.5 px-5 py-4">
+                  <h2 className="font-display text-2xl leading-tight">{project.title || "Untitled project"}</h2>
                   {project.description && (
                     <p className="line-clamp-2 text-sm text-neutral-600">{project.description}</p>
                   )}
-                  <p className="text-xs text-neutral-500">
-                    {project.pitch_ask_cad != null ? `Goal ${formatCad(Number(project.pitch_ask_cad))}` : "No CAD goal yet"}
-                    {" · "}
-                    {Number(project.backing_count)} recent backing{Number(project.backing_count) === 1 ? "" : "s"}
-                    {" · "}
-                    {Number(project.view_count)} views
-                  </p>
+                  {meta.length > 0 && <p className="text-xs text-neutral-500">{meta.join(" · ")}</p>}
                 </div>
               </Link>
             </li>
@@ -166,9 +175,12 @@ const BackerFeed = () => {
       </ul>
 
       {feed.data && feed.data.length === 0 && (
-        <p className="mt-6 text-sm text-neutral-600">
-          The feed is empty. Pitch a project and it will show up here.
-        </p>
+        <BackerEmpty
+          className="mt-2"
+          message="No projects to back yet."
+          actionLabel="Browse projects"
+          to="/discover"
+        />
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>

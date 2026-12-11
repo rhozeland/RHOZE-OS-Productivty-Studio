@@ -4,17 +4,19 @@
  */
 import type { TokenDashboard as Dash } from "@/lib/backer";
 import { formatCad, formatCompactUsd, formatUsd } from "@/lib/backer-format";
+import { isFiniteNumber } from "./BackerStates";
 import CoinGeckoCredit from "./CoinGeckoCredit";
 import LiquidityBadge from "./LiquidityBadge";
 import TokenChart from "./TokenChart";
 
-function priceLabel(value: number | null, format: (n: number) => string): string {
-  if (value == null) return "—";
+function priceLabel(value: number | null, format: (n: number) => string): string | null {
+  if (!isFiniteNumber(value) || value <= 0) return null;
   if (value > 0 && value < 0.01) return `$${value.toExponential(2)}`;
   return format(value);
 }
 
-const Stat = ({ label, value }: { label: string; value: string }) => (
+/** A stat with no value is left out instead of showing a dash or a zero. */
+const Stat = ({ label, value }: { label: string; value: string | null }) => value == null ? null : (
   <div className="backer-card rounded-2xl bg-neutral-50 px-3 py-3">
     <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">{label}</div>
     <div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
@@ -29,6 +31,9 @@ const TokenDashboard = ({
   backed: { count: number; sol: number; cad: number };
 }) => {
   const symbol = dash.symbol ? `$${dash.symbol}` : "Token";
+  const compact = (value: number | null) =>
+    isFiniteNumber(value) && value > 0 ? formatCompactUsd(value) : null;
+  const trades = (dash.trades ?? []).filter((trade) => isFiniteNumber(trade.volume_usd) && trade.volume_usd > 0);
 
   return (
     <section className="space-y-3">
@@ -47,37 +52,50 @@ const TokenDashboard = ({
       </div>
 
       <div className="rounded-3xl border border-neutral-200 bg-white p-3">
-        <TokenChart candles={dash.ohlcv} />
+        <TokenChart candles={dash.ohlcv ?? []} />
         <p className="px-1 pb-1 text-[11px] text-neutral-500">Hourly close, top pool. Not a Devnet backing.</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
         <Stat label="Price CAD" value={priceLabel(dash.price_cad, formatCad)} />
         <Stat label="Price USD" value={priceLabel(dash.price_usd, formatUsd)} />
-        <Stat label="24h volume" value={dash.trading && dash.volume_24h_usd != null ? formatCompactUsd(dash.volume_24h_usd) : "No trading yet"} />
-        <Stat label="Liquidity" value={dash.reserve_usd != null ? formatCompactUsd(dash.reserve_usd) : "—"} />
-        <Stat label="FDV" value={dash.fdv_usd != null ? formatCompactUsd(dash.fdv_usd) : "—"} />
-        <Stat label="Market cap" value={dash.market_cap_usd != null ? formatCompactUsd(dash.market_cap_usd) : "—"} />
-        {dash.gt_score != null && <Stat label="GT score" value={String(dash.gt_score)} />}
+        <Stat label="24h volume" value={dash.trading ? compact(dash.volume_24h_usd) : null} />
+        <Stat label="Liquidity" value={compact(dash.reserve_usd)} />
+        <Stat label="FDV" value={compact(dash.fdv_usd)} />
+        <Stat label="Market cap" value={compact(dash.market_cap_usd)} />
+        <Stat label="GT score" value={isFiniteNumber(dash.gt_score) ? String(dash.gt_score) : null} />
       </div>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <div className="backer-card rounded-2xl border border-neutral-200 p-3">
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Top pool</div>
-          <p className="mt-1 text-sm font-medium">{dash.pool?.name ?? "No pool yet"}</p>
-          {dash.pool?.created_at && (
-            <p className="mt-1 text-xs text-neutral-500">Opened {new Date(dash.pool.created_at).toLocaleDateString()}</p>
-          )}
-          {dash.pool && (
-            <p className="mt-1 break-all font-mono text-[11px] text-neutral-500">{dash.pool.address}</p>
-          )}
-        </div>
+        {dash.pool && (
+          <div className="backer-card rounded-2xl border border-neutral-200 p-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Top pool</div>
+            {dash.pool.name && <p className="mt-1 text-sm font-medium">{dash.pool.name}</p>}
+            {dash.pool.created_at && !Number.isNaN(new Date(dash.pool.created_at).getTime()) && (
+              <p className="mt-1 text-xs text-neutral-500">Opened {new Date(dash.pool.created_at).toLocaleDateString()}</p>
+            )}
+            {dash.pool.address && (
+              <p className="mt-1 break-all font-mono text-[11px] text-neutral-500">{dash.pool.address}</p>
+            )}
+          </div>
+        )}
         <div className="backer-card rounded-2xl border border-neutral-200 p-3">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Backed on Devnet</div>
-          <p className="mt-1 text-sm font-semibold tabular-nums">
-            {backed.count} backing{backed.count === 1 ? "" : "s"} · {backed.sol.toLocaleString("en-US", { maximumFractionDigits: 4 })} SOL
-          </p>
-          <p className="text-xs text-neutral-500">{formatCad(backed.cad)} verified · test network</p>
+          {backed.count > 0 ? (
+            <>
+              <p className="mt-1 text-sm font-semibold tabular-nums">
+                {backed.count} backing{backed.count === 1 ? "" : "s"}
+                {isFiniteNumber(backed.sol) && backed.sol > 0
+                  ? ` · ${backed.sol.toLocaleString("en-US", { maximumFractionDigits: 4 })} SOL`
+                  : ""}
+              </p>
+              <p className="text-xs text-neutral-500">
+                {isFiniteNumber(backed.cad) && backed.cad > 0 ? `${formatCad(backed.cad)} verified · ` : ""}test network
+              </p>
+            </>
+          ) : (
+            <p className="mt-1 text-sm text-neutral-600">No backings yet.</p>
+          )}
         </div>
       </div>
 
@@ -97,21 +115,19 @@ const TokenDashboard = ({
         }}
       />
 
-      <div className="rounded-2xl border border-neutral-200 p-3">
-        <h4 className="text-sm font-semibold">Recent market trades</h4>
-        {dash.trades.length === 0 ? (
-          <p className="mt-2 text-sm text-neutral-600">No trading yet</p>
-        ) : (
+      {trades.length > 0 && (
+        <div className="rounded-2xl border border-neutral-200 p-3">
+          <h4 className="text-sm font-semibold">Recent market trades</h4>
           <ul className="mt-2 space-y-2">
-            {dash.trades.map((trade) => (
+            {trades.map((trade) => (
               <li key={`${trade.time}-${trade.tx ?? trade.volume_usd}`} className="flex items-center justify-between text-sm">
                 <span className="capitalize">{trade.kind}</span>
                 <span className="tabular-nums text-neutral-600">{formatCompactUsd(trade.volume_usd)}</span>
               </li>
             ))}
           </ul>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 };
