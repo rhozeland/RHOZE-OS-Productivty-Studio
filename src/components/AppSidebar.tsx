@@ -5,6 +5,7 @@ import {
   LogIn,
   UserPlus,
   Home,
+  Flame,
   Gem,
   ShieldCheck,
   FolderKanban,
