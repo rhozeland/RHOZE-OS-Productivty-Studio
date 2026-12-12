@@ -27,6 +27,7 @@ import TicketCollection from "@/components/credits/TicketCollection";
 import VerifiedIPHub from "@/components/credits/VerifiedIPHub";
 import CreatorEarningsTab from "@/components/credits/CreatorEarningsTab";
 import CreatorTokenHoldings from "@/components/portfolio/CreatorTokenHoldings";
+import LoyaltyWalletCard from "@/components/wallet/LoyaltyWalletCard";
 
 /* ─────────────── Passport · Spaces visited ─────────────── */
 const SpacesPassportSection = ({ userId }: { userId: string }) => {
@@ -144,6 +145,7 @@ const PortfolioPage = () => {
         <Link to="/auth">
           <Button>Sign in</Button>
         </Link>
+        <LoyaltyWalletCard />
       </div>
     );
   }
@@ -166,6 +168,8 @@ const PortfolioPage = () => {
           dollar you've earned, and every creator token you hold.
         </p>
       </header>
+
+      <LoyaltyWalletCard />
 
       <Tabs value={activeTab} onValueChange={setTab}>
         <TabsList className="flex-wrap h-auto">

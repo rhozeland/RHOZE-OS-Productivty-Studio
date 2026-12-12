@@ -16,6 +16,7 @@ import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import BackerFeed from "@/components/backer/BackerFeed";
 import BackerShell from "@/components/backer/BackerShell";
 import LiquidityBadge from "@/components/backer/LiquidityBadge";
+import LaunchCoinCard from "@/components/launch/LaunchCoinCard";
 import { BackerDetails, BackerEmpty, BackerNotice, BackerNotFound, DeskSkeleton, QuoteSkeleton, SectionSkeleton, isBusy, isProjectId, plainError } from "@/components/backer/BackerStates";
 import QuotePanel, { QuoteRateLines } from "@/components/backer/QuotePanel";
 import TokenDashboard from "@/components/backer/TokenDashboard";
@@ -454,6 +455,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
             </div>
 
             </BackerDetails>
+            <LaunchCoinCard className="mt-4" projectId={projectId} mint={mint} ticker={project.linked_token_ticker} />
             <div className="sticky bottom-24 z-10 mt-6 rounded-2xl bg-card/95 p-2 shadow-sm backdrop-blur md:bottom-4">
               {!user ? (
                 <Button type="button" className="w-full" onClick={() => requireAuth("Sign in to back this project")}>

@@ -13,4 +13,6 @@ interface ImportMetaEnv {
   readonly VITE_SOLANA_PAYMENTS_ENABLED?: string;
   readonly VITE_SOLANA_CLAIMS_ENABLED?: string;
   readonly VITE_SOLANA_ANCHORING_ENABLED?: string;
+  /** Public Privy app id. Leave unset to keep embedded wallets off. */
+  readonly VITE_PRIVY_APP_ID?: string;
 }

@@ -108,6 +108,20 @@ through `VITE_*` variables.
 - Click on "New codespace" to launch a new Codespace environment.
 - Edit files directly within the Codespace and commit and push your changes once you're done.
 
+### $RHOZE Loyalty Wallet (optional, Privy)
+
+The loyalty wallet card uses Privy embedded Solana wallets. It is off until you
+set the public app id (it is not a secret) in your local env file:
+
+```dotenv
+VITE_PRIVY_APP_ID="your-privy-app-id"
+```
+
+Without it the card shows a "coming online" state and the Privy code is never
+downloaded. Privy is isolated to that card: it does not replace Supabase
+sign-in or the Phantom/Solflare wallet adapter, and no key material is stored
+by this app.
+
 ## What technologies are used for this project?
 
 This project is built with:

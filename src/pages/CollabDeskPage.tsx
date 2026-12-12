@@ -9,6 +9,7 @@ import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
 import { BackerDetails, BackerEmpty, BackerNotice, BackerNotFound, DeskSkeleton, SectionSkeleton, isBusy, isProjectId, plainError } from "@/components/backer/BackerStates";
 import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import BackerShell from "@/components/backer/BackerShell";
+import LaunchCoinCard from "@/components/launch/LaunchCoinCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -40,7 +41,7 @@ const CollabDeskPage = () => {
     queryFn: async () => {
       const { data, error } = await db
         .from("projects")
-        .select("id, title, user_id, collab_platform_fee_bps, backer_tokenized, linked_token_mint")
+        .select("id, title, user_id, collab_platform_fee_bps, backer_tokenized, linked_token_mint, linked_token_ticker")
         .eq("id", projectId)
         .maybeSingle();
       if (error) throw error;
@@ -220,6 +221,7 @@ const CollabDeskPage = () => {
           Save project coin
         </Button>
       </BackerDetails>
+      <LaunchCoinCard className="mt-4" projectId={projectId} mint={project.linked_token_mint} ticker={project.linked_token_ticker} />
 
       <section className="rz-desk-section backer-card mt-4 rounded-3xl border border-border/80 bg-card p-4 space-y-3">
         <h2 className="text-sm font-semibold">Splits</h2>

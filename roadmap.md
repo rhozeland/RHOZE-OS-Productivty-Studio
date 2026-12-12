@@ -12,3 +12,7 @@
 - [x] Pitch Room cover cards, two cover images, SmartBoards index page, trimmed menu.
 - [ ] Licensed Neue Haas files still to be dropped into public/fonts (waits on the owner); Inter shows until then.
 - [ ] Signed-in paths (creating a SmartBoard, sending a pitch, settling a backing) unchecked: no test account allowed.
+- [x] RhozeOS Launch Helper at /launch-helper and /launch-helper/:projectId, with the optional coin card on the Backer and Collab desks.
+- [x] $RHOZE Loyalty Wallet card on /portfolio (Privy-ready, off until VITE_PRIVY_APP_ID is set).
+- [ ] Signed-in checks of the Launch Helper link step and the wallet card: waits on an approved test sign-in.
+- [ ] Turn on embedded wallets: waits on a Privy app id from the owner.

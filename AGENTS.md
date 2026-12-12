@@ -5,3 +5,5 @@
 - Full-bleed cards with white text over art use `src/components/CoverCard.tsx` (stable per-id fallback gradient, scrim, spring motion): one implementation keeps contrast and motion consistent across Pitch Room, Backer and SmartBoards.
 - Browsing routes carry no auth guard; a write action calls `useAuthGate().requireAuth("Sign in to …")`, which opens the inline dialog and returns the visitor to the same URL after sign-in.
 - `coingecko-quote` serves cached SOL rates to guests and looks up a token mint only for signed-in callers: each new mint costs a paid CoinGecko call.
+- Privy is imported only in `src/components/wallet/PrivyLoyaltyWallet.tsx`, lazy-loaded by `LoyaltyWalletCard` when `VITE_PRIVY_APP_ID` is set: it stays additive to Supabase sign-in and the wallet adapter, and costs nothing when unset.
+- Launch Helper rules (ticker, mint check, pricing states, the `linked_token_*` patch) live in `src/lib/launch-helper.ts`; user-facing copy there names no third-party launch brand, only "Launch on Solana".
