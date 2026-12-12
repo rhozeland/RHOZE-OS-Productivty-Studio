@@ -25,6 +25,7 @@ import ProjectsPage from "@/pages/ProjectsPage";
 import ProjectDetailPage from "@/pages/ProjectDetailPage";
 import BackerDeskPage from "@/pages/BackerDeskPage";
 import PitchCardPage from "@/pages/PitchCardPage";
+import PitchRoomPage from "@/pages/PitchRoomPage";
 import CollabDeskPage from "@/pages/CollabDeskPage";
 import ProjectCanvasPage from "@/pages/ProjectCanvasPage";
 import ReleasePage from "@/pages/ReleasePage";
@@ -91,6 +92,7 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/projects-legacy", element: <ProjectsPage /> },
   { path: "/projects/:id", element: <ProjectDetailPage /> },
   // Rhozeland distribution. rhozeland.com sends a project_id to these two URLs.
+  { path: "/pitch", element: <PitchRoomPage /> },
   { path: "/pitch/:projectId", element: <PitchCardPage /> },
   { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },
   { path: "/backer", element: <ProtectedRoute><BackerDeskPage /></ProtectedRoute> },

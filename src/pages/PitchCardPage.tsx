@@ -127,6 +127,14 @@ const PitchCardPage = () => {
               {mint ? <p className="break-all text-sm text-muted-foreground">Linked token{project?.linked_token_ticker ? ` · $${project.linked_token_ticker}` : ""}: {mint}</p> : <BackerEmpty message="You can back this project without a token." actionLabel={project ? "Back this project" : "Browse projects"} to={project ? `/backer/${project.id}` : "/discover"} />}
             </BackerDetails>
 
+            <div>
+              <p className="rz-desk-meta">Two ways to back</p>
+              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                <li className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground"><span className="font-medium text-foreground">Project backing</span> — supports this one project.</li>
+                <li className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground"><span className="font-medium text-foreground">Artist backing</span> — supports the artist’s wider work.</li>
+              </ul>
+            </div>
+
             {project && (
               <Button asChild className="w-full">
                 <Link to={`/backer/${project.id}`}>Back this project</Link>

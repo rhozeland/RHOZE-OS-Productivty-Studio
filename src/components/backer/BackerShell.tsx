@@ -7,25 +7,25 @@ import CoinGeckoCredit from "./CoinGeckoCredit";
 
 const PALETTES = ["Aurora", "Solar", "Lagoon", "Bloom", "Ultraviolet"] as const;
 
-function projectPalette(projectId: string) {
+export function projectPalette(projectId: string) {
   let hash = 2166136261;
   for (const char of projectId.toLowerCase()) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
   return PALETTES[(hash >>> 0) % PALETTES.length];
 }
 
-const BackerShell = ({ children, hasPrice = false }: { children: ReactNode; hasPrice?: boolean }) => {
+const BackerShell = ({ children, hasPrice = false, wide = false }: { children: ReactNode; hasPrice?: boolean; wide?: boolean }) => {
   const { projectId } = useParams();
   const { pathname } = useLocation();
   const palette = projectPalette(projectId || "rhozeland-backer");
   const tabs = [
-    { label: "Pitch Room", icon: Image, to: projectId ? `/pitch/${projectId}` : "", active: pathname.startsWith("/pitch/") },
+    { label: "Pitch Room", icon: Image, to: "/pitch", active: pathname === "/pitch" || pathname.startsWith("/pitch/") },
     { label: "Back", icon: HeartHandshake, to: projectId ? `/backer/${projectId}` : "/backer", active: pathname.startsWith("/backer") },
     { label: "Collab", icon: UsersRound, to: projectId ? `/collab/${projectId}` : "", active: pathname.startsWith("/collab/") },
   ];
 
   return (
     <div className="backer-wash rz-desk -mx-4 -mt-4 min-h-[70vh] px-4 pb-10 pt-6 text-foreground md:-mx-8 md:px-8" data-palette={palette.toLowerCase()}>
-      <div className="rz-desk-content mx-auto max-w-lg md:max-w-3xl">
+      <div className={`rz-desk-content mx-auto max-w-lg ${wide ? "md:max-w-5xl" : "md:max-w-3xl"}`}>
         <nav aria-label="RhozeOS desk" className="rz-desk-nav mx-auto mb-6 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5 backdrop-blur-xl">
           <Link to="/backer" aria-label="Rhozeland Backer home" className="rz-desk-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground">
             <Flower2 className="h-5 w-5" strokeWidth={1.6} />

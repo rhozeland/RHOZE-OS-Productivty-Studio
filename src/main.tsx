@@ -1,5 +1,8 @@
-import { Buffer } from "buffer";
-globalThis.Buffer = Buffer;
+// Solana libraries expect a global Buffer. It is taken from "safe-buffer", which
+// re-exports the browser "buffer" package: importing "buffer" directly here can
+// resolve to Node's built-in, which is empty in the browser.
+import { Buffer } from "safe-buffer";
+if (!(globalThis as any).Buffer) (globalThis as any).Buffer = Buffer;
 
 const MAX_BOOTSTRAP_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 250;

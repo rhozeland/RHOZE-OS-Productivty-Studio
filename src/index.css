@@ -470,6 +470,20 @@
 .rz-desk details { border-color: var(--rz-hairline); background: hsl(var(--card) / .7); }
 .rz-desk details .rz-desk-empty { border: 0; box-shadow: none; background: transparent; padding: 20px 8px; }
 .rz-desk .rz-desk-credit { font-size: 10px; letter-spacing: 0; }
+.rz-desk .rz-room-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.rz-desk .rz-room-steps { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+/* Per-card palette: the gradient is rebuilt on the card so each item keeps its own colours. */
+.rz-desk [data-palette] { --rz-field: radial-gradient(ellipse at 12% 20%, hsl(var(--rz-a) / .28), transparent 58%), radial-gradient(ellipse at 90% 15%, hsl(var(--rz-b) / .26), transparent 60%), radial-gradient(ellipse at 55% 75%, hsl(var(--rz-c) / .25), transparent 64%), radial-gradient(ellipse at 5% 95%, hsl(var(--rz-lime) / .13), transparent 60%); }
+.rz-desk [data-palette="aurora"] { --rz-a: var(--rz-violet); --rz-b: var(--rz-blue); --rz-c: var(--rz-pink); }
+.rz-desk [data-palette="solar"] { --rz-a: var(--rz-orange); --rz-b: var(--rz-pink); --rz-c: var(--rz-lime); }
+.rz-desk [data-palette="lagoon"] { --rz-a: var(--rz-blue); --rz-b: var(--rz-lime); --rz-c: var(--rz-violet); }
+.rz-desk [data-palette="bloom"] { --rz-a: var(--rz-pink); --rz-b: var(--rz-orange); --rz-c: var(--rz-violet); }
+.rz-desk [data-palette="ultraviolet"] { --rz-a: var(--rz-violet); --rz-b: var(--rz-pink); --rz-c: var(--rz-blue); }
+.rz-desk .rz-room-grid > li:nth-child(n+4) { animation-delay: 180ms; }
+.rz-desk .rz-room-band { height: 72px; border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--rz-hairline); }
+.rz-desk .rz-room-chip { font: 500 10px/1.6 ui-monospace, SFMono-Regular, monospace; letter-spacing: .08em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--rz-hairline); background: hsl(var(--card)); color: hsl(var(--foreground)); }
+.rz-desk .rz-room-pill { font-size: 12px; font-weight: 500; padding: 7px 14px; border: 1px solid var(--rz-hairline); background: hsl(var(--card) / .8); color: hsl(var(--muted-foreground)); }
+.rz-desk .rz-room-pill-on { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent; }
 @keyframes rz-desk-drift { from { background-position: 0% 0%; transform: translate3d(-1%, 0, 0); } to { background-position: 100% 35%; transform: translate3d(1%, 1%, 0); } }
 @keyframes rz-desk-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes rz-desk-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
