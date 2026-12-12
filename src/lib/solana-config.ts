@@ -84,8 +84,7 @@ const parsePublicKey = (
   }
 };
 
-const defaultEnvironment = (mode: string): SolanaEnvironment | undefined =>
-  mode === "production" ? undefined : "devnet";
+const defaultEnvironment = (_mode: string): SolanaEnvironment => "devnet";
 
 const OFFICIAL_RPC_HOSTS = {
   devnet: new Set(["api.devnet.solana.com"]),
@@ -107,11 +106,7 @@ const resolveEnvironment = (
 ): SolanaEnvironment => {
   const environment = value?.trim() || defaultEnvironment(mode);
   if (!isSolanaEnvironment(environment)) {
-    issues.push(
-      `environment must be "devnet" or "mainnet"${
-        mode === "production" ? " and must be explicitly set in production" : ""
-      }`,
-    );
+    issues.push('environment must be "devnet" or "mainnet"');
     return "devnet";
   }
 
@@ -139,7 +134,12 @@ export const resolveSolanaConnectionConfig = (
   const resolvedEnvironment = resolveEnvironment(input.environment, mode, issues);
   const cluster: SolanaCluster =
     resolvedEnvironment === PRODUCTION_ENVIRONMENT ? "mainnet-beta" : "devnet";
-  const rpcUrl = input.rpcUrl?.trim() || clusterApiUrl(cluster);
+  const configuredRpcUrl = input.rpcUrl?.trim();
+  const defaultedToDevnet = !input.environment?.trim();
+  const rpcUrl =
+    defaultedToDevnet && configuredRpcUrl && usesOfficialClusterHost(configuredRpcUrl, "mainnet")
+      ? clusterApiUrl("devnet")
+      : configuredRpcUrl || clusterApiUrl(cluster);
 
   validateRpcEnvironment(rpcUrl, resolvedEnvironment, issues);
   if (resolvedEnvironment === PRODUCTION_ENVIRONMENT && !input.rpcUrl?.trim()) {

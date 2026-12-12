@@ -2,7 +2,6 @@ import { PublicKey } from "@solana/web3.js";
 import {
   resolveSolanaConnectionConfig,
   resolveSolanaConfig,
-  SolanaConfigError,
 } from "./solana-config";
 
 const validInput = {
@@ -54,9 +53,17 @@ describe("resolveSolanaConfig", () => {
   });
 
   it("requires production builds to explicitly select and configure Mainnet", () => {
-    expect(() => resolveSolanaConfig(validInput, "production")).toThrow(
-      SolanaConfigError,
-    );
+    for (const environment of [undefined, "", "   "]) {
+      for (const mode of ["development", "production"]) {
+        for (const rpcUrl of [undefined, "https://api.mainnet-beta.solana.com", "https://API.MAINNET.SOLANA.COM/rpc"]) {
+          expect(resolveSolanaConfig({ ...validInput, environment, rpcUrl }, mode)).toMatchObject({
+            environment: "devnet",
+            cluster: "devnet",
+            rpcUrl: "https://api.devnet.solana.com",
+          });
+        }
+      }
+    }
     expect(() =>
       resolveSolanaConfig(
         { ...validInput, environment: "mainnet" },
