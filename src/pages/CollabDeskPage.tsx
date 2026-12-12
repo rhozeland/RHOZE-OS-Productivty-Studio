@@ -7,6 +7,7 @@ import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
 import { BackerDetails, BackerEmpty, BackerNotice, BackerNotFound, DeskSkeleton, SectionSkeleton, isBusy, isProjectId, plainError } from "@/components/backer/BackerStates";
+import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import BackerShell from "@/components/backer/BackerShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -174,10 +175,11 @@ const CollabDeskPage = () => {
   if (!project) return <BackerShell><BackerNotFound /></BackerShell>;
 
   return (
-    <BackerShell>
-      <Link to={`/pitch/${projectId}`} className="text-sm text-neutral-600 underline">Pitch card</Link>
+    <BackerShell hasPrice={(tiersQuery.data ?? []).some((tier: { price_sol: number }) => Number(tier.price_sol) > 0)}>
+      <p className="rz-desk-meta">Collab · 03</p>
+      <Link to={`/pitch/${projectId}`} className="text-sm text-muted-foreground underline">Pitch card</Link>
       <h1 className="mt-2 font-display text-4xl">Payouts</h1>
-      <p className="mt-2 text-sm text-neutral-600">
+      <p className="mt-2 text-sm text-muted-foreground">
         {project?.title ?? "Project"} · the team list comes from rhozeland.com.
       </p>
       <div className="mt-4"><BackerDisclaimer /></div>
@@ -190,7 +192,7 @@ const CollabDeskPage = () => {
         { state: publishPost, message: "The post couldn’t save.", retry: () => publishPost.mutate() },
         { state: holderGate, message: "Access couldn’t be checked.", retry: () => holderGate.mutate() },
       ].map(({ state, message, retry }) => state.error ? <BackerNotice className="mt-4" key={message} message={plainError(state.error, message)} onRetry={retry} retrying={state.isPending} /> : null)}
-      <section className="mt-5 rounded-3xl border border-white/80 bg-white p-4">
+      <section className="rz-desk-section backer-card mt-5 rounded-3xl border border-border/80 bg-card p-4">
         <h2 className="text-sm font-semibold">Roster</h2>
         {isBusy(rosterQuery) ? <SectionSkeleton /> : rosterQuery.error ? <BackerNotice message={plainError(rosterQuery.error, "The team list couldn’t load.")} onRetry={() => { void rosterQuery.refetch(); }} retrying={rosterQuery.isFetching} /> : <ul className="mt-2 space-y-2 text-sm">
           {(rosterQuery.data ?? []).map((member: any) => (
@@ -206,23 +208,23 @@ const CollabDeskPage = () => {
       <BackerDetails className="mt-4">
         {project.linked_token_mint ? <p className="break-all text-sm text-muted-foreground">Linked token: {project.linked_token_mint}</p> : <BackerEmpty message="This project can run without a token." actionLabel="View pitch" to={`/pitch/${projectId}`} />}
         <h2 className="text-sm font-semibold">Project coin</h2>
-        <p className="text-xs text-neutral-500">Optional. DevNet only. Leave it off and the project has no coin.</p>
+        <p className="text-xs text-muted-foreground">Optional. DevNet only. Leave it off and the project has no coin.</p>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={coinOn} onChange={(event) => setCoinOn(event.target.checked)} />
           Tokenize this project
         </label>
-        <Input value={coinMint} onChange={(event) => setCoinMint(event.target.value)} placeholder="DevNet mint" className="bg-white font-mono text-xs" />
-        <Input value={coinSymbol} onChange={(event) => setCoinSymbol(event.target.value)} placeholder="Symbol" className="bg-white" />
-        <Input value={coinSupply} onChange={(event) => setCoinSupply(event.target.value)} placeholder="Supply" className="bg-white" />
+        <Input value={coinMint} onChange={(event) => setCoinMint(event.target.value)} placeholder="DevNet mint" className="bg-card font-mono text-xs" />
+        <Input value={coinSymbol} onChange={(event) => setCoinSymbol(event.target.value)} placeholder="Symbol" className="bg-card" />
+        <Input value={coinSupply} onChange={(event) => setCoinSupply(event.target.value)} placeholder="Supply" className="bg-card" />
         <Button type="button" variant="outline" onClick={() => saveCoin.mutate()} disabled={saveCoin.isPending}>
           Save project coin
         </Button>
       </BackerDetails>
 
-      <section className="mt-4 rounded-3xl border border-white/80 bg-white p-4 space-y-3">
+      <section className="rz-desk-section backer-card mt-4 rounded-3xl border border-border/80 bg-card p-4 space-y-3">
         <h2 className="text-sm font-semibold">Splits</h2>
-        <label className="block text-xs text-neutral-500" htmlFor="fee-bps">Platform fee, basis points (default 0)</label>
-        <Input id="fee-bps" value={feeBps} onChange={(event) => setFeeBps(event.target.value)} className="bg-white" />
+        <label className="block text-xs text-muted-foreground" htmlFor="fee-bps">Platform fee, basis points (default 0)</label>
+        <Input id="fee-bps" value={feeBps} onChange={(event) => setFeeBps(event.target.value)} className="bg-card" />
         <Button type="button" variant="outline" onClick={() => saveSplits.mutate()} disabled={saveSplits.isPending}>
           Save suggested splits
         </Button>
@@ -244,29 +246,29 @@ const CollabDeskPage = () => {
         )}
       </section>
 
-      <section className="mt-4 rounded-3xl border border-white/80 bg-white p-4 space-y-3">
+      <section className="rz-desk-section backer-card mt-4 rounded-3xl border border-border/80 bg-card p-4 space-y-3">
         <h2 className="text-sm font-semibold">Backer passes</h2>
-        <Input value={tierName} onChange={(event) => setTierName(event.target.value)} className="bg-white" />
-        <Input value={tierPrice} onChange={(event) => setTierPrice(event.target.value)} className="bg-white" />
-        <Input value={tierPerks} onChange={(event) => setTierPerks(event.target.value)} className="bg-white" />
+        <Input value={tierName} onChange={(event) => setTierName(event.target.value)} className="bg-card" />
+        <Input value={tierPrice} onChange={(event) => setTierPrice(event.target.value)} className="bg-card" />
+        <Input value={tierPerks} onChange={(event) => setTierPerks(event.target.value)} className="bg-card" />
         <Button type="button" variant="outline" onClick={() => addTier.mutate()}>Add pass tier</Button>
         {isBusy(tiersQuery) ? <SectionSkeleton /> : tiersQuery.error ? <BackerNotice message={plainError(tiersQuery.error, "Pass tiers couldn’t load.")} onRetry={() => { void tiersQuery.refetch(); }} retrying={tiersQuery.isFetching} /> : <ul className="text-sm">
           {(tiersQuery.data ?? []).map((tier: any) => (
-            <li key={tier.id}>{tier.name || "Backer pass"}{Number.isFinite(Number(tier.price_sol)) && Number(tier.price_sol) > 0 ? ` · ${Number(tier.price_sol)} SOL` : ""}{tier.perks ? ` · ${tier.perks}` : ""}</li>
+            <li key={tier.id} className="py-2 tabular-nums">{tier.name || "Backer pass"}{Number.isFinite(Number(tier.price_sol)) && Number(tier.price_sol) > 0 ? ` · ${Number(tier.price_sol)} SOL` : ""}{tier.perks ? ` · ${tier.perks}` : ""}{Number(tier.price_sol) > 0 && <CoinGeckoCredit className="mt-1" />}</li>
           ))}
           {tiersQuery.data?.length === 0 && <li><BackerEmpty message="No backer passes yet." actionLabel="View pitch" to={`/pitch/${projectId}`} /></li>}
         </ul>}
       </section>
 
-      <section className="mt-4 rounded-3xl border border-white/80 bg-white p-4 space-y-3">
+      <section className="rz-desk-section backer-card mt-4 rounded-3xl border border-border/80 bg-card p-4 space-y-3">
         <h2 className="text-sm font-semibold">Supporters-only post</h2>
-        <Input value={postBody} onChange={(event) => setPostBody(event.target.value)} placeholder="Note for pass holders" className="bg-white" />
+        <Input value={postBody} onChange={(event) => setPostBody(event.target.value)} placeholder="Note for pass holders" className="bg-card" />
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={supportersOnly} onChange={(event) => setSupportersOnly(event.target.checked)} />
           Supporters only
         </label>
         <Button type="button" variant="outline" onClick={() => publishPost.mutate()} disabled={!postBody}>Save post</Button>
-        <Input value={wallet} onChange={(event) => setWallet(event.target.value)} placeholder="DevNet wallet to check" className="bg-white font-mono text-xs" />
+        <Input value={wallet} onChange={(event) => setWallet(event.target.value)} placeholder="DevNet wallet to check" className="bg-card font-mono text-xs" />
         <Button
           type="button"
           variant="outline"

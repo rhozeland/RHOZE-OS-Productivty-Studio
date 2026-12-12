@@ -68,6 +68,7 @@ const PitchCardPage = () => {
       invokeEdge<BackerQuote>("coingecko-quote", {
         amount: goal,
         currency: "cad",
+        mint: project?.linked_token_mint || handoff?.coin_mint || null,
       }),
   });
 
@@ -83,34 +84,34 @@ const PitchCardPage = () => {
   if (!project && !handoff) return <BackerShell><BackerNotFound /></BackerShell>;
 
   return (
-    <BackerShell>
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">RhozeOS</p>
-      <h1 className="mt-2 font-display text-4xl">Pitch</h1>
-      <p className="mt-2 text-sm text-neutral-600">
-        This card is the project rhozeland.com sent to distribution.
+    <BackerShell hasPrice={hasGoal || !!quoteQuery.data}>
+      <p className="rz-desk-meta">Pitch · 01</p>
+      <h1 className="mt-2 font-display text-4xl">Pitch Room</h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        {title}
       </p>
       <div className="mt-4">
         <BackerDisclaimer />
       </div>
 
       {(project || handoff) && (
-        <article className="backer-card mt-5 overflow-hidden rounded-3xl border border-white/80 bg-white shadow-sm">
+        <article className="backer-card rz-desk-pitch mt-5 overflow-hidden rounded-3xl border border-border/80 bg-card p-3 shadow-sm sm:p-4">
           {media ? (
-            <img src={media} alt="" className="aspect-[16/10] w-full object-cover" />
+            <img src={media} alt="" className="rz-desk-media aspect-[16/10] w-full object-cover" />
           ) : (
-            <div className="aspect-[16/10] w-full bg-gradient-to-br from-neutral-100 to-neutral-200" />
+            <div className="rz-desk-media rz-desk-media-empty aspect-[16/10] w-full" />
           )}
           <div className="space-y-4 p-5">
             <h2 className="font-display text-3xl leading-tight">{title}</h2>
-            {handoff?.creator_name && <p className="text-sm text-neutral-500">{handoff.creator_name}</p>}
-            {story && <p className="text-sm text-neutral-600">{story}</p>}
+            {handoff?.creator_name && <p className="text-sm text-muted-foreground">{handoff.creator_name}</p>}
+            {story && <p className="text-sm text-muted-foreground">{story}</p>}
 
-            {hasGoal && <div className="rounded-2xl bg-neutral-50 px-4 py-4">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Goal</p>
+            {hasGoal && <div className="rounded-2xl bg-muted px-4 py-4">
+              <p className="rz-desk-meta">Goal · CAD</p>
               <p className="mt-1 text-3xl font-semibold tabular-nums">
                 {formatCad(goal)}
               </p>
-              <p className="mt-1 text-xs text-neutral-500">CAD first. USD and SOL use the same live rates as the desk.</p>
+              <p className="mt-1 text-xs text-muted-foreground">CAD first. USD and SOL use the same live rates as the desk.</p>
               {/* The goal conversion is a price, so the credit sits on the card. */}
               <CoinGeckoCredit className="mt-2" />
             </div>}

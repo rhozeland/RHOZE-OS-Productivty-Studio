@@ -408,29 +408,70 @@
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
 }
 
-/* Rhozeland Backer wash. --c1 and --c2 are set per visit from the brand palette. */
-.backer-wash {
-  background-color: #fff;
-  background-image:
-    radial-gradient(70% 45% at 8% -10%, hsl(var(--c1) / 0.32), transparent 70%),
-    radial-gradient(55% 40% at 110% 0%, hsl(var(--c2) / 0.28), transparent 68%);
-  background-size: 140% 140%, 140% 140%;
-  animation: backer-wash 18s ease-in-out infinite alternate;
+/* RhozeOS desk: scoped light tokens and tactile spectral canvas. */
+.backer-wash.rz-desk {
+  --background: 260 38% 97%;
+  --foreground: 240 4% 4.5%;
+  --card: 0 0% 100%;
+  --card-foreground: var(--foreground);
+  --primary: var(--foreground);
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 100%;
+  --secondary-foreground: var(--foreground);
+  --muted: 260 35% 95%;
+  --muted-foreground: 240 2% 46%;
+  --accent: 260 35% 95%;
+  --accent-foreground: var(--foreground);
+  --border: 240 4% 88%;
+  --input: 240 4% 88%;
+  --ring: 240 4% 4.5%;
+  --rz-violet: 251 100% 65%;
+  --rz-blue: 221 100% 62%;
+  --rz-pink: 331 100% 72%;
+  --rz-orange: 29 100% 62%;
+  --rz-lime: 70 85% 65%;
+  --rz-a: var(--rz-violet); --rz-b: var(--rz-blue); --rz-c: var(--rz-pink);
+  --rz-hairline: hsl(var(--foreground) / .08);
+  --rz-shadow: 0 2px 5px hsl(var(--foreground) / .025), 0 18px 50px -20px hsl(var(--foreground) / .15), inset 0 1px 0 hsl(var(--card) / .9);
+  --rz-field: radial-gradient(ellipse at 12% 20%, hsl(var(--rz-a) / .28), transparent 58%), radial-gradient(ellipse at 90% 15%, hsl(var(--rz-b) / .26), transparent 60%), radial-gradient(ellipse at 55% 75%, hsl(var(--rz-c) / .25), transparent 64%), radial-gradient(ellipse at 5% 95%, hsl(var(--rz-lime) / .13), transparent 60%);
+  --rz-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.65' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+  position: relative; isolation: isolate; overflow: clip;
+  background: hsl(var(--background));
 }
-@keyframes backer-wash {
-  from { background-position: 0% 0%, 100% 0%; }
-  to { background-position: 12% 8%, 80% 12%; }
-}
-.backer-card {
-  animation: backer-fade 0.45s ease both;
-}
-@keyframes backer-fade {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .backer-wash,
-  .backer-card {
-    animation: none;
-  }
-}
+.rz-desk[data-palette="solar"] { --rz-a: var(--rz-orange); --rz-b: var(--rz-pink); --rz-c: var(--rz-lime); }
+.rz-desk[data-palette="lagoon"] { --rz-a: var(--rz-blue); --rz-b: var(--rz-lime); --rz-c: var(--rz-violet); }
+.rz-desk[data-palette="bloom"] { --rz-a: var(--rz-pink); --rz-b: var(--rz-orange); --rz-c: var(--rz-violet); }
+.rz-desk[data-palette="ultraviolet"] { --rz-a: var(--rz-violet); --rz-b: var(--rz-pink); --rz-c: var(--rz-blue); }
+.rz-desk::before, .rz-desk::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
+.rz-desk::before { inset: -100px -12% 0; background: var(--rz-field); filter: blur(38px); background-size: 125% 110%; animation: rz-desk-drift 26s ease-in-out infinite alternate; }
+.rz-desk::after { inset: 0; background-image: var(--rz-grain); opacity: .12; mix-blend-mode: multiply; }
+.rz-desk .rz-desk-nav, .rz-desk .rz-desk-footer { border-color: var(--rz-hairline); box-shadow: var(--rz-shadow); }
+.rz-desk .rz-desk-meta { font: 500 10px/1.6 ui-monospace, SFMono-Regular, monospace; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.rz-desk h1, .rz-desk h2, .rz-desk h3 { letter-spacing: 0; }
+.rz-desk .font-display { font-weight: 600; line-height: 1.08; }
+.rz-desk h1 { font-size: 44px; }
+.rz-desk .backer-card, .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section, .rz-desk .rz-desk-empty, .rz-desk [aria-label="Loading project"], .rz-desk [aria-label="Loading pitch"] { border-radius: 28px; border-color: var(--rz-hairline); background-color: hsl(var(--card)); box-shadow: var(--rz-shadow); animation: rz-desk-rise .4s cubic-bezier(.2,.8,.2,1) both; }
+.rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section { padding: 28px; }
+.rz-desk .rz-desk-section:nth-of-type(2), .rz-desk .backer-card:nth-child(2) { animation-delay: 60ms; }
+.rz-desk .rz-desk-section:nth-of-type(3), .rz-desk .backer-card:nth-child(3) { animation-delay: 120ms; }
+.rz-desk .rz-desk-section:nth-of-type(4) { animation-delay: 180ms; }
+.rz-desk .rz-desk-media { border-radius: 20px; box-shadow: inset 0 0 0 1px var(--rz-hairline); overflow: hidden; }
+.rz-desk .rz-desk-media-empty { position: relative; background: var(--rz-field), hsl(var(--muted)); }
+.rz-desk .rz-desk-media-empty::after { content: ""; position: absolute; inset: 0; background: var(--rz-grain); opacity: .12; }
+.rz-desk button, .rz-desk a.inline-flex { border-radius: 999px; transition: transform .18s ease, background-color .18s ease; }
+.rz-desk button:not(:disabled):hover, .rz-desk a.inline-flex:hover { transform: scale(1.02); }
+.rz-desk .rz-desk-tab { font-size: 12px; height: 36px; }
+.rz-desk .rz-desk-tab-active { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.rz-desk .rz-desk-notice { border-color: var(--rz-hairline); background: hsl(var(--card)); box-shadow: var(--rz-shadow); }
+.rz-desk .rz-desk-skeleton { background: linear-gradient(100deg, hsl(var(--muted)) 25%, hsl(var(--card) / .85) 45%, hsl(var(--muted)) 65%); background-size: 240% 100%; animation: rz-desk-shimmer 2.4s ease-in-out infinite; }
+/* Existing quote/feed components inherit the same scoped surface language. */
+.rz-desk .rz-desk-body > ul > li, .rz-desk [aria-label="Loading projects"] > li { border-radius: 28px; border-color: var(--rz-hairline); box-shadow: var(--rz-shadow); }
+.rz-desk .rz-desk-body > ul > li > div:first-child { border-radius: 20px; }
+.rz-desk details { border-color: var(--rz-hairline); background: hsl(var(--card) / .7); }
+.rz-desk details .rz-desk-empty { border: 0; box-shadow: none; background: transparent; padding: 20px 8px; }
+.rz-desk .rz-desk-credit { font-size: 10px; letter-spacing: 0; }
+@keyframes rz-desk-drift { from { background-position: 0% 0%; transform: translate3d(-1%, 0, 0); } to { background-position: 100% 35%; transform: translate3d(1%, 1%, 0); } }
+@keyframes rz-desk-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes rz-desk-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (max-width: 480px) { .rz-desk h1 { font-size: 36px; } .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section { padding: 22px; } .rz-desk .rz-desk-tab { padding-inline: 9px; gap: 4px; font-size: 11px; } }
+@media (prefers-reduced-motion: reduce) { .rz-desk::before, .rz-desk .backer-card, .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section, .rz-desk .rz-desk-empty, .rz-desk .rz-desk-skeleton, .rz-desk [aria-label^="Loading"] { animation: none; } .rz-desk button, .rz-desk a.inline-flex { transition: none; } .rz-desk button:hover, .rz-desk a.inline-flex:hover { transform: none; } }

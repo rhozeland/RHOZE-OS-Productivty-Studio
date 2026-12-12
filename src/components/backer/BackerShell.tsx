@@ -1,43 +1,55 @@
-/**
- * White page with a soft brand wash. The colour pair changes once per visit
- * and then stays put, so a refresh feels new without flickering mid-scroll.
- */
-import { useState, type ReactNode } from "react";
+/** Shared light desk canvas; each project keeps the same palette across pages. */
+import type { ReactNode } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { Flower2, HeartHandshake, Image, UsersRound } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import CoinGeckoCredit from "./CoinGeckoCredit";
 
-const PALETTES = [
-  ["330 78% 56%", "268 78% 60%"],
-  ["178 72% 42%", "210 100% 55%"],
-  ["36 95% 52%", "330 78% 56%"],
-  ["268 78% 60%", "175 60% 55%"],
-];
+const PALETTES = ["Aurora", "Solar", "Lagoon", "Bloom", "Ultraviolet"] as const;
 
-function paletteForVisit(): [string, string] {
-  const key = "rhozeland-backer-wash";
-  try {
-    const saved = sessionStorage.getItem(key);
-    if (saved != null && PALETTES[Number(saved)]) {
-      return PALETTES[Number(saved)] as [string, string];
-    }
-    const index = Math.floor(Math.random() * PALETTES.length);
-    sessionStorage.setItem(key, String(index));
-    return PALETTES[index] as [string, string];
-  } catch {
-    return PALETTES[0] as [string, string];
-  }
+function projectPalette(projectId: string) {
+  let hash = 2166136261;
+  for (const char of projectId.toLowerCase()) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+  return PALETTES[(hash >>> 0) % PALETTES.length];
 }
 
-const BackerShell = ({ children }: { children: ReactNode }) => {
-  const [palette] = useState(paletteForVisit);
+const BackerShell = ({ children, hasPrice = false }: { children: ReactNode; hasPrice?: boolean }) => {
+  const { projectId } = useParams();
+  const { pathname } = useLocation();
+  const palette = projectPalette(projectId || "rhozeland-backer");
+  const tabs = [
+    { label: "Pitch Room", icon: Image, to: projectId ? `/pitch/${projectId}` : "", active: pathname.startsWith("/pitch/") },
+    { label: "Back", icon: HeartHandshake, to: projectId ? `/backer/${projectId}` : "/backer", active: pathname.startsWith("/backer") },
+    { label: "Collab", icon: UsersRound, to: projectId ? `/collab/${projectId}` : "", active: pathname.startsWith("/collab/") },
+  ];
 
   return (
-    <div
-      className="backer-wash -mx-4 -mt-4 min-h-[70vh] px-4 pb-10 pt-4 text-neutral-950 md:-mx-8 md:px-8"
-      style={{ ["--c1" as string]: palette[0], ["--c2" as string]: palette[1] }}
-    >
-      <div className="mx-auto max-w-lg md:max-w-3xl">{children}</div>
+    <div className="backer-wash rz-desk -mx-4 -mt-4 min-h-[70vh] px-4 pb-10 pt-6 text-foreground md:-mx-8 md:px-8" data-palette={palette.toLowerCase()}>
+      <div className="rz-desk-content mx-auto max-w-lg md:max-w-3xl">
+        <nav aria-label="RhozeOS desk" className="rz-desk-nav mx-auto mb-6 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5 backdrop-blur-xl">
+          <Link to="/backer" aria-label="Rhozeland Backer home" className="rz-desk-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground">
+            <Flower2 className="h-5 w-5" strokeWidth={1.6} />
+          </Link>
+          {tabs.map(({ label, icon: Icon, to, active }) => to ? (
+            <Button key={label} asChild variant={active ? "default" : "ghost"} size="sm" className={`rz-desk-tab gap-1.5 rounded-full px-3 ${active ? "rz-desk-tab-active" : ""}`}>
+              <Link to={to} aria-current={active ? "page" : undefined}><Icon className="h-3.5 w-3.5" />{label}</Link>
+            </Button>
+          ) : (
+            <Button key={label} variant="ghost" size="sm" disabled className="rz-desk-tab gap-1.5 rounded-full px-3"><Icon className="h-3.5 w-3.5" />{label}</Button>
+          ))}
+        </nav>
+        <div className="mb-7 flex flex-wrap items-center justify-between gap-2">
+          <Link to="/backer" className="rz-desk-meta">RhozeOS · Rhozeland</Link>
+          <span className="rz-desk-meta">Palette · {palette}</span>
+        </div>
+        <div className="rz-desk-body">{children}</div>
+        <footer className="rz-desk-footer mt-8 flex flex-wrap items-center justify-between gap-3 rounded-full border border-border bg-card/70 px-5 py-4 text-xs text-muted-foreground">
+          <a href="https://rhozeland.com" className="transition-colors hover:text-foreground">Created with Rhozeland</a>
+          {hasPrice && <CoinGeckoCredit />}
+        </footer>
+      </div>
     </div>
   );
 };
 
 export default BackerShell;
-

@@ -54,7 +54,7 @@ export const isFiniteNumber = (value: unknown): value is number =>
 export const Block = ({ className = "" }: { className?: string }) => (
   <div
     aria-hidden
-    className={`animate-pulse rounded-xl bg-neutral-200/60 motion-reduce:animate-none ${className}`.trim()}
+    className={`rz-desk-skeleton rounded-xl bg-muted motion-reduce:animate-none ${className}`.trim()}
   />
 );
 
@@ -71,15 +71,15 @@ export const BackerNotice = ({
 }) => (
   <div
     role="status"
-    className={`flex items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white/80 px-4 py-3 ${className}`.trim()}
+    className={`rz-desk-notice flex items-center justify-between gap-4 rounded-2xl border border-border bg-card/80 px-4 py-3 ${className}`.trim()}
   >
-    <p className="text-sm text-neutral-700">{message}</p>
+    <p className="text-sm text-muted-foreground">{message}</p>
     {onRetry && (
       <Button
         type="button"
         variant="outline"
         size="sm"
-        className="shrink-0 border-neutral-300 bg-white text-neutral-950 hover:bg-neutral-50 hover:text-neutral-950"
+        className="shrink-0 border-input bg-card text-foreground hover:bg-muted hover:text-foreground"
         disabled={retrying}
         onClick={onRetry}
       >
@@ -100,8 +100,8 @@ export const BackerEmpty = ({
   to: string;
   className?: string;
 }) => (
-  <div className={`rounded-3xl border border-white/80 bg-white/90 px-6 py-10 text-center shadow-sm ${className}`.trim()}>
-    <p className="text-base text-neutral-700">{message}</p>
+  <div className={`rz-desk-empty rounded-3xl border border-border/80 bg-card/90 px-6 py-10 text-center shadow-sm ${className}`.trim()}>
+    <p className="text-base text-muted-foreground">{message}</p>
     <Button asChild className="mt-5">
       <Link to={to}>{actionLabel}</Link>
     </Button>
@@ -109,10 +109,10 @@ export const BackerEmpty = ({
 );
 
 export const BackerNotFound = () => (
-  <div className="backer-card mt-6 rounded-3xl border border-white/80 bg-white/95 px-6 py-12 text-center shadow-sm">
-    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">RhozeOS</p>
+  <div className="backer-card mt-6 rounded-3xl border border-border/80 bg-card/95 px-6 py-12 text-center shadow-sm">
+    <p className="rz-desk-meta">RhozeOS</p>
     <h1 className="mt-3 font-display text-3xl">Project not found</h1>
-    <p className="mx-auto mt-3 max-w-sm text-sm text-neutral-600">
+    <p className="mx-auto mt-3 max-w-sm text-sm text-muted-foreground">
       This link doesn't match a project you can see. It may be private or no longer available.
     </p>
     <Button asChild className="mt-6">
@@ -131,20 +131,20 @@ export const BackerDetails = ({
   children: ReactNode;
   className?: string;
 }) => (
-  <details className={`group rounded-2xl border border-neutral-200 bg-white/70 ${className}`.trim()}>
-    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-neutral-700 [&::-webkit-details-marker]:hidden">
+  <details className={`group rounded-2xl border border-border bg-card/70 ${className}`.trim()}>
+    <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
       {label}
-      <ChevronDown className="h-4 w-4 text-neutral-400 transition-transform group-open:rotate-180" />
+      <ChevronDown className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
     </summary>
-    <div className="space-y-5 border-t border-neutral-200 px-4 py-4">{children}</div>
+    <div className="space-y-5 border-t border-border px-4 py-4">{children}</div>
   </details>
 );
 
 export const QuoteSkeleton = () => (
-  <div className="rounded-2xl border border-neutral-200 bg-white p-4" aria-label="Loading live price">
+  <div className="rounded-2xl border border-border bg-card p-4" aria-label="Loading live price">
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       {[0, 1, 2].map((item) => (
-        <div key={item} className="rounded-xl bg-neutral-50 px-3 py-3">
+        <div key={item} className="rounded-xl bg-muted px-3 py-3">
           <Block className="h-3 w-10" />
           <Block className="mt-2 h-6 w-24" />
         </div>
@@ -157,7 +157,7 @@ export const QuoteSkeleton = () => (
 export const FeedSkeleton = () => (
   <ul className="mt-6 space-y-5" aria-label="Loading projects">
     {[0, 1, 2].map((item) => (
-      <li key={item} className="overflow-hidden rounded-3xl border border-white/70 bg-white shadow-sm">
+      <li key={item} className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
         <Block className="aspect-[16/10] w-full rounded-none" />
         <div className="space-y-2 px-5 py-4">
           <Block className="h-6 w-2/3" />
@@ -170,7 +170,7 @@ export const FeedSkeleton = () => (
 );
 
 export const DeskSkeleton = () => (
-  <div className="mt-4 rounded-3xl border border-white/80 bg-white/95 p-5 shadow-sm sm:p-8" aria-label="Loading project">
+  <div className="mt-4 rounded-3xl border border-border/80 bg-card/95 p-5 shadow-sm sm:p-8" aria-label="Loading project">
     <Block className="h-3 w-40" />
     <Block className="mt-4 h-9 w-3/4" />
     <Block className="mt-3 h-4 w-full" />
@@ -185,7 +185,7 @@ export const DeskSkeleton = () => (
 );
 
 export const PitchSkeleton = () => (
-  <div className="mt-6 overflow-hidden rounded-3xl border border-white/80 bg-white shadow-sm" aria-label="Loading pitch">
+  <div className="mt-6 overflow-hidden rounded-3xl border border-border/80 bg-card shadow-sm" aria-label="Loading pitch">
     <Block className="aspect-[16/10] w-full rounded-none" />
     <div className="space-y-4 p-6">
       <Block className="h-8 w-2/3" />

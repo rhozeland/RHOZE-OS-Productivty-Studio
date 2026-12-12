@@ -12,6 +12,7 @@ import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { PublicKey } from "@solana/web3.js";
 import { ArrowLeft, Loader2, Wallet } from "lucide-react";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
+import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import BackerFeed from "@/components/backer/BackerFeed";
 import BackerShell from "@/components/backer/BackerShell";
 import LiquidityBadge from "@/components/backer/LiquidityBadge";
@@ -268,7 +269,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
     },
     onSuccess: (result) => {
       setPhase("");
-      // Keep the signature on screen so the Explorer link stays after the toast.
+      // Keep the receipt link visible after verification.
       setReceipt({ id: result.backingId, signature: result.signature, verified: true });
 
       queryClient.invalidateQueries({ queryKey: ["backer-rows", projectId] });
@@ -296,7 +297,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
   const quote = quoteQuery.data;
   const treasuryAddress = project?.devnet_treasury || DEVNET_TREASURY_ADDRESS;
-  const canSettle = !!quote && !!treasuryAddress && !settle.isPending;
+  const canSettle = !!quote && !quoteQuery.error && !!treasuryAddress && !settle.isPending;
 
   const mediaUrl = project?.pitch_media_url || project?.cover_image_url;
   const backed = totalsQuery.data ?? { count: 0, sol: 0, cad: 0 };
@@ -306,26 +307,25 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
   if (!project) return <BackerShell><BackerNotFound /></BackerShell>;
 
   return (
-    <BackerShell>
-      <Link to="/backer" className="inline-flex items-center gap-1 text-sm text-neutral-600 hover:text-neutral-950">
+    <BackerShell hasPrice={!!quote || Number(project.pitch_ask_cad) > 0 || (backingsQuery.data?.length ?? 0) > 0}>
+      <Link to="/backer" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" /> Feed
       </Link>
-      <div className="mt-3 rounded-3xl border border-white/80 bg-white/95 p-4 shadow-sm sm:p-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">RhozeOS</p>
-        <h1 className="mt-2 font-display text-4xl">Rhozeland Backer</h1>
+      <div className="rz-desk-main-card backer-card mt-3 rounded-3xl border border-border/80 bg-card/95 p-4 shadow-sm sm:p-6">
+        <p className="rz-desk-meta">Back · 02</p>
+        <h1 className="mt-2 font-display text-4xl">{project.title}</h1>
         {project && (
           <>
-            <h2 className="mt-4 text-lg font-semibold">{project.title}</h2>
             {project.description && (
-              <p className="mt-1 text-sm text-neutral-600">{project.description}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{project.description}</p>
             )}
             {mediaUrl && (
-              <img src={mediaUrl} alt="" className="mt-4 aspect-[16/10] w-full rounded-2xl object-cover" />
+              <img src={mediaUrl} alt="" className="rz-desk-media mt-4 aspect-[16/10] w-full rounded-2xl object-cover" />
             )}
             {Number.isFinite(Number(project.pitch_ask_cad)) && Number(project.pitch_ask_cad) > 0 && (
-              <p className="mt-3 text-sm text-neutral-600">
-                Goal {Number(project.pitch_ask_cad).toLocaleString("en-CA", { style: "currency", currency: "CAD" })}
-              </p>
+              <div className="mt-5"><p className="rz-desk-meta">Goal · CAD</p><p className="mt-1 text-2xl font-semibold tabular-nums">
+                {Number(project.pitch_ask_cad).toLocaleString("en-CA", { style: "currency", currency: "CAD" })}
+              </p><CoinGeckoCredit className="mt-2" /></div>
             )}
             <Link to={`/pitch/${projectId}`} className="mt-2 inline-block text-sm font-medium underline">
               Pitch card
@@ -343,9 +343,9 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                 inputMode="decimal"
                 value={amount}
                 onChange={(event) => setAmount(event.target.value)}
-                className="border-neutral-300 bg-white text-neutral-950"
+                className="border-input bg-card text-foreground"
               />
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-100 p-1">
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
                 {CURRENCIES.map((item) => (
                   <Button
                     variant="ghost"
@@ -374,11 +374,11 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
               {quote && <QuoteRateLines quote={quote} />}
               {mint ? <p className="break-all text-sm text-muted-foreground">Linked token{project.linked_token_ticker ? ` · $${project.linked_token_ticker}` : ""}: {mint}</p> : <BackerEmpty message="You can back this project without a token." actionLabel="View pitch" to={`/pitch/${projectId}`} />}
             {isOwner && (
-              <div className="mt-4 rounded-2xl border border-neutral-200 p-3">
+              <div className="mt-4 rounded-2xl border border-border p-3">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium">Tokenize</p>
-                    <p className="text-xs text-neutral-500">Optional. Paste a mint that already exists. RhozeOS does not launch a coin.</p>
+                    <p className="text-xs text-muted-foreground">Optional. Paste a mint that already exists. RhozeOS does not launch a coin.</p>
                   </div>
                   <Switch checked={tokenizeOn} onCheckedChange={setTokenizeOn} />
                 </div>
@@ -387,7 +387,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                     value={mintDraft}
                     onChange={(event) => setMintDraft(event.target.value)}
                     placeholder="Solana mint address"
-                    className="mt-3 border-neutral-300 bg-white font-mono text-xs text-neutral-950"
+                    className="mt-3 border-input bg-card font-mono text-xs text-foreground"
                   />
                 )}
                 <Button
@@ -419,12 +419,12 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                 ) : liquidityQuery.data?.pass != null ? <LiquidityBadge check={liquidityQuery.data} /> : null}
               </div>
             )}
-            <div className="mt-6 rounded-2xl border border-neutral-200 p-4">
+            <div className="mt-6 rounded-2xl border border-border p-4">
               <h3 className="text-sm font-semibold">Devnet treasury</h3>
-              <p className="mt-1 break-all font-mono text-xs text-neutral-600">{treasuryAddress}</p>
+              <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{treasuryAddress}</p>
               {!project.devnet_treasury && (
                 // The fallback address is public. The screen does not name a ticker.
-                <p className="mt-1 text-sm text-neutral-600">
+                <p className="mt-1 text-sm text-muted-foreground">
                   Using the Rhozeland DevNet treasury.
                 </p>
               )}
@@ -434,7 +434,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                     value={treasuryDraft}
                     onChange={(event) => setTreasuryDraft(event.target.value)}
                     placeholder="Devnet address"
-                    className="border-neutral-300 bg-white font-mono text-xs text-neutral-950"
+                    className="border-input bg-card font-mono text-xs text-foreground"
                   />
                   <Button
                     type="button"
@@ -446,13 +446,13 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                   </Button>
                 </div>
               )}
-              <p className="mt-2 text-xs text-neutral-500">
+              <p className="mt-2 text-xs text-muted-foreground">
                 This address receives test SOL only. Switch your wallet to Devnet before you approve.
               </p>
             </div>
 
             </BackerDetails>
-            <div className="sticky bottom-24 z-10 mt-6 rounded-2xl bg-white/95 p-2 shadow-sm backdrop-blur md:bottom-4">
+            <div className="sticky bottom-24 z-10 mt-6 rounded-2xl bg-card/95 p-2 shadow-sm backdrop-blur md:bottom-4">
               {!connected ? (
                 <Button type="button" className="w-full" onClick={() => setVisible(true)}>
                   <Wallet className="h-4 w-4" /> Connect wallet
@@ -473,7 +473,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                   )}
                 </Button>
               )}
-              <p className="mt-2 text-center text-xs text-neutral-500">
+              <p className="mt-2 text-center text-xs text-muted-foreground">
                 RhozeOS checks this Devnet transfer the same way it checks a SOL payment: the signature, the treasury, and the amount.
               </p>
               {receipt && (
@@ -501,13 +501,8 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
               )}
             </div>
 
-            {[
-              [totalsQuery, "Backing totals couldn’t load."],
-              [backingsQuery, "Recent backings couldn’t load."],
-            ].map(([query, message], index) => {
-              const state = query as typeof totalsQuery;
-              return isBusy(state) ? <SectionSkeleton key={index} /> : state.error ? <BackerNotice key={index} message={plainError(state.error, String(message))} onRetry={() => { void state.refetch(); }} retrying={state.isFetching} /> : null;
-            })}
+            {isBusy(totalsQuery) ? <SectionSkeleton /> : totalsQuery.error ? <BackerNotice message={plainError(totalsQuery.error, "Backing totals couldn’t load.")} onRetry={() => { void totalsQuery.refetch(); }} retrying={totalsQuery.isFetching} /> : null}
+            {isBusy(backingsQuery) ? <SectionSkeleton /> : backingsQuery.error ? <BackerNotice message={plainError(backingsQuery.error, "Recent backings couldn’t load.")} onRetry={() => { void backingsQuery.refetch(); }} retrying={backingsQuery.isFetching} /> : null}
             {[
               { state: saveTokenize, message: "The token link couldn’t save.", retry: () => saveTokenize.mutate() },
               { state: saveTreasury, message: "The treasury couldn’t save.", retry: () => saveTreasury.mutate() },
@@ -515,16 +510,16 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
               { state: retryVerify, message: "The transfer couldn’t be verified.", retry: () => retryVerify.mutate() },
             ].map(({ state, message, retry }) => state.error ? <BackerNotice key={message} message={plainError(state.error, message)} onRetry={retry} retrying={state.isPending} /> : null)}
             {(backingsQuery.data?.length ?? 0) > 0 && (
-              <ul className="mt-8 space-y-2 border-t border-neutral-200 pt-4">
+              <ul className="mt-8 space-y-2 border-t border-border pt-4">
                 {backingsQuery.data?.map((row) => (
                   <li key={row.id} className="flex items-start justify-between gap-3 text-sm">
                     <span>
                       <span className="font-medium capitalize">{row.status}</span>
-                      <span className="text-neutral-500">
+                      <span className="text-muted-foreground">
                         {[ [row.amount_sol, "SOL"], [row.amount_cad, "CAD"], [row.amount_usd, "USD"] ].filter(([value]) => Number.isFinite(Number(value)) && Number(value) > 0).map(([value, label]) => ` · ${Number(value)} ${label}`).join("")}
                       </span>
                       {row.failure_reason && (
-                        <span className="block text-xs text-neutral-500">{"This backing couldn’t finish."}</span>
+                        <span className="block text-xs text-muted-foreground">{"This backing couldn’t finish."}</span>
                       )}
                     </span>
                     {row.tx_signature && (
@@ -541,6 +536,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                 ))}
               </ul>
             )}
+            {(backingsQuery.data?.length ?? 0) > 0 && <CoinGeckoCredit className="mt-3" />}
           </>
         )}
       </div>
@@ -552,7 +548,7 @@ const BackerDeskPage = () => {
   const { projectId } = useParams();
   if (!projectId) {
     return (
-      <BackerShell>
+      <BackerShell hasPrice>
         <BackerFeed />
       </BackerShell>
     );
