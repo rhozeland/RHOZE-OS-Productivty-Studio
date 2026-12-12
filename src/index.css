@@ -446,7 +446,7 @@
 .rz-desk::before { inset: -100px -12% 0; background: var(--rz-field); filter: blur(38px); background-size: 125% 110%; animation: rz-desk-drift 26s ease-in-out infinite alternate; }
 .rz-desk::after { inset: 0; background-image: var(--rz-grain); opacity: .12; mix-blend-mode: multiply; }
 .rz-desk .rz-desk-nav, .rz-desk .rz-desk-footer { border-color: var(--rz-hairline); box-shadow: var(--rz-shadow); }
-.rz-desk .rz-desk-meta { font: 500 10px/1.6 ui-monospace, SFMono-Regular, monospace; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+.rz-desk .rz-desk-meta { font: 500 10px/1.6 ui-monospace, SFMono-Regular, monospace; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--foreground) / .64); }
 .rz-desk h1, .rz-desk h2, .rz-desk h3 { letter-spacing: 0; }
 .rz-desk .font-display { font-weight: 600; line-height: 1.08; }
 .rz-desk h1 { font-size: 44px; }
@@ -458,7 +458,7 @@
 .rz-desk .rz-desk-media { border-radius: 20px; box-shadow: inset 0 0 0 1px var(--rz-hairline); overflow: hidden; }
 .rz-desk .rz-desk-media-empty { position: relative; background: var(--rz-field), hsl(var(--muted)); }
 .rz-desk .rz-desk-media-empty::after { content: ""; position: absolute; inset: 0; background: var(--rz-grain); opacity: .12; }
-.rz-desk button, .rz-desk a.inline-flex { border-radius: 999px; transition: transform .18s ease, background-color .18s ease; }
+.rz-desk button, .rz-desk a.inline-flex { border-radius: 999px; transition: transform .18s ease, background-color .18s ease, color .18s ease; }
 .rz-desk button:not(:disabled):hover, .rz-desk a.inline-flex:hover { transform: scale(1.02); }
 .rz-desk .rz-desk-tab { font-size: 12px; height: 36px; }
 .rz-desk .rz-desk-tab-active { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }

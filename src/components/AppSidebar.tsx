@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Flame,
   MessageSquare,
+  Presentation,
 } from "lucide-react";
 
 import { motion } from "framer-motion";
@@ -73,6 +74,7 @@ const FAN_NAV: NavSpec[] = [
   { icon: Home, label: "Home", description: "", path: "/home" },
   { icon: MessageSquare, label: "Connect", description: "", path: "/messages", badgeKey: "inbox_unread" },
   { icon: Layers, label: "Releases", description: "", path: "/my-projects", badgeKey: "milestones_due" },
+  { icon: Presentation, label: "Pitch Room", description: "", path: "/pitch" },
   { icon: Gem, label: "Pass", description: "", path: "/credits" },
 ];
 
@@ -80,6 +82,7 @@ const MUSICIAN_NAV: NavSpec[] = [
   { icon: Home, label: "Home", description: "", path: "/home" },
   { icon: MessageSquare, label: "Connect", description: "", path: "/messages", badgeKey: "inbox_unread" },
   { icon: Layers, label: "Releases", description: "", path: "/my-projects", badgeKey: "milestones_due" },
+  { icon: Presentation, label: "Pitch Room", description: "", path: "/pitch" },
   { icon: Gem, label: "Pass", description: "", path: "/credits" },
 ];
 

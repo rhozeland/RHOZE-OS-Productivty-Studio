@@ -323,7 +323,7 @@ const PitchRoomPage = () => {
     <BackerShell wide hasPrice={side === "artists" && usdPerCad != null && visibleArtists.some((p) => p.goalCad > 0)}>
       <p className="rz-desk-meta">Pitch Room · RhozeOS</p>
       <h1 className="mt-2 font-display text-4xl">Pitch Room</h1>
-      <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
         Where artists and brands meet. Browse pitches, answer an open call, back a project in CAD.
       </p>
 

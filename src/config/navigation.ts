@@ -17,6 +17,7 @@ import {
   Coins,
   Compass,
   Waves,
+  Presentation,
   type LucideIcon,
 } from "lucide-react";
 
@@ -56,6 +57,9 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "messages", label: "Conversations", icon: MessageSquare, path: "/messages" },
   // Projects bare-root redirects into Conversations → Projects tab.
   { id: "projects", label: "Projects", icon: FolderKanban, path: "/projects" },
+  // Pitch Room — public two-sided board (artists pitching, brands calling).
+  // Sits beside Projects: a pitch is a project looking for backing.
+  { id: "pitch", label: "Pitch Room", icon: Presentation, path: "/pitch" },
   { id: "profile", label: "Profile", icon: User, path: "/profile" },
   // Legacy / utility entries
   
