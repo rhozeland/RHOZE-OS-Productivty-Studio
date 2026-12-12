@@ -206,7 +206,7 @@ const StageApproval = ({
           </Badge>
         )}
         {isPaid && milestone && !milestoneApproved && (
-          <Badge variant="secondary" className="gap-1 text-[10px] font-mono">
+          <Badge variant="secondary" className="gap-1 text-[10px] tabular-nums">
             <Coins className="h-3 w-3" />
             {milestone.credit_amount} cr
           </Badge>

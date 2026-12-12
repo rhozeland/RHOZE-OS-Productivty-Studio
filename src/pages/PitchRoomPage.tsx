@@ -1,13 +1,14 @@
 /**
- * Pitch Room. Two sides of the same table: artists pitching projects with a
- * CAD goal, and brands posting open calls. Public to browse; sending a pitch
+ * Pitch Room. Artists pitching projects with a CAD goal lead the page; brands
+ * posting open calls appear as a second side only while a call is open. Public to browse; sending a pitch
  * to a brand needs a signed-in account. Reads existing data only.
  */
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import BackerShell, { projectPalette } from "@/components/backer/BackerShell";
-import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
+import CoverCard from "@/components/CoverCard";
+import { useAuthGate } from "@/components/AuthGateDialog";
 import { BackerEmpty, BackerNotice, Block, isBusy, isFiniteNumber, plainError } from "@/components/backer/BackerStates";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -120,23 +121,10 @@ async function loadBrandCalls(): Promise<BrandCall[]> {
   });
 }
 
-const STEPS = [
-  { n: "01", title: "Pitch", body: "Artists post a project with a CAD goal; brands post an open call." },
-  { n: "02", title: "Connect", body: "Express interest and talk directly. Every conversation moves from New inquiry to In discussion to Terms proposed to Agreement." },
-  { n: "03", title: "Back", body: "Back in CAD, with optional on-chain backing on Solana. Tokens are optional, never required." },
-];
-
 const GridSkeleton = () => (
   <ul className="rz-room-grid mt-6" aria-label="Loading pitches">
     {[0, 1, 2, 3, 4, 5].map((item) => (
-      <li key={item} className="backer-card border p-3">
-        <Block className="aspect-[16/10] w-full rounded-[20px]" />
-        <div className="space-y-2 px-2 pb-2 pt-4">
-          <Block className="h-5 w-2/3" />
-          <Block className="h-3 w-1/3" />
-          <Block className="h-8 w-1/2" />
-        </div>
-      </li>
+      <li key={item}><Block className="aspect-[4/5] w-full rounded-3xl" /></li>
     ))}
   </ul>
 );
@@ -151,40 +139,31 @@ const ChipRow = ({ keys }: { keys: OpenToKey[] }) =>
     </div>
   );
 
-const ArtistCard = ({ pitch, usdPerCad }: { pitch: ArtistPitch; usdPerCad: number | null }) => (
-  <li className="backer-card border" data-palette={projectPalette(pitch.id).toLowerCase()}>
-    <Link to={`/pitch/${pitch.id}`} className="block p-3" aria-label={`Open pitch: ${pitch.title}`}>
-      {pitch.cover ? (
-        <img src={pitch.cover} alt="" loading="lazy" className="rz-desk-media aspect-[16/10] w-full object-cover" />
-      ) : (
-        <div className="rz-desk-media rz-desk-media-empty aspect-[16/10] w-full" />
-      )}
-      <div className="space-y-3 px-2 pb-2 pt-4">
-        <div>
-          <h2 className="font-display text-xl">{pitch.title}</h2>
-          {pitch.creator && <p className="mt-1 text-sm text-muted-foreground">{pitch.creator}</p>}
+const ArtistCard = ({ pitch, usdPerCad, index }: { pitch: ArtistPitch; usdPerCad: number | null; index: number }) => (
+  <li>
+    <CoverCard id={pitch.id} to={`/pitch/${pitch.id}`} cover={pitch.cover} label={`Open pitch: ${pitch.title}`} index={index}>
+      <h2 className="text-2xl leading-tight">{pitch.title}</h2>
+      {pitch.creator && <p className="rz-cover-sub mt-1 text-sm">{pitch.creator}</p>}
+      {pitch.goalCad > 0 && (
+        <div className="mt-4">
+          <p className="rz-cover-meta">Goal</p>
+          <p className="text-2xl tabular-nums">{formatCad(pitch.goalCad)}</p>
+          {usdPerCad != null && <p className="rz-cover-sub text-xs tabular-nums">About {formatUsd(pitch.goalCad * usdPerCad)} USD</p>}
         </div>
-        {pitch.goalCad > 0 && (
-          <div>
-            <p className="rz-desk-meta">Goal · CAD</p>
-            <p className="text-2xl font-semibold tabular-nums">{formatCad(pitch.goalCad)}</p>
-            {usdPerCad != null && (
-              <>
-                <p className="text-xs text-muted-foreground tabular-nums">About {formatUsd(pitch.goalCad * usdPerCad)} USD</p>
-                <CoinGeckoCredit className="mt-1" />
-              </>
-            )}
-          </div>
-        )}
-        <ChipRow keys={pitch.openTo} />
-        {pitch.tokenized && <p className="rz-desk-meta">Token optional</p>}
-      </div>
-    </Link>
+      )}
+      {(pitch.openTo.length > 0 || pitch.tokenized) && (
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {pitch.openTo.map((key) => <span key={key} className="rz-cover-chip">{OPEN_TO.find((o) => o.key === key)?.label}</span>)}
+          {pitch.tokenized && <span className="rz-cover-chip">Token optional</span>}
+        </div>
+      )}
+    </CoverCard>
   </li>
 );
 
 const BrandCard = ({ call }: { call: BrandCall }) => {
   const { user } = useAuth();
+  const { requireAuth } = useAuthGate();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState("");
   const mine = !!user && user.id === call.ownerId;
@@ -229,12 +208,8 @@ const BrandCard = ({ call }: { call: BrandCall }) => {
           <p role="status" className="text-sm text-foreground">Pitch sent. {call.brand} will see it as a new inquiry.</p>
         ) : mine ? (
           <p className="rz-desk-meta">Your open call</p>
-        ) : !user ? (
-          <p className="text-sm text-muted-foreground">
-            <Link to="/auth" className="font-medium text-foreground underline underline-offset-2">Sign in</Link> to pitch to this brand.
-          </p>
         ) : !open ? (
-          <Button type="button" size="sm" onClick={() => setOpen(true)}>Pitch to this brand</Button>
+          <Button type="button" size="sm" onClick={() => { if (requireAuth("Sign in to pitch to this brand")) setOpen(true); }}>Pitch to this brand</Button>
         ) : (
           <form
             className="space-y-2"
@@ -270,11 +245,14 @@ const BrandCard = ({ call }: { call: BrandCall }) => {
 
 const PitchRoomPage = () => {
   const [params, setParams] = useSearchParams();
-  const side: Side = params.get("side") === "brands" ? "brands" : "artists";
+  const wantsBrands = params.get("side") === "brands";
   const selected = (params.get("open") ?? "").split(",").filter((key): key is OpenToKey => OPEN_TO.some((o) => o.key === key));
 
   const artists = useQuery({ queryKey: ["pitch-room", "artists"], queryFn: loadArtistPitches, retry: 1 });
   const brands = useQuery({ queryKey: ["pitch-room", "brands"], queryFn: loadBrandCalls, retry: 1 });
+  // The brand side only exists once there is a real open call to answer.
+  const hasCalls = (brands.data?.length ?? 0) > 0;
+  const side: Side = wantsBrands && hasCalls ? "brands" : "artists";
   const hasGoals = (artists.data ?? []).some((pitch) => pitch.goalCad > 0);
 
   // One quote covers every card: the CAD to USD rate is the same for all goals.
@@ -321,23 +299,12 @@ const PitchRoomPage = () => {
 
   return (
     <BackerShell wide hasPrice={side === "artists" && usdPerCad != null && visibleArtists.some((p) => p.goalCad > 0)}>
-      <p className="rz-desk-meta">Pitch Room · RhozeOS</p>
-      <h1 className="mt-2 font-display text-4xl">Pitch Room</h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-        Where artists and brands meet. Browse pitches, answer an open call, back a project in CAD.
+      <h1 className="font-display text-4xl">Pitch Room</h1>
+      <p className="mt-3 max-w-2xl text-base text-muted-foreground">
+        Projects looking for backing. Open one, read the pitch, back it in CAD.
       </p>
 
-      <ol className="rz-room-steps mt-6">
-        {STEPS.map((step) => (
-          <li key={step.n} className="backer-card border p-5">
-            <p className="rz-desk-meta">{step.n}</p>
-            <h2 className="mt-1 font-display text-lg">{step.title}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
-          </li>
-        ))}
-      </ol>
-
-      <div role="group" aria-label="Pitch Room side" className="rz-desk-nav mt-8 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5">
+      {hasCalls && <div role="group" aria-label="Pitch Room side" className="rz-desk-nav mt-8 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5">
         {([["artists", "Artists pitching"], ["brands", "Brands calling"]] as const).map(([key, label]) => (
           <Button
             key={key}
@@ -351,9 +318,9 @@ const PitchRoomPage = () => {
             {label}
           </Button>
         ))}
-      </div>
+      </div>}
 
-      {available.length > 0 && (
+      {available.length > 1 && (
         <div role="group" aria-label="Open to" className="mt-4 flex flex-wrap items-center gap-2">
           <span className="rz-desk-meta mr-1">Open to</span>
           {available.map((option) => {
@@ -385,7 +352,7 @@ const PitchRoomPage = () => {
       {active.data && items.length === 0 && (
         side === "artists"
           ? <BackerEmpty className="mt-6" message="No pitches yet." actionLabel="Pitch a project" to="/backer" />
-          : <BackerEmpty className="mt-6" message="No open calls yet." actionLabel="Post an open call" to="/discover" />
+          : null
       )}
 
       {active.data && items.length > 0 && visibleCount === 0 && (
@@ -397,7 +364,7 @@ const PitchRoomPage = () => {
 
       {side === "artists" && visibleArtists.length > 0 && (
         <ul className="rz-room-grid mt-6">
-          {visibleArtists.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} usdPerCad={usdPerCad} />)}
+          {visibleArtists.map((pitch, index) => <ArtistCard key={pitch.id} pitch={pitch} usdPerCad={usdPerCad} index={index} />)}
         </ul>
       )}
       {side === "brands" && visibleBrands.length > 0 && (

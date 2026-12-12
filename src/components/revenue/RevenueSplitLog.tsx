@@ -62,7 +62,7 @@ const RevenueSplitLog = ({ configId }: RevenueSplitLogProps) => {
           <BarChart3 className="h-5 w-5 text-accent" />
           <h3 className="font-display text-lg font-semibold text-foreground">Split history</h3>
         </div>
-        <Badge variant="secondary" className="font-mono">
+        <Badge variant="secondary" className="tabular-nums">
           {totalRevenue} cr total
         </Badge>
       </div>
@@ -95,7 +95,7 @@ const RevenueSplitLog = ({ configId }: RevenueSplitLogProps) => {
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    <Badge variant="outline" className="gap-1 font-mono text-xs">
+                    <Badge variant="outline" className="gap-1 tabular-nums text-xs">
                       <ExternalLink className="h-3 w-3" />
                       on-chain
                     </Badge>

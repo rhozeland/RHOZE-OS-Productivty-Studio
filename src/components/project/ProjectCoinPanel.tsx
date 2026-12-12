@@ -274,7 +274,7 @@ const ProjectCoinPanel = ({ projectId, isOwner, project }: Props) => {
               <p className="text-[10px] uppercase tracking-widest text-emerald-300/80 font-bold">
                 Creator rewards
               </p>
-              <p className="text-[10px] text-slate-500 font-mono">≈ 5 bps of volume</p>
+              <p className="text-[10px] text-slate-500 tabular-nums">≈ 5 bps of volume</p>
             </div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="font-display text-xl font-bold text-emerald-300 tabular-nums">
@@ -341,7 +341,7 @@ const ProjectCoinPanel = ({ projectId, isOwner, project }: Props) => {
         )}
       </div>
 
-      <div className="relative px-5 pb-3 flex items-center justify-between text-[10px] text-slate-500 font-mono">
+      <div className="relative px-5 pb-3 flex items-center justify-between text-[10px] text-slate-500 tabular-nums">
         <span>
           {mint.slice(0, 6)}…{mint.slice(-6)}
         </span>

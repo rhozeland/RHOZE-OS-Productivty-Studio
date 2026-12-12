@@ -3,7 +3,7 @@ import { Navigate } from "react-router-dom";
 import { LegacyAliasRedirect } from "@/components/LegacyAliasRedirect";
 import LegacyEventRedirect from "@/components/LegacyEventRedirect";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import FlowAuthGuard from "@/components/FlowAuthGuard";
+import SmartboardsPage from "@/pages/SmartboardsPage";
 import { NAV_ALIASES } from "@/config/navigation";
 import HomeFeedPage from "@/pages/HomeFeedPage";
 import SceneRoomPage from "@/pages/SceneRoomPage";
@@ -95,8 +95,8 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/pitch", element: <PitchRoomPage /> },
   { path: "/pitch/:projectId", element: <PitchCardPage /> },
   { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },
-  { path: "/backer", element: <ProtectedRoute><BackerDeskPage /></ProtectedRoute> },
-  { path: "/backer/:projectId", element: <ProtectedRoute><BackerDeskPage /></ProtectedRoute> },
+  { path: "/backer", element: <BackerDeskPage /> },
+  { path: "/backer/:projectId", element: <BackerDeskPage /> },
   { path: "/projects/:id/canvas", element: <ProjectCanvasPage /> },
   { path: "/release/:slug", element: <ReleasePage /> },
   { path: "/ar-splitter", element: <ArSplitterGuidePage /> },
@@ -108,11 +108,11 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/purchases", element: <Navigate to="/credits?tab=activity" replace /> },
   { path: "/rewards", element: <Navigate to="/credits?tab=how" replace /> },
   { path: "/swaps", element: <SwapHistoryPage /> },
-  { path: "/flow", element: <FlowAuthGuard><FlowModePage /></FlowAuthGuard> },
+  { path: "/flow", element: <FlowModePage /> },
   { path: "/launchpad", element: <Navigate to="/discover" replace /> },
   { path: "/launchpad/:id", element: <Navigate to="/discover" replace /> },
   { path: "/coin/:slug", element: <Navigate to="/discover" replace /> },
-  { path: "/smartboards", element: <Navigate to="/projects" replace /> },
+  { path: "/smartboards", element: <SmartboardsPage /> },
   { path: "/smartboards/:id", element: <SmartboardDetailPage /> },
   { path: "/drop-rooms", element: <Navigate to="/projects" replace /> },
   { path: "/drop-rooms/:id", element: <DropRoomDetailPage /> },

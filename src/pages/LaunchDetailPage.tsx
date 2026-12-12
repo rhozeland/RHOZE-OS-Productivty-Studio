@@ -245,7 +245,7 @@ const LaunchDetailPage = () => {
               <div className="flex items-center gap-2 flex-wrap">
                 <h1 className="text-xl md:text-2xl font-bold">
                   {launch.name}
-                  <span className="text-sm md:text-base text-muted-foreground font-mono ml-2 align-middle">
+                  <span className="text-sm md:text-base text-muted-foreground tabular-nums ml-2 align-middle">
                     · ${launch.ticker}
                   </span>
                 </h1>
@@ -299,7 +299,7 @@ const LaunchDetailPage = () => {
                     {!traderView && <Sparkles className="h-2.5 w-2.5" />}
                     {primaryLabel}
                   </div>
-                  <div className="text-2xl md:text-3xl font-mono font-bold mt-0.5">
+                  <div className="text-2xl md:text-3xl tabular-nums font-bold mt-0.5">
                     {primaryValue} <span className="text-sm text-muted-foreground">$RHOZE</span>
                   </div>
                   {!traderView && (
@@ -318,7 +318,7 @@ const LaunchDetailPage = () => {
                     traderView ? (
                       <div
                         className={cn(
-                          "text-base font-mono font-semibold mt-0.5 flex items-center gap-1",
+                          "text-base tabular-nums font-semibold mt-0.5 flex items-center gap-1",
                           pnlPositive ? "text-emerald-500" : "text-rose-500",
                         )}
                       >
@@ -336,7 +336,7 @@ const LaunchDetailPage = () => {
                       </div>
                     ) : (
                       <>
-                        <div className="text-base font-mono font-semibold mt-0.5">
+                        <div className="text-base tabular-nums font-semibold mt-0.5">
                           {fmt(myValueRhoze)}{" "}
                           <span className="text-[10px] text-muted-foreground">$RHOZE</span>
                         </div>
@@ -355,7 +355,7 @@ const LaunchDetailPage = () => {
                   <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
                     {peopleLabel}
                   </div>
-                  <div className="text-base font-mono font-semibold mt-0.5">
+                  <div className="text-base tabular-nums font-semibold mt-0.5">
                     {holderCount === null ? "—" : holderCount.toLocaleString()}
                   </div>
                 </div>
@@ -369,7 +369,7 @@ const LaunchDetailPage = () => {
                           <div className="text-[10px] uppercase tracking-wide text-muted-foreground flex items-center gap-1">
                             Price <Info className="h-2.5 w-2.5 opacity-60" />
                           </div>
-                          <div className="text-base font-mono font-semibold mt-0.5">
+                          <div className="text-base tabular-nums font-semibold mt-0.5">
                             {fmtTiny(priceRhoze)}
                             <span className="text-[10px] text-muted-foreground ml-1">$RHOZE</span>
                           </div>
@@ -385,7 +385,7 @@ const LaunchDetailPage = () => {
                     <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
                       Status
                     </div>
-                    <div className="text-base font-mono font-semibold mt-0.5 capitalize">
+                    <div className="text-base tabular-nums font-semibold mt-0.5 capitalize">
                       {launch.status}
                     </div>
                   </div>
@@ -431,7 +431,7 @@ const LaunchDetailPage = () => {
                   </span>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-2 font-mono">
+              <div className="grid grid-cols-2 gap-2 tabular-nums">
                 <div>
                   <div className="text-[10px] text-muted-foreground uppercase tracking-wide">Paid to creator</div>
                   <div>{Number(launch.creator_payout_rhoze).toLocaleString(undefined, { maximumFractionDigits: 0 })} $RHOZE</div>
@@ -447,7 +447,7 @@ const LaunchDetailPage = () => {
           {isCreator && (
             <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 p-3 text-xs">
               <span className="text-emerald-500 font-semibold">Your earnings:</span>{" "}
-              <span className="font-mono">{(Number(launch.creator_fees_earned) * 100).toFixed(2)} $RHOZE</span>
+              <span className="tabular-nums">{(Number(launch.creator_fees_earned) * 100).toFixed(2)} $RHOZE</span>
               <span className="text-muted-foreground">
                 {" "}
                 · {launch.creator_fee_bps / 100}% of every backing & withdrawal
@@ -502,7 +502,7 @@ const LaunchDetailPage = () => {
                       {trades.map((t) => (
                         <div
                           key={t.id}
-                          className="grid grid-cols-4 items-center gap-2 text-xs font-mono py-1.5 px-1 border-b border-border/30 last:border-0"
+                          className="grid grid-cols-4 items-center gap-2 text-xs tabular-nums py-1.5 px-1 border-b border-border/30 last:border-0"
                         >
                           <span
                             className={
@@ -625,7 +625,7 @@ const Stat = ({
       {icon}
       {label}
     </div>
-    <div className="text-sm font-mono font-semibold mt-0.5 truncate">{value}</div>
+    <div className="text-sm tabular-nums font-semibold mt-0.5 truncate">{value}</div>
   </div>
 );
 
@@ -654,7 +654,7 @@ const AddressRow = ({
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-mono text-xs truncate hover:text-emerald-500 transition-colors"
+          className="tabular-nums text-xs truncate hover:text-emerald-500 transition-colors"
           title={address}
         >
           {address.slice(0, 6)}…{address.slice(-6)}
@@ -698,7 +698,7 @@ const OnChainAddressesCard = ({
           <h2 className="text-sm font-semibold">
             {onChain ? "On-chain addresses" : "Contract address"}
           </h2>
-          <Badge variant="outline" className="text-[10px] font-mono">
+          <Badge variant="outline" className="text-[10px] tabular-nums">
             {onChain ? (LAUNCHPAD_NETWORK === "devnet" ? "Devnet" : "Mainnet") : "Simulated"}
           </Badge>
         </div>
@@ -719,7 +719,7 @@ const OnChainAddressesCard = ({
             )}
             {!onChain && (
               <p className="text-[10px] text-muted-foreground pt-2 leading-relaxed">
-                Vanity address ending in <span className="font-mono">RHOZE</span>. Trades are
+                Vanity address ending in <span className="tabular-nums">RHOZE</span>. Trades are
                 simulated against the bonding curve and stay on the platform. When the on-chain
                 program ships, holdings migrate 1:1 and this becomes a real Solana mint.
               </p>
@@ -743,7 +743,7 @@ const SimulatedAddressRow = ({ label, address }: { label: string; address: strin
         {label}
       </span>
       <div className="flex items-center gap-1 min-w-0">
-        <span className="font-mono text-xs truncate" title={address}>
+        <span className="tabular-nums text-xs truncate" title={address}>
           {address.slice(0, 6)}…{address.slice(-8)}
         </span>
         <button

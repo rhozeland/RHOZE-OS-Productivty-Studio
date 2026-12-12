@@ -26,9 +26,9 @@ const ROLE_ACCENTS: Record<string, string> = {
   "3d-artist": "bg-cyan-500",
   writer: "bg-yellow-500",
   "fashion-designer": "bg-pink-500",
-  developer: "bg-violet-500",
+  developer: "bg-brand-pink",
   creator: "bg-teal-500",
-  curator: "bg-purple-500",
+  curator: "bg-brand-pink",
   performer: "bg-red-500",
 };
 const accentFor = (id: string) => ROLE_ACCENTS[id] ?? "bg-foreground/40";

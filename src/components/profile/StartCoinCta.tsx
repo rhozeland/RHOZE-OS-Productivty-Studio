@@ -30,7 +30,7 @@ export default function StartCoinCta({ creatorName, className }: Props) {
     <section
       className={[
         "relative overflow-hidden rounded-2xl border border-foreground/20",
-        "bg-gradient-to-br from-amber-500/[0.08] via-fuchsia-500/[0.06] to-violet-500/[0.10]",
+        "bg-gradient-to-br from-amber-500/[0.08] via-fuchsia-500/[0.06] to-brand-pink/[0.10]",
         "p-5",
         className ?? "",
       ].join(" ")}

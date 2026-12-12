@@ -66,7 +66,7 @@ const LaunchCard = ({ l }: { l: Launch }) => {
             )}
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-mono font-bold">${l.ticker}</span>
+                <span className="tabular-nums font-bold">${l.ticker}</span>
                 {l.status === "graduated" && (
                   <Badge variant="secondary" className="h-4 px-1.5 text-[10px] gap-0.5">
                     <GraduationCap className="h-2.5 w-2.5" /> Grad
@@ -84,7 +84,7 @@ const LaunchCard = ({ l }: { l: Launch }) => {
           {l.mint_address && <MintAddressChip address={l.mint_address} size="xs" />}
 
             <div className="space-y-1">
-              <div className="flex justify-between text-[10px] text-muted-foreground font-mono">
+              <div className="flex justify-between text-[10px] text-muted-foreground tabular-nums">
                 <span>{Number(l.real_sol_reserves).toFixed(2)} $RHOZE raised</span>
                 <span>{Number(l.graduation_sol_target).toFixed(2)} $RHOZE goal</span>
               </div>

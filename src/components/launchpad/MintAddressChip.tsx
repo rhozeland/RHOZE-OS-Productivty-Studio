@@ -35,7 +35,7 @@ const MintAddressChip = ({ address, size = "sm", className }: Props) => {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-border/50 bg-muted/40 px-2 font-mono",
+        "inline-flex items-center gap-1 rounded-full border border-border/50 bg-muted/40 px-2 tabular-nums",
         size === "xs" ? "h-5 text-[10px]" : "h-6 text-[11px]",
         className,
       )}

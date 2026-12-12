@@ -198,7 +198,7 @@ const InvestUnlockSheet = ({ open, onOpenChange, artistId, artistName }: Props) 
                   <TrendingUp className="h-3.5 w-3.5 text-emerald-500" />
                   {MARKET_GROWTH_LABEL}
                 </span>
-                <span className="font-mono tabular-nums">{growthPct.toFixed(1)}%</span>
+                <span className="tabular-nums tabular-nums">{growthPct.toFixed(1)}%</span>
               </div>
               <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                 <div
@@ -224,7 +224,7 @@ const InvestUnlockSheet = ({ open, onOpenChange, artistId, artistName }: Props) 
                 max={maxSpend}
                 value={spend}
                 onChange={(e) => setSpend(Math.max(1, Number(e.target.value) || 0))}
-                className="font-mono"
+                className="tabular-nums"
               />
               {maxSpend > 0 && (
                 <Slider
@@ -239,7 +239,7 @@ const InvestUnlockSheet = ({ open, onOpenChange, artistId, artistName }: Props) 
 
             <div className="rounded-xl border border-border/60 bg-card/60 p-3 flex items-center justify-between text-sm">
               <span className="text-muted-foreground">You receive</span>
-              <span className="font-mono font-semibold tabular-nums">
+              <span className="tabular-nums font-semibold tabular-nums">
                 ≈ {estShares.toLocaleString(undefined, { maximumFractionDigits: 2 })}{" "}
                 ${launch.ticker}
               </span>

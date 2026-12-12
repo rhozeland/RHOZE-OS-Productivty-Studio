@@ -78,7 +78,7 @@ const MilestoneTrack = ({ milestones, contractId, canManage }: Props) => {
               ].join(" ")}
             >
               <div className="flex items-start justify-between gap-2 mb-3">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                <span className="text-[10px] tabular-nums uppercase tracking-wider text-muted-foreground">
                   M{(m.sort_order ?? i) + 1}
                 </span>
                 <button

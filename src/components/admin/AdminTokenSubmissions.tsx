@@ -144,10 +144,10 @@ const AdminTokenSubmissions = () => {
                 <div className="mt-2 space-y-1 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="text-muted-foreground w-16 shrink-0">Pending:</span>
-                    <span className="font-mono text-foreground">
+                    <span className="tabular-nums text-foreground">
                       {r.token_ticker_pending ? `$${r.token_ticker_pending} · ` : ""}
                     </span>
-                    <span className="font-mono text-muted-foreground break-all">
+                    <span className="tabular-nums text-muted-foreground break-all">
                       {r.token_mint_address_pending}
                     </span>
                     {pumpUrl && (
@@ -164,7 +164,7 @@ const AdminTokenSubmissions = () => {
                   {(r.token_mint_address || r.token_ticker) && (
                     <div className="flex items-center gap-2 opacity-70">
                       <span className="text-muted-foreground w-16 shrink-0">Current:</span>
-                      <span className="font-mono">
+                      <span className="tabular-nums">
                         {r.token_ticker ? `$${r.token_ticker} · ` : ""}
                         {r.token_mint_address || "—"}
                       </span>

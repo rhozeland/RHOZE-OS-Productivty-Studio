@@ -1,10 +1,8 @@
 /**
  * Rhozeland gradient palette — single source of truth.
  *
- * Pulled from the official Rhozeland brand site (mint 170 · pink 300 ·
- * lavender 260 · peach 20) and extended with the in-app accents
- * (fuchsia 292 · amber 38 · rose 330 · sky 200) so the same warm/pastel
- * family carries from the marketing site into the app.
+ * Brand Guide 2025 hues only: pink #F24CAE · sky #7CD5F0 · orange #F78D11 ·
+ * mint #70CDA9 · yellow #FAE704. No violet or lavender.
  *
  * One colourway is picked per UTC day → the platform gets a fresh
  * personality every morning while still reading as Rhozeland.
@@ -45,42 +43,42 @@ export const RHOZE_GRADIENTS: RhozeGradient[] = [
   {
     id: "bloom",
     name: "Bloom",
-    stops: ["330 81% 60%", "292 84% 61%", "170 60% 55%"],
-    text: linear("330 81% 60%", "292 84% 61%", "170 60% 55%"),
-    surface: surface("300 60% 80%", "260 50% 85%", "170 50% 80%"),
-    halo: halo("330 81% 60%", "292 84% 61%", "170 60% 55%"),
+    stops: ["325 86% 62%", "325 86% 62%", "157 48% 62%"],
+    text: linear("325 86% 62%", "325 86% 62%", "157 48% 62%"),
+    surface: surface("325 86% 86%", "194 79% 86%", "170 50% 80%"),
+    halo: halo("325 86% 62%", "325 86% 62%", "157 48% 62%"),
   },
   {
     id: "sunrise",
     name: "Sunrise",
-    stops: ["20 90% 65%", "330 81% 60%", "260 50% 70%"],
-    text: linear("20 90% 65%", "330 81% 60%", "260 50% 70%"),
-    surface: surface("20 80% 82%", "330 70% 85%", "260 50% 85%"),
-    halo: halo("20 90% 65%", "330 81% 60%", "260 50% 70%"),
+    stops: ["32 94% 58%", "325 86% 62%", "194 79% 71%"],
+    text: linear("32 94% 58%", "325 86% 62%", "194 79% 71%"),
+    surface: surface("20 80% 82%", "330 70% 85%", "194 79% 86%"),
+    halo: halo("32 94% 58%", "325 86% 62%", "194 79% 71%"),
   },
   {
     id: "mint-fizz",
     name: "Mint Fizz",
-    stops: ["170 60% 55%", "200 75% 60%", "260 50% 70%"],
-    text: linear("170 60% 55%", "200 75% 60%", "260 50% 70%"),
-    surface: surface("170 60% 80%", "200 70% 82%", "260 40% 85%"),
-    halo: halo("170 60% 55%", "200 75% 60%", "260 50% 70%"),
+    stops: ["157 48% 62%", "194 79% 71%", "194 79% 71%"],
+    text: linear("157 48% 62%", "194 79% 71%", "194 79% 71%"),
+    surface: surface("170 60% 80%", "200 70% 82%", "194 79% 86%"),
+    halo: halo("157 48% 62%", "194 79% 71%", "194 79% 71%"),
   },
   {
     id: "pastel-drift",
     name: "Pastel Drift",
-    stops: ["260 50% 70%", "300 60% 70%", "20 90% 70%"],
-    text: linear("260 50% 70%", "300 60% 70%", "20 90% 70%"),
-    surface: surface("260 50% 85%", "300 60% 85%", "20 80% 85%"),
-    halo: halo("260 50% 70%", "300 60% 70%", "20 90% 70%"),
+    stops: ["194 79% 71%", "325 86% 70%", "32 94% 62%"],
+    text: linear("194 79% 71%", "325 86% 70%", "32 94% 62%"),
+    surface: surface("194 79% 86%", "325 86% 86%", "20 80% 85%"),
+    halo: halo("194 79% 71%", "325 86% 70%", "32 94% 62%"),
   },
   {
     id: "aurora",
     name: "Aurora",
-    stops: ["170 60% 55%", "292 84% 61%", "38 92% 55%"],
-    text: linear("170 60% 55%", "292 84% 61%", "38 92% 55%"),
-    surface: surface("170 50% 80%", "292 60% 82%", "38 80% 82%"),
-    halo: halo("170 60% 55%", "292 84% 61%", "38 92% 55%"),
+    stops: ["157 48% 62%", "325 86% 62%", "32 94% 52%"],
+    text: linear("157 48% 62%", "325 86% 62%", "32 94% 52%"),
+    surface: surface("170 50% 80%", "325 80% 84%", "38 80% 82%"),
+    halo: halo("157 48% 62%", "325 86% 62%", "32 94% 52%"),
   },
 ];
 

@@ -1046,7 +1046,7 @@ const SettingsPage = () => {
         <p className="text-xs text-muted-foreground">Your connected Solana wallet address is stored here for on-chain features.</p>
         {(profile as any)?.wallet_address ? (
           <div className="space-y-2">
-            <code className="block text-sm font-mono bg-muted px-3 py-2 rounded-lg truncate">
+            <code className="block text-sm tabular-nums bg-muted px-3 py-2 rounded-lg truncate">
               {(profile as any).wallet_address}
             </code>
             <PendingWalletChangeNotice
@@ -1163,7 +1163,7 @@ const SettingsPage = () => {
         <div>
           <p className="text-sm font-semibold text-foreground">Email address</p>
           <p className="text-xs text-muted-foreground">
-            Currently <span className="font-mono">{user?.email}</span>. We'll send a confirmation
+            Currently <span className="tabular-nums">{user?.email}</span>. We'll send a confirmation
             link to both addresses before the change takes effect.
           </p>
         </div>

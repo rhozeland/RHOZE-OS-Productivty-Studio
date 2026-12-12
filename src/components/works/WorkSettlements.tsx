@@ -215,10 +215,10 @@ const WorkSettlements = ({ userId }: WorkSettlementsProps) => {
             Per-Work Settlements
           </span>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="font-mono text-[10px]">
+            <Badge variant="outline" className="tabular-nums text-[10px]">
               {totals.events} events · {totals.onChain} on-chain
             </Badge>
-            <Badge variant="secondary" className="font-mono text-xs">
+            <Badge variant="secondary" className="tabular-nums text-xs">
               {fmt(totals.gross)} gross
             </Badge>
           </div>
@@ -238,7 +238,7 @@ const WorkSettlements = ({ userId }: WorkSettlementsProps) => {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-semibold text-foreground truncate">{row.title}</p>
                   <div className="flex items-center gap-2 mt-1 flex-wrap">
-                    <Badge variant="outline" className="font-mono text-[10px] gap-1">
+                    <Badge variant="outline" className="tabular-nums text-[10px] gap-1">
                       <Fingerprint className="h-3 w-3" />
                       {row.contentHash.slice(0, 10)}…{row.contentHash.slice(-6)}
                     </Badge>
@@ -248,7 +248,7 @@ const WorkSettlements = ({ userId }: WorkSettlementsProps) => {
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        <Badge variant="outline" className="gap-1 font-mono text-[10px]">
+                        <Badge variant="outline" className="gap-1 tabular-nums text-[10px]">
                           <ExternalLink className="h-3 w-3" />
                           anchored
                           {row.anchoredAt && ` · ${format(new Date(row.anchoredAt), "MMM d")}`}
@@ -281,7 +281,7 @@ const WorkSettlements = ({ userId }: WorkSettlementsProps) => {
                 </div>
                 <div>
                   <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Platform fee</p>
-                  <p className="text-sm font-semibold text-violet-500">{fmt(row.platform)}</p>
+                  <p className="text-sm font-semibold text-brand-pink">{fmt(row.platform)}</p>
                 </div>
               </div>
 
@@ -293,7 +293,7 @@ const WorkSettlements = ({ userId }: WorkSettlementsProps) => {
                   Open in Works →
                 </Link>
                 {row.onChainEvents > 0 && (
-                  <span className="text-[10px] text-muted-foreground font-mono">
+                  <span className="text-[10px] text-muted-foreground tabular-nums">
                     {row.onChainEvents} of {row.events} events anchored on-chain
                   </span>
                 )}

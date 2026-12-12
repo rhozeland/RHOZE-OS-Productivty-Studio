@@ -213,7 +213,7 @@ const CollabDeskPage = () => {
           <input type="checkbox" checked={coinOn} onChange={(event) => setCoinOn(event.target.checked)} />
           Tokenize this project
         </label>
-        <Input value={coinMint} onChange={(event) => setCoinMint(event.target.value)} placeholder="DevNet mint" className="bg-card font-mono text-xs" />
+        <Input value={coinMint} onChange={(event) => setCoinMint(event.target.value)} placeholder="DevNet mint" className="bg-card tabular-nums text-xs" />
         <Input value={coinSymbol} onChange={(event) => setCoinSymbol(event.target.value)} placeholder="Symbol" className="bg-card" />
         <Input value={coinSupply} onChange={(event) => setCoinSupply(event.target.value)} placeholder="Supply" className="bg-card" />
         <Button type="button" variant="outline" onClick={() => saveCoin.mutate()} disabled={saveCoin.isPending}>
@@ -268,7 +268,7 @@ const CollabDeskPage = () => {
           Supporters only
         </label>
         <Button type="button" variant="outline" onClick={() => publishPost.mutate()} disabled={!postBody}>Save post</Button>
-        <Input value={wallet} onChange={(event) => setWallet(event.target.value)} placeholder="DevNet wallet to check" className="bg-card font-mono text-xs" />
+        <Input value={wallet} onChange={(event) => setWallet(event.target.value)} placeholder="DevNet wallet to check" className="bg-card tabular-nums text-xs" />
         <Button
           type="button"
           variant="outline"

@@ -318,7 +318,7 @@ export default function SupportFlowSheet({
           </Avatar>
           <div className="min-w-0">
             <p className="font-display font-bold truncate">{displayName}</p>
-            <p className="text-sm font-mono text-amber-300">${ticker}</p>
+            <p className="text-sm tabular-nums text-amber-300">${ticker}</p>
           </div>
         </div>
         <p className="text-sm text-white/70 mb-4">
@@ -426,13 +426,13 @@ export default function SupportFlowSheet({
                   How much do you want to back?
                 </p>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-mono text-sm">$</span>
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground tabular-nums text-sm">$</span>
                   <Input
                     type="number"
                     min={1}
                     value={amount}
                     onChange={(e) => setAmount(Math.max(1, Number(e.target.value) || 0))}
-                    className="pl-7 font-mono"
+                    className="pl-7 tabular-nums"
                   />
                 </div>
                 <p className="text-xs text-emerald-600 dark:text-emerald-400">

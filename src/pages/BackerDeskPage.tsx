@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/contexts/AuthContext";
+import { useAuthGate } from "@/components/AuthGateDialog";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeEdge } from "@/lib/backer-api";
 import type { BackerCurrency, BackerQuote, LiquidityCheck, TokenDashboard as TokenDash } from "@/lib/backer";
@@ -45,6 +46,7 @@ const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 const BackerDesk = ({ projectId }: { projectId: string }) => {
   const { user } = useAuth();
+  const { requireAuth } = useAuthGate();
   const queryClient = useQueryClient();
   const { publicKey, sendTransaction, connected } = useWallet();
   const { setVisible } = useWalletModal();
@@ -92,7 +94,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
   }, [projectId]);
 
   const quoteQuery = useQuery({
-    queryKey: ["coingecko-quote", amountNumber, currency, mint],
+    queryKey: ["coingecko-quote", amountNumber, currency, mint, !!user],
     enabled: amountOk && !!project,
     staleTime: 30_000,
     retry: false,
@@ -106,7 +108,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
   const liquidityQuery = useQuery({
     queryKey: ["liquidity-check", mint],
-    enabled: !!project && !!mint && !tokenized,
+    enabled: !!user && !!project && !!mint && !tokenized,
     staleTime: 60_000,
     retry: false,
     queryFn: () => invokeEdge<LiquidityCheck>("liquidity-check", { mint: mint ?? null }),
@@ -114,7 +116,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
   const dashboardQuery = useQuery({
     queryKey: ["token-dashboard", mint],
-    enabled: !!project && tokenized,
+    enabled: !!user && !!project && tokenized,
     staleTime: 60_000,
     retry: false,
     queryFn: () => invokeEdge<TokenDash>("token-dashboard", { mint }),
@@ -387,7 +389,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                     value={mintDraft}
                     onChange={(event) => setMintDraft(event.target.value)}
                     placeholder="Solana mint address"
-                    className="mt-3 border-input bg-card font-mono text-xs text-foreground"
+                    className="mt-3 border-input bg-card tabular-nums text-xs text-foreground"
                   />
                 )}
                 <Button
@@ -421,7 +423,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
             )}
             <div className="mt-6 rounded-2xl border border-border p-4">
               <h3 className="text-sm font-semibold">Devnet treasury</h3>
-              <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{treasuryAddress}</p>
+              <p className="mt-1 break-all tabular-nums text-xs text-muted-foreground">{treasuryAddress}</p>
               {!project.devnet_treasury && (
                 // The fallback address is public. The screen does not name a ticker.
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -434,7 +436,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                     value={treasuryDraft}
                     onChange={(event) => setTreasuryDraft(event.target.value)}
                     placeholder="Devnet address"
-                    className="border-input bg-card font-mono text-xs text-foreground"
+                    className="border-input bg-card tabular-nums text-xs text-foreground"
                   />
                   <Button
                     type="button"
@@ -453,7 +455,11 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
             </BackerDetails>
             <div className="sticky bottom-24 z-10 mt-6 rounded-2xl bg-card/95 p-2 shadow-sm backdrop-blur md:bottom-4">
-              {!connected ? (
+              {!user ? (
+                <Button type="button" className="w-full" onClick={() => requireAuth("Sign in to back this project")}>
+                  Back this project
+                </Button>
+              ) : !connected ? (
                 <Button type="button" className="w-full" onClick={() => setVisible(true)}>
                   <Wallet className="h-4 w-4" /> Connect wallet
                 </Button>

@@ -68,7 +68,7 @@ const SmartboardDetailPage = () => {
   const backHref =
     navState?.backTo ??
     (projectFromMatch ? `/projects/${projectFromMatch[1]}` : "/smartboards");
-  const backLabel = navState?.backLabel ?? (projectFromMatch ? "Back to project" : "Back to Smartboards");
+  const backLabel = navState?.backLabel ?? (projectFromMatch ? "Back to project" : "Back to SmartBoards");
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [chatOpen, setChatOpen] = useState(false);

@@ -3,6 +3,7 @@
  * CoinGecko Pro is called only here (and by the sibling functions), with the
  * COINGECKO_API_KEY secret. The browser never sees the key.
  *
+ * Guests may read the cached SOL rates; signed-in callers may also pass a mint.
  * Optional mint adds a token USD price. A missing token does not fail the SOL quote.
  */
 import { convertQuote } from "../_shared/backer-math.ts";
@@ -18,8 +19,10 @@ Deno.serve(async (req) => {
   }
 
   try {
+    // Read-only price quotes are public. Guests get the cached SOL rates only;
+    // a token lookup (one paid CoinGecko call per new mint) needs a signed-in user.
     const auth = await requireUser(req);
-    if ("response" in auth) return auth.response;
+    const signedIn = !("response" in auth);
 
     const apiKey = coinGeckoKey();
     if (!apiKey) {
@@ -32,7 +35,7 @@ Deno.serve(async (req) => {
     const amount = typeof body.amount === "number" ? body.amount : Number(body.amount);
     const currency = String(body.currency ?? "");
     const mintRaw = typeof body.mint === "string" ? body.mint.trim() : "";
-    const mint = MINT_RE.test(mintRaw) ? mintRaw : "";
+    const mint = signedIn && MINT_RE.test(mintRaw) ? mintRaw : "";
 
     const admin = serviceClient();
     const rates = await getSolRates(admin, apiKey);

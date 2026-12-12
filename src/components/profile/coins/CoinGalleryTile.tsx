@@ -96,7 +96,7 @@ const CoinGalleryTile = ({ mint, ticker: ttk, isPrimary, isOwner, fallbackWallet
           </div>
           <div className="min-w-0 flex-1">
             <p className="font-display text-lg font-bold leading-none">${ttk}</p>
-            <p className="text-[10px] text-muted-foreground font-mono truncate mt-1">
+            <p className="text-[10px] text-muted-foreground tabular-nums truncate mt-1">
               {mint.slice(0, 6)}…{mint.slice(-6)}
             </p>
           </div>

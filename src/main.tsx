@@ -24,7 +24,7 @@ const showBootstrapError = (error: unknown) => {
   root.innerHTML = `
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:hsl(222 47% 11%);color:hsl(210 40% 98%);font-family:system-ui,sans-serif;">
       <div style="max-width:420px;text-align:center;">
-        <h1 style="margin:0 0 12px;font-size:20px;font-weight:700;">Rhozeland couldn't load</h1>
+        <h1 style="margin:0 0 12px;font-size:20px;font-weight:500;">Rhozeland couldn't load</h1>
         <p style="margin:0;color:hsl(215 20% 75%);line-height:1.5;">Please refresh once more. If it keeps happening, the latest app update may still be propagating.</p>
       </div>
     </div>

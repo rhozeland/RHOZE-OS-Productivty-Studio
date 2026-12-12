@@ -159,7 +159,7 @@ const CreatorReadinessCard = ({ creatorId, memberSince }: Props) => {
           </h3>
         </div>
         <div className="text-right">
-          <p className="font-mono text-2xl font-bold leading-none">{score}</p>
+          <p className="tabular-nums text-2xl font-bold leading-none">{score}</p>
           <p className="text-[10px] uppercase tracking-wider text-muted-foreground mt-1">readiness</p>
         </div>
       </div>
@@ -179,7 +179,7 @@ const CreatorReadinessCard = ({ creatorId, memberSince }: Props) => {
               <s.icon className="h-3.5 w-3.5" />
               <span className="text-[10px] uppercase tracking-wider">{s.label}</span>
             </div>
-            <p className="font-mono text-base font-semibold leading-tight">{s.value}</p>
+            <p className="tabular-nums text-base font-semibold leading-tight">{s.value}</p>
           </div>
         ))}
       </div>

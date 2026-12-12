@@ -3,7 +3,7 @@
  * from the last week count five times a view.
  */
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
@@ -29,6 +29,8 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
+import { useAuthGate } from "@/components/AuthGateDialog";
+import CoverCard from "@/components/CoverCard";
 import { supabase } from "@/integrations/supabase/client";
 import type { BackerFeedProject } from "@/lib/backer";
 import { formatCad } from "@/lib/backer-format";
@@ -38,6 +40,7 @@ const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 const BackerFeed = () => {
   const { user } = useAuth();
+  const { requireAuth } = useAuthGate();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -110,19 +113,17 @@ const BackerFeed = () => {
 
   return (
     <div className="py-2">
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">RhozeOS</p>
       <div className="mt-2 flex items-end justify-between gap-3">
-        <h1 className="font-display text-4xl leading-none">Rhozeland Backer</h1>
+        <h1 className="font-display text-4xl leading-none">Backer</h1>
         <Button
           type="button"
-          variant="outline"
-          className="shrink-0 border-neutral-300 bg-white text-neutral-950 hover:bg-neutral-50 hover:text-neutral-950"
-          onClick={() => setOpen(true)}
+          className="shrink-0"
+          onClick={() => { if (requireAuth("Sign in to pitch a project")) setOpen(true); }}
         >
           Pitch
         </Button>
       </div>
-      <p className="mt-3 text-sm text-neutral-700">
+      <p className="mt-3 text-sm text-muted-foreground">
         Scroll projects. Open one. Back it with test SOL.
       </p>
       <div className="mt-4">
@@ -138,7 +139,7 @@ const BackerFeed = () => {
         />
       )}
 
-      <ul className="mt-6 space-y-5">
+      <ul className="rz-room-grid mt-6">
         {(feed.data ?? []).map((project, index) => {
           const mediaUrl = project.pitch_media_url || project.cover_image_url;
           const goal = Number(project.pitch_ask_cad);
@@ -151,24 +152,12 @@ const BackerFeed = () => {
             Number.isFinite(views) && views > 0 ? `${views} view${views === 1 ? "" : "s"}` : null,
           ].filter(Boolean);
           return (
-            <li key={project.id} className="backer-card" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
-              <Link
-                to={`/pitch/${project.id}`}
-                className="block overflow-hidden rounded-3xl border border-white/70 bg-white shadow-sm transition-transform duration-300 active:scale-[0.99]"
-              >
-                {mediaUrl ? (
-                  <img src={mediaUrl} alt="" className="aspect-[16/10] w-full object-cover" />
-                ) : (
-                  <div className="aspect-[16/10] w-full bg-gradient-to-br from-neutral-100 to-neutral-200" />
-                )}
-                <div className="space-y-1.5 px-5 py-4">
-                  <h2 className="font-display text-2xl leading-tight">{project.title || "Untitled project"}</h2>
-                  {project.description && (
-                    <p className="line-clamp-2 text-sm text-neutral-600">{project.description}</p>
-                  )}
-                  {meta.length > 0 && <p className="text-xs text-neutral-500">{meta.join(" · ")}</p>}
-                </div>
-              </Link>
+            <li key={project.id}>
+              <CoverCard id={project.id} to={`/pitch/${project.id}`} cover={mediaUrl} label={`Open pitch: ${project.title || "Untitled project"}`} index={index}>
+                <h2 className="text-2xl leading-tight">{project.title || "Untitled project"}</h2>
+                {project.description && <p className="rz-cover-sub mt-1 line-clamp-2 text-sm">{project.description}</p>}
+                {meta.length > 0 && <p className="rz-cover-meta mt-3 tabular-nums">{meta.join(" · ")}</p>}
+              </CoverCard>
             </li>
           );
         })}
@@ -184,7 +173,7 @@ const BackerFeed = () => {
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto bg-white text-neutral-950 sm:max-w-md">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">Pitch a project</DialogTitle>
             <DialogDescription>
@@ -198,24 +187,24 @@ const BackerFeed = () => {
               pitch.mutate();
             }}
           >
-            <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Title" className="bg-white" />
-            <Textarea value={story} onChange={(event) => setStory(event.target.value)} placeholder="The story, in a few lines" className="bg-white" />
-            <Input value={media} onChange={(event) => setMedia(event.target.value)} placeholder="Image or video URL" className="bg-white" />
-            <Input value={ask} onChange={(event) => setAsk(event.target.value)} inputMode="decimal" placeholder="CAD goal (optional)" className="bg-white" />
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 px-3 py-3">
+            <Input value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Title" />
+            <Textarea value={story} onChange={(event) => setStory(event.target.value)} placeholder="The story, in a few lines" />
+            <Input value={media} onChange={(event) => setMedia(event.target.value)} placeholder="Image or video URL" />
+            <Input value={ask} onChange={(event) => setAsk(event.target.value)} inputMode="decimal" placeholder="CAD goal (optional)" />
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-border px-3 py-3">
               <div>
                 <p className="text-sm font-medium">Tokenize</p>
-                <p className="text-xs text-neutral-500">Optional. Paste a mint that already exists. RhozeOS does not launch a coin.</p>
+                <p className="text-xs text-muted-foreground">Optional. Paste a mint that already exists. RhozeOS does not launch a coin.</p>
               </div>
               <Switch checked={tokenize} onCheckedChange={setTokenize} />
             </div>
             {tokenize && (
               <>
-                <Input value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Solana mint address" className="bg-white font-mono text-xs" />
-                <Input value={ticker} onChange={(event) => setTicker(event.target.value)} placeholder="Ticker (optional)" className="bg-white" />
+                <Input value={mint} onChange={(event) => setMint(event.target.value)} placeholder="Solana mint address" className="tabular-nums text-xs" />
+                <Input value={ticker} onChange={(event) => setTicker(event.target.value)} placeholder="Ticker (optional)" />
               </>
             )}
-            <Input value={treasury} onChange={(event) => setTreasury(event.target.value)} placeholder="Devnet treasury (optional)" className="bg-white font-mono text-xs" />
+            <Input value={treasury} onChange={(event) => setTreasury(event.target.value)} placeholder="Devnet treasury (optional)" className="tabular-nums text-xs" />
             <Button type="submit" className="w-full" disabled={pitch.isPending}>
               {pitch.isPending ? "Publishing…" : "Publish to the feed"}
             </Button>

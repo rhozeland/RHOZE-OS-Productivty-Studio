@@ -94,7 +94,7 @@ const PublishReleaseCard = ({
 
       {isPublic && publicSlug && (
         <div className="flex items-center gap-2 pt-1">
-          <div className="flex-1 flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-mono truncate">
+          <div className="flex-1 flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs tabular-nums truncate">
             <LinkIcon className="h-3 w-3 text-muted-foreground shrink-0" />
             <span className="truncate">{shareUrl}</span>
           </div>

@@ -131,7 +131,7 @@ const BackingMomentumChart = ({ launchId }: Props) => {
               <Sparkles className="h-3 w-3" />
               Backing momentum
             </div>
-            <div className="mt-1 font-mono text-2xl md:text-3xl font-bold tabular-nums">
+            <div className="mt-1 tabular-nums text-2xl md:text-3xl font-bold tabular-nums">
               {fmt(totalRaised)}{" "}
               <span className="text-sm font-normal text-muted-foreground">$RHOZE raised</span>
             </div>
@@ -140,7 +140,7 @@ const BackingMomentumChart = ({ launchId }: Props) => {
             </div>
           </div>
           {last24hDelta > 0 && (
-            <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 text-xs font-mono font-semibold">
+            <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 text-xs tabular-nums font-semibold">
               <TrendingUp className="h-3.5 w-3.5" />
               +{fmt(last24hDelta)} last 24h
             </div>

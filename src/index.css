@@ -1,4 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=DM+Serif+Display&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500&display=swap');
+
+/* Brand Guide 2025: one family. Licensed files are dropped into public/fonts. */
+@font-face {
+  font-family: "Neue Haas Grotesk Display Pro";
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: local("Neue Haas Grotesk Display Pro 45 Light"), local("NeueHaasDisplay-Light"), local("Neue Haas Grotesk Display Pro Light"),
+    url("/fonts/NeueHaasDisplay-Light.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Neue Haas Grotesk Display Pro";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: local("Neue Haas Grotesk Display Pro 65 Medium"), local("NeueHaasDisplay-Medium"), local("Neue Haas Grotesk Display Pro Medium"),
+    url("/fonts/NeueHaasDisplay-Medium.woff2") format("woff2");
+}
 
 @tailwind base;
 @tailwind components;
@@ -6,134 +24,141 @@
 
 @layer base {
   :root {
-    --font-display: 'DM Serif Display', Georgia, serif;
-    --font-body: 'Inter', -apple-system, sans-serif;
+    --font-sans: "Neue Haas Grotesk Display Pro", "Helvetica Neue", Inter, system-ui, sans-serif;
+    --font-display: var(--font-sans);
+    --font-body: var(--font-sans);
 
-    --background: 0 0% 96%;
-    --foreground: 0 0% 8%;
+    /* Brand Guide 2025 palette */
+    --brand-pink: 325 86% 62%;    /* #F24CAE */
+    --brand-sky: 194 79% 71%;     /* #7CD5F0 */
+    --brand-orange: 32 94% 52%;   /* #F78D11 */
+    --brand-mint: 157 48% 62%;    /* #70CDA9 */
+    --brand-yellow: 55 97% 50%;   /* #FAE704 */
+    --brand-ink: 345 6% 13%;      /* #231F20 */
+    --canvas-top: 183 45% 84%;    /* #C2E6E8 */
+    --canvas-base: 200 16% 96%;   /* #F4F6F7 */
+    --glass: 0 0% 100% / 0.62;
+    --glass-border: 0 0% 100% / 0.7;
+    --shadow-soft: 0 1px 2px hsl(345 6% 13% / 0.04), 0 16px 40px -18px hsl(345 6% 13% / 0.18);
+
+    --background: var(--canvas-base);
+    --foreground: var(--brand-ink);
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 8%;
+    --card-foreground: var(--brand-ink);
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 8%;
+    --popover-foreground: var(--brand-ink);
 
-    --primary: 0 0% 8%;
+    --primary: var(--brand-ink);
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 92%;
-    --secondary-foreground: 0 0% 20%;
+    --secondary: 190 22% 91%;
+    --secondary-foreground: var(--brand-ink);
 
-    --muted: 0 0% 94%;
-    --muted-foreground: 0 0% 45%;
+    --muted: 190 20% 93%;
+    --muted-foreground: 345 3% 38%;
 
-    --accent: 210 100% 55%;
-    --accent-foreground: 0 0% 100%;
+    --accent: var(--brand-pink);
+    --accent-foreground: var(--brand-ink);
 
-    --destructive: 0 72% 55%;
+    --destructive: 0 72% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 88%;
-    --input: 0 0% 88%;
-    --ring: 0 0% 8%;
+    --border: 190 16% 86%;
+    --input: 190 16% 86%;
+    --ring: var(--brand-ink);
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
 
-    --warm: 45 95% 55%;
-    --warm-foreground: 0 0% 5%;
-    --pink: 310 60% 80%;
-    --teal: 175 60% 55%;
-    --orange: 30 90% 55%;
-    --blue: 210 100% 55%;
-    --chart-up: 152 72% 34%;
+    --warm: var(--brand-yellow);
+    --warm-foreground: var(--brand-ink);
+    --pink: var(--brand-pink);
+    --teal: var(--brand-mint);
+    --orange: var(--brand-orange);
+    --blue: var(--brand-sky);
+    --chart-up: 157 55% 36%;
     --chart-down: 0 72% 54%;
-    --chart-grid: 0 0% 84%;
-    --chart-volume: 0 0% 62%;
+    --chart-grid: 190 12% 84%;
+    --chart-volume: 190 6% 62%;
 
-    /* Music archetypes (v11) — roles inside a musician's orbit */
-    --archetype-musician: 330 78% 56%;   /* rose — the artist */
-    --archetype-producer: 268 78% 60%;   /* violet — beats / production */
-    --archetype-engineer: 178 72% 42%;   /* teal — mix / master */
-    --archetype-visual: 36 95% 52%;      /* amber — video / photo / design */
-    --archetype-promoter: 152 62% 44%;   /* emerald — manager / promo / curator */
-    /* Legacy aliases (kept for any stragglers — safe to remove later) */
+    /* Music archetypes, on the brand palette */
+    --archetype-musician: var(--brand-pink);
+    --archetype-producer: 194 75% 48%;
+    --archetype-engineer: 157 48% 44%;
+    --archetype-visual: var(--brand-orange);
+    --archetype-promoter: 48 95% 44%;
     --archetype-artist: var(--archetype-musician);
     --archetype-builder: var(--archetype-producer);
     --archetype-influencer: var(--archetype-visual);
 
-    --gradient-hero: linear-gradient(135deg, hsl(280 35% 85%), hsl(320 30% 82%), hsl(30 40% 85%), hsl(175 35% 82%));
-    --gradient-hero-accent: linear-gradient(135deg, hsl(280 30% 78%), hsl(320 30% 75%));
+    --gradient-hero: linear-gradient(135deg, hsl(325 86% 86%), hsl(32 94% 84%), hsl(157 48% 82%), hsl(194 79% 84%));
+    --gradient-hero-accent: linear-gradient(135deg, hsl(var(--brand-pink)), hsl(var(--brand-orange)));
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 0 0% 40%;
-    --sidebar-primary: 0 0% 8%;
+    --sidebar-background: 188 40% 95%;
+    --sidebar-foreground: 345 3% 38%;
+    --sidebar-primary: var(--brand-ink);
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 0 0% 94%;
-    --sidebar-accent-foreground: 0 0% 8%;
-    --sidebar-border: 0 0% 90%;
-    --sidebar-ring: 0 0% 8%;
+    --sidebar-accent: 190 22% 91%;
+    --sidebar-accent-foreground: var(--brand-ink);
+    --sidebar-border: 190 16% 86%;
+    --sidebar-ring: var(--brand-ink);
   }
 
   .dark {
-    --background: 0 0% 5%;
-    --foreground: 0 0% 92%;
+    --canvas-top: 345 6% 16%;
+    --canvas-base: 345 6% 13%;
+    --glass: 345 5% 20% / 0.62;
+    --glass-border: 0 0% 100% / 0.1;
+    --shadow-soft: 0 1px 2px hsl(0 0% 0% / 0.3), 0 16px 40px -18px hsl(0 0% 0% / 0.6);
 
-    --card: 0 0% 8%;
-    --card-foreground: 0 0% 92%;
+    --background: 345 6% 13%;
+    --foreground: 200 16% 96%;
 
-    --popover: 0 0% 8%;
-    --popover-foreground: 0 0% 92%;
+    --card: 345 5% 17%;
+    --card-foreground: 200 16% 96%;
 
-    --primary: 0 0% 95%;
-    --primary-foreground: 0 0% 5%;
+    --popover: 345 5% 17%;
+    --popover-foreground: 200 16% 96%;
 
-    --secondary: 0 0% 12%;
-    --secondary-foreground: 0 0% 80%;
+    --primary: 200 16% 96%;
+    --primary-foreground: 345 6% 13%;
 
-    --muted: 0 0% 12%;
-    --muted-foreground: 0 0% 55%;
+    --secondary: 345 5% 21%;
+    --secondary-foreground: 200 16% 92%;
 
-    --accent: 210 90% 55%;
-    --accent-foreground: 0 0% 100%;
+    --muted: 345 5% 21%;
+    --muted-foreground: 200 8% 68%;
 
-    --destructive: 0 62% 50%;
+    --accent: var(--brand-pink);
+    --accent-foreground: 345 6% 13%;
+
+    --destructive: 0 70% 58%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 15%;
-    --input: 0 0% 15%;
-    --ring: 0 0% 95%;
+    --border: 345 5% 25%;
+    --input: 345 5% 25%;
+    --ring: 200 16% 96%;
 
-    --warm: 45 80% 50%;
-    --pink: 310 50% 60%;
-    --teal: 175 60% 50%;
-    --orange: 30 80% 50%;
-    --blue: 210 80% 55%;
-    --chart-up: 152 68% 48%;
-    --chart-down: 0 78% 62%;
-    --chart-grid: 0 0% 18%;
-    --chart-volume: 0 0% 34%;
+    --chart-up: 157 48% 62%;
+    --chart-down: 0 78% 66%;
+    --chart-grid: 345 5% 24%;
+    --chart-volume: 345 4% 40%;
 
-    /* Music archetypes (v11) — brighter on dark for legibility */
-    --archetype-musician: 330 85% 68%;
-    --archetype-producer: 268 85% 72%;
-    --archetype-engineer: 178 78% 56%;
-    --archetype-visual: 36 95% 62%;
-    --archetype-promoter: 152 72% 58%;
-    --archetype-artist: var(--archetype-musician);
-    --archetype-builder: var(--archetype-producer);
-    --archetype-influencer: var(--archetype-visual);
+    --archetype-producer: var(--brand-sky);
+    --archetype-engineer: var(--brand-mint);
+    --archetype-promoter: var(--brand-yellow);
 
-    --gradient-hero: linear-gradient(135deg, hsl(280 50% 25%), hsl(320 50% 20%), hsl(30 50% 20%), hsl(175 40% 20%));
-    --gradient-hero-accent: linear-gradient(135deg, hsl(280 50% 40%), hsl(320 50% 35%));
+    --gradient-hero: linear-gradient(135deg, hsl(325 60% 26%), hsl(32 60% 24%), hsl(157 35% 22%), hsl(194 50% 24%));
 
-    --sidebar-background: 0 0% 6%;
-    --sidebar-foreground: 0 0% 55%;
-    --sidebar-primary: 0 0% 95%;
-    --sidebar-primary-foreground: 0 0% 5%;
-    --sidebar-accent: 0 0% 12%;
-    --sidebar-accent-foreground: 0 0% 92%;
-    --sidebar-border: 0 0% 12%;
-    --sidebar-ring: 0 0% 95%;
+    --sidebar-background: 345 6% 13%;
+    --sidebar-foreground: 200 8% 68%;
+    --sidebar-primary: 200 16% 96%;
+    --sidebar-primary-foreground: 345 6% 13%;
+    --sidebar-accent: 345 5% 21%;
+    --sidebar-accent-foreground: 200 16% 96%;
+    --sidebar-border: 345 5% 22%;
+    --sidebar-ring: 200 16% 96%;
   }
 }
 
@@ -142,16 +167,37 @@
     @apply border-border;
   }
 
+  html {
+    background-color: hsl(var(--canvas-base));
+  }
+
   body {
-    @apply bg-background text-foreground;
-    font-family: var(--font-body);
+    @apply text-foreground;
+    /* Pale aqua fading to near-white: one quiet canvas, the work leads. */
+    background: linear-gradient(180deg, hsl(var(--canvas-top)) 0%, hsl(var(--canvas-base)) 520px) hsl(var(--canvas-base)) no-repeat;
+    font-family: var(--font-sans);
+    font-weight: 300;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+
+  h1 { letter-spacing: -0.03em; }
+  h2 { letter-spacing: -0.02em; }
+
+  /* Nothing heavier than Medium anywhere. */
+  b, strong, th { font-weight: 500; }
+
+  code, kbd, samp, pre {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -180,7 +226,10 @@
   }
 
   .surface-card {
-    @apply bg-card border border-border rounded-lg;
+    @apply rounded-3xl border backdrop-blur-xl;
+    background-color: hsl(var(--glass));
+    border-color: hsl(var(--glass-border));
+    box-shadow: var(--shadow-soft);
   }
 
   .surface-card-dashed {
@@ -188,7 +237,9 @@
   }
 
   .glass {
-    @apply bg-card/85 backdrop-blur-xl border border-border/60;
+    @apply backdrop-blur-xl border;
+    background-color: hsl(var(--glass));
+    border-color: hsl(var(--glass-border));
   }
 
   .sidebar-active-gradient {
@@ -397,95 +448,66 @@
   --kb-fg-faint: hsl(var(--muted-foreground) / 0.6);
   --kb-border: hsl(var(--border));
   color: var(--kb-fg);
-  font-family: "Hind", ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
 }
 .kinetic-theme .kb-display {
-  font-family: "Archivo Black", ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+  font-weight: 500;
   letter-spacing: -0.02em;
   text-transform: uppercase;
 }
 .kinetic-theme .kb-mono {
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, monospace;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
 }
 
-/* RhozeOS desk: scoped light tokens and tactile spectral canvas. */
-.backer-wash.rz-desk {
-  --background: 260 38% 97%;
-  --foreground: 240 4% 4.5%;
-  --card: 0 0% 100%;
-  --card-foreground: var(--foreground);
-  --primary: var(--foreground);
-  --primary-foreground: 0 0% 100%;
-  --secondary: 0 0% 100%;
-  --secondary-foreground: var(--foreground);
-  --muted: 260 35% 95%;
-  --muted-foreground: 240 2% 46%;
-  --accent: 260 35% 95%;
-  --accent-foreground: var(--foreground);
-  --border: 240 4% 88%;
-  --input: 240 4% 88%;
-  --ring: 240 4% 4.5%;
-  --rz-violet: 251 100% 65%;
-  --rz-blue: 221 100% 62%;
-  --rz-pink: 331 100% 72%;
-  --rz-orange: 29 100% 62%;
-  --rz-lime: 70 85% 65%;
-  --rz-a: var(--rz-violet); --rz-b: var(--rz-blue); --rz-c: var(--rz-pink);
-  --rz-hairline: hsl(var(--foreground) / .08);
-  --rz-shadow: 0 2px 5px hsl(var(--foreground) / .025), 0 18px 50px -20px hsl(var(--foreground) / .15), inset 0 1px 0 hsl(var(--card) / .9);
-  --rz-field: radial-gradient(ellipse at 12% 20%, hsl(var(--rz-a) / .28), transparent 58%), radial-gradient(ellipse at 90% 15%, hsl(var(--rz-b) / .26), transparent 60%), radial-gradient(ellipse at 55% 75%, hsl(var(--rz-c) / .25), transparent 64%), radial-gradient(ellipse at 5% 95%, hsl(var(--rz-lime) / .13), transparent 60%);
-  --rz-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' filter='url(%23n)' opacity='.65' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
-  position: relative; isolation: isolate; overflow: clip;
-  background: hsl(var(--background));
-}
-.rz-desk[data-palette="solar"] { --rz-a: var(--rz-orange); --rz-b: var(--rz-pink); --rz-c: var(--rz-lime); }
-.rz-desk[data-palette="lagoon"] { --rz-a: var(--rz-blue); --rz-b: var(--rz-lime); --rz-c: var(--rz-violet); }
-.rz-desk[data-palette="bloom"] { --rz-a: var(--rz-pink); --rz-b: var(--rz-orange); --rz-c: var(--rz-violet); }
-.rz-desk[data-palette="ultraviolet"] { --rz-a: var(--rz-violet); --rz-b: var(--rz-pink); --rz-c: var(--rz-blue); }
-.rz-desk::before, .rz-desk::after { content: ""; position: absolute; pointer-events: none; z-index: -1; }
-.rz-desk::before { inset: -100px -12% 0; background: var(--rz-field); filter: blur(38px); background-size: 125% 110%; animation: rz-desk-drift 26s ease-in-out infinite alternate; }
-.rz-desk::after { inset: 0; background-image: var(--rz-grain); opacity: .12; mix-blend-mode: multiply; }
-.rz-desk .rz-desk-nav, .rz-desk .rz-desk-footer { border-color: var(--rz-hairline); box-shadow: var(--rz-shadow); }
-.rz-desk .rz-desk-meta { font: 500 10px/1.6 ui-monospace, SFMono-Regular, monospace; letter-spacing: .14em; text-transform: uppercase; color: hsl(var(--foreground) / .64); }
-.rz-desk h1, .rz-desk h2, .rz-desk h3 { letter-spacing: 0; }
-.rz-desk .font-display { font-weight: 600; line-height: 1.08; }
+/* RhozeOS desk: Brand Guide 2025. Inherits the app canvas and tokens; no grain, no scoped palette. */
+.backer-wash.rz-desk { position: relative; --rz-hairline: hsl(var(--glass-border)); --rz-shadow: var(--shadow-soft); --rz-a: var(--brand-pink); --rz-b: var(--brand-sky); }
+/* Per-item fallback colours, always two saturated brand hues so text keeps contrast. */
+.rz-desk[data-palette="aurora"], .rz-desk [data-palette="aurora"] { --rz-a: var(--brand-pink); --rz-b: var(--brand-sky); }
+.rz-desk[data-palette="solar"], .rz-desk [data-palette="solar"] { --rz-a: var(--brand-orange); --rz-b: var(--brand-pink); }
+.rz-desk[data-palette="lagoon"], .rz-desk [data-palette="lagoon"] { --rz-a: var(--brand-sky); --rz-b: var(--brand-mint); }
+.rz-desk[data-palette="bloom"], .rz-desk [data-palette="bloom"] { --rz-a: var(--brand-pink); --rz-b: var(--brand-orange); }
+.rz-desk[data-palette="meadow"], .rz-desk [data-palette="meadow"] { --rz-a: var(--brand-mint); --rz-b: var(--brand-orange); }
+.rz-desk .rz-desk-nav, .rz-desk .rz-desk-footer { border-color: var(--rz-hairline); background-color: hsl(var(--glass)); box-shadow: var(--rz-shadow); backdrop-filter: blur(20px); }
+.rz-desk .rz-desk-meta { font-size: 11px; font-weight: 500; line-height: 1.6; letter-spacing: .12em; text-transform: uppercase; font-variant-numeric: tabular-nums; color: hsl(var(--muted-foreground)); }
+.rz-desk .font-display { font-weight: 500; line-height: 1.08; letter-spacing: -0.03em; }
 .rz-desk h1 { font-size: 44px; }
-.rz-desk .backer-card, .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section, .rz-desk .rz-desk-empty, .rz-desk [aria-label="Loading project"], .rz-desk [aria-label="Loading pitch"] { border-radius: 28px; border-color: var(--rz-hairline); background-color: hsl(var(--card)); box-shadow: var(--rz-shadow); animation: rz-desk-rise .4s cubic-bezier(.2,.8,.2,1) both; }
+.rz-desk .backer-card, .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section, .rz-desk .rz-desk-empty, .rz-desk [aria-label="Loading project"], .rz-desk [aria-label="Loading pitch"] { border-radius: 24px; border: 1px solid var(--rz-hairline); background-color: hsl(var(--glass)); backdrop-filter: blur(20px); box-shadow: var(--rz-shadow); animation: rz-desk-rise .5s cubic-bezier(.2,.8,.2,1) both; }
 .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section { padding: 28px; }
 .rz-desk .rz-desk-section:nth-of-type(2), .rz-desk .backer-card:nth-child(2) { animation-delay: 60ms; }
 .rz-desk .rz-desk-section:nth-of-type(3), .rz-desk .backer-card:nth-child(3) { animation-delay: 120ms; }
-.rz-desk .rz-desk-section:nth-of-type(4) { animation-delay: 180ms; }
-.rz-desk .rz-desk-media { border-radius: 20px; box-shadow: inset 0 0 0 1px var(--rz-hairline); overflow: hidden; }
-.rz-desk .rz-desk-media-empty { position: relative; background: var(--rz-field), hsl(var(--muted)); }
-.rz-desk .rz-desk-media-empty::after { content: ""; position: absolute; inset: 0; background: var(--rz-grain); opacity: .12; }
-.rz-desk button, .rz-desk a.inline-flex { border-radius: 999px; transition: transform .18s ease, background-color .18s ease, color .18s ease; }
+.rz-desk .rz-desk-section:nth-of-type(4), .rz-desk .backer-card:nth-child(n+4) { animation-delay: 180ms; }
+.rz-desk .rz-desk-media { border-radius: 18px; overflow: hidden; }
+.rz-desk .rz-desk-media-empty, .rz-cover-fallback { background: radial-gradient(120% 90% at 85% 10%, hsl(var(--brand-yellow) / .55), transparent 55%), linear-gradient(135deg, hsl(var(--rz-a, var(--brand-pink))), hsl(var(--rz-b, var(--brand-sky)))); }
+.rz-desk button, .rz-desk a.inline-flex { border-radius: 999px; transition: transform .25s cubic-bezier(.2,.8,.2,1), background-color .18s ease, color .18s ease; }
 .rz-desk button:not(:disabled):hover, .rz-desk a.inline-flex:hover { transform: scale(1.02); }
 .rz-desk .rz-desk-tab { font-size: 12px; height: 36px; }
 .rz-desk .rz-desk-tab-active { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
-.rz-desk .rz-desk-notice { border-color: var(--rz-hairline); background: hsl(var(--card)); box-shadow: var(--rz-shadow); }
+.rz-desk .rz-desk-notice { border-color: var(--rz-hairline); background: hsl(var(--glass)); box-shadow: var(--rz-shadow); backdrop-filter: blur(20px); }
 .rz-desk .rz-desk-skeleton { background: linear-gradient(100deg, hsl(var(--muted)) 25%, hsl(var(--card) / .85) 45%, hsl(var(--muted)) 65%); background-size: 240% 100%; animation: rz-desk-shimmer 2.4s ease-in-out infinite; }
-/* Existing quote/feed components inherit the same scoped surface language. */
-.rz-desk .rz-desk-body > ul > li, .rz-desk [aria-label="Loading projects"] > li { border-radius: 28px; border-color: var(--rz-hairline); box-shadow: var(--rz-shadow); }
-.rz-desk .rz-desk-body > ul > li > div:first-child { border-radius: 20px; }
-.rz-desk details { border-color: var(--rz-hairline); background: hsl(var(--card) / .7); }
+.rz-desk .rz-desk-body > ul > li, .rz-desk [aria-label="Loading projects"] > li { border-radius: 24px; border-color: var(--rz-hairline); box-shadow: var(--rz-shadow); }
+.rz-desk details { border-color: var(--rz-hairline); background: hsl(var(--glass)); }
 .rz-desk details .rz-desk-empty { border: 0; box-shadow: none; background: transparent; padding: 20px 8px; }
 .rz-desk .rz-desk-credit { font-size: 10px; letter-spacing: 0; }
 .rz-desk .rz-room-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
-.rz-desk .rz-room-steps { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
-/* Per-card palette: the gradient is rebuilt on the card so each item keeps its own colours. */
-.rz-desk [data-palette] { --rz-field: radial-gradient(ellipse at 12% 20%, hsl(var(--rz-a) / .28), transparent 58%), radial-gradient(ellipse at 90% 15%, hsl(var(--rz-b) / .26), transparent 60%), radial-gradient(ellipse at 55% 75%, hsl(var(--rz-c) / .25), transparent 64%), radial-gradient(ellipse at 5% 95%, hsl(var(--rz-lime) / .13), transparent 60%); }
-.rz-desk [data-palette="aurora"] { --rz-a: var(--rz-violet); --rz-b: var(--rz-blue); --rz-c: var(--rz-pink); }
-.rz-desk [data-palette="solar"] { --rz-a: var(--rz-orange); --rz-b: var(--rz-pink); --rz-c: var(--rz-lime); }
-.rz-desk [data-palette="lagoon"] { --rz-a: var(--rz-blue); --rz-b: var(--rz-lime); --rz-c: var(--rz-violet); }
-.rz-desk [data-palette="bloom"] { --rz-a: var(--rz-pink); --rz-b: var(--rz-orange); --rz-c: var(--rz-violet); }
-.rz-desk [data-palette="ultraviolet"] { --rz-a: var(--rz-violet); --rz-b: var(--rz-pink); --rz-c: var(--rz-blue); }
-.rz-desk .rz-room-grid > li:nth-child(n+4) { animation-delay: 180ms; }
-.rz-desk .rz-room-band { height: 72px; border-radius: 20px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--rz-hairline); }
-.rz-desk .rz-room-chip { font: 500 10px/1.6 ui-monospace, SFMono-Regular, monospace; letter-spacing: .08em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--rz-hairline); background: hsl(var(--card)); color: hsl(var(--foreground)); }
-.rz-desk .rz-room-pill { font-size: 12px; font-weight: 500; padding: 7px 14px; border: 1px solid var(--rz-hairline); background: hsl(var(--card) / .8); color: hsl(var(--muted-foreground)); }
+.rz-desk .rz-room-band { height: 72px; border-radius: 18px; overflow: hidden; }
+.rz-desk .rz-room-chip { font-size: 10px; font-weight: 500; line-height: 1.6; letter-spacing: .06em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); }
+.rz-desk .rz-room-pill { font-size: 12px; font-weight: 500; padding: 7px 14px; border: 1px solid hsl(var(--border)); background: hsl(var(--glass)); color: hsl(var(--muted-foreground)); }
 .rz-desk .rz-room-pill-on { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent; }
-@keyframes rz-desk-drift { from { background-position: 0% 0%; transform: translate3d(-1%, 0, 0); } to { background-position: 100% 35%; transform: translate3d(1%, 1%, 0); } }
+
+/* Cover cards (Pitch Room, backer feed, SmartBoards): full-bleed art, dark scrim, white type. */
+.rz-cover-card { position: relative; display: block; overflow: hidden; border-radius: 24px; aspect-ratio: 4 / 5; isolation: isolate; box-shadow: var(--shadow-soft); color: #fff; background: hsl(var(--brand-ink)); }
+.rz-cover-card--wide { aspect-ratio: 16 / 11; }
+.rz-cover-card > .rz-cover-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .9s cubic-bezier(.2,.8,.2,1); }
+.rz-cover-card:hover > .rz-cover-art, .rz-cover-card:focus-visible > .rz-cover-art { transform: scale(1.06); }
+.rz-cover-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, hsl(345 6% 13% / 0) 30%, hsl(345 6% 13% / .55) 62%, hsl(345 6% 13% / .92) 100%); }
+.rz-cover-card .rz-cover-body { position: absolute; inset: auto 0 0 0; padding: 22px; }
+.rz-cover-card .rz-cover-meta { font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: hsl(0 0% 100% / .78); }
+.rz-cover-card .rz-cover-sub { color: hsl(0 0% 100% / .82); }
+.rz-cover-card .rz-cover-chip { font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; background: hsl(0 0% 100% / .16); border: 1px solid hsl(0 0% 100% / .3); backdrop-filter: blur(8px); }
+
 @keyframes rz-desk-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes rz-desk-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (max-width: 480px) { .rz-desk h1 { font-size: 36px; } .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section { padding: 22px; } .rz-desk .rz-desk-tab { padding-inline: 9px; gap: 4px; font-size: 11px; } }
-@media (prefers-reduced-motion: reduce) { .rz-desk::before, .rz-desk .backer-card, .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section, .rz-desk .rz-desk-empty, .rz-desk .rz-desk-skeleton, .rz-desk [aria-label^="Loading"] { animation: none; } .rz-desk button, .rz-desk a.inline-flex { transition: none; } .rz-desk button:hover, .rz-desk a.inline-flex:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rz-desk .backer-card, .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section, .rz-desk .rz-desk-empty, .rz-desk .rz-desk-skeleton, .rz-desk [aria-label^="Loading"] { animation: none; } .rz-desk button, .rz-desk a.inline-flex, .rz-cover-card > .rz-cover-art { transition: none; } .rz-desk button:hover, .rz-desk a.inline-flex:hover, .rz-cover-card:hover > .rz-cover-art { transform: none; } }

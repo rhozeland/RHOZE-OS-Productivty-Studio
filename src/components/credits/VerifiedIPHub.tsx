@@ -204,7 +204,7 @@ const VerifiedIPHub = ({ userId }: { userId: string | null }) => {
     <div className="space-y-6">
       {/* ─── Hero / stats ─── */}
       <div className="surface-card p-5 sm:p-6">
-        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-muted-foreground mb-2">
+        <div className="flex items-center gap-2 text-xs tabular-nums uppercase tracking-wider text-muted-foreground mb-2">
           <Shield className="h-3.5 w-3.5" /> Layer I · Verified IP
         </div>
         <h3 className="font-display text-2xl font-bold text-foreground">
@@ -393,7 +393,7 @@ const VerifiedIPHub = ({ userId }: { userId: string | null }) => {
                         </Badge>
                       )}
                     </div>
-                    <p className="text-[10px] font-mono text-muted-foreground truncate">
+                    <p className="text-[10px] tabular-nums text-muted-foreground truncate">
                       sha256:{w.content_hash?.slice(0, 10)}…{w.content_hash?.slice(-6)}
                     </p>
                   </div>

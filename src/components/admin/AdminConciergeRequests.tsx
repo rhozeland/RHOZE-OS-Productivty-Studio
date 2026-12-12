@@ -31,7 +31,7 @@ type Status = "new" | "reviewing" | "scoped" | "converted" | "declined" | "close
 const STATUS_META: Record<Status, { label: string; tone: string }> = {
   new: { label: "New", tone: "bg-blue-500/10 text-blue-600 border-blue-500/30" },
   reviewing: { label: "Reviewing", tone: "bg-amber-500/10 text-amber-600 border-amber-500/30" },
-  scoped: { label: "Scoped", tone: "bg-violet-500/10 text-violet-600 border-violet-500/30" },
+  scoped: { label: "Scoped", tone: "bg-brand-pink/10 text-brand-pink border-brand-pink/30" },
   converted: { label: "Converted", tone: "bg-emerald-500/10 text-emerald-600 border-emerald-500/30" },
   declined: { label: "Declined", tone: "bg-muted text-muted-foreground border-border" },
   closed: { label: "Closed", tone: "bg-muted text-muted-foreground border-border" },

@@ -76,7 +76,7 @@ const CreatorReputation = ({ userId, isOwner = false }: CreatorReputationProps) 
           </h3>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="secondary" className="font-mono">
+          <Badge variant="secondary" className="tabular-nums">
             {anchoredCount}/{totalCount} verified
           </Badge>
           {isOwner && unanchoredCount > 0 && (

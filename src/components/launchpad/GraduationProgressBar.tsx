@@ -113,7 +113,7 @@ const GraduationProgressBar = ({ launchId, raisedRhoze, targetRhoze, status, cla
             · {backers} {backers === 1 ? "backer" : "backers"}
           </span>
         </span>
-        <span className="flex items-center gap-2 font-mono">
+        <span className="flex items-center gap-2 tabular-nums">
           {last24hDelta > 0 && (
             <span className="flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 normal-case tracking-normal">
               <TrendingUp className="h-2.5 w-2.5" />+{fmt(last24hDelta)} 24h

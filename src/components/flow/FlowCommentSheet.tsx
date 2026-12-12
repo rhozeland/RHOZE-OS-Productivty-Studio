@@ -4,6 +4,7 @@
  * Replaces the old "Save to Smartboard" pop-up. Slides up from bottom,
  * shows comments + a compose box. Public read; auth required to post.
  */
+import { useAuthGate } from "@/components/AuthGateDialog";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -42,6 +43,7 @@ const FlowCommentSheet = ({
   liked, likeCount, commentCount, onLike, onShare,
 }: FlowCommentSheetProps) => {
   const { user } = useAuth();
+  const { requireAuth } = useAuthGate();
   const { isAdmin } = useAdminCheck();
   const queryClient = useQueryClient();
   const [body, setBody] = useState("");
@@ -181,7 +183,12 @@ const FlowCommentSheet = ({
           })}
         </div>
 
-        <div className="border-t border-border/60 -mx-6 px-6 pt-3 flex items-end gap-2">
+        {!user && (
+          <div className="border-t border-border/60 -mx-6 px-6 pt-3">
+            <Button className="w-full rounded-full" onClick={() => requireAuth("Sign in to comment")}>Sign in to comment</Button>
+          </div>
+        )}
+        <div className={user ? "border-t border-border/60 -mx-6 px-6 pt-3 flex items-end gap-2" : "hidden"}>
           <Textarea
             value={body}
             onChange={(e) => setBody(e.target.value)}

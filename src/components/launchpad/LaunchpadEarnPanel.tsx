@@ -198,7 +198,7 @@ const LaunchpadEarnPanel = () => {
                 ) : (
                   <Badge
                     variant="outline"
-                    className="font-mono gap-1 border-emerald-500/30 text-foreground"
+                    className="tabular-nums gap-1 border-emerald-500/30 text-foreground"
                     title="Off-chain $RHOZE rewards (claimable to wallet)"
                   >
                     <Coins className="h-3 w-3 text-emerald-500" />
@@ -213,7 +213,7 @@ const LaunchpadEarnPanel = () => {
                   ) : (
                     <Badge
                       variant="outline"
-                      className="font-mono gap-1 border-fuchsia-500/30 text-foreground"
+                      className="tabular-nums gap-1 border-fuchsia-500/30 text-foreground"
                       title="On-chain $RHOZE in your wallet"
                     >
                       <Coins className="h-3 w-3 text-fuchsia-500" />
@@ -225,7 +225,7 @@ const LaunchpadEarnPanel = () => {
                 {streak > 0 && (
                   <Badge
                     variant="outline"
-                    className="font-mono gap-1 border-amber-500/40 text-amber-500"
+                    className="tabular-nums gap-1 border-amber-500/40 text-amber-500"
                     title={`Current claim streak: ${streak} day${streak === 1 ? "" : "s"}`}
                   >
                     <Flame className="h-3 w-3" />
@@ -263,7 +263,7 @@ const LaunchpadEarnPanel = () => {
                     {label}
                   </p>
                   <span
-                    className={`text-[10px] font-mono font-semibold shrink-0 tabular-nums ${
+                    className={`text-[10px] tabular-nums font-semibold shrink-0 tabular-nums ${
                       featured ? "text-emerald-500" : "text-foreground"
                     }`}
                   >

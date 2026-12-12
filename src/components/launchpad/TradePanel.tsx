@@ -380,7 +380,7 @@ const TradePanel = ({
               <label className="text-xs text-muted-foreground">
                 {traderView ? "$RHOZE to spend" : "$RHOZE to back with"}
               </label>
-              <span className="text-[10px] text-muted-foreground font-mono">
+              <span className="text-[10px] text-muted-foreground tabular-nums">
                 {rhozeBalance.toLocaleString(undefined, { maximumFractionDigits: 2 })} avail
               </span>
             </div>
@@ -399,7 +399,7 @@ const TradePanel = ({
             />
           </div>
           <div className="flex justify-center"><ArrowDown className="h-4 w-4 text-muted-foreground" /></div>
-          <div className="rounded-md bg-muted/40 p-3 text-sm font-mono text-center min-h-[2.5rem] flex items-center justify-center">
+          <div className="rounded-md bg-muted/40 p-3 text-sm tabular-nums text-center min-h-[2.5rem] flex items-center justify-center">
             {quote ? quote.receiveLabel : (
               <span className="text-muted-foreground text-xs">
                 {traderView ? `Receive $${ticker}` : `You'll get a stake in $${ticker}`}
@@ -413,7 +413,7 @@ const TradePanel = ({
             <label className="text-xs text-muted-foreground">
               {traderView ? `$${ticker} to sell` : `Stake to withdraw (in $${ticker} units)`}
             </label>
-            <span className="text-[10px] text-muted-foreground font-mono">
+            <span className="text-[10px] text-muted-foreground tabular-nums">
               {holdings.toLocaleString(undefined, { maximumFractionDigits: 2 })} held
             </span>
           </div>
@@ -434,7 +434,7 @@ const TradePanel = ({
             }
           />
           <div className="flex justify-center"><ArrowDown className="h-4 w-4 text-muted-foreground" /></div>
-          <div className="rounded-md bg-muted/40 p-3 text-sm font-mono text-center min-h-[2.5rem] flex items-center justify-center">
+          <div className="rounded-md bg-muted/40 p-3 text-sm tabular-nums text-center min-h-[2.5rem] flex items-center justify-center">
             {quote ? quote.receiveLabel : <span className="text-muted-foreground text-xs">Receive $RHOZE</span>}
           </div>
         </TabsContent>
@@ -466,20 +466,20 @@ const TradePanel = ({
         <div className="rounded-md border border-border/40 bg-muted/20 px-3 py-2 text-[11px] space-y-1">
           <div className="flex justify-between">
             <span className="text-muted-foreground">Price impact</span>
-            <span className={`font-mono ${impactColor}`}>
+            <span className={`tabular-nums ${impactColor}`}>
               {quote.priceImpactPct >= 0 ? "+" : ""}{quote.priceImpactPct.toFixed(2)}%
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Fee (3%)</span>
-            <span className="font-mono">
+            <span className="tabular-nums">
               {quote.fee.toLocaleString(undefined, { maximumFractionDigits: 4 })}{" "}
               {side === "buy" ? "$RHOZE" : "$RHOZE"}
             </span>
           </div>
           <div className="flex justify-between">
             <span className="text-muted-foreground">Min received</span>
-            <span className="font-mono">{quote.minOutLabel}</span>
+            <span className="tabular-nums">{quote.minOutLabel}</span>
           </div>
         </div>
       )}
@@ -568,7 +568,7 @@ const TxStatus = ({ phase, explorerUrl }: { phase: TxPhase; explorerUrl: string 
           href={explorerUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-1 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+          className="flex items-center gap-1 tabular-nums text-[11px] text-muted-foreground hover:text-foreground"
         >
           <ExternalLink className="h-3 w-3" />
           {sig.slice(0, 8)}…{sig.slice(-8)}
@@ -587,7 +587,7 @@ const TxStatus = ({ phase, explorerUrl }: { phase: TxPhase; explorerUrl: string 
                 {phase.decoded.source}
               </Badge>
               {phase.decoded.code !== null && (
-                <span className="text-[9px] font-mono text-muted-foreground">
+                <span className="text-[9px] tabular-nums text-muted-foreground">
                   code {phase.decoded.code}
                   {phase.decoded.name ? ` · ${phase.decoded.name}` : ""}
                 </span>
@@ -597,7 +597,7 @@ const TxStatus = ({ phase, explorerUrl }: { phase: TxPhase; explorerUrl: string 
           {phase.logs && phase.logs.length > 0 && (
             <details className="text-[10px] text-muted-foreground">
               <summary className="cursor-pointer hover:text-foreground">Program logs ({phase.logs.length})</summary>
-              <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap font-mono leading-relaxed">
+              <pre className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap tabular-nums leading-relaxed">
                 {phase.logs.join("\n")}
               </pre>
             </details>

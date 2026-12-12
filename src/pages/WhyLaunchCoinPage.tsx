@@ -111,7 +111,7 @@ export default function WhyLaunchCoinPage() {
           </div>
           <h1 className="font-display text-4xl sm:text-5xl font-semibold leading-[1.05] tracking-tight">
             Turn your fans into{" "}
-            <span className="bg-gradient-to-r from-amber-500 via-fuchsia-500 to-violet-500 bg-clip-text text-transparent">
+            <span className="bg-gradient-to-r from-amber-500 via-fuchsia-500 to-brand-pink bg-clip-text text-transparent">
               early backers
             </span>
             .

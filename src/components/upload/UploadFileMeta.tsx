@@ -114,7 +114,7 @@ const UploadFileMeta = ({ file, path, className, allow, onValidation, cacheContr
           )}
         </button>
       </div>
-      <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 font-mono">
+      <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 tabular-nums">
         <span className="text-muted-foreground/70">ext</span>
         <span className={blocked ? "text-destructive" : "text-foreground"}>.{ext}</span>
 
@@ -145,7 +145,7 @@ const UploadFileMeta = ({ file, path, className, allow, onValidation, cacheContr
           <Server className="h-3 w-3" aria-hidden="true" />
           <span>Headers to Supabase</span>
         </div>
-        <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 font-mono text-foreground/90">
+        <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 tabular-nums text-foreground/90">
           <span className="text-muted-foreground/70">Content-Type</span>
           <span className="truncate" title={contentType}>{contentType}</span>
           <span className="text-muted-foreground/70">Cache-Control</span>

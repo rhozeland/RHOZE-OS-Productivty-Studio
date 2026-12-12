@@ -299,7 +299,7 @@ const ProjectDetailPage = () => {
         .insert({
           title: `${project?.title ?? "Project"} · Board ${count}`,
           description: null,
-          cover_color: project?.cover_color ?? "#7c3aed",
+          cover_color: project?.cover_color ?? "#F24CAE",
           user_id: user.id,
         })
         .select("id")
@@ -315,7 +315,7 @@ const ProjectDetailPage = () => {
     },
     onSuccess: (boardId) => {
       queryClient.invalidateQueries({ queryKey: ["project-smartboards", id] });
-      toast.success("Smartboard created");
+      toast.success("SmartBoard created");
       navigate(`/smartboards/${boardId}?from=project:${id}`, {
         state: { backTo: `/projects/${id}`, backLabel: "Back to project" },
       });
@@ -367,7 +367,7 @@ const ProjectDetailPage = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["project-smartboards", id] });
-      toast.success("Smartboard removed");
+      toast.success("SmartBoard removed");
     },
   });
 
@@ -697,11 +697,11 @@ const ProjectDetailPage = () => {
                     {/* Roadmap + Timeline combined */}
                     <button
                       onClick={() => setTab("roadmap")}
-                      className="md:col-span-4 text-left rounded-2xl border border-border bg-gradient-to-br from-violet-500/10 via-card to-indigo-500/5 p-4 transition-all hover:border-primary/40 hover:shadow-md min-h-[240px] flex flex-col"
+                      className="md:col-span-4 text-left rounded-2xl border border-border bg-gradient-to-br from-brand-pink/10 via-card to-indigo-500/5 p-4 transition-all hover:border-primary/40 hover:shadow-md min-h-[240px] flex flex-col"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-violet-600 dark:text-violet-300">Roadmap · Timeline</div>
+                          <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-brand-pink dark:text-brand-pink">Roadmap · Timeline</div>
                           <p className="font-display text-xl font-bold text-foreground mt-1 tabular-nums">
                             {total ? `${done}/${total}` : "—"}
                             <span className="ml-1.5 text-xs font-normal text-muted-foreground">{total ? `${pct}%` : "no stages"}</span>

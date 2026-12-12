@@ -5,13 +5,10 @@ import {
   LogIn,
   UserPlus,
   Home,
-  Compass,
-  TrendingUp,
   Gem,
   Layers,
   ShieldCheck,
   Flame,
-  MessageSquare,
   Presentation,
 } from "lucide-react";
 
@@ -20,7 +17,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useCreatorXP } from "@/hooks/useCreatorXP";
-import { useActiveRole } from "@/hooks/useActiveRole";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveNavLink } from "@/hooks/useNavLink";
 import {
@@ -70,20 +66,14 @@ type NavSpec = {
 
 // v12: project-first. Sidebar collapsed to Home · Connect · Projects · Pass.
 // Discover and Charts folded into Home. Profile via avatar.
-const FAN_NAV: NavSpec[] = [
+// Brand Guide 2025: essentials only. Messages, Releases and Pass live in the
+// profile menu.
+const PRIMARY_NAV: NavSpec[] = [
   { icon: Home, label: "Home", description: "", path: "/home" },
-  { icon: MessageSquare, label: "Connect", description: "", path: "/messages", badgeKey: "inbox_unread" },
-  { icon: Layers, label: "Releases", description: "", path: "/my-projects", badgeKey: "milestones_due" },
-  { icon: Presentation, label: "Pitch Room", description: "", path: "/pitch" },
-  { icon: Gem, label: "Pass", description: "", path: "/credits" },
-];
-
-const MUSICIAN_NAV: NavSpec[] = [
-  { icon: Home, label: "Home", description: "", path: "/home" },
-  { icon: MessageSquare, label: "Connect", description: "", path: "/messages", badgeKey: "inbox_unread" },
-  { icon: Layers, label: "Releases", description: "", path: "/my-projects", badgeKey: "milestones_due" },
-  { icon: Presentation, label: "Pitch Room", description: "", path: "/pitch" },
-  { icon: Gem, label: "Pass", description: "", path: "/credits" },
+  { icon: Flame, label: "Flow", description: "", path: "/flow" },
+  { icon: Presentation, label: "Pitch", description: "", path: "/pitch" },
+  { icon: Gem, label: "Backer", description: "", path: "/backer" },
+  { icon: Layers, label: "SmartBoards", description: "", path: "/smartboards" },
 ];
 
 
@@ -95,9 +85,7 @@ const AppSidebar = () => {
   const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
   const { data: xp } = useCreatorXP();
-  const [role] = useActiveRole();
-
-  const navItems = role === "creator" ? MUSICIAN_NAV : FAN_NAV;
+  const navItems = PRIMARY_NAV;
 
   const { data: inboxUnread = 0 } = useInboxUnread();
   const badgeCounts: Record<string, number> = {
@@ -185,7 +173,8 @@ const AppSidebar = () => {
   return (
     <Sidebar collapsible="icon" className="border-r-0">
       <Link
-        to="/discover"
+        to="/home"
+        aria-label="RhozeOS home"
         className={cn(
           "flex h-16 items-center gap-3 px-4 border-b border-sidebar-border hover:opacity-80 transition-opacity",
           collapsed && "justify-center px-2",

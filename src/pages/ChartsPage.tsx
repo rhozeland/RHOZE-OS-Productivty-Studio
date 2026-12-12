@@ -328,7 +328,7 @@ const ChartsPage = ({ embedded = false }: { embedded?: boolean } = {}) => {
                         <p className="text-sm font-semibold text-foreground truncate group-hover:underline underline-offset-2">
                           {name}
                         </p>
-                        <p className="font-mono text-[11px] text-muted-foreground">
+                        <p className="tabular-nums text-[11px] text-muted-foreground">
                           ${r.token_ticker}
                         </p>
                       </div>

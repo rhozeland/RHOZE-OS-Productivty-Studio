@@ -478,7 +478,7 @@ const EventManagePage = () => {
           <div className="flex items-center gap-2 text-sm">
             <Sparkles className="h-4 w-4 text-primary" />
             <span className="text-muted-foreground">Manifest:</span>
-            <code className="font-mono text-foreground">
+            <code className="tabular-nums text-foreground">
               {shortHash(ev.manifest_hash)}
             </code>
           </div>
@@ -727,7 +727,7 @@ const EventManagePage = () => {
                   }
                 }}
                 placeholder="Paste ticket id or QR token…"
-                className="h-9 border-0 bg-transparent focus-visible:ring-0 px-1 font-mono text-xs"
+                className="h-9 border-0 bg-transparent focus-visible:ring-0 px-1 tabular-nums text-xs"
               />
               <Button
                 size="sm"

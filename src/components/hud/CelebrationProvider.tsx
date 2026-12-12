@@ -45,7 +45,7 @@ const fireConfetti = (kind: CelebrationKind) => {
   const palette: Record<CelebrationKind, string[]> = {
     xp: ["#fbbf24", "#f59e0b", "#fde68a"],
     rhoze: ["#ec4899", "#f472b6", "#fbcfe8"],
-    level: ["#a78bfa", "#7c3aed", "#fbbf24", "#10b981"],
+    level: ["#a78bfa", "#F24CAE", "#fbbf24", "#10b981"],
     streak: ["#f97316", "#fb923c", "#fbbf24"],
     milestone: ["#34d399", "#10b981", "#a7f3d0"],
   };

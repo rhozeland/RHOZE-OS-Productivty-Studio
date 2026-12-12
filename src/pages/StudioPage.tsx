@@ -518,7 +518,7 @@ const StudioPage = () => {
           user_id: user.id,
           status: "active",
           project_type: "collaborative",
-          cover_color: "#7c3aed",
+          cover_color: "#F24CAE",
         })
         .select("id")
         .single();
@@ -630,13 +630,13 @@ const StudioPage = () => {
           <h1 className="font-display text-4xl font-light tracking-tight text-foreground">
             Releases
           </h1>
-          <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-muted-foreground mt-2">
+          <p className="text-[11px] tabular-nums uppercase tracking-[0.22em] text-muted-foreground mt-2">
             Artist Workspace / Rhoze
           </p>
         </div>
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="text-[11px] font-mono text-muted-foreground">
+          <span className="text-[11px] tabular-nums text-muted-foreground">
             {totalActive} {totalActive === 1 ? "release" : "releases"} in motion
             {milestonesDueThisWeek > 0 && ` · ${milestonesDueThisWeek} due this week`}
           </span>
@@ -668,7 +668,7 @@ const StudioPage = () => {
             <div className="bg-card p-6 flex flex-col justify-between group hover:bg-muted/40 transition-colors">
               <div>
                 <div className="flex justify-between items-start mb-6">
-                  <span className="text-[10px] font-mono text-emerald-500 border border-emerald-500/40 px-2 py-0.5 tracking-wider">
+                  <span className="text-[10px] tabular-nums text-emerald-500 border border-emerald-500/40 px-2 py-0.5 tracking-wider">
                     STRATEGY
                   </span>
                   <div className="flex bg-background p-1 rounded border border-border/60">
@@ -676,7 +676,7 @@ const StudioPage = () => {
                       type="button"
                       onClick={() => setArIntent("new")}
                       className={cn(
-                        "px-2 py-1 text-[9px] font-mono rounded transition-colors",
+                        "px-2 py-1 text-[9px] tabular-nums rounded transition-colors",
                         arIntent === "new"
                           ? "bg-foreground/10 text-foreground"
                           : "text-muted-foreground hover:text-foreground",
@@ -688,7 +688,7 @@ const StudioPage = () => {
                       type="button"
                       onClick={() => setArIntent("grow")}
                       className={cn(
-                        "px-2 py-1 text-[9px] font-mono rounded transition-colors",
+                        "px-2 py-1 text-[9px] tabular-nums rounded transition-colors",
                         arIntent === "grow"
                           ? "bg-foreground/10 text-foreground"
                           : "text-muted-foreground hover:text-foreground",
@@ -704,14 +704,14 @@ const StudioPage = () => {
                     ? "Tell us the vision — we co-produce, market, and split the upside."
                     : "Bring an existing track — we scale reach and set a fair split."}
                 </p>
-                <p className="mt-2 text-[10px] font-mono uppercase tracking-widest text-muted-foreground/70">
+                <p className="mt-2 text-[10px] tabular-nums uppercase tracking-widest text-muted-foreground/70">
                   Intake · budget · cut split
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setArSheetOpen(true)}
-                className="mt-8 w-full py-3 border border-border text-xs font-mono uppercase tracking-wider text-foreground hover:bg-foreground hover:text-background transition-all"
+                className="mt-8 w-full py-3 border border-border text-xs tabular-nums uppercase tracking-wider text-foreground hover:bg-foreground hover:text-background transition-all"
               >
                 Open Intake
               </button>
@@ -720,21 +720,21 @@ const StudioPage = () => {
             {/* 2. Attach / Back with Coin */}
             <div className="bg-card p-6 flex flex-col justify-between group hover:bg-muted/40 transition-colors">
               <div>
-                <span className="text-[10px] font-mono text-purple-500 border border-purple-500/40 px-2 py-0.5 mb-6 inline-block tracking-wider">
+                <span className="text-[10px] tabular-nums text-brand-pink border border-brand-pink/40 px-2 py-0.5 mb-6 inline-block tracking-wider">
                   LIQUIDITY
                 </span>
                 <h3 className="text-lg font-medium text-foreground mb-2">Attach a Coin</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   Link a $coin to a project or a track. Every post inside inherits the coin — social proof + upside built in.
                 </p>
-                <p className="mt-2 text-[10px] font-mono uppercase tracking-widest text-muted-foreground/70">
+                <p className="mt-2 text-[10px] tabular-nums uppercase tracking-widest text-muted-foreground/70">
                   Project · track · content
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCoinSheetOpen(true)}
-                className="mt-8 w-full py-3 bg-purple-500/10 border border-purple-500/40 text-purple-600 dark:text-purple-300 text-xs font-mono uppercase tracking-wider hover:bg-purple-500 hover:text-white transition-all"
+                className="mt-8 w-full py-3 bg-brand-pink/10 border border-brand-pink/40 text-brand-pink dark:text-brand-pink text-xs tabular-nums uppercase tracking-wider hover:bg-brand-pink hover:text-white transition-all"
               >
                 Link Coin
               </button>
@@ -743,21 +743,21 @@ const StudioPage = () => {
             {/* 3. Start Blank — inline expand */}
             <div className="bg-card p-6 flex flex-col justify-between group hover:bg-muted/40 transition-colors">
               <div>
-                <span className="text-[10px] font-mono text-muted-foreground border border-border px-2 py-0.5 mb-6 inline-block tracking-wider">
+                <span className="text-[10px] tabular-nums text-muted-foreground border border-border px-2 py-0.5 mb-6 inline-block tracking-wider">
                   CREATE
                 </span>
                 <h3 className="text-lg font-medium text-foreground mb-2">New Release</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   Spin up a fresh project — vision, milestones, files. AI drafts the roadmap around your style.
                 </p>
-                <p className="mt-2 text-[10px] font-mono uppercase tracking-widest text-muted-foreground/70">
+                <p className="mt-2 text-[10px] tabular-nums uppercase tracking-widest text-muted-foreground/70">
                   Full project workspace
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setStartProjectOpen(true)}
-                className="mt-8 w-full py-3 border border-border text-xs font-mono uppercase tracking-wider text-foreground hover:bg-foreground hover:text-background transition-all"
+                className="mt-8 w-full py-3 border border-border text-xs tabular-nums uppercase tracking-wider text-foreground hover:bg-foreground hover:text-background transition-all"
               >
                 Start Blank
               </button>
@@ -773,7 +773,7 @@ const StudioPage = () => {
                 <Rocket className="w-5 h-5 text-muted-foreground rotate-45" />
               </div>
               <h3 className="text-sm font-medium text-foreground">Post a Work</h3>
-              <p className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground mt-1">
+              <p className="text-[11px] tabular-nums uppercase tracking-widest text-muted-foreground mt-1">
                 Audio · Video · Photo → Flow
               </p>
             </button>
@@ -994,7 +994,7 @@ const ProjectCard = ({
           </h4>
           <span
             className={cn(
-              "text-[10px] font-mono uppercase tracking-[0.15em] shrink-0 inline-flex items-center gap-1",
+              "text-[10px] tabular-nums uppercase tracking-[0.15em] shrink-0 inline-flex items-center gap-1",
               statusLabel === "Live" && "text-emerald-500",
               statusLabel === "Shipped" && "text-foreground/70",
               statusLabel === "Sketch" && "text-muted-foreground",
@@ -1036,14 +1036,14 @@ const ProjectCard = ({
             style={{ width: `${pct}%`, background: accent }}
           />
         </div>
-        <span className="text-[11px] font-mono tabular-nums text-muted-foreground w-9 text-right">
+        <span className="text-[11px] tabular-nums tabular-nums text-muted-foreground w-9 text-right">
           {pct}%
         </span>
       </div>
       <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground group-hover:translate-x-0.5 transition-all shrink-0" />
 
       {dragOver && (
-        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400 bg-background/90 px-2 py-1 rounded-full border border-emerald-500/40">
+        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] tabular-nums uppercase tracking-[0.2em] text-emerald-600 dark:text-emerald-400 bg-background/90 px-2 py-1 rounded-full border border-emerald-500/40">
           Drop to attach
         </span>
       )}
@@ -1418,7 +1418,7 @@ function BuildingSection({
             Drag any drop above onto a release to attach it.
           </p>
         </div>
-        <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-mono text-foreground/70 shrink-0">
+        <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] tabular-nums text-foreground/70 shrink-0">
           {activeProjects.length + draftProjects.length + completedProjects.length} total
         </span>
       </div>

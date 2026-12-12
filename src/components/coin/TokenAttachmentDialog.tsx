@@ -173,7 +173,7 @@ export default function TokenAttachmentDialog({ open, onOpenChange, targetType, 
                     <Coins className="h-4 w-4 shrink-0 text-emerald-500" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium">${token.ticker} · {token.name ?? "Creator token"}</span>
-                      <span className="block truncate font-mono text-[10px] text-muted-foreground">{token.mint_address}</span>
+                      <span className="block truncate tabular-nums text-[10px] text-muted-foreground">{token.mint_address}</span>
                     </span>
                     {token.is_primary && <span className="text-[10px] text-muted-foreground">Primary</span>}
                     {attachment.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -203,7 +203,7 @@ export default function TokenAttachmentDialog({ open, onOpenChange, targetType, 
               onChange={(event) => setMintAddress(event.target.value)}
               onKeyDown={(event) => { if (event.key === "Enter" && !attachment.isPending) void attachExternal(); }}
               placeholder="Paste the mint address"
-              className="font-mono"
+              className="tabular-nums"
               disabled={attachment.isPending}
             />
             <p className="text-xs text-muted-foreground">

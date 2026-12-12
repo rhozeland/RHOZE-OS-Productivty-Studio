@@ -57,7 +57,7 @@ export type BoardKind = ConnectKind | "all" | "listings";
 
 const KIND_CHIP: Record<ConnectKind, { label: string; cls: string; Icon: typeof Users }> = {
   hire:  { label: "Creator", cls: "bg-rose-500/10 text-rose-700 dark:text-rose-300", Icon: Users },
-  call:  { label: "Listing", cls: "bg-violet-500/10 text-violet-700 dark:text-violet-300", Icon: Briefcase },
+  call:  { label: "Listing", cls: "bg-brand-pink/10 text-brand-pink dark:text-brand-pink", Icon: Briefcase },
   event: { label: "Event",   cls: "bg-amber-500/10 text-amber-700 dark:text-amber-300", Icon: CalendarDays },
   space: { label: "Space",   cls: "bg-teal-500/10 text-teal-700 dark:text-teal-300", Icon: Building2 },
 };
@@ -252,7 +252,7 @@ const HeroPreview = ({
   return (
     <div className="overflow-hidden rounded-3xl border border-border/70 bg-card/70">
       {/* Slim gradient strip — keeps the hero light, no giant cover */}
-      <div className="h-1.5 bg-gradient-to-r from-rose-300 via-violet-300 to-sky-300" />
+      <div className="h-1.5 bg-gradient-to-r from-rose-300 via-brand-pink to-sky-300" />
 
       <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
         {/* Chips */}

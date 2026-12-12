@@ -36,7 +36,7 @@ type PublicProject = {
 
 const FALLBACK: PublicProject[] = [
   { id: "f1", title: "Midnight Tape — Vol. II", vision: "Lo-fi project tracking from demo to vinyl pressing.", cover_color: "#ec4899", public_slug: null, cheer_count: 142 },
-  { id: "f2", title: "Sunroom Sessions", vision: "Living-room studio EP. 6 songs, one room, six weeks.", cover_color: "#8b5cf6", public_slug: null, cheer_count: 88 },
+  { id: "f2", title: "Sunroom Sessions", vision: "Living-room studio EP. 6 songs, one room, six weeks.", cover_color: "#F24CAE", public_slug: null, cheer_count: 88 },
   { id: "f3", title: "Coast Loop", vision: "Field-recording electronica built on a road trip.", cover_color: "#14b8a6", public_slug: null, cheer_count: 211 },
   { id: "f4", title: "Brass & Bytes", vision: "Live horns × modular synth. Studio coin launches at release.", cover_color: "#f59e0b", public_slug: null, cheer_count: 64 },
   { id: "f5", title: "Garden State", vision: "Bedroom indie LP. Backers vote on the closing track.", cover_color: "#22c55e", public_slug: null, cheer_count: 305 },

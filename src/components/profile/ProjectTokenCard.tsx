@@ -132,7 +132,7 @@ const InAppSwap = ({ mint, ticker }: { mint: string; ticker: string }) => {
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           disabled={busy}
-          className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm font-mono tabular-nums focus:outline-none focus:border-white/30 disabled:opacity-50"
+          className="flex-1 min-w-0 h-11 px-3 rounded-xl bg-white/5 border border-white/10 text-white text-sm tabular-nums tabular-nums focus:outline-none focus:border-white/30 disabled:opacity-50"
           placeholder="0.1"
         />
         <button
@@ -280,7 +280,7 @@ const ProjectTokenCard = ({ creatorId, creatorName, className }: Props) => {
           <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
             Token trades on pump.fun. Price fluctuates with market activity.
           </span>
-          <span className="font-mono text-[9px] text-slate-500 shrink-0 ml-2">
+          <span className="tabular-nums text-[9px] text-slate-500 shrink-0 ml-2">
             {token.mint.slice(0, 4)}…{token.mint.slice(-4)}
           </span>
         </div>

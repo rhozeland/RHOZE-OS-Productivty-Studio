@@ -19,6 +19,7 @@ import NotificationsBell from "@/components/NotificationsBell";
 // v10.4: top-bar Inbox restored as a slide-out drawer sibling to NotificationBell (with unread ticker).
 import { Workflow, Search, Building2, ShoppingBag, User, Palette, Radio, FolderKanban, Calendar, Settings as SettingsIcon, LogOut, Coins, ChevronDown, Sun, Moon } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
+import ThemeToggle from "@/components/ThemeToggle";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -63,6 +64,7 @@ const PAGES: { name: string; path: string; icon: any; keywords?: string[] }[] = 
   { name: "Offerings", path: "/marketplace", icon: ShoppingBag, keywords: ["marketplace", "services", "shop", "listings"] },
   { name: "Projects", path: "/projects", icon: FolderKanban, keywords: ["work", "collabs"] },
   { name: "Pitch Room", path: "/pitch", icon: FolderKanban, keywords: ["pitch", "brands", "open call", "sponsorship", "funding"] },
+  { name: "SmartBoards", path: "/smartboards", icon: Palette, keywords: ["boards", "mood board", "references", "moodboard"] },
   { name: "Backer desk", path: "/backer", icon: Coins, keywords: ["back", "coingecko", "devnet", "sol"] },
   { name: "Messages", path: "/messages", icon: User, keywords: ["dms", "inbox", "conversations", "chat"] },
   { name: "Subscriptions", path: "/subscriptions", icon: Coins, keywords: ["subscribe", "tiers", "creators", "back"] },
@@ -86,7 +88,7 @@ const HEADER_NAV: NavItem[] = HEADER_NAV_IDS
 // a different label). Maps NavItem.id → header label.
 const HEADER_LABELS: Record<string, string> = {
   hub: "Hub",
-  boards: "Boards",
+  boards: "SmartBoards",
   droprooms: "Drops",
 };
 
@@ -407,7 +409,7 @@ const AppLayout = () => {
                   >
                     {SEARCH_PLACEHOLDERS[placeholderIdx]}
                   </span>
-                  <kbd className="ml-auto text-[10px] bg-muted px-1.5 py-0.5 rounded font-mono text-muted-foreground">⌘K</kbd>
+                  <kbd className="ml-auto text-[10px] bg-muted px-1.5 py-0.5 rounded tabular-nums text-muted-foreground">⌘K</kbd>
                 </button>
               </div>
             </div>
@@ -422,6 +424,7 @@ const AppLayout = () => {
                 <Search className="h-4 w-4 text-muted-foreground" />
               </button>
 
+              <ThemeToggle />
               {user && <PostMenuButton />}
               {user && <NotificationsBell />}
               {user && <WalletButton />}
@@ -460,9 +463,21 @@ const AppLayout = () => {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
-                      <Link to="/studio" className="cursor-pointer">
+                      <Link to="/messages" className="cursor-pointer">
+                        <Workflow className="mr-2 h-4 w-4" />
+                        Messages
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/my-projects" className="cursor-pointer">
                         <FolderKanban className="mr-2 h-4 w-4" />
-                        My Projects
+                        Releases
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to="/credits" className="cursor-pointer">
+                        <Coins className="mr-2 h-4 w-4" />
+                        Pass
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
@@ -513,7 +528,7 @@ const AppLayout = () => {
           {/* HudDock retired — gamification stats moved to sidebar footer (SidebarHud). */}
 
         </div>
-        {user && <MobileBottomNav />}
+        <MobileBottomNav />
       </div>
 
 
@@ -547,10 +562,10 @@ const AppLayout = () => {
                   {page.name}
                   {shortcut && (
                     <span className="ml-auto flex items-center gap-1">
-                      <kbd className="text-[10px] bg-muted px-1.5 py-0.5 rounded font-mono text-muted-foreground">
+                      <kbd className="text-[10px] bg-muted px-1.5 py-0.5 rounded tabular-nums text-muted-foreground">
                         {formatChord(shortcut.chord)}
                       </kbd>
-                      <kbd className="text-[10px] bg-muted px-1.5 py-0.5 rounded font-mono text-muted-foreground">
+                      <kbd className="text-[10px] bg-muted px-1.5 py-0.5 rounded tabular-nums text-muted-foreground">
                         {formatLeader(shortcut.leaderKey)}
                       </kbd>
                     </span>
@@ -607,10 +622,10 @@ const AppLayout = () => {
                   onSelect={() => goTo(`/coin/${c.mint_address || c.ticker}`)}
                 >
                   <Coins className="mr-2 h-4 w-4 text-emerald-500" />
-                  <span className="font-mono">${c.ticker}</span>
+                  <span className="tabular-nums">${c.ticker}</span>
                   <span className="ml-2 text-xs text-muted-foreground truncate">{c.name}</span>
                   {c.mint_address && (
-                    <span className="ml-auto text-[10px] font-mono text-muted-foreground/70 truncate max-w-[140px]">
+                    <span className="ml-auto text-[10px] tabular-nums text-muted-foreground/70 truncate max-w-[140px]">
                       {c.mint_address.slice(0, 4)}…{c.mint_address.slice(-6)}
                     </span>
                   )}

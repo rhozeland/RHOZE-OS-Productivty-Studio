@@ -339,7 +339,7 @@ export function ConciergeIntakeSheet({ open, onOpenChange, initialTier }: Props)
                   placeholder="Squads vault address (Solana)"
                   value={splitterAddress}
                   onChange={(e) => setSplitterAddress(e.target.value)}
-                  className="font-mono text-xs"
+                  className="tabular-nums text-xs"
                 />
                 <Link
                   to="/ar-splitter"

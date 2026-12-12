@@ -143,7 +143,7 @@ const SellerDashboardPage = () => {
     { label: "Total Earnings", value: fmt(totalEarnings), icon: DollarSign, accent: "text-emerald-500", bg: "bg-emerald-500/10" },
     { label: "This Month", value: fmt(monthlyEarnings), icon: TrendingUp, accent: "text-primary", bg: "bg-primary/10" },
     { label: "Total Sales", value: totalSales, icon: ShoppingBag, accent: "text-blue-500", bg: "bg-blue-500/10" },
-    { label: "Active Listings", value: activeListings, icon: Package, accent: "text-violet-500", bg: "bg-violet-500/10" },
+    { label: "Active Listings", value: activeListings, icon: Package, accent: "text-brand-pink", bg: "bg-brand-pink/10" },
     { label: "Avg Rating", value: avgRating > 0 ? avgRating.toFixed(1) + " ★" : "—", icon: Star, accent: "text-amber-500", bg: "bg-amber-500/10" },
     { label: "Pending Inquiries", value: pendingInquiries, icon: Inbox, accent: "text-orange-500", bg: "bg-orange-500/10" },
   ];
@@ -322,7 +322,7 @@ const SellerDashboardPage = () => {
                       <p className="text-sm font-medium">{listing?.title || "Unknown listing"}</p>
                       <p className="text-xs text-muted-foreground">{format(new Date(sale.created_at), "MMM d, yyyy · h:mm a")}</p>
                     </div>
-                    <Badge variant="secondary" className="font-mono">+{fmt(Number(sale.credits_paid))}</Badge>
+                    <Badge variant="secondary" className="tabular-nums">+{fmt(Number(sale.credits_paid))}</Badge>
                   </div>
                 );
               })}

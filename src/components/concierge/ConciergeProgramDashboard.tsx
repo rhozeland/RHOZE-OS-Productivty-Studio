@@ -354,7 +354,7 @@ export default function ConciergeProgramDashboard() {
                   className="flex items-center justify-between rounded-lg border border-border bg-muted/20 px-3 py-2 text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-[10px] font-mono text-muted-foreground w-4">
+                    <span className="text-[10px] tabular-nums text-muted-foreground w-4">
                       #{i + 1}
                     </span>
                     <span className="text-foreground truncate">{c.name}</span>

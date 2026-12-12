@@ -155,7 +155,7 @@ const PortfolioPage = () => {
           above the tabs. Numbers people care about now live inline in
           each tab (Passport count, Verified IP count, Earnings totals). */}
       <header className="space-y-1">
-        <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
+        <div className="flex items-center gap-2 text-[11px] tabular-nums uppercase tracking-wider text-muted-foreground">
           <Briefcase className="h-3.5 w-3.5" /> Your portfolio
         </div>
         <h1 className="font-display text-2xl sm:text-3xl font-bold text-foreground">

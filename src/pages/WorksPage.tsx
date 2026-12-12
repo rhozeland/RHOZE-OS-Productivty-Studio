@@ -199,7 +199,7 @@ const WorksPage = ({ embedded = false }: WorksPageProps = {}) => {
       {/* Header — hidden when embedded inside Settings (Settings supplies its own) */}
       {!embedded && (
         <header className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-muted-foreground">
+          <div className="flex items-center gap-2 text-xs tabular-nums uppercase tracking-wider text-muted-foreground">
             <Fingerprint className="h-3.5 w-3.5" /> Layer I · Verified IP
           </div>
           <h1 className="font-display text-3xl sm:text-4xl font-bold text-foreground leading-tight">
@@ -615,7 +615,7 @@ function WorkCard({ work, isOwner }: { work: Work; isOwner: boolean }) {
       )}
 
       <div
-        className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground bg-muted/40 rounded-md px-2 py-1.5 select-all"
+        className="flex items-center gap-2 text-[11px] tabular-nums text-muted-foreground bg-muted/40 rounded-md px-2 py-1.5 select-all"
         title={work.content_hash}
       >
         <Fingerprint className="h-3 w-3 shrink-0" />
@@ -922,7 +922,7 @@ function UploadDialog({
       </div>
 
       {(hashing || contentHash) && (
-        <div className="rounded-md bg-muted/40 px-3 py-2 text-[11px] font-mono text-muted-foreground flex items-center gap-2">
+        <div className="rounded-md bg-muted/40 px-3 py-2 text-[11px] tabular-nums text-muted-foreground flex items-center gap-2">
           <Fingerprint className="h-3.5 w-3.5 shrink-0" />
           {hashing ? (
             <span className="flex items-center gap-1.5">

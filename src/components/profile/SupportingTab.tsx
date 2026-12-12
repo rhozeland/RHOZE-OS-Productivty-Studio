@@ -217,7 +217,7 @@ const SupportingTab = ({ userId, isOwnProfile }: Props) => {
               const to = slug ? `/release/${slug}` : `/projects/${pr.id}`;
               const owner = pr?.owner;
               const ownerName = owner?.display_name || owner?.username || "Creator";
-              const base = pr.cover_color || "#7c3aed";
+              const base = pr.cover_color || "#F24CAE";
               const when = row.created_at
                 ? formatDistanceToNow(new Date(row.created_at), { addSuffix: true })
                 : null;

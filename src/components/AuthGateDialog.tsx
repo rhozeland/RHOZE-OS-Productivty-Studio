@@ -42,7 +42,7 @@ export const AuthGateProvider = ({
       if (isAuthenticated) return true;
       // Default copy speaks to outcomes (joining a community of creators),
       // not to tokens or wallets — addresses the most common signup objection.
-      setMessage(msg || "Create a free account to use this — takes 10 seconds with Google.");
+      setMessage(msg || "Sign in to continue");
       setOpen(true);
       return false;
     },
@@ -62,21 +62,18 @@ export const AuthGateProvider = ({
             >
               <LogIn className="h-7 w-7 text-primary" />
             </motion.div>
-            <DialogTitle className="text-lg">Quick — sign up first</DialogTitle>
+            <DialogTitle className="text-lg">{message}</DialogTitle>
             <DialogDescription className="text-sm text-muted-foreground">
-              {message}
+              It’s free, and you’ll come straight back to this page.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2 mt-2">
             <Button onClick={goToAuth} className="w-full gap-2">
-              <UserPlus className="h-4 w-4" /> Sign up free
+              <LogIn className="h-4 w-4" /> Sign in
             </Button>
             <Button variant="outline" onClick={goToAuth} className="w-full gap-2">
-              <LogIn className="h-4 w-4" /> I already have an account
+              <UserPlus className="h-4 w-4" /> Create an account
             </Button>
-            <p className="text-[11px] text-muted-foreground/70 mt-1">
-              Free forever · No credit card · No spam
-            </p>
           </div>
         </DialogContent>
       </Dialog>

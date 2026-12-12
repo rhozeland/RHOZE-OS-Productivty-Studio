@@ -141,7 +141,7 @@ const VaultRoomPage = () => {
               ${valueUsd.toFixed(2)}
             </h2>
             <p className="text-xs text-muted-foreground mt-2">
-              <span className="font-mono">{valueRhoze.toFixed(0)}</span> $RHOZE across{" "}
+              <span className="tabular-nums">{valueRhoze.toFixed(0)}</span> $RHOZE across{" "}
               <span className="font-medium text-foreground">{heldCoins}</span> Artist Share
               {heldCoins === 1 ? "" : "s"}
             </p>
@@ -353,7 +353,7 @@ const ActivityQuickList = ({ userId }: { userId: string | null }) => {
               </div>
             </div>
             <span
-              className={`font-mono text-sm tabular-nums shrink-0 ${
+              className={`tabular-nums text-sm tabular-nums shrink-0 ${
                 isPositive ? "text-emerald-500" : "text-rose-500"
               }`}
             >

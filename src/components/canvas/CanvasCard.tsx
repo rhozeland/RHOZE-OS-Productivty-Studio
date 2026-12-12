@@ -22,9 +22,9 @@ interface Props {
 const KIND_META: Record<string, { Icon: any; label: string; tint: string }> = {
   media:       { Icon: Music4,       label: "Media",       tint: "text-rose-500" },
   milestone:   { Icon: Milestone,    label: "Milestone",   tint: "text-fuchsia-500" },
-  moodboard:   { Icon: ImageIcon,    label: "Moodboard",   tint: "text-amber-500" },
+  moodboard:   { Icon: ImageIcon,    label: "SmartBoard",   tint: "text-amber-500" },
   sticky:      { Icon: StickyNote,   label: "Note",        tint: "text-teal-500" },
-  contract:    { Icon: FileText,     label: "Contract",    tint: "text-violet-500" },
+  contract:    { Icon: FileText,     label: "Contract",    tint: "text-brand-pink" },
   deliverable: { Icon: FileText,     label: "Deliverable", tint: "text-sky-500" },
 };
 

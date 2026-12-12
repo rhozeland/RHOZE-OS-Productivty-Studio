@@ -114,7 +114,7 @@ const AddressRow = ({ address }: { address: string | null }) => {
     <button
       type="button"
       onClick={copy}
-      className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-1 font-mono text-[11px] text-foreground hover:bg-muted/50 transition-colors"
+      className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-background/60 px-2.5 py-1 tabular-nums text-[11px] text-foreground hover:bg-muted/50 transition-colors"
     >
       {truncate(address)}
       {copied ? (

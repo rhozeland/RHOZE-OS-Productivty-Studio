@@ -53,7 +53,7 @@ export default function CuratorEarningsCard() {
     <Card className="bg-card border-border">
       <CardContent className="p-5">
         <div className="flex items-center gap-1.5 mb-4">
-          <Sparkles className="h-3.5 w-3.5 text-violet-600" />
+          <Sparkles className="h-3.5 w-3.5 text-brand-pink" />
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground font-medium">
             Your curator stats
           </p>

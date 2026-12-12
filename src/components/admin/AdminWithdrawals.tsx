@@ -22,7 +22,7 @@ const fmt = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDigits
 const statusColors: Record<string, string> = {
   pending: "bg-amber-500/10 text-amber-600 border-amber-500/20",
   approved: "bg-blue-500/10 text-blue-600 border-blue-500/20",
-  processing: "bg-violet-500/10 text-violet-600 border-violet-500/20",
+  processing: "bg-brand-pink/10 text-brand-pink border-brand-pink/20",
   completed: "bg-green-500/10 text-green-600 border-green-500/20",
   rejected: "bg-destructive/10 text-destructive border-destructive/20",
 };

@@ -91,7 +91,7 @@ const InvestorSignalStrip = ({ creatorId, memberSince, isOwnProfile }: Props) =>
         {/* Score block */}
         <div className="flex items-center gap-3 shrink-0">
           <div className="text-right">
-            <p className="font-mono text-xl font-bold leading-none tabular-nums">{score}</p>
+            <p className="tabular-nums text-xl font-bold leading-none tabular-nums">{score}</p>
             <p className="text-[9px] uppercase tracking-[0.18em] text-muted-foreground mt-0.5">readiness</p>
           </div>
           <div className="hidden sm:block w-px h-9 bg-border/60" />
@@ -118,7 +118,7 @@ const InvestorSignalStrip = ({ creatorId, memberSince, isOwnProfile }: Props) =>
             >
               <c.Icon className="h-3 w-3 text-muted-foreground" />
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{c.label}</span>
-              <span className="font-mono text-[11px] font-semibold tabular-nums text-foreground">{c.value}</span>
+              <span className="tabular-nums text-[11px] font-semibold tabular-nums text-foreground">{c.value}</span>
             </div>
           ))}
           {isOwnProfile && (

@@ -70,7 +70,7 @@ const LaunchpadIdlVersions = () => {
         </CardTitle>
         <p className="text-xs text-muted-foreground pt-1">
           Save multiple Anchor IDL + program ID pairs per network and switch instantly. The
-          active version on <span className="font-mono text-foreground">{currentNetwork}</span>{" "}
+          active version on <span className="tabular-nums text-foreground">{currentNetwork}</span>{" "}
           is what trade buttons use.
         </p>
       </CardHeader>
@@ -252,7 +252,7 @@ const VersionRow = ({
               </Badge>
             )}
           </div>
-          <div className="text-[10px] font-mono text-muted-foreground truncate">
+          <div className="text-[10px] tabular-nums text-muted-foreground truncate">
             {version.programId}
           </div>
           <div className="text-[10px] text-muted-foreground">
@@ -344,7 +344,7 @@ const VersionForm = ({ network, editing, onCancel, onSaved }: VersionFormProps) 
             placeholder="RhozLp1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
             value={programId}
             onChange={(e) => setProgramId(e.target.value)}
-            className="h-8 text-xs font-mono"
+            className="h-8 text-xs tabular-nums"
           />
         </div>
       </div>
@@ -355,7 +355,7 @@ const VersionForm = ({ network, editing, onCancel, onSaved }: VersionFormProps) 
           value={idlJson}
           onChange={(e) => setIdlJson(e.target.value)}
           className={cn(
-            "font-mono text-[11px] min-h-[120px]",
+            "tabular-nums text-[11px] min-h-[120px]",
             validation && !validation.ok && "border-destructive/60",
             validation?.ok && "border-emerald-500/50",
           )}
@@ -379,7 +379,7 @@ const VersionForm = ({ network, editing, onCancel, onSaved }: VersionFormProps) 
             <ul className="text-[11px] mt-1 space-y-0.5">
               {blockers.slice(0, 4).map((i, idx) => (
                 <li key={idx}>
-                  <code className="font-mono text-[10px]">{i.field}</code> — {i.message}
+                  <code className="tabular-nums text-[10px]">{i.field}</code> — {i.message}
                 </li>
               ))}
               {blockers.length > 4 && <li>+{blockers.length - 4} more</li>}

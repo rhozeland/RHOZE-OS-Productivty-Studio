@@ -18,7 +18,7 @@ interface ContributionProof {
 const ACTION_LABELS: Record<string, { label: string; color: string }> = {
   reward: { label: "Reward", color: "bg-accent/15 text-accent" },
   post: { label: "Post", color: "bg-blue-500/15 text-blue-600 dark:text-blue-400" },
-  collaboration: { label: "Collab", color: "bg-purple-500/15 text-purple-600 dark:text-purple-400" },
+  collaboration: { label: "Collab", color: "bg-brand-pink/15 text-brand-pink dark:text-brand-pink" },
   review: { label: "Review", color: "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400" },
   milestone: { label: "Milestone", color: "bg-green-500/15 text-green-600 dark:text-green-400" },
   curation: { label: "Curation", color: "bg-pink-500/15 text-pink-600 dark:text-pink-400" },
@@ -73,7 +73,7 @@ const ContributionProofCard = ({ proof }: { proof: ContributionProof }) => {
           rel="noopener noreferrer"
           className="shrink-0"
         >
-          <Badge variant="secondary" className="gap-1 font-mono text-xs">
+          <Badge variant="secondary" className="gap-1 tabular-nums text-xs">
             <ExternalLink className="h-3 w-3" />
             {proof.solana_signature.slice(0, 6)}...
           </Badge>

@@ -54,7 +54,7 @@ const SYSTEM_META: Record<string, { icon: any; color: string }> = {
   message: { icon: MessageSquare, color: "text-blue-500" },
   inquiry: { icon: Inbox, color: "text-amber-500" },
   purchase: { icon: ShoppingBag, color: "text-green-500" },
-  review: { icon: Star, color: "text-purple-500" },
+  review: { icon: Star, color: "text-brand-pink" },
   general: { icon: Sparkles, color: "text-primary" },
 };
 

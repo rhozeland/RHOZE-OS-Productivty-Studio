@@ -98,7 +98,7 @@ const RhozeClaimHistory = ({ className }: { className?: string }) => {
                     {sig && (
                       <>
                         {" · "}
-                        <span className="font-mono">{sig.slice(0, 6)}…{sig.slice(-4)}</span>
+                        <span className="tabular-nums">{sig.slice(0, 6)}…{sig.slice(-4)}</span>
                       </>
                     )}
                   </p>

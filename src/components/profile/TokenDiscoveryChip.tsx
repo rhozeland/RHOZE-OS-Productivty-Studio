@@ -89,11 +89,11 @@ const TokenDiscoveryChip = ({ creatorId, className }: Props) => {
       title={`Trade $${token.ticker} on pump.fun`}
     >
       <Coins className="h-3.5 w-3.5 text-primary shrink-0" />
-      <span className="font-mono font-medium text-foreground shrink-0">${token.ticker}</span>
+      <span className="tabular-nums font-medium text-foreground shrink-0">${token.ticker}</span>
       {priceLabel && (
         <span className="text-muted-foreground tabular-nums shrink-0">{priceLabel}</span>
       )}
-      <span className="text-muted-foreground/60 font-mono text-[10px] hidden sm:inline truncate">
+      <span className="text-muted-foreground/60 tabular-nums text-[10px] hidden sm:inline truncate">
         {trunc(token.mint)}
       </span>
       <span className="ml-auto inline-flex items-center gap-0.5 text-muted-foreground group-hover:text-foreground transition-colors shrink-0">

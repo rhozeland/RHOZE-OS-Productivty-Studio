@@ -321,7 +321,7 @@ const AdminUsers = () => {
                       </Badge>
                     )}
                     {curator && (
-                      <Badge className="text-[9px] bg-violet-500/10 text-violet-600 border-violet-500/20">
+                      <Badge className="text-[9px] bg-brand-pink/10 text-brand-pink border-brand-pink/20">
                         <Wand2 className="h-2.5 w-2.5 mr-0.5" /> Curator
                       </Badge>
                     )}

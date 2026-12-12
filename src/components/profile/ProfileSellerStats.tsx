@@ -156,7 +156,7 @@ const ProfileSellerStats = ({ userId, isOwnProfile }: ProfileSellerStatsProps) =
     { label: "Listings", value: activeListings, icon: Package, accent: "text-primary", bg: "bg-primary/10" },
     { label: "Sales", value: salesCount ?? 0, icon: ShoppingBag, accent: "text-blue-500", bg: "bg-blue-500/10" },
     { label: "Avg Rating", value: avgRating > 0 ? `${avgRating} ★` : "—", icon: Star, accent: "text-amber-500", bg: "bg-amber-500/10" },
-    { label: "Reviews", value: (reviews || []).length, icon: Star, accent: "text-violet-500", bg: "bg-violet-500/10" },
+    { label: "Reviews", value: (reviews || []).length, icon: Star, accent: "text-brand-pink", bg: "bg-brand-pink/10" },
   ];
 
   // Private stat cards (owner only)
@@ -267,7 +267,7 @@ const ProfileSellerStats = ({ userId, isOwnProfile }: ProfileSellerStatsProps) =
                             {format(new Date(sale.created_at), "MMM d, yyyy")}
                           </p>
                         </div>
-                        <Badge variant="secondary" className="text-[10px] font-mono shrink-0 ml-2">
+                        <Badge variant="secondary" className="text-[10px] tabular-nums shrink-0 ml-2">
                           +{sale.credits_paid} cr
                         </Badge>
                       </div>

@@ -212,7 +212,7 @@ const OnChainBalancesCard = ({ workId, ticker, mint }: Props) => {
         {!state.loading && !state.vaultExists.sol && !state.vaultExists.token && !state.error && (
           <p className="text-[11px] text-muted-foreground italic pt-1">
             Vault accounts not found on {LAUNCHPAD_NETWORK}. They appear once the launch is
-            initialized on-chain via <span className="font-mono">create_launch</span>.
+            initialized on-chain via <span className="tabular-nums">create_launch</span>.
           </p>
         )}
       </CardContent>
@@ -234,7 +234,7 @@ const Header = ({
   <div className="flex items-center justify-between gap-2">
     <div className="flex items-center gap-2">
       <h2 className="text-sm font-semibold">On-chain balances</h2>
-      <Badge variant="outline" className="text-[10px] uppercase font-mono">
+      <Badge variant="outline" className="text-[10px] uppercase tabular-nums">
         {LAUNCHPAD_NETWORK}
       </Badge>
     </div>
@@ -314,15 +314,15 @@ const BalanceRow = ({ icon, label, pda, loading, exists, value, subValue }: Bala
         )}
       </div>
       <div className="flex items-baseline justify-between gap-2">
-        <div className={cn("font-mono text-base font-semibold", !exists && "text-muted-foreground")}>
+        <div className={cn("tabular-nums text-base font-semibold", !exists && "text-muted-foreground")}>
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           ) : value ?? "—"}
         </div>
-        {subValue && <div className="text-[10px] font-mono text-muted-foreground">{subValue}</div>}
+        {subValue && <div className="text-[10px] tabular-nums text-muted-foreground">{subValue}</div>}
       </div>
       {address && (
-        <div className="font-mono text-[10px] text-muted-foreground/80 truncate" title={address}>
+        <div className="tabular-nums text-[10px] text-muted-foreground/80 truncate" title={address}>
           {address}
         </div>
       )}
@@ -348,7 +348,7 @@ const PdaCaption = ({
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-mono text-muted-foreground hover:text-foreground flex items-center gap-1 min-w-0"
+        className="tabular-nums text-muted-foreground hover:text-foreground flex items-center gap-1 min-w-0"
       >
         <span className="truncate">{address.slice(0, 8)}…{address.slice(-8)}</span>
         <ExternalLink className="h-2.5 w-2.5 shrink-0" />

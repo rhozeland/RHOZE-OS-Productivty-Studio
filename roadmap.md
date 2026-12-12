@@ -6,4 +6,9 @@
 - [x] Pitch Room at /pitch: two-sided toggle, Open to filters, 3-step strip, pitch-to-brand message, loading, retry and empty states.
 - [ ] Signed-in "Pitch to this brand" send and the page against live data are unchecked: no test account was allowed and the backend did not answer from the build sandbox.
 - [x] Final polish: Rhozeland logo in the desk pill, Pitch Room in the side menu and search, screenshot review fixes at 1440px and 390px.
-- [ ] /backer was not screenshotted: it needs a signed-in account and no test account was allowed.
+- [x] /backer is open to guests and was checked signed-out.
+- [x] Brand Guide 2025 overhaul: one typeface, exact palette, aqua canvas, glass cards, light default with a manual toggle.
+- [x] Guest browsing on /backer, /flow, /smartboards with inline sign-in on write actions; guest price estimates.
+- [x] Pitch Room cover cards, two cover images, SmartBoards index page, trimmed menu.
+- [ ] Licensed Neue Haas files still to be dropped into public/fonts (waits on the owner); Inter shows until then.
+- [ ] Signed-in paths (creating a SmartBoard, sending a pitch, settling a backing) unchecked: no test account allowed.

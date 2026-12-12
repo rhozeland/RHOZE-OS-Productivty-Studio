@@ -14,7 +14,7 @@ export interface StreakInfo {
 const MILESTONES = [3, 7, 14, 30, 60, 100];
 
 const TIER = (n: number) => {
-  if (n >= 100) return { label: "Legend", color: "from-purple-500 via-pink-500 to-amber-400" };
+  if (n >= 100) return { label: "Legend", color: "from-brand-pink via-pink-500 to-amber-400" };
   if (n >= 60) return { label: "Mythic", color: "from-pink-500 via-rose-500 to-amber-400" };
   if (n >= 30) return { label: "Blazing", color: "from-amber-500 via-orange-500 to-red-500" };
   if (n >= 14) return { label: "On Fire", color: "from-amber-400 via-orange-400 to-rose-400" };
@@ -81,7 +81,7 @@ export const computeClaimStreak = (
 };
 
 const fireMilestoneConfetti = () => {
-  const colors = ["#f59e0b", "#fbbf24", "#fde68a", "#ec4899", "#a855f7"];
+  const colors = ["#f59e0b", "#fbbf24", "#fde68a", "#ec4899", "#F24CAE"];
   confetti({
     particleCount: 160,
     spread: 100,

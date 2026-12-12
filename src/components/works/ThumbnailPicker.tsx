@@ -38,7 +38,7 @@ const PALETTES: Array<[string, string, string]> = [
   ["#fbbf24", "#fcd34d", "#fb7185"],
   ["#60a5fa", "#a5b4fc", "#f472b6"],
   ["#f97316", "#fde68a", "#e11d48"],
-  ["#22d3ee", "#67e8f9", "#8b5cf6"],
+  ["#22d3ee", "#67e8f9", "#F24CAE"],
 ];
 
 const ThumbnailPicker = ({ file, kind, title, onPick }: Props) => {

@@ -322,10 +322,10 @@ const ReleasePage = () => {
                   <>
                     <div className="grid gap-4 md:grid-cols-12">
                       {/* Roadmap + Timeline */}
-                      <div className="md:col-span-4 rounded-2xl border border-border bg-gradient-to-br from-violet-500/10 via-card to-indigo-500/5 p-4 min-h-[240px] flex flex-col">
+                      <div className="md:col-span-4 rounded-2xl border border-border bg-gradient-to-br from-brand-pink/10 via-card to-indigo-500/5 p-4 min-h-[240px] flex flex-col">
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-violet-600 dark:text-violet-300">Roadmap · Timeline</div>
+                            <div className="text-[10px] uppercase tracking-[0.14em] font-semibold text-brand-pink dark:text-brand-pink">Roadmap · Timeline</div>
                             <p className="font-display text-xl font-bold text-foreground mt-1 tabular-nums">
                               {total ? `${done}/${total}` : "—"}
                               <span className="ml-1.5 text-xs font-normal text-muted-foreground">{total ? `${pct}%` : "no stages"}</span>

@@ -5,6 +5,7 @@
  * item the row appears on their own profile under the new "Reposts" tab.
  * Anonymous viewers are routed to /auth.
  */
+import { useAuthGate } from "@/components/AuthGateDialog";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Repeat2 } from "lucide-react";
@@ -22,6 +23,7 @@ interface Props {
 const RepostButton = ({ flowItemId, ownerId }: Props) => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { requireAuth } = useAuthGate();
   const qc = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
   const isOwn = !!user && ownerId && user.id === ownerId;
@@ -95,7 +97,7 @@ const RepostButton = ({ flowItemId, ownerId }: Props) => {
       onClick={(e) => {
         e.stopPropagation();
         if (!user) {
-          navigate("/auth");
+          requireAuth("Sign in to repost this");
           return;
         }
         toggle.mutate();

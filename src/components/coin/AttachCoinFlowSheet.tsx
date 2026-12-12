@@ -242,7 +242,7 @@ const AttachCoinFlowSheet = ({ open, onOpenChange, scope }: Props) => {
                     : "pick-target",
                 )
               }
-              className="mb-4 inline-flex items-center gap-1 text-xs font-mono uppercase tracking-wider text-muted-foreground hover:text-foreground"
+              className="mb-4 inline-flex items-center gap-1 text-xs tabular-nums uppercase tracking-wider text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="h-3 w-3" /> Back
             </button>
@@ -252,7 +252,7 @@ const AttachCoinFlowSheet = ({ open, onOpenChange, scope }: Props) => {
           {step === "paste" && (
             <>
               <SheetHeader className="text-left mb-6">
-                <div className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-purple-500 mb-3">
+                <div className="inline-flex items-center gap-1.5 text-[10px] tabular-nums uppercase tracking-widest text-brand-pink mb-3">
                   <Coins className="h-3 w-3" /> Attach a coin
                 </div>
                 <SheetTitle className="text-2xl font-display">
@@ -270,7 +270,7 @@ const AttachCoinFlowSheet = ({ open, onOpenChange, scope }: Props) => {
                   value={ca}
                   onChange={(e) => setCa(e.target.value)}
                   placeholder="e.g. 7GCihg...pump"
-                  className="font-mono text-sm h-12"
+                  className="tabular-nums text-sm h-12"
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && isValidMint(ca)) fetchPreview();
                   }}
@@ -414,12 +414,12 @@ const AttachCoinFlowSheet = ({ open, onOpenChange, scope }: Props) => {
           {/* STEP 4: celebrate */}
           {step === "celebrate" && preview && (
             <div className="text-center py-6">
-              <div className="mx-auto h-20 w-20 rounded-full bg-gradient-to-br from-emerald-500/20 via-purple-500/20 to-amber-500/20 flex items-center justify-center mb-6 relative overflow-hidden">
-                <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-emerald-500/10 to-purple-500/10" />
+              <div className="mx-auto h-20 w-20 rounded-full bg-gradient-to-br from-emerald-500/20 via-brand-pink/20 to-amber-500/20 flex items-center justify-center mb-6 relative overflow-hidden">
+                <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-emerald-500/10 to-brand-pink/10" />
                 <PartyPopper className="h-9 w-9 text-emerald-500 relative" />
               </div>
 
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-widest text-emerald-500 mb-3">
+              <div className="inline-flex items-center gap-1.5 text-[10px] tabular-nums uppercase tracking-widest text-emerald-500 mb-3">
                 <Sparkles className="h-3 w-3" /> On-chain credibility unlocked
               </div>
               <h2 className="text-2xl font-display font-medium mb-2">
@@ -447,7 +447,7 @@ const AttachCoinFlowSheet = ({ open, onOpenChange, scope }: Props) => {
                   <div className="text-sm font-medium truncate">
                     ${preview.symbol} · {preview.name}
                   </div>
-                  <div className="text-[11px] font-mono text-muted-foreground truncate">
+                  <div className="text-[11px] tabular-nums text-muted-foreground truncate">
                     {preview.mint}
                   </div>
                 </div>
@@ -577,7 +577,7 @@ const Stat = ({
   icon?: React.ReactNode;
 }) => (
   <div>
-    <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+    <div className="text-[10px] tabular-nums uppercase tracking-wider text-muted-foreground">
       {label}
     </div>
     <div
@@ -728,12 +728,12 @@ const PickRow = ({
           </div>
         )}
         {hasOther && (
-          <div className="text-[10px] font-mono text-amber-600 dark:text-amber-400 mt-0.5">
+          <div className="text-[10px] tabular-nums text-amber-600 dark:text-amber-400 mt-0.5">
             Currently linked to another coin — will be replaced
           </div>
         )}
         {alreadyThis && (
-          <div className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 mt-0.5">
+          <div className="text-[10px] tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">
             Already linked to this coin
           </div>
         )}

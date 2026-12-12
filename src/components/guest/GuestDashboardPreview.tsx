@@ -22,8 +22,8 @@ const FEATURES = [
   },
   {
     icon: Palette,
-    title: "Smartboards",
-    description: "Collaborative mood boards for visual brainstorming with your team.",
+    title: "SmartBoards",
+    description: "SmartBoards: mood boards that think, for collecting references with your team.",
     path: "/smartboards",
     color: "hsl(210, 60%, 55%)",
   },

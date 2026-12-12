@@ -219,7 +219,7 @@ const ProjectFeaturedVisual = ({
               href={featuredExternalUrl!}
               target="_blank"
               rel="noopener noreferrer"
-              className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-violet-500/20 to-fuchsia-500/20 text-white"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-brand-pink/20 to-fuchsia-500/20 text-white"
             >
               <Play className="h-12 w-12" />
               <span className="text-sm font-medium">Open link</span>

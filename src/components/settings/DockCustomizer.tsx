@@ -186,7 +186,7 @@ const DockCustomizer = ({ dockConfig, onSave }: DockCustomizerProps) => {
                 key={id}
                 className="flex items-center gap-2 px-2.5 py-1.5 rounded-md bg-background/50 border border-destructive/20"
               >
-                <code className="flex-1 min-w-0 truncate text-xs font-mono text-destructive">
+                <code className="flex-1 min-w-0 truncate text-xs tabular-nums text-destructive">
                   {id}
                 </code>
                 <Button

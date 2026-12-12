@@ -237,7 +237,7 @@ const AccessGatePage = () => {
         <motion.div
           animate={{ scale: [1, 1.2, 1], opacity: [0.5, 0.8, 0.5] }}
           transition={{ duration: 22, repeat: Infinity, ease: "easeInOut", delay: 6 }}
-          className="absolute top-[10%] right-[40%] w-[35%] h-[40%] rounded-full bg-violet-300/20 blur-[120px]"
+          className="absolute top-[10%] right-[40%] w-[35%] h-[40%] rounded-full bg-brand-pink/20 blur-[120px]"
         />
       </div>
 

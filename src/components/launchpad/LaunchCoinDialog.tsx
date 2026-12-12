@@ -302,7 +302,7 @@ const LaunchCoinDialog = ({
                 value={ticker}
                 onChange={(e) => setTicker(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 10))}
                 placeholder="ROSE"
-                className="font-mono uppercase"
+                className="tabular-nums uppercase"
               />
             </div>
             <div className="col-span-2">
@@ -417,7 +417,7 @@ const LaunchCoinDialog = ({
                 step="1"
                 value={initialBuy}
                 onChange={(e) => setInitialBuy(e.target.value)}
-                className="font-mono"
+                className="tabular-nums"
               />
               <span className="text-xs text-muted-foreground shrink-0">$RHOZE</span>
             </div>
@@ -457,7 +457,7 @@ const LaunchCoinDialog = ({
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="font-medium text-foreground">Total to deduct</span>
-                  <span className="font-mono tabular-nums shrink-0 text-foreground">
+                  <span className="tabular-nums tabular-nums shrink-0 text-foreground">
                     {totalSpend.toLocaleString()} $RHOZE
                   </span>
                 </div>
@@ -465,7 +465,7 @@ const LaunchCoinDialog = ({
                   <span>
                     Launch fee {COIN_LAUNCH_FEE_RHOZE} · Kickstart {initialBuyNum.toLocaleString()}
                   </span>
-                  <span className="font-mono tabular-nums">
+                  <span className="tabular-nums tabular-nums">
                     Bal: {Math.floor(balance).toLocaleString()}
                   </span>
                 </div>
@@ -499,7 +499,7 @@ const LaunchCoinDialog = ({
                     <img src={imageUrl} alt="" className="h-12 w-12 rounded-lg object-cover border border-border/60" />
                   )}
                   <div className="min-w-0">
-                    <div className="font-mono text-sm font-semibold">${ticker.toUpperCase()}</div>
+                    <div className="tabular-nums text-sm font-semibold">${ticker.toUpperCase()}</div>
                     <div className="text-xs text-muted-foreground truncate">{name}</div>
                   </div>
                 </div>
@@ -518,16 +518,16 @@ const LaunchCoinDialog = ({
               </div>
 
               <div className="rounded-md border border-border/60 bg-muted/20 p-3 text-xs space-y-1.5">
-                <div className="flex justify-between"><span className="text-muted-foreground">Launch fee</span><span className="font-mono tabular-nums">{COIN_LAUNCH_FEE_RHOZE.toLocaleString()} $RHOZE</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Kickstart buy</span><span className="font-mono tabular-nums">{buyNum.toLocaleString()} $RHOZE</span></div>
-                <div className="flex justify-between"><span className="text-muted-foreground">Trade fee on buy ({(FEE_BPS / 100).toFixed(1)}%)</span><span className="font-mono tabular-nums text-muted-foreground">{fee.toFixed(2)} $RHOZE</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Launch fee</span><span className="tabular-nums tabular-nums">{COIN_LAUNCH_FEE_RHOZE.toLocaleString()} $RHOZE</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Kickstart buy</span><span className="tabular-nums tabular-nums">{buyNum.toLocaleString()} $RHOZE</span></div>
+                <div className="flex justify-between"><span className="text-muted-foreground">Trade fee on buy ({(FEE_BPS / 100).toFixed(1)}%)</span><span className="tabular-nums tabular-nums text-muted-foreground">{fee.toFixed(2)} $RHOZE</span></div>
                 <div className="border-t border-border/60 pt-1.5 flex justify-between font-medium">
                   <span>Total deducted</span>
-                  <span className="font-mono tabular-nums">{totalSpend.toLocaleString()} $RHOZE</span>
+                  <span className="tabular-nums tabular-nums">{totalSpend.toLocaleString()} $RHOZE</span>
                 </div>
                 <div className="flex justify-between text-[11px] text-muted-foreground">
                   <span>Balance after</span>
-                  <span className="font-mono tabular-nums">{Math.max(0, Math.floor(balanceAfter)).toLocaleString()} $RHOZE</span>
+                  <span className="tabular-nums tabular-nums">{Math.max(0, Math.floor(balanceAfter)).toLocaleString()} $RHOZE</span>
                 </div>
               </div>
 

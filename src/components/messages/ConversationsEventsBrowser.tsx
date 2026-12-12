@@ -56,7 +56,7 @@ const CATEGORY_DEFS = [
   { slug: "climate", label: "Climate", icon: Globe2, accent: "text-emerald-500" },
   { slug: "fitness", label: "Fitness", icon: Activity, accent: "text-rose-500" },
   { slug: "wellness", label: "Wellness", icon: Flower2, accent: "text-cyan-400" },
-  { slug: "crypto", label: "Crypto", icon: Bitcoin, accent: "text-violet-500" },
+  { slug: "crypto", label: "Crypto", icon: Bitcoin, accent: "text-brand-pink" },
   { slug: "music", label: "Music", icon: Music2, accent: "text-fuchsia-500" },
   { slug: "meetup", label: "Community", icon: Users, accent: "text-sky-400" },
 ];

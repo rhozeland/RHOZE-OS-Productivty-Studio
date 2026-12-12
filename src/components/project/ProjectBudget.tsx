@@ -340,7 +340,7 @@ const ProjectBudget = ({ project, goals, milestones }: ProjectBudgetProps) => {
                     Credit Escrow
                   </p>
                 </div>
-                <span className="text-sm font-mono text-foreground">
+                <span className="text-sm tabular-nums text-foreground">
                   {releasedCredits}/{totalCredits} cr
                 </span>
               </div>

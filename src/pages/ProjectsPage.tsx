@@ -16,7 +16,7 @@ import { format } from "date-fns";
 import { fetchCreatorContext } from "@/lib/creator-context";
 import { composeMilestoneDescription, chainMilestoneDates, type DraftedMilestone } from "@/hooks/useAiRoadmapDraft";
 
-const COLORS = ["#7c3aed", "#06b6d4", "#f59e0b", "#ef4444", "#10b981", "#ec4899"];
+const COLORS = ["#F24CAE", "#06b6d4", "#f59e0b", "#ef4444", "#10b981", "#ec4899"];
 
 const statusConfig: Record<string, { icon: typeof Clock; label: string; className: string }> = {
   active: { icon: Clock, label: "In Progress", className: "bg-primary/10 text-primary" },
@@ -437,7 +437,7 @@ const ProjectsPage = () => {
             const total = stats?.total ?? 0;
             const done = stats?.done ?? 0;
             const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-            const accent = project.cover_color ?? "#7c3aed";
+            const accent = project.cover_color ?? "#F24CAE";
             const initial = (project.title || "?").trim().charAt(0).toUpperCase();
 
             return (

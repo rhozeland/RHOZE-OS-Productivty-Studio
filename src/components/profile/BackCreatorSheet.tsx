@@ -383,7 +383,7 @@ const BackCreatorSheet = ({ open, onOpenChange, artistId, artistName }: Props) =
                 onChange={(e) =>
                   setAmountUsd(Math.max(1, Number(e.target.value) || 0))
                 }
-                className="font-mono text-lg"
+                className="tabular-nums text-lg"
               />
             </div>
             <p className="text-xs text-muted-foreground text-center">

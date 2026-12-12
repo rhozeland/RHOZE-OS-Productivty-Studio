@@ -249,12 +249,12 @@ const Section = ({
             <Label htmlFor={f.key} className="text-xs flex items-center gap-1">
               {f.label}
               {f.suffix && (
-                <span className="text-[10px] text-muted-foreground font-mono">
+                <span className="text-[10px] text-muted-foreground tabular-nums">
                   ({f.suffix})
                 </span>
               )}
               {(f.min !== undefined || f.max !== undefined) && (
-                <span className="text-[10px] text-muted-foreground/60 font-mono ml-auto">
+                <span className="text-[10px] text-muted-foreground/60 tabular-nums ml-auto">
                   {f.min ?? "−∞"}–{f.max ?? "∞"}
                 </span>
               )}
@@ -268,7 +268,7 @@ const Section = ({
               value={values[f.key]}
               onChange={(e) => onChange(f.key, Number(e.target.value))}
               aria-invalid={!!err}
-              className={`font-mono text-sm h-9 ${
+              className={`tabular-nums text-sm h-9 ${
                 err ? "border-destructive focus-visible:ring-destructive/30" : ""
               }`}
             />
@@ -419,7 +419,7 @@ const AdminUnderwritingRules = () => {
             Capital — Underwriting Rules
           </span>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="font-mono text-[10px]">
+            <Badge variant="outline" className="tabular-nums text-[10px]">
               score weights = {totalWeight}
               {!weightsBalanced && (
                 <span className="ml-1 text-amber-500">(≠ 100)</span>

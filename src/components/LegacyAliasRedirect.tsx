@@ -91,7 +91,7 @@ export const LegacyAliasFallback = ({ pathname }: { pathname: string }) => {
           </p>
           <p className="text-xs text-muted-foreground/70 pt-1">
             Old path:{" "}
-            <code className="font-mono text-foreground/80 break-all">
+            <code className="tabular-nums text-foreground/80 break-all">
               {pathname}
             </code>
           </p>

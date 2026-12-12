@@ -40,7 +40,7 @@ const ProjectTools = ({
           className="flex items-center gap-2 group"
         >
           <Palette className="h-4 w-4 text-primary" />
-          <h4 className="font-display text-sm font-semibold group-hover:text-primary transition-colors">Smartboards</h4>
+          <h4 className="font-display text-sm font-semibold group-hover:text-primary transition-colors">SmartBoards</h4>
           <span className="text-[10px] text-muted-foreground">· {capLabel}</span>
         </Link>
         <Button
@@ -91,7 +91,7 @@ const ProjectTools = ({
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Pin a moodboard to give the team something visual to riff on.
+          Pin a SmartBoard to give the team something visual to riff on.
         </p>
       )}
     </section>

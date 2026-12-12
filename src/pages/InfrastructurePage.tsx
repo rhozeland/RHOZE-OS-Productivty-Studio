@@ -200,7 +200,7 @@ const InfrastructurePage = () => {
                   <Icon className="h-5 w-5" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-muted-foreground mb-1">
+                  <div className="flex items-center gap-2 text-xs tabular-nums uppercase tracking-wider text-muted-foreground mb-1">
                     Layer {layer.index}
                     {layer.status === "soon" && (
                       <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4">
@@ -252,7 +252,7 @@ const InfrastructurePage = () => {
             already here — the only question is who builds on it first.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-4 font-mono text-xs sm:text-sm">
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-4 tabular-nums text-xs sm:text-sm">
             {["Verified IP", "Splits", "Settlement", "Capital", "Applications"].map(
               (label, i, arr) => (
                 <div key={label} className="flex items-center gap-2">

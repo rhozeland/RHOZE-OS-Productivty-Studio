@@ -436,7 +436,7 @@ const PriceChartCard = ({ launchId, ticker }: Props) => {
               </span>
             </div>
             <div
-              className={`mt-1 font-mono text-2xl font-bold tabular-nums transition-colors duration-300 md:text-3xl ${
+              className={`mt-1 tabular-nums text-2xl font-bold tabular-nums transition-colors duration-300 md:text-3xl ${
                 flash === "up" ? "text-foreground" : flash === "down" ? "text-destructive" : "text-foreground"
               }`}
             >
@@ -445,7 +445,7 @@ const PriceChartCard = ({ launchId, ticker }: Props) => {
           </div>
 
           {pct !== null && (
-            <div className="text-right font-mono text-sm font-semibold" style={{ color: trendUp ? CHART_UP : CHART_DOWN }}>
+            <div className="text-right tabular-nums text-sm font-semibold" style={{ color: trendUp ? CHART_UP : CHART_DOWN }}>
               {trendUp ? "▲" : "▼"} {Math.abs(pct).toFixed(2)}%
               <div className="text-[10px] font-normal uppercase tracking-wide text-muted-foreground">
                 {RANGE_LABELS[range]}
@@ -458,7 +458,7 @@ const PriceChartCard = ({ launchId, ticker }: Props) => {
           <div
             role="radiogroup"
             aria-label="Chart timeframe"
-            className="inline-flex rounded-full border border-border/60 bg-muted/30 p-0.5 text-[10px] font-mono"
+            className="inline-flex rounded-full border border-border/60 bg-muted/30 p-0.5 text-[10px] tabular-nums"
             onKeyDown={(e) => handleRovingKeyDown<Range>(e, ["1M", "15M", "1H", "6H", "1D", "ALL"], range, setRange)}
           >
             {(["1M", "15M", "1H", "6H", "1D", "ALL"] as Range[]).map((option) => {
@@ -610,23 +610,23 @@ const PriceChartCard = ({ launchId, ticker }: Props) => {
                     <CandlestickChart className="h-3.5 w-3.5" />
                     {new Date(activeCandle.t).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                   </div>
-                  <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono text-[10px]">
+                  <div className="mt-1 grid grid-cols-2 gap-x-4 gap-y-0.5 tabular-nums text-[10px]">
                     <span>O {fmtPrice(activeCandle.open)}</span>
                     <span>H {fmtPrice(activeCandle.high)}</span>
                     <span>L {fmtPrice(activeCandle.low)}</span>
                     <span>C {fmtPrice(activeCandle.close)}</span>
                   </div>
-                  <div className="mt-1 font-mono text-[10px] text-muted-foreground">
+                  <div className="mt-1 tabular-nums text-[10px] text-muted-foreground">
                     {activeCandle.totalVolume.toFixed(2)} $RHOZE · {activeCandle.tradeCount} trade{activeCandle.tradeCount === 1 ? "" : "s"}
                   </div>
                 </div>
               )}
 
               <div className="absolute bottom-3 left-3 flex flex-wrap gap-2 text-[10px] text-muted-foreground">
-                <span className="rounded-full border border-border/60 bg-background/80 px-2 py-1 font-mono">
+                <span className="rounded-full border border-border/60 bg-background/80 px-2 py-1 tabular-nums">
                   {buyTrades.length} buys · {buyVolume.toFixed(2)} $RHOZE
                 </span>
-                <span className="rounded-full border border-border/60 bg-background/80 px-2 py-1 font-mono">
+                <span className="rounded-full border border-border/60 bg-background/80 px-2 py-1 tabular-nums">
                   {sellTrades.length} sells · {sellVolume.toFixed(2)} $RHOZE
                 </span>
               </div>

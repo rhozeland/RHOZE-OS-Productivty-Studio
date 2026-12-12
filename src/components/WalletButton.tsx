@@ -389,7 +389,7 @@ const WalletMenu = ({
       <DropdownMenuTrigger asChild>
         <button type="button" title={title} className={PILL_CLASS}>
           <StatusDot linked={linked} verifying={verifying} />
-          <span className="font-mono">{`${address.slice(0, 4)}...${address.slice(-4)}`}</span>
+          <span className="tabular-nums">{`${address.slice(0, 4)}...${address.slice(-4)}`}</span>
           <ChevronDown className="h-3 w-3 opacity-60" />
         </button>
       </DropdownMenuTrigger>

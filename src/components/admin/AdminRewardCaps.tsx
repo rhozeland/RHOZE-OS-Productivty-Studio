@@ -217,7 +217,7 @@ const AdminRewardCaps = () => {
                     const dirty = !!drafts[row.action_type];
                     return (
                       <tr key={row.action_type} className="border-b border-border/30 align-top">
-                        <td className="px-2 py-2 font-mono text-xs">{row.action_type}</td>
+                        <td className="px-2 py-2 tabular-nums text-xs">{row.action_type}</td>
                         <td className="px-2 py-2 w-24">
                           <Input
                             type="number"
@@ -309,7 +309,7 @@ const AdminRewardCaps = () => {
                   value={newRow.action_type}
                   onChange={(e) => setNewRow({ ...newRow, action_type: e.target.value })}
                   placeholder="e.g. share_work"
-                  className="h-8 text-xs font-mono"
+                  className="h-8 text-xs tabular-nums"
                 />
               </div>
               <div>
@@ -415,8 +415,8 @@ const AdminRewardCaps = () => {
                         : "text-emerald-500";
                     return (
                       <tr key={`${u.action_type}-${u.day}`} className="border-b border-border/30">
-                        <td className="px-2 py-2 font-mono text-xs">{u.day}</td>
-                        <td className="px-2 py-2 font-mono text-xs">{u.action_type}</td>
+                        <td className="px-2 py-2 tabular-nums text-xs">{u.day}</td>
+                        <td className="px-2 py-2 tabular-nums text-xs">{u.action_type}</td>
                         <td className="px-2 py-2 text-right">{u.count}</td>
                         <td className="px-2 py-2 text-right">{u.amount_sum.toFixed(2)}</td>
                         <td className="px-2 py-2 text-right">{u.distinct_users}</td>

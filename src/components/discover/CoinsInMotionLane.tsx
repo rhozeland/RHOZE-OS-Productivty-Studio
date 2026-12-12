@@ -110,7 +110,7 @@ const CoinCard = ({ profile }: { profile: TokenProfile }) => {
           <span className="text-sm font-semibold text-foreground truncate block">
             {name}
           </span>
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70 font-mono">
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground/70 tabular-nums">
             ${ticker}
           </p>
         </div>

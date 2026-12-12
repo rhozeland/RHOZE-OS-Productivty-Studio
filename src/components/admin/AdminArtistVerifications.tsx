@@ -139,7 +139,7 @@ const AdminArtistVerifications = () => {
                 <TableRow key={r.id}>
                   <TableCell className="font-medium">{r.applicant_name}</TableCell>
                   <TableCell className="text-xs">{r.contact_email}</TableCell>
-                  <TableCell className="font-mono text-xs">
+                  <TableCell className="tabular-nums text-xs">
                     {r.wallet_address ? `${r.wallet_address.slice(0, 6)}…${r.wallet_address.slice(-4)}` : "—"}
                   </TableCell>
                   <TableCell><Badge variant={r.status === "approved" ? "default" : r.status === "rejected" ? "destructive" : "outline"}>{r.status}</Badge></TableCell>

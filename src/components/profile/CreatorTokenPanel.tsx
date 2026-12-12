@@ -76,8 +76,8 @@ const CreatorTokenPanel = ({ mint, ticker, creatorName }: Props) => {
             <Coins className="h-4 w-4 text-emerald-500" />
           </div>
           <div className="min-w-0">
-            <p className="font-mono text-sm font-semibold text-foreground">${ticker}</p>
-            <p className="text-[10px] text-muted-foreground font-mono truncate">{mint.slice(0, 8)}…{mint.slice(-6)}</p>
+            <p className="tabular-nums text-sm font-semibold text-foreground">${ticker}</p>
+            <p className="text-[10px] text-muted-foreground tabular-nums truncate">{mint.slice(0, 8)}…{mint.slice(-6)}</p>
           </div>
         </div>
         <div className="text-right">

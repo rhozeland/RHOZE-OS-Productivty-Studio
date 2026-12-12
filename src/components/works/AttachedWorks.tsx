@@ -376,7 +376,7 @@ const AttachedWorks = ({
                   </div>
 
                   {(hashing || contentHash) && (
-                    <div className="rounded-md bg-muted/40 px-3 py-2 text-[11px] font-mono text-muted-foreground flex items-center gap-2">
+                    <div className="rounded-md bg-muted/40 px-3 py-2 text-[11px] tabular-nums text-muted-foreground flex items-center gap-2">
                       <Fingerprint className="h-3.5 w-3.5 shrink-0" />
                       {hashing ? (
                         <span className="flex items-center gap-1.5">
@@ -543,7 +543,7 @@ const AttachedWorks = ({
                     )}
                   </div>
                   <div
-                    className="text-[10px] font-mono text-muted-foreground truncate"
+                    className="text-[10px] tabular-nums text-muted-foreground truncate"
                     title={a.works.content_hash}
                   >
                     sha256:{shortHash(a.works.content_hash)}

@@ -82,7 +82,7 @@ const STATUS_META: Record<string, { label: string; icon: typeof Clock; color: st
 
 
 const COVER_COLORS = [
-  "#7c3aed",
+  "#F24CAE",
   "#2563eb",
   "#0f766e",
   "#ca8a04",
@@ -336,7 +336,7 @@ const ProjectsInbox = ({ userId }: { userId: string }) => {
                     <div className="flex items-center gap-2 mb-1">
                       <span
                         className="h-2 w-2 rounded-full shrink-0"
-                        style={{ backgroundColor: p.cover_color ?? "#7c3aed" }}
+                        style={{ backgroundColor: p.cover_color ?? "#F24CAE" }}
                       />
                       <span className="text-sm font-medium text-foreground truncate flex-1">
                         {p.title}
@@ -544,7 +544,7 @@ const ProjectThread = ({
         </Button>
         <span
           className="h-2.5 w-2.5 rounded-full shrink-0"
-          style={{ backgroundColor: project.cover_color ?? "#7c3aed" }}
+          style={{ backgroundColor: project.cover_color ?? "#F24CAE" }}
         />
         <div className="min-w-0 flex-1">
           <p className="font-display font-semibold text-foreground truncate">

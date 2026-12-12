@@ -103,7 +103,7 @@ const MyVerificationRequests = () => {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-medium truncate">{r.work?.title ?? "Untitled work"}</p>
-                <p className="text-[11px] font-mono text-muted-foreground">
+                <p className="text-[11px] tabular-nums text-muted-foreground">
                   {r.work?.content_hash ? shortHash(r.work.content_hash) : ""}
                 </p>
               </div>

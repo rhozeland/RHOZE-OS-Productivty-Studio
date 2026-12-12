@@ -59,7 +59,7 @@ const ProjectCoinLiveCard = ({ linkedTokenId }: Props) => {
 
       <div className="relative mt-3 pt-3 border-t border-white/10 flex items-center justify-between text-[10px]">
         <span className="font-bold uppercase tracking-widest text-slate-500">Trade on pump.fun</span>
-        <span className="font-mono text-slate-500">
+        <span className="tabular-nums text-slate-500">
           {token.mint_address.slice(0, 4)}…{token.mint_address.slice(-4)}
         </span>
       </div>

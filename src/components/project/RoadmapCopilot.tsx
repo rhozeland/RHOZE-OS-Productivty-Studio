@@ -155,7 +155,7 @@ export default function RoadmapCopilot({ projectId }: Props) {
         onClick={() => setOpen(true)}
         className="w-full rounded-2xl border border-border bg-card hover:bg-card/80 px-4 py-3 flex items-center gap-3 text-left transition shadow-sm"
       >
-        <div className="h-9 w-9 rounded-full bg-gradient-to-br from-violet-500 to-fuchsia-500 grid place-items-center">
+        <div className="h-9 w-9 rounded-full bg-gradient-to-br from-brand-pink to-fuchsia-500 grid place-items-center">
           <Sparkles className="h-4 w-4 text-white" />
         </div>
         <div className="flex-1">
@@ -173,7 +173,7 @@ export default function RoadmapCopilot({ projectId }: Props) {
     <div className="rounded-xl border border-border bg-card/60 overflow-hidden">
       <div className="flex items-center justify-between px-4 py-2.5 border-b border-border">
         <div className="flex items-center gap-2 text-sm font-medium">
-          <Sparkles className="h-4 w-4 text-violet-500" /> Roadmap Copilot
+          <Sparkles className="h-4 w-4 text-brand-pink" /> Roadmap Copilot
         </div>
         <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setOpen(false)}>
           Close

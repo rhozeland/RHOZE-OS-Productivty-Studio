@@ -67,7 +67,7 @@ function WalletBindingResult({
 
   return (
     <>
-      <code className="block text-xs font-mono bg-muted px-3 py-2 rounded-lg truncate">
+      <code className="block text-xs tabular-nums bg-muted px-3 py-2 rounded-lg truncate">
         {walletAddress}
       </code>
       <PendingWalletChangeNotice />

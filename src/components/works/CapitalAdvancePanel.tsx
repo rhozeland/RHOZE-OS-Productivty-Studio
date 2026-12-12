@@ -242,7 +242,7 @@ const CapitalAdvancePanel = ({ userId }: Props) => {
             <Banknote className="h-4 w-4 text-primary" />
             Capital — Advance Eligibility
           </span>
-          <Badge variant="outline" className="font-mono text-[10px]">
+          <Badge variant="outline" className="tabular-nums text-[10px]">
             Phase 5 · settlement-collateralized
           </Badge>
         </CardTitle>
@@ -291,7 +291,7 @@ const CapitalAdvancePanel = ({ userId }: Props) => {
               <span className="text-muted-foreground flex items-center gap-1">
                 <ShieldCheck className="h-3 w-3" /> Collateral score
               </span>
-              <span className="font-mono font-semibold">{result.score} / 100</span>
+              <span className="tabular-nums font-semibold">{result.score} / 100</span>
             </div>
             <Progress value={result.score} className="h-1.5" />
           </div>

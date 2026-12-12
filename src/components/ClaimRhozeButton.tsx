@@ -467,7 +467,7 @@ const ClaimRhozeButton = ({
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <div className="flex-1 min-w-0 font-mono text-sm text-foreground break-all">
+                <div className="flex-1 min-w-0 tabular-nums text-sm text-foreground break-all">
                   {shortenAddress(walletAddress)}
                 </div>
                 <Button
@@ -491,7 +491,7 @@ const ClaimRhozeButton = ({
                   )}
                 </Button>
               </div>
-              <p className="text-[10px] font-mono text-muted-foreground break-all">
+              <p className="text-[10px] tabular-nums text-muted-foreground break-all">
                 {walletAddress}
               </p>
             </div>
@@ -531,7 +531,7 @@ const ClaimRhozeButton = ({
                     <span className="text-muted-foreground inline-flex items-center gap-1.5">
                       <Network className="h-3 w-3" /> Network
                     </span>
-                    <span className="font-mono text-foreground">
+                    <span className="tabular-nums text-foreground">
                       Solana {getSolanaConfig().cluster}
                     </span>
                   </div>
@@ -539,33 +539,33 @@ const ClaimRhozeButton = ({
                     <span className="text-muted-foreground inline-flex items-center gap-1.5">
                       <Fuel className="h-3 w-3" /> Est. network fee
                     </span>
-                    <span className="font-mono text-foreground tabular-nums">
+                    <span className="tabular-nums text-foreground tabular-nums">
                       ~{formatSol(preview.feeLamports)} SOL
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">Fees paid by</span>
-                    <span className="font-mono text-foreground">Rhozeland payout wallet</span>
+                    <span className="tabular-nums text-foreground">Rhozeland payout wallet</span>
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground inline-flex items-center gap-1.5">
                       <Hash className="h-3 w-3" /> Recent blockhash
                     </span>
-                    <span className="font-mono text-foreground" title={preview.blockhash}>
+                    <span className="tabular-nums text-foreground" title={preview.blockhash}>
                       {preview.blockhash.slice(0, 6)}…{preview.blockhash.slice(-6)}
                     </span>
                   </div>
                   {preview.slot > 0 && (
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-muted-foreground">Current slot</span>
-                      <span className="font-mono text-foreground tabular-nums">
+                      <span className="tabular-nums text-foreground tabular-nums">
                         {preview.slot.toLocaleString()}
                       </span>
                     </div>
                   )}
                   <div className="flex items-center justify-between gap-3">
                     <span className="text-muted-foreground">Valid until block</span>
-                    <span className="font-mono text-foreground tabular-nums">
+                    <span className="tabular-nums text-foreground tabular-nums">
                       {preview.lastValidBlockHeight.toLocaleString()}
                     </span>
                   </div>

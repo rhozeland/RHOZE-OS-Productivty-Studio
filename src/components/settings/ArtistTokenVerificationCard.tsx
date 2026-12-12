@@ -121,7 +121,7 @@ function TokenStatusDetails({
         <div className="font-medium text-amber-700 dark:text-amber-300 mb-0.5">
           Ready to verify
         </div>
-        <div className="font-mono text-muted-foreground break-all">
+        <div className="tabular-nums text-muted-foreground break-all">
           {pendingTicker ? `$${pendingTicker} · ` : ""}
           {pendingMint}
         </div>
@@ -188,14 +188,14 @@ export default function ArtistTokenVerificationCard({
           value={tokenMint}
           onChange={(event) => onTokenMintChange(getMintAddressInputValue(event.target.value))}
           placeholder="pump.fun URL or mint address"
-          className="font-mono text-xs"
+          className="tabular-nums text-xs"
         />
         <Input
           value={tokenTicker}
           onChange={(event) => onTokenTickerChange(event.target.value)}
           placeholder="TICKER"
           maxLength={10}
-          className="uppercase font-mono"
+          className="uppercase tabular-nums"
         />
       </div>
       <p className="text-[10px] text-muted-foreground">

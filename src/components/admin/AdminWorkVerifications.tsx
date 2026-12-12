@@ -191,7 +191,7 @@ const AdminWorkVerifications = () => {
                     {r.work?.title ?? "—"}
                   </TableCell>
                   <TableCell>{r.applicant_name}</TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">
+                  <TableCell className="tabular-nums text-xs text-muted-foreground">
                     {r.work?.content_hash ? shortHash(r.work.content_hash) : "—"}
                   </TableCell>
                   <TableCell>
@@ -239,7 +239,7 @@ const AdminWorkVerifications = () => {
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div>
                     <span className="text-muted-foreground text-xs">SHA-256</span>
-                    <p className="font-mono text-xs break-all">{selected.work?.content_hash}</p>
+                    <p className="tabular-nums text-xs break-all">{selected.work?.content_hash}</p>
                   </div>
                   <div>
                     <span className="text-muted-foreground text-xs">Kind</span>

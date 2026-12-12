@@ -241,7 +241,7 @@ const AdvanceRepaymentSchedule = ({ userId }: Props) => {
             <CalendarClock className="h-4 w-4 text-primary" />
             Repayment Schedule
           </span>
-          <Badge variant="outline" className="font-mono text-[10px]">
+          <Badge variant="outline" className="tabular-nums text-[10px]">
             {fundedCount} funded · {fmt(totalOutstanding)} outstanding
           </Badge>
         </CardTitle>
@@ -287,7 +287,7 @@ const AdvanceRepaymentSchedule = ({ userId }: Props) => {
               <TrendingDown className="h-3.5 w-3.5 text-primary" />
               Royalty hold-back
             </span>
-            <span className="font-mono tabular-nums">{holdbackPct}% of each settlement</span>
+            <span className="tabular-nums tabular-nums">{holdbackPct}% of each settlement</span>
           </div>
           <Slider
             min={10}

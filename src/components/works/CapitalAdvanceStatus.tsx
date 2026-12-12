@@ -175,7 +175,7 @@ const RequestCard = ({
               {meta.label}
             </Badge>
             {request.collateral_score != null && (
-              <Badge variant="outline" className="font-mono text-[10px]">
+              <Badge variant="outline" className="tabular-nums text-[10px]">
                 score {request.collateral_score}/100
               </Badge>
             )}
@@ -257,7 +257,7 @@ const RequestCard = ({
                     {ev.note && (
                       <p className="text-[11px] text-muted-foreground mt-0.5">{ev.note}</p>
                     )}
-                    <p className="text-[10px] text-muted-foreground/70 font-mono mt-0.5">
+                    <p className="text-[10px] text-muted-foreground/70 tabular-nums mt-0.5">
                       {format(new Date(ev.created_at), "MMM d, yyyy · h:mm a")}
                     </p>
                   </li>
@@ -395,7 +395,7 @@ const CapitalAdvanceStatus = ({ userId }: Props) => {
             <Banknote className="h-4 w-4 text-primary" />
             Advance Requests
           </span>
-          <Badge variant="outline" className="font-mono text-[10px]">
+          <Badge variant="outline" className="tabular-nums text-[10px]">
             {requests.length} total · {active} active
           </Badge>
         </CardTitle>

@@ -77,7 +77,7 @@ const AudioPreview = ({ src, title, compact = false }: AudioPreviewProps) => {
               <div className="absolute right-0 top-1/2 -translate-y-1/2 h-3 w-3 rounded-full bg-primary border-2 border-card opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
           </div>
-          <span className="text-[10px] text-muted-foreground font-mono min-w-[4ch]">
+          <span className="text-[10px] text-muted-foreground tabular-nums min-w-[4ch]">
             {fmt(progress)}
           </span>
         </div>

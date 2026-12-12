@@ -19,7 +19,7 @@ const PendingWalletChangeNotice = ({
   return (
     <p className={className}>
       Your change to wallet{" "}
-      <span className="font-mono">
+      <span className="tabular-nums">
         {wallet.slice(0, 6)}…{wallet.slice(-4)}
       </span>{" "}
       is waiting for admin review. This wallet stays linked until it’s

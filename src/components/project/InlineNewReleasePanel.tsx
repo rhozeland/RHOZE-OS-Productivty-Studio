@@ -41,7 +41,7 @@ const ACCENTS = [
   { name: "Amber",   value: "#f59e0b" },
   { name: "Emerald", value: "#10b981" },
   { name: "Sky",     value: "#0ea5e9" },
-  { name: "Violet",  value: "#a855f7" },
+  { name: "Violet",  value: "#F24CAE" },
   { name: "Slate",   value: "#475569" },
 ];
 
@@ -156,7 +156,7 @@ const InlineNewReleasePanel = ({ onClose }: Props) => {
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
-            <p className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+            <p className="text-[10px] tabular-nums uppercase tracking-widest text-muted-foreground">
               New release
             </p>
             <h2 className="font-display text-xl text-foreground leading-tight">
@@ -178,7 +178,7 @@ const InlineNewReleasePanel = ({ onClose }: Props) => {
         {/* Left: name + accent */}
         <div className="space-y-4">
           <div>
-            <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+            <label className="text-[10px] tabular-nums uppercase tracking-widest text-muted-foreground">
               Working title
             </label>
             <input
@@ -195,7 +195,7 @@ const InlineNewReleasePanel = ({ onClose }: Props) => {
           </div>
 
           <div>
-            <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+            <label className="text-[10px] tabular-nums uppercase tracking-widest text-muted-foreground">
               Accent
             </label>
             <div className="mt-2 flex items-center gap-2">
@@ -222,7 +222,7 @@ const InlineNewReleasePanel = ({ onClose }: Props) => {
         <div className="space-y-3">
           <div className="flex items-center gap-2">
             <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
-            <label className="text-[10px] font-mono uppercase tracking-widest text-muted-foreground">
+            <label className="text-[10px] tabular-nums uppercase tracking-widest text-muted-foreground">
               Bring in your team <span className="normal-case tracking-normal text-muted-foreground/60 ml-1">(optional)</span>
             </label>
           </div>
@@ -309,7 +309,7 @@ const InlineNewReleasePanel = ({ onClose }: Props) => {
           type="button"
           onClick={onClose}
           disabled={submitting}
-          className="text-xs font-mono uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
+          className="text-xs tabular-nums uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40"
         >
           Cancel
         </button>
@@ -317,7 +317,7 @@ const InlineNewReleasePanel = ({ onClose }: Props) => {
           type="button"
           onClick={createAndOpen}
           disabled={submitting}
-          className="inline-flex items-center gap-2 rounded-full bg-foreground text-background px-5 py-2 text-xs font-mono uppercase tracking-widest disabled:opacity-40 hover:scale-[1.02] active:scale-95 transition-transform"
+          className="inline-flex items-center gap-2 rounded-full bg-foreground text-background px-5 py-2 text-xs tabular-nums uppercase tracking-widest disabled:opacity-40 hover:scale-[1.02] active:scale-95 transition-transform"
         >
           {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ArrowRight className="h-3.5 w-3.5" />}
           {submitting

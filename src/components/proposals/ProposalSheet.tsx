@@ -589,7 +589,7 @@ const ProposalEditor = ({ proposalId, onClose, onConverted }: EditorProps) => {
               <div className="space-y-2">
                 {milestones!.map((m: any, i: number) => (
                   <div key={m.id} className="flex items-center gap-2 rounded-lg border border-border p-2 bg-card">
-                    <span className="text-[10px] font-mono text-muted-foreground w-5 text-center shrink-0">{i + 1}</span>
+                    <span className="text-[10px] tabular-nums text-muted-foreground w-5 text-center shrink-0">{i + 1}</span>
                     <Input
                       className="flex-1 h-8 text-sm"
                       value={m.title}
@@ -600,7 +600,7 @@ const ProposalEditor = ({ proposalId, onClose, onConverted }: EditorProps) => {
                       <DollarSign className="absolute left-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                       <Input
                         type="number" min={0}
-                        className="h-8 text-sm pl-7 pr-2 font-mono"
+                        className="h-8 text-sm pl-7 pr-2 tabular-nums"
                         value={Number(m.credit_amount ?? 0)}
                         disabled={!editable}
                         onChange={(e) => updateMilestone.mutate({ id: m.id, credit_amount: Number(e.target.value || 0) })}
@@ -619,7 +619,7 @@ const ProposalEditor = ({ proposalId, onClose, onConverted }: EditorProps) => {
                 ))}
                 <div className="flex items-center justify-between pt-1 text-[11px] text-muted-foreground">
                   <span>{milestones!.length} stage{milestones!.length === 1 ? "" : "s"}</span>
-                  <span className="font-mono">Total: {fmtUsd(milestoneTotal)}</span>
+                  <span className="tabular-nums">Total: {fmtUsd(milestoneTotal)}</span>
                 </div>
               </div>
             )}
@@ -636,7 +636,7 @@ const ProposalEditor = ({ proposalId, onClose, onConverted }: EditorProps) => {
                     <span className="absolute -left-[7px] flex h-3 w-3 rounded-full bg-primary/20 border-2 border-background ring-1 ring-border" />
                     <div className="flex items-baseline justify-between gap-3">
                       <p className="text-sm font-medium">{m.title || `Stage ${i + 1}`}</p>
-                      <span className="text-[11px] font-mono text-muted-foreground">{fmtUsd(Number(m.credit_amount ?? 0))}</span>
+                      <span className="text-[11px] tabular-nums text-muted-foreground">{fmtUsd(Number(m.credit_amount ?? 0))}</span>
                     </div>
                     <p className="text-[11px] text-muted-foreground">Stage {i + 1} of {milestones!.length}</p>
                   </li>
@@ -666,7 +666,7 @@ const ProposalEditor = ({ proposalId, onClose, onConverted }: EditorProps) => {
               <h4 className="text-sm font-semibold flex items-center gap-1.5">
                 <FileText className="h-3.5 w-3.5 text-primary" />
                 Standard Rhozeland agreement
-                <Badge variant="outline" className="ml-1 text-[9px] font-mono uppercase">{TERMS_VERSION}</Badge>
+                <Badge variant="outline" className="ml-1 text-[9px] tabular-nums uppercase">{TERMS_VERSION}</Badge>
               </h4>
               {editable && termsEdited && (
                 <Button size="sm" variant="ghost" className="h-7 text-[11px]"
@@ -684,7 +684,7 @@ const ProposalEditor = ({ proposalId, onClose, onConverted }: EditorProps) => {
               rows={12}
               spellCheck={false}
               onChange={(e) => { setLocalTerms(e.target.value); setTermsEdited(true); }}
-              className="font-mono text-[11px] leading-relaxed"
+              className="tabular-nums text-[11px] leading-relaxed"
             />
 
             {/* Signatures */}
@@ -696,7 +696,7 @@ const ProposalEditor = ({ proposalId, onClose, onConverted }: EditorProps) => {
               {proposal.terms_hash && (
                 <div className="pt-1 mt-1 border-t border-border/40 flex items-center gap-1.5 text-[10px] text-muted-foreground">
                   <ShieldCheck className="h-3 w-3" />
-                  <span className="font-mono truncate">hash: {proposal.terms_hash.slice(0, 24)}…</span>
+                  <span className="tabular-nums truncate">hash: {proposal.terms_hash.slice(0, 24)}…</span>
                 </div>
               )}
               {mySigned && !(myRole === "client" ? proposal.client_signature_tx : proposal.specialist_signature_tx) && (

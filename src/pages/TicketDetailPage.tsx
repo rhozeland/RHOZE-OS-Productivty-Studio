@@ -36,7 +36,7 @@ const TIER_ACCENTS = [
   "from-amber-400/90 to-orange-500/90",
   "from-sky-400/90 to-indigo-500/90",
   "from-emerald-400/90 to-teal-500/90",
-  "from-violet-500/90 to-purple-600/90",
+  "from-brand-pink/90 to-brand-pink/90",
 ];
 function pickAccent(seed: string | number | null | undefined) {
   const s = String(seed ?? "0");
@@ -257,7 +257,7 @@ const TicketDetailPage = () => {
         </div>
 
         <div className="flex items-center justify-between text-[11px] opacity-80">
-          <span className="font-mono">#{ticket.qr_token.slice(0, 8).toUpperCase()}</span>
+          <span className="tabular-nums">#{ticket.qr_token.slice(0, 8).toUpperCase()}</span>
           {ticket.solana_signature ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/20 px-2 py-0.5 text-emerald-200 uppercase tracking-wider">
               <ShieldCheck className="h-3 w-3" /> Proof of attendance
@@ -298,7 +298,7 @@ const TicketDetailPage = () => {
             {ticket.attendance_hash && (
               <p className="text-xs">
                 <span className="text-muted-foreground">Hash: </span>
-                <code className="font-mono">{shortHash(ticket.attendance_hash)}</code>
+                <code className="tabular-nums">{shortHash(ticket.attendance_hash)}</code>
               </p>
             )}
             <a

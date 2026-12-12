@@ -1,27 +1,18 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Compass, TrendingUp, Gem, Layers } from "lucide-react";
+import { Home, Flame, Presentation, Gem, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useActiveRole } from "@/hooks/useActiveRole";
 
-const FAN_TABS = [
+const TABS = [
   { label: "Home", icon: Home, path: "/home" },
-  { label: "Discover", icon: Compass, path: "/discover" },
-  { label: "Charts", icon: TrendingUp, path: "/charts" },
-  { label: "Pass", icon: Gem, path: "/credits" },
-];
-
-const MUSICIAN_TABS = [
-  { label: "Home", icon: Home, path: "/home" },
-  { label: "Studio", icon: Layers, path: "/my-projects" },
-  { label: "Discover", icon: Compass, path: "/discover" },
-  { label: "Charts", icon: TrendingUp, path: "/charts" },
-  { label: "Pass", icon: Gem, path: "/credits" },
+  { label: "Flow", icon: Flame, path: "/flow" },
+  { label: "Pitch", icon: Presentation, path: "/pitch" },
+  { label: "Backer", icon: Gem, path: "/backer" },
+  { label: "Boards", icon: Layers, path: "/smartboards" },
 ];
 
 const MobileBottomNav = () => {
   const { pathname } = useLocation();
-  const [role] = useActiveRole();
-  const tabs = role === "creator" ? MUSICIAN_TABS : FAN_TABS;
+  const tabs = TABS;
 
   return (
     <nav

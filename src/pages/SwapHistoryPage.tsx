@@ -149,7 +149,7 @@ const SwapHistoryPage = () => {
                     <Badge variant="outline" className="text-[10px] uppercase">
                       {isBuy ? "Buy" : "Sell"}
                     </Badge>
-                    <span className="font-mono text-sm">${ticker}</span>
+                    <span className="tabular-nums text-sm">${ticker}</span>
                     <span className="text-xs text-muted-foreground truncate">
                       {r.coin_launches?.name ?? "—"}
                     </span>
@@ -158,16 +158,16 @@ const SwapHistoryPage = () => {
                     {isBuy ? (
                       <span>
                         <span className="text-muted-foreground">Spent</span>{" "}
-                        <span className="font-mono">{fmt(r.rhoze_amount, 2)} $RHOZE</span>{" "}
+                        <span className="tabular-nums">{fmt(r.rhoze_amount, 2)} $RHOZE</span>{" "}
                         <span className="text-muted-foreground">→</span>{" "}
-                        <span className="font-mono">{fmt(r.token_amount)} ${ticker}</span>
+                        <span className="tabular-nums">{fmt(r.token_amount)} ${ticker}</span>
                       </span>
                     ) : (
                       <span>
                         <span className="text-muted-foreground">Sold</span>{" "}
-                        <span className="font-mono">{fmt(r.token_amount)} ${ticker}</span>{" "}
+                        <span className="tabular-nums">{fmt(r.token_amount)} ${ticker}</span>{" "}
                         <span className="text-muted-foreground">→</span>{" "}
-                        <span className="font-mono">{fmt(r.rhoze_amount, 2)} $RHOZE</span>
+                        <span className="tabular-nums">{fmt(r.rhoze_amount, 2)} $RHOZE</span>
                       </span>
                     )}
                   </div>
@@ -180,7 +180,7 @@ const SwapHistoryPage = () => {
 
                 <div className="text-right text-[11px] text-muted-foreground shrink-0">
                   <div>{format(new Date(r.created_at), "MMM d, yyyy")}</div>
-                  <div className="font-mono">{format(new Date(r.created_at), "HH:mm:ss")}</div>
+                  <div className="tabular-nums">{format(new Date(r.created_at), "HH:mm:ss")}</div>
                 </div>
               </div>
             );
@@ -208,7 +208,7 @@ const StatTile = ({
   <Card className="p-3">
     <div className="text-[10px] uppercase tracking-widest text-muted-foreground">{label}</div>
     <div
-      className={`font-mono text-lg mt-1 ${
+      className={`tabular-nums text-lg mt-1 ${
         tone === "up" ? "text-emerald-500" : tone === "down" ? "text-rose-500" : ""
       }`}
     >

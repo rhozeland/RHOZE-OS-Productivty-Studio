@@ -118,7 +118,7 @@ const AdminServices = () => {
   }
 
   const categoryColors: Record<string, string> = {
-    audio: "bg-purple-500/10 text-purple-600",
+    audio: "bg-brand-pink/10 text-brand-pink",
     design: "bg-primary/10 text-primary",
     video: "bg-orange-500/10 text-orange-600",
     studio: "bg-blue-500/10 text-blue-600",

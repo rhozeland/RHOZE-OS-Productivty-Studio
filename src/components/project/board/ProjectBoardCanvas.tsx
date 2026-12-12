@@ -36,11 +36,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-const TEXT_COLORS = ["#0F172A", "#EF4444", "#F59E0B", "#10B981", "#3B82F6", "#8B5CF6", "#FFFFFF"];
+const TEXT_COLORS = ["#0F172A", "#EF4444", "#F59E0B", "#10B981", "#3B82F6", "#F24CAE", "#FFFFFF"];
 const TEXT_FONTS = [
   { label: "Sans", value: "'Inter', system-ui, sans-serif" },
   { label: "Serif", value: "'Playfair Display', Georgia, serif" },
-  { label: "Mono", value: "'JetBrains Mono', ui-monospace, monospace" },
   { label: "Display", value: "'Space Grotesk', system-ui, sans-serif" },
   { label: "Handwritten", value: "'Caveat', 'Comic Sans MS', cursive" },
 ];
@@ -83,7 +82,7 @@ interface Props {
 }
 
 const NOTE_COLORS = ["#FEF3C7", "#FCE7F3", "#DBEAFE", "#DCFCE7", "#FED7AA", "#E9D5FF"];
-const PEN_COLORS = ["#1F2937", "#EF4444", "#3B82F6", "#10B981", "#F59E0B", "#8B5CF6"];
+const PEN_COLORS = ["#1F2937", "#EF4444", "#3B82F6", "#10B981", "#F59E0B", "#F24CAE"];
 
 const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
   const { user } = useAuth();
@@ -879,7 +878,7 @@ const TextBody = ({
     color,
     fontSize,
     fontFamily,
-    fontWeight: bold ? 700 : 400,
+    fontWeight: bold ? 500 : 300,
     fontStyle: italic ? "italic" : "normal",
     textAlign: align,
     lineHeight: 1.15,

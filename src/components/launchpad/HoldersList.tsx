@@ -87,7 +87,7 @@ const HoldersList = ({ launchId, totalSupply, isCreator, ticker }: Props) => {
             className="flex items-center justify-between gap-3 py-1.5 px-2 rounded-md hover:bg-muted/40 transition-colors text-xs"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-muted-foreground font-mono w-5 text-right">{i + 1}.</span>
+              <span className="text-muted-foreground tabular-nums w-5 text-right">{i + 1}.</span>
               {h.profile?.avatar_url ? (
                 <img src={h.profile.avatar_url} alt="" className="h-6 w-6 rounded-full object-cover" />
               ) : (
@@ -97,7 +97,7 @@ const HoldersList = ({ launchId, totalSupply, isCreator, ticker }: Props) => {
               )}
               <span className="truncate">{name}</span>
             </div>
-            <div className="flex items-center gap-3 shrink-0 font-mono">
+            <div className="flex items-center gap-3 shrink-0 tabular-nums">
               <span className="text-foreground">
                 {Number(h.balance).toLocaleString(undefined, { maximumFractionDigits: 2 })}
               </span>

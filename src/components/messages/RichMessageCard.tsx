@@ -133,7 +133,7 @@ const RichMessageCard = ({ content, isMine, timestamp, formatTime, messageId, se
           <div className="px-3 py-2.5">
             <div className="flex items-center gap-1.5 mb-1">
               <LayoutGrid className="h-3 w-3 text-primary" />
-              <span className="text-[10px] font-medium text-primary uppercase tracking-wider">Smartboard</span>
+              <span className="text-[10px] font-medium text-primary uppercase tracking-wider">SmartBoard</span>
             </div>
             <p className="text-sm font-medium text-foreground">{data.title}</p>
             {data.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{data.description}</p>}

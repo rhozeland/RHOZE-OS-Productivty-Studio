@@ -488,7 +488,7 @@ const ProjectScopeDeliverables = ({
                       )}
                       {d.content_hash && (
                         <span
-                          className="inline-flex items-center gap-1 font-mono select-all"
+                          className="inline-flex items-center gap-1 tabular-nums select-all"
                           title={`sha256:${d.content_hash}`}
                         >
                           <Fingerprint className="h-3 w-3" />
@@ -543,7 +543,7 @@ const ProjectScopeDeliverables = ({
                           href={solscanTransactionUrl(d.solana_signature)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 font-mono text-primary hover:bg-primary/20 transition-colors"
+                          className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 tabular-nums text-primary hover:bg-primary/20 transition-colors"
                           title={`Solana tx ${d.solana_signature}`}
                         >
                           <ShieldCheck className="h-3 w-3" />

@@ -710,7 +710,7 @@ const CreatorAvailabilityCalendar = ({
         description: `${bookingNotes ? bookingNotes + "\n\n" : ""}Join: ${meetingUrl}`,
         start_time: start.toISOString(),
         end_time: cappedEnd.toISOString(),
-        color: "#7c3aed",
+        color: "#F24CAE",
       });
 
       await queryClient.invalidateQueries({ queryKey: ["creator-bookings", creatorId] });

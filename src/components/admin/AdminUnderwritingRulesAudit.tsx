@@ -261,7 +261,7 @@ const AdminUnderwritingRulesAudit = () => {
                       <span className="font-medium text-foreground">{actorLabel}</span>
                       <span className="text-muted-foreground">
                         {" "}changed{" "}
-                        <span className="font-mono">{row.changed_fields.length}</span>{" "}
+                        <span className="tabular-nums">{row.changed_fields.length}</span>{" "}
                         field{row.changed_fields.length === 1 ? "" : "s"}
                       </span>
                     </div>
@@ -273,7 +273,7 @@ const AdminUnderwritingRulesAudit = () => {
                     {row.changed_fields.map((field) => (
                       <div
                         key={field}
-                        className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs font-mono"
+                        className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs tabular-nums"
                       >
                         <div className="truncate">
                           <span className="text-muted-foreground">{field}:</span>{" "}

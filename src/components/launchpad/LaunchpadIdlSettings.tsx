@@ -114,10 +114,10 @@ const LaunchpadIdlSettings = () => {
             placeholder="e.g. RhozLp1xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
             value={programId}
             onChange={(e) => setProgramId(e.target.value)}
-            className="font-mono text-xs"
+            className="tabular-nums text-xs"
           />
           {activePid && (
-            <p className="text-[10px] text-muted-foreground font-mono">Active: {activePid}</p>
+            <p className="text-[10px] text-muted-foreground tabular-nums">Active: {activePid}</p>
           )}
         </div>
 
@@ -128,7 +128,7 @@ const LaunchpadIdlSettings = () => {
             value={idlText}
             onChange={(e) => setIdlText(e.target.value)}
             className={cn(
-              "font-mono text-[11px] min-h-[140px]",
+              "tabular-nums text-[11px] min-h-[140px]",
               liveValidation && !liveValidation.ok && "border-destructive/60 focus-visible:ring-destructive/40",
               liveValidation?.ok && "border-emerald-500/50 focus-visible:ring-emerald-500/40",
             )}
@@ -145,7 +145,7 @@ const LaunchpadIdlSettings = () => {
               <ul className="mt-2 space-y-1 text-xs">
                 {blockingErrors.map((issue, i) => (
                   <li key={i} className="flex gap-2">
-                    <code className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-destructive/15 text-destructive shrink-0 h-fit">
+                    <code className="tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-destructive/15 text-destructive shrink-0 h-fit">
                       {issue.field}
                     </code>
                     <span>{issue.message}</span>
@@ -166,7 +166,7 @@ const LaunchpadIdlSettings = () => {
               <ul className="mt-2 space-y-1 text-xs">
                 {warnings.map((issue, i) => (
                   <li key={i} className="flex gap-2">
-                    <code className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 shrink-0 h-fit">
+                    <code className="tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 shrink-0 h-fit">
                       {issue.field}
                     </code>
                     <span className="text-muted-foreground">{issue.message}</span>
@@ -191,7 +191,7 @@ const LaunchpadIdlSettings = () => {
             {liveValidation.summary.foundIxAliases.length > 0 && (
               <div className="flex flex-wrap gap-1 pt-1">
                 {liveValidation.summary.foundIxAliases.map((a) => (
-                  <Badge key={a} variant="secondary" className="font-mono text-[10px]">{a}</Badge>
+                  <Badge key={a} variant="secondary" className="tabular-nums text-[10px]">{a}</Badge>
                 ))}
               </div>
             )}
@@ -208,7 +208,7 @@ const LaunchpadIdlSettings = () => {
             </div>
             <div className="flex flex-wrap gap-1">
               {ixSummary.slice(0, 12).map((name) => (
-                <Badge key={name} variant="secondary" className="font-mono text-[10px]">
+                <Badge key={name} variant="secondary" className="tabular-nums text-[10px]">
                   {name}
                 </Badge>
               ))}

@@ -131,7 +131,7 @@ const TrendingTokensLane = () => {
               >
                 <span className="flex items-center gap-1.5 min-w-0">
                   <Coins className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span className="font-mono text-xs font-semibold text-foreground">
+                  <span className="tabular-nums text-xs font-semibold text-foreground">
                     ${c.token_ticker}
                   </span>
                   {priceLabel && (

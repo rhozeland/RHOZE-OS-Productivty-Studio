@@ -36,7 +36,7 @@ const statusLabel = (s?: string | null) => {
 };
 
 export default function ProfileProjectCard({ project, collaborators = [], onOpen, canDelete, onDelete }: Props) {
-  const accent = project.cover_color || "#7c3aed";
+  const accent = project.cover_color || "#F24CAE";
   const bg = `radial-gradient(120% 80% at 20% 0%, ${accent}cc 0%, ${accent}55 45%, #0a0a0a 100%)`;
   const isBacked = project.intake_tier === "concierge";
   const collabPreview = collaborators.slice(0, 3);

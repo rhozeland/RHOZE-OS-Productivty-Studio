@@ -79,7 +79,7 @@ const WorkTokenChip = ({ mint, tokenId, variant = "default", className }: Props)
       rel="noopener noreferrer"
       onClick={(e) => e.stopPropagation()}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-mono font-medium transition-colors hover:bg-emerald-500/15",
+        "inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 tabular-nums font-medium transition-colors hover:bg-emerald-500/15",
         isCompact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs",
         className,
       )}

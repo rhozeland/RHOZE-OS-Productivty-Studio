@@ -140,7 +140,7 @@ const ReleaseActivityFeed = ({ projectId, contractId, publicOnly }: Props) => {
         actorId: s.user_id,
         private: s.is_public === false,
         icon: <MessageSquare className="h-3.5 w-3.5" />,
-        accent: "text-violet-500 bg-violet-500/10 border-violet-500/20",
+        accent: "text-brand-pink bg-brand-pink/10 border-brand-pink/20",
       });
     });
 

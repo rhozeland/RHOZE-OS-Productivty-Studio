@@ -14,8 +14,24 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["'DM Serif Display'", "Georgia", "serif"],
-        body: ["'Inter'", "-apple-system", "sans-serif"],
+        sans: ["var(--font-sans)"],
+        display: ["var(--font-sans)"],
+        body: ["var(--font-sans)"],
+        // Brand Guide 2025: no serif or monospace. Numbers use tabular-nums.
+        serif: ["var(--font-sans)"],
+        mono: ["var(--font-sans)"],
+      },
+      // Brand Guide 2025: Light body, Medium headings, nothing heavier.
+      fontWeight: {
+        thin: "300",
+        extralight: "300",
+        light: "300",
+        normal: "300",
+        medium: "500",
+        semibold: "500",
+        bold: "500",
+        extrabold: "500",
+        black: "500",
       },
       colors: {
         border: "hsl(var(--border))",
@@ -56,6 +72,14 @@ export default {
           foreground: "hsl(var(--warm-foreground))",
         },
         teal: "hsl(var(--teal))",
+        brand: {
+          pink: "hsl(var(--brand-pink) / <alpha-value>)",
+          sky: "hsl(var(--brand-sky) / <alpha-value>)",
+          orange: "hsl(var(--brand-orange) / <alpha-value>)",
+          mint: "hsl(var(--brand-mint) / <alpha-value>)",
+          yellow: "hsl(var(--brand-yellow) / <alpha-value>)",
+          ink: "hsl(var(--brand-ink) / <alpha-value>)",
+        },
         pink: "hsl(var(--pink))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",

@@ -75,7 +75,7 @@ const TokenDashboard = ({
               <p className="mt-1 text-xs text-neutral-500">Opened {new Date(dash.pool.created_at).toLocaleDateString()}</p>
             )}
             {dash.pool.address && (
-              <p className="mt-1 break-all font-mono text-[11px] text-neutral-500">{dash.pool.address}</p>
+              <p className="mt-1 break-all tabular-nums text-[11px] text-neutral-500">{dash.pool.address}</p>
             )}
           </div>
         )}

@@ -16,8 +16,8 @@ import { useProjectRole } from "@/hooks/useProjectRole";
 
 
 const ROLE_INFO: Record<string, { label: string; description: string }> = {
-  member: { label: "Member", description: "Can view the project, its goals, files, and team — but cannot edit settings, manage the team, or upload to the moodboard." },
-  admin: { label: "Admin", description: "Full editing access — can update project settings, manage the team, edit goals, and upload to the moodboard. Cannot remove the owner." },
+  member: { label: "Member", description: "Can view the project, its goals, files, and team — but cannot edit settings, manage the team, or upload to the SmartBoard." },
+  admin: { label: "Admin", description: "Full editing access — can update project settings, manage the team, edit goals, and upload to the SmartBoard. Cannot remove the owner." },
   owner: { label: "Co-owner", description: "Same powers as the original owner — can edit settings, manage the team, invite/remove collaborators, and lock revenue splits. Use for true partners on the project." },
 };
 
@@ -302,7 +302,7 @@ const Collaborators = ({ projectId, isCollaborative }: CollaboratorsProps) => {
   const projectRoleColors: Record<string, string> = {
     client: "bg-blue-500/10 text-blue-600",
     specialist: "bg-emerald-500/10 text-emerald-600",
-    manager: "bg-purple-500/10 text-purple-600",
+    manager: "bg-brand-pink/10 text-brand-pink",
     label: "bg-amber-500/10 text-amber-600",
     contributor: "bg-pink-500/10 text-pink-600",
   };

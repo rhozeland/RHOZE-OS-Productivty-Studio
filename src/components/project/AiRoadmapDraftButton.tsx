@@ -287,7 +287,7 @@ export const AiRoadmapDraftButton = ({
                       <Loader2 className="h-3 w-3 animate-spin" />
                       {PROGRESS_STEPS[stepIdx]}
                     </span>
-                    <span className="font-mono text-muted-foreground">{progressPct}%</span>
+                    <span className="tabular-nums text-muted-foreground">{progressPct}%</span>
                   </div>
                 </div>
 
@@ -339,7 +339,7 @@ export const AiRoadmapDraftButton = ({
                           )}
                         </div>
                         {m.suggested_amount > 0 && (
-                          <span className="text-xs font-mono font-semibold text-foreground shrink-0">
+                          <span className="text-xs tabular-nums font-semibold text-foreground shrink-0">
                             ${m.suggested_amount.toLocaleString()}
                           </span>
                         )}

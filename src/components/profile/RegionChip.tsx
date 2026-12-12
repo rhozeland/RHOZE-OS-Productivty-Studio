@@ -22,7 +22,7 @@ const RegionChip = ({ code, size = "xs", showLabel = false, className }: RegionC
     <span
       title={region.label}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/60 backdrop-blur-sm font-mono leading-none",
+        "inline-flex items-center gap-1 rounded-full border border-border/60 bg-background/60 backdrop-blur-sm tabular-nums leading-none",
         sizing,
         className,
       )}

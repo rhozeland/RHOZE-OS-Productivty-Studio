@@ -117,8 +117,8 @@ const FilterBar = ({ value, onChange }: { value: Filter; onChange: (f: Filter) =
 const RequestRow = ({ request, onReview }: { request: Row; onReview: (r: Row) => void }) => (
   <TableRow>
     <TableCell className="font-medium">{request.user_name}</TableCell>
-    <TableCell className="font-mono text-xs">{short(request.current_wallet)}</TableCell>
-    <TableCell className="font-mono text-xs">{short(request.requested_wallet)}</TableCell>
+    <TableCell className="tabular-nums text-xs">{short(request.current_wallet)}</TableCell>
+    <TableCell className="tabular-nums text-xs">{short(request.requested_wallet)}</TableCell>
     <TableCell>
       <Badge variant={STATUS_BADGES[request.status] ?? "outline"}>{request.status}</Badge>
     </TableCell>

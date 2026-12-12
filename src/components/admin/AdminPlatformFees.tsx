@@ -133,7 +133,7 @@ const AdminPlatformFees = () => {
                   Tier
                 </Label>
                 <div className="text-sm font-semibold">{row.label}</div>
-                <div className="text-[10px] text-muted-foreground font-mono">{row.tier_id}</div>
+                <div className="text-[10px] text-muted-foreground tabular-nums">{row.tier_id}</div>
               </div>
 
               <div className="space-y-1">
@@ -144,7 +144,7 @@ const AdminPlatformFees = () => {
                   min={0}
                   value={row.min_balance}
                   onChange={(e) => setRow(idx, { min_balance: Number(e.target.value) })}
-                  className="font-mono text-sm h-9"
+                  className="tabular-nums text-sm h-9"
                 />
                 <p className="text-[10px] text-muted-foreground">
                   ≥ {fmt(row.min_balance)} $RHOZE qualifies
@@ -163,16 +163,16 @@ const AdminPlatformFees = () => {
                     onChange={(e) =>
                       setRow(idx, { fee_bps: Math.round(Number(e.target.value) * 100) })
                     }
-                    className="font-mono text-sm h-9"
+                    className="tabular-nums text-sm h-9"
                   />
                   <span className="text-xs text-muted-foreground">%</span>
                 </div>
-                <p className="text-[10px] text-muted-foreground font-mono">
+                <p className="text-[10px] text-muted-foreground tabular-nums">
                   {row.fee_bps} bps
                 </p>
               </div>
 
-              <Badge variant="outline" className="font-mono text-[10px] self-center sm:self-end">
+              <Badge variant="outline" className="tabular-nums text-[10px] self-center sm:self-end">
                 {(row.fee_bps / 100).toFixed(1)}%
               </Badge>
             </div>

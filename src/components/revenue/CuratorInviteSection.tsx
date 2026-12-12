@@ -305,7 +305,7 @@ const CuratorInviteSection = ({ splitConfigId, leadCurrentPct }: Props) => {
                       onChange={(e) =>
                         updateQueued(row.user_id, { pct: Number(e.target.value) })
                       }
-                      className="w-16 h-8 font-mono text-right text-xs"
+                      className="w-16 h-8 tabular-nums text-right text-xs"
                     />
                     <span className="text-xs text-muted-foreground">%</span>
                     <Button

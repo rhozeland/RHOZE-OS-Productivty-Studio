@@ -304,7 +304,7 @@ const RevenueSplitConfig = ({ listingId, contractId }: RevenueSplitConfigProps) 
                 Collaborators
               </Label>
               <span
-                className={`text-xs font-mono ${
+                className={`text-xs tabular-nums ${
                   summed100 ? "text-muted-foreground" : "text-destructive"
                 }`}
               >
@@ -346,7 +346,7 @@ const RevenueSplitConfig = ({ listingId, contractId }: RevenueSplitConfigProps) 
                       const v = Math.max(0, Math.min(100, Number(e.target.value)));
                       updatePct.mutate({ userId: c.user_id, pct: v });
                     }}
-                    className="w-20 text-right font-mono"
+                    className="w-20 text-right tabular-nums"
                   />
                   <span className="text-sm text-muted-foreground">%</span>
                   {!isLead && !isLocked && (
@@ -367,7 +367,7 @@ const RevenueSplitConfig = ({ listingId, contractId }: RevenueSplitConfigProps) 
           <div className="rounded-lg border border-border/60 bg-background/40 p-3 text-xs space-y-1">
             <div className="flex items-center justify-between">
               <span className="text-muted-foreground">Platform fee (your tier)</span>
-              <span className="font-mono font-semibold">
+              <span className="tabular-nums font-semibold">
                 {Math.round(
                   (isLocked
                     ? (existingConfig.locked_platform_fee_bps ?? 1500) / 10000
@@ -417,7 +417,7 @@ const RevenueSplitConfig = ({ listingId, contractId }: RevenueSplitConfigProps) 
             </Select>
             {linkedWork ? (
               <div
-                className="text-[11px] font-mono text-muted-foreground truncate"
+                className="text-[11px] tabular-nums text-muted-foreground truncate"
                 title={linkedWork.content_hash}
               >
                 sha256:{shortHash(linkedWork.content_hash)}
@@ -454,7 +454,7 @@ const RevenueSplitConfig = ({ listingId, contractId }: RevenueSplitConfigProps) 
               </div>
               {existingConfig.splits_hash && (
                 <div
-                  className="font-mono text-[11px] text-muted-foreground truncate"
+                  className="tabular-nums text-[11px] text-muted-foreground truncate"
                   title={existingConfig.splits_hash}
                 >
                   fingerprint: {existingConfig.splits_hash.slice(0, 24)}…

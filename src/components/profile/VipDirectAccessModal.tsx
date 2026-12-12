@@ -143,7 +143,7 @@ export const VipDirectAccessModal = ({ open, onOpenChange, creatorName }: Props)
                   onChange={(e) => setText(e.target.value.slice(0, maxChars))}
                   rows={6}
                   placeholder={kind === "dm" ? "Write your message…" : "e.g. Say happy birthday to Alex, mention their band…"}
-                  className="rounded-none border-2 border-foreground/80 focus-visible:ring-0 focus-visible:border-foreground font-mono text-sm resize-none"
+                  className="rounded-none border-2 border-foreground/80 focus-visible:ring-0 focus-visible:border-foreground tabular-nums text-sm resize-none"
                 />
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                   <span>{selected.label} · ${selected.price}</span>
@@ -218,7 +218,7 @@ export const VipDirectAccessModal = ({ open, onOpenChange, creatorName }: Props)
                 </div>
                 <div className="mx-auto inline-flex items-center gap-2 rounded-xl border border-border/50 bg-card px-4 py-3">
                   <Clock className="h-4 w-4 text-amber-500" />
-                  <span className="font-mono text-2xl font-bold tabular-nums">{fmtCountdown(countdown)}</span>
+                  <span className="tabular-nums text-2xl font-bold tabular-nums">{fmtCountdown(countdown)}</span>
                   <span className="text-[10px] uppercase tracking-wider text-muted-foreground">remaining</span>
                 </div>
                 <Button variant="outline" className="w-full" onClick={() => onOpenChange(false)}>

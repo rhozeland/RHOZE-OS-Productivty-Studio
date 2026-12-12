@@ -14,7 +14,7 @@ interface RhozeClaimCelebrationProps {
 const fireConfetti = () => {
   const duration = 2200;
   const end = Date.now() + duration;
-  const colors = ["#f59e0b", "#fbbf24", "#fde68a", "#ec4899", "#a855f7"];
+  const colors = ["#f59e0b", "#fbbf24", "#fde68a", "#ec4899", "#F24CAE"];
 
   // Initial big burst
   confetti({
@@ -96,7 +96,7 @@ const RhozeClaimCelebration = ({ open, amount, signature, onClose }: RhozeClaimC
             transition={{ duration: 0.8, ease: "easeOut" }}
             className="absolute inset-0 pointer-events-none"
           >
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[420px] w-[420px] rounded-full bg-gradient-to-br from-amber-300/40 via-pink-400/30 to-purple-500/30 blur-3xl" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-[420px] w-[420px] rounded-full bg-gradient-to-br from-amber-300/40 via-pink-400/30 to-brand-pink/30 blur-3xl" />
           </motion.div>
 
           <motion.div
@@ -164,7 +164,7 @@ const RhozeClaimCelebration = ({ open, amount, signature, onClose }: RhozeClaimC
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5 }}
-              className="font-display text-lg bg-gradient-to-r from-amber-500 via-pink-500 to-purple-500 bg-clip-text text-transparent mb-4"
+              className="font-display text-lg bg-gradient-to-r from-amber-500 via-pink-500 to-brand-pink bg-clip-text text-transparent mb-4"
             >
               $RHOZE
             </motion.p>
@@ -186,7 +186,7 @@ const RhozeClaimCelebration = ({ open, amount, signature, onClose }: RhozeClaimC
                 href={solscanTransactionUrl(signature)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-4 inline-block text-xs font-mono text-primary hover:underline"
+                className="mt-4 inline-block text-xs tabular-nums text-primary hover:underline"
               >
                 View on Solscan →
               </motion.a>

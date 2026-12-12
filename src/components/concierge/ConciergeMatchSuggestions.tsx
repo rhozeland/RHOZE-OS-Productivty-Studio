@@ -90,10 +90,10 @@ export default function ConciergeMatchSuggestions({
   const visible = expanded ? matches : matches?.slice(0, 3);
 
   return (
-    <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-4 space-y-3">
+    <div className="rounded-xl border border-brand-pink/20 bg-brand-pink/5 p-4 space-y-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-1.5">
-          <Sparkles className="h-3.5 w-3.5 text-violet-600" />
+          <Sparkles className="h-3.5 w-3.5 text-brand-pink" />
           <p className="text-[10px] uppercase tracking-widest text-foreground font-medium">
             Suggested creators
           </p>

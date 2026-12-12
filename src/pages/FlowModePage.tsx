@@ -1,3 +1,4 @@
+import { useAuthGate } from "@/components/AuthGateDialog";
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -103,7 +104,7 @@ import { awardEngagementReward } from "@/lib/award-engagement-reward";
 const CATEGORIES = ["music", "video", "photo"];
 
 const CATEGORY_ICONS: Record<string, { Icon: typeof Palette; label: string; tint: string }> = {
-  music: { Icon: Music, label: "Music", tint: "from-violet-500/20 to-indigo-500/20 text-violet-500" },
+  music: { Icon: Music, label: "Music", tint: "from-brand-pink/20 to-indigo-500/20 text-brand-pink" },
   video: { Icon: Video, label: "Video", tint: "from-rose-500/20 to-red-500/20 text-rose-500" },
   photo: { Icon: Camera, label: "Photo", tint: "from-amber-500/20 to-orange-500/20 text-amber-500" },
 };
@@ -122,6 +123,7 @@ type FlowModePageProps = {
 const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { requireAuth } = useAuthGate();
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { isAdmin } = useAdminCheck();
@@ -1388,7 +1390,7 @@ const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
       // Toggle: if user already liked, unlike. Otherwise, like + animate +
       // award engagement reward (capped server-side).
       if (!user) {
-        toast.message("Sign in to like", { description: "Create an account to react to creators." });
+        requireAuth("Sign in to like this");
         return;
       }
       // Read current liked state from cache (engagement query).

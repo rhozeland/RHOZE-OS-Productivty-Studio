@@ -76,9 +76,9 @@ const DropCoinCard = ({ coin, hideContext }: Props) => {
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="font-mono font-bold text-sm group-hover:text-emerald-500 transition-colors">${coin.ticker}</span>
+            <span className="tabular-nums font-bold text-sm group-hover:text-emerald-500 transition-colors">${coin.ticker}</span>
             {coin.status === "graduated" && (
-              <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500">
+              <span className="text-[9px] tabular-nums uppercase px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500">
                 Grad
               </span>
             )}
@@ -96,7 +96,7 @@ const DropCoinCard = ({ coin, hideContext }: Props) => {
       <div className="flex items-end justify-end gap-3 pt-1 border-t border-border/50">
         <div className="text-right">
           <p className="text-[9px] uppercase tracking-wider text-muted-foreground/70">Mkt cap</p>
-          <p className="text-xs font-mono font-semibold text-foreground">
+          <p className="text-xs tabular-nums font-semibold text-foreground">
             {fmtMcap(mcapRhoze)} <span className="text-muted-foreground font-normal">$RHOZE</span>
           </p>
         </div>

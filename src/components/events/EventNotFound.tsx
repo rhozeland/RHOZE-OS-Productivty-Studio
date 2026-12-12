@@ -24,7 +24,7 @@ export const EventNotFound = ({
     <h1 className="font-display text-2xl font-bold mb-2">{title}</h1>
     <p className="text-sm text-muted-foreground mb-2">{message}</p>
     {badId ? (
-      <p className="text-xs text-muted-foreground/70 mb-6 font-mono break-all">
+      <p className="text-xs text-muted-foreground/70 mb-6 tabular-nums break-all">
         ID: {badId}
       </p>
     ) : (

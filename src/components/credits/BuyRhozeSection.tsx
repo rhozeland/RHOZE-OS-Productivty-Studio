@@ -93,7 +93,7 @@ const BuyRhozeSection = () => {
         animate={{ opacity: 1, y: 0 }}
         className="surface-card p-5 sm:p-6"
       >
-        <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-muted-foreground mb-2">
+        <div className="flex items-center gap-2 text-xs tabular-nums uppercase tracking-wider text-muted-foreground mb-2">
           <Coins className="h-3.5 w-3.5" /> Buy $RHOZE
         </div>
         <h3 className="font-display text-2xl font-bold text-foreground">
@@ -132,7 +132,7 @@ const BuyRhozeSection = () => {
                 <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                   Market
                 </p>
-                <p className="text-xs text-foreground font-mono">
+                <p className="text-xs text-foreground tabular-nums">
                   {formatRhozeUsd(priceUsd)} <span className="text-muted-foreground">/ $RHOZE</span>
                 </p>
               </div>
@@ -256,7 +256,7 @@ const BuyRhozeSection = () => {
             <p className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
               Contract Address
             </p>
-            <code className="text-[11px] text-foreground bg-background px-2 py-1 rounded font-mono break-all block">
+            <code className="text-[11px] text-foreground bg-background px-2 py-1 rounded tabular-nums break-all block">
               {RHOZE_CA || "Configured per environment"}
             </code>
             <p className="text-[10px] text-muted-foreground">Solana · SPL Token</p>

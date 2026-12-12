@@ -253,7 +253,7 @@ const MilestoneTracker = ({ contractId }: MilestoneTrackerProps) => {
                   <Badge variant="outline" className={config.color}>
                     {config.label}
                   </Badge>
-                  <Badge variant="secondary" className="font-mono">
+                  <Badge variant="secondary" className="tabular-nums">
                     {milestone.credit_amount} cr
                   </Badge>
                 </div>

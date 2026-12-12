@@ -193,7 +193,7 @@ const DockBar = () => {
               </Link>
             </TooltipTrigger>
             <TooltipContent side="top" className="text-xs font-body">
-              Unknown dock item: <span className="font-mono">{id}</span>
+              Unknown dock item: <span className="tabular-nums">{id}</span>
               <br />
               Click to update your dock in Settings.
             </TooltipContent>

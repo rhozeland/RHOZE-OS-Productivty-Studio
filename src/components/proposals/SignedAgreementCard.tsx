@@ -122,7 +122,7 @@ const SignedAgreementCard = ({ projectId, contractId }: SignedAgreementCardProps
                 </Badge>
               )}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-0.5 font-mono">
+            <p className="text-[11px] text-muted-foreground mt-0.5 tabular-nums">
               {proposal.terms_version}
             </p>
           </div>
@@ -167,7 +167,7 @@ const SignedAgreementCard = ({ projectId, contractId }: SignedAgreementCardProps
         <>
           <Separator />
           <div className="px-4 py-4 sm:px-5">
-            <pre className="max-h-[420px] overflow-auto rounded-lg border border-border/60 bg-muted/30 p-3.5 text-[11px] leading-relaxed font-mono whitespace-pre-wrap text-foreground/90">
+            <pre className="max-h-[420px] overflow-auto rounded-lg border border-border/60 bg-muted/30 p-3.5 text-[11px] leading-relaxed tabular-nums whitespace-pre-wrap text-foreground/90">
               {proposal.terms_text}
             </pre>
             <p className="mt-2 text-[10px] text-muted-foreground italic">
@@ -182,7 +182,7 @@ const SignedAgreementCard = ({ projectId, contractId }: SignedAgreementCardProps
         <div className="border-t border-border/60 bg-muted/20 px-4 py-2 sm:px-5 flex items-center gap-2 text-[10px] text-muted-foreground">
           <ShieldCheck className="h-3 w-3 shrink-0" />
           <span className="shrink-0">terms hash</span>
-          <code className="truncate font-mono text-foreground/70">
+          <code className="truncate tabular-nums text-foreground/70">
             {proposal.terms_hash}
           </code>
         </div>
