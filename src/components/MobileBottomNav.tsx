@@ -1,13 +1,13 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Flame, Presentation, Gem, Layers } from "lucide-react";
+import { Home, Flame, Presentation, Gem } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+// Same four destinations as the sidebar. SmartBoards stays inside a project.
 const TABS = [
   { label: "Home", icon: Home, path: "/home" },
   { label: "Pitch", icon: Presentation, path: "/pitch" },
   { label: "Directory", icon: Gem, path: "/directory" },
   { label: "Projects", icon: Flame, path: "/projects" },
-  { label: "Boards", icon: Layers, path: "/smartboards" },
 ];
 
 const MobileBottomNav = () => {

@@ -158,8 +158,8 @@ const FlowGuestCTA = ({ variant = "card", className }: FlowGuestCTAProps) => {
         Browsing as guest
       </p>
       <p className="mb-3 text-sm leading-relaxed text-foreground/90">
-        You can browse the full global feed — swipe, scroll, and discover work
-        from creators across Rhozeland — no account needed.
+        You can browse the full global feed: swipe, scroll, and discover work
+        from creators across Rhozeland. No account needed.
       </p>
       <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
         To <span className="font-medium text-foreground/80">post</span> your

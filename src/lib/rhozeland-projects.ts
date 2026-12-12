@@ -65,8 +65,13 @@ type RawProject = {
 
 const projects = (raw as { projects: RawProject[] }).projects;
 
+/** Visible copy uses commas and periods, never an em dash. */
+function plain(value: string): string {
+  return value.replace(/\s*—\s*/g, ", ").replace(/\s+/g, " ").trim();
+}
+
 function clean(lines: string[] | undefined): string[] {
-  return (lines ?? []).map((line) => line.replace(/\s+/g, " ").trim()).filter((line) => line && !HIDDEN.test(line));
+  return (lines ?? []).map((line) => plain(line)).filter((line) => line && !HIDDEN.test(line));
 }
 
 function moneyField(market: RawProject["market"]): number | null {
@@ -88,10 +93,10 @@ function toShowcase(project: RawProject): ShowcaseProject {
         ? "Tokenized · Bonding curve"
         : "Tokenized · Graduated pool")
       : "Creator Release · Pitch Ready",
-    oneLiner: project.story?.oneLiner
+    oneLiner: plain(project.story?.oneLiner
       ?? (project.releases?.length
         ? `${project.name}: ${project.releases.map((release) => release.title).join(", ")}.`
-        : project.name),
+        : project.name)),
     hasToken: tokenized,
     symbol: tokenized && !hideIdentity ? (project.displayName ?? null) : null,
     mint: tokenized ? project.token!.mint! : null,
@@ -113,7 +118,7 @@ function toShowcase(project: RawProject): ShowcaseProject {
         : null,
     releases: (project.releases ?? []).map((release) => ({
       title: release.title,
-      detail: [release.type, release.copy].filter(Boolean).join(" — "),
+      detail: plain([release.type, release.copy].filter(Boolean).join(", ")),
       href: release.page || release.youtube,
     })),
     facts: clean(project.story?.facts).slice(0, 4),
@@ -127,7 +132,7 @@ export function showcaseProject(id: string | undefined): ShowcaseProject | undef
 }
 
 export function usd(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return "—";
+  if (value == null || !Number.isFinite(value)) return "-";
   if (Math.abs(value) >= 1000) {
     return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
   }

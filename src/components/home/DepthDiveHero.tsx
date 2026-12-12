@@ -32,32 +32,39 @@ function HeadlineCarousel() {
 
   useEffect(() => {
     if (reduce) return;
-    const strikeAt = window.setTimeout(() => setStrike(true), 1400);
-    const nextAt = window.setTimeout(() => {
-      setStrike(false);
-      setIndex((current) => (current + 1) % LINES.length);
-    }, 2100);
+    // Draw the line, pull it back, then change words. The flip never
+    // carries a strike, so the comma in "Back the work, or the mint" stays clear.
+    const draw = window.setTimeout(() => setStrike(true), 700);
+    const lift = window.setTimeout(() => setStrike(false), 1400);
+    const next = window.setTimeout(() => setIndex((current) => (current + 1) % LINES.length), 1750);
     return () => {
-      window.clearTimeout(strikeAt);
-      window.clearTimeout(nextAt);
+      window.clearTimeout(draw);
+      window.clearTimeout(lift);
+      window.clearTimeout(next);
     };
   }, [index, reduce]);
 
   const line = LINES[reduce ? 0 : index];
   return (
-    <div className="relative mx-auto h-16 w-full max-w-xl [perspective:800px]">
+    <div className="relative mx-auto h-14 w-full overflow-visible [perspective:800px]">
       <AnimatePresence mode="wait">
         <motion.h2
           key={line}
-          initial={reduce ? false : { rotateX: 80, opacity: 0 }}
+          initial={reduce ? false : { rotateX: 70, opacity: 0 }}
           animate={{ rotateX: 0, opacity: 1 }}
-          exit={reduce ? undefined : { rotateX: -80, opacity: 0 }}
+          exit={reduce ? undefined : { rotateX: -70, opacity: 0 }}
           transition={spring}
-          className="absolute inset-x-0 text-center text-3xl font-light tracking-tight text-[#231F20] sm:text-4xl"
+          className="absolute inset-x-0 top-1 text-center text-[clamp(1.35rem,4vw,2.15rem)] font-light leading-none tracking-tight text-[#231F20] whitespace-nowrap"
         >
-          <span className="relative inline-block">
+          <span className="relative inline-block px-2">
             {line}
-            <motion.span aria-hidden className="absolute left-0 right-0 top-1/2 h-px origin-left bg-[#231F20]" animate={{ scaleX: strike ? 1 : 0 }} />
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute left-0 right-0 top-[58%] h-px origin-left bg-[#231F20]"
+              initial={false}
+              animate={{ scaleX: strike ? 1 : 0 }}
+              transition={{ duration: 0.28 }}
+            />
           </span>
         </motion.h2>
       </AnimatePresence>
@@ -181,14 +188,15 @@ export function DepthDiveGate() {
           <p className="text-[11px] font-medium uppercase tracking-[0.22em]">Rhozeland creative hub</p>
           <div className="mt-4"><HeadlineCarousel /></div>
         </div>
-        <button type="button" onClick={enter} aria-label="Swipe up to enter" className="relative grid h-36 w-36 place-items-center">
-          <svg viewBox="0 0 200 90" className="absolute -top-2 w-44" aria-hidden>
-            <defs><path id="rhoze-enter-arc" d="M 18 78 A 82 82 0 0 1 182 78" /></defs>
-            <text fill="#231F20" fontSize="13">
+        <button type="button" onClick={enter} aria-label="Swipe up to enter" className="relative grid h-40 w-40 place-items-center overflow-visible">
+          {/* Shallow arc with padding in the viewBox so every letter stays inside the box. */}
+          <svg viewBox="0 0 280 84" className="pointer-events-none absolute left-1/2 top-1 w-64 -translate-x-1/2 overflow-visible" aria-hidden>
+            <path id="rhoze-enter-arc" d="M 16 68 Q 140 22 264 68" fill="none" />
+            <text fill="#231F20" fontSize="16" fontFamily="Inter, system-ui, sans-serif">
               <textPath href="#rhoze-enter-arc" startOffset="50%" textAnchor="middle">Swipe up to enter</textPath>
             </text>
           </svg>
-          <span className="rhoze-sphere mt-8 block h-24 w-24 rounded-full" />
+          <span className="rhoze-sphere mt-10 block h-24 w-24 rounded-full" />
         </button>
       </motion.div>
     </div>,

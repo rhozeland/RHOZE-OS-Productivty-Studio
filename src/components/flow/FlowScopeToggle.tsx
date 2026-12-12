@@ -61,7 +61,7 @@ export function FlowScopeToggle({
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-[220px] text-center">
-          Curated to the categories you picked during onboarding — a tighter,
+          Curated to the categories you picked during onboarding: a tighter,
           personalized feed.
         </TooltipContent>
       </Tooltip>
@@ -83,7 +83,7 @@ export function FlowScopeToggle({
           </button>
         </TooltipTrigger>
         <TooltipContent side="bottom" className="max-w-[220px] text-center">
-          Every category from across Rhozeland — broader discovery beyond your
+          Every category from across Rhozeland: broader discovery beyond your
           saved picks.
         </TooltipContent>
       </Tooltip>

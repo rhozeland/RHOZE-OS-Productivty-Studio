@@ -63,8 +63,8 @@ const FlowFeedErrorState = ({
         We couldn't load the feed
       </h2>
       <p className="mb-1 text-sm leading-relaxed text-muted-foreground">
-        Something went wrong fetching Flow posts. This is usually temporary —
-        check your connection and try again.
+        Something went wrong fetching Flow posts. This is usually temporary.
+        Check your connection and try again.
       </p>
       <p
         className="mb-5 text-xs text-muted-foreground/70"
