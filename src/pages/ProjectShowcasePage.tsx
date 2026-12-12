@@ -37,12 +37,9 @@ const ProjectShowcasePage = () => {
         <ArrowLeft className="h-4 w-4" /> Home
       </Link>
       <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">{project.badge}</p>
-      <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-4xl font-medium tracking-tight sm:text-5xl">
-          {project.name}{project.symbol ? ` ${project.symbol}` : ""}
-        </h1>
-        <span className="rounded-full bg-[#FAE704] px-3 py-1 text-xs font-medium">DevNet · Pre-Audit</span>
-      </div>
+      <h1 className="mt-2 text-4xl font-medium tracking-tight sm:text-5xl">
+        {project.name}{project.symbol ? ` ${project.symbol}` : ""}
+      </h1>
       <p className="mt-3 max-w-2xl text-base font-light leading-relaxed">{project.oneLiner}</p>
 
       {project.image && (
@@ -55,8 +52,9 @@ const ProjectShowcasePage = () => {
           <p className="mt-2 text-sm text-muted-foreground">
             Back the work in ordinary money. Open the pitch, read the goal, and support the project.
           </p>
-          <Link to="/pitch" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
+          <Link to="/pitch" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#231F20] px-4 text-sm text-white">
             Open the pitch
+            <span className="rounded-full bg-[#FAE704] px-2 py-0.5 text-[10px] font-medium text-[#231F20]">DevNet · Pre-Audit</span>
           </Link>
         </section>
         <section className="rounded-3xl border border-border bg-white/80 p-5">
@@ -70,14 +68,16 @@ const ProjectShowcasePage = () => {
               No mint is published for this release. Token metrics stay empty until one is linked.
             </p>
           )}
-          <Link to="/launch-helper" className="mt-4 inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm">
+          <Link to="/launch-helper" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm">
             Optional launch helper
+            <span className="rounded-full bg-[#FAE704] px-2 py-0.5 text-[10px] font-medium text-[#231F20]">DevNet · Pre-Audit</span>
           </Link>
         </section>
       </div>
 
       {project.hasToken && (
         <div className="mt-6">
+          <h2 className="mb-3 text-lg font-medium">Mainnet proof</h2>
           <TokenChart project={project} />
           <TokenMetrics project={project} />
           <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -142,7 +142,6 @@ const ProjectShowcasePage = () => {
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link to="/smartboards" className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm">Open SmartBoards</Link>
-          <Link to="/calendar" className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm">Calendar</Link>
           <Link to="/launch-helper" className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm">Launch helper</Link>
         </div>
       </section>

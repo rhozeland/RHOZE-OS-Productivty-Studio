@@ -99,8 +99,8 @@ export function TokenMetrics({ project }: { project: ShowcaseProject }) {
     ["Price", usd(project.priceUsd)],
     ["Market cap", usd(project.marketCapUsd)],
     ["Peak market cap", usd(project.peakMarketCapUsd)],
-    ["Holders", project.holders == null ? "—" : String(project.holders)],
-    ["Curve", project.curvePct == null ? "—" : `${project.curvePct}%`],
+    ["Holders", project.holders == null ? "-" : String(project.holders)],
+    ["Curve", project.curvePct == null ? "-" : `${project.curvePct}%`],
     ["24h volume", usd(project.volume24hUsd)],
   ];
   return (

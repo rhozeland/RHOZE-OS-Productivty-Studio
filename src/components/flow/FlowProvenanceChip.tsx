@@ -67,7 +67,7 @@ const FlowProvenanceChip = ({
           "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
           className,
         )}
-        title="Submitted for review — an admin will verify this work shortly."
+        title="Submitted for review. An admin will verify this work shortly."
       >
         <Hourglass className="h-3 w-3" />
         <span>Pending review</span>

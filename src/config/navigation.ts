@@ -7,7 +7,6 @@ import {
   Palette,
   Radio,
 
-  Calendar,
   CreditCard,
   User,
   Settings,
@@ -73,8 +72,6 @@ export const NAV_ITEMS: NavItem[] = [
     path: "/drop-rooms",
     matchPaths: ["/droprooms"],
   },
-  { id: "calendar", label: "Calendar", icon: Calendar, path: "/calendar" },
-  { id: "bookings", label: "Bookings", icon: Calendar, path: "/bookings" },
   // v10: Subscriptions is the spine. Credits page still exists for creator B2B
   // tools (boosts, Verified Pro) — accessible via /credits direct link only.
   { id: "subscriptions", label: "Subscriptions", icon: Sparkles, path: "/subscriptions" },

@@ -25,7 +25,11 @@ const CATEGORY_BASE_HUES: Record<string, number> = {
   writing: 210,
 };
 
+const IMAGE_FILE = /\.(jpe?g|png|gif|webp|avif|bmp|svg)(\?|$)/i;
+
 const FlowCardBackground = ({ fileUrl, category }: FlowCardBackgroundProps) => {
+  // Audio files (an .mp3 beat, for example) are not pictures. Using one as
+  // an <img> paints a broken thumbnail across the card.
   const colors = useMemo(() => {
     const baseHue = CATEGORY_BASE_HUES[category] ?? 175;
     const seed = fileUrl ? hashString(fileUrl) : 0;
@@ -38,7 +42,7 @@ const FlowCardBackground = ({ fileUrl, category }: FlowCardBackgroundProps) => {
 
   return (
     <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      {fileUrl ? (
+      {fileUrl && IMAGE_FILE.test(fileUrl) ? (
         <>
           {/* Blurred image base */}
           <img

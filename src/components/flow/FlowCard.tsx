@@ -247,7 +247,7 @@ const FlowCard = ({ item, expanded, onToggleExpand, onLike, onComment, onShare, 
               // where there's more real estate to fill.
               "bottom-2 right-2 sm:bottom-3 sm:right-3 md:bottom-4 md:right-4",
             )}
-            title="Verified IP — fingerprinted & anchored on Solana"
+            title="Verified IP: fingerprinted and anchored on Solana"
             aria-label="Verified IP"
           >
             <div className="relative">
@@ -592,7 +592,7 @@ const FlowCard = ({ item, expanded, onToggleExpand, onLike, onComment, onShare, 
               title={
                 likeCooling
                   ? liked
-                    ? "Liked — tap again in a moment to unlike"
+                    ? "Liked. Tap again in a moment to unlike"
                     : "Saving like…"
                   : liked
                     ? "Tap to unlike"

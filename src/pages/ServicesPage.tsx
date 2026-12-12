@@ -143,11 +143,11 @@ const ServicesPage = () => {
           <h2 className="font-display text-lg font-bold text-foreground">Not sure where to start?</h2>
           <p className="text-sm text-muted-foreground mt-0.5">Book a free strategy call and we'll help you plan your next creative project.</p>
         </div>
-        <Link to="/calendar">
+        <a href="https://www.rhozeland.com" target="_blank" rel="noreferrer">
           <Button className="rounded-full shrink-0">
             <CalendarDays className="mr-1.5 h-4 w-4" /> Book a Strategy Call
           </Button>
-        </Link>
+        </a>
       </div>
 
       {/* Category filter tabs */}

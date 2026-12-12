@@ -110,7 +110,7 @@ export default function FlowSurfaceGrid({ surface }: Props) {
             {meta.empty}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Try another filter — Flow is always fresh.
+            Try another filter. Flow is always fresh.
           </p>
         </div>
       </div>
