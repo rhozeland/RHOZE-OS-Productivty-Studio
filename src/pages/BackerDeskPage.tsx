@@ -163,7 +163,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
     mutationFn: async () => {
       const nextMint = mintDraft.trim();
       if (tokenizeOn && !MINT_RE.test(nextMint)) {
-        throw new Error("Paste the existing Solana mint. This does not create a coin.");
+        throw new Error("Paste the existing Solana mint. This does not create a token.");
       }
       const { error } = await supabase
         .from("projects")
@@ -381,7 +381,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium">Tokenize</p>
-                    <p className="text-xs text-muted-foreground">Optional. Paste a mint that already exists. RhozeOS does not launch a coin.</p>
+                    <p className="text-xs text-muted-foreground">Optional. Paste a mint that already exists. RhozeOS does not create a token.</p>
                   </div>
                   <Switch checked={tokenizeOn} onCheckedChange={setTokenizeOn} />
                 </div>

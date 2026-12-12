@@ -77,7 +77,7 @@ const CollabDeskPage = () => {
 
   const saveCoin = useMutation({
     mutationFn: async () => {
-      if (coinOn && !coinMint.trim()) throw new Error("A project coin needs a DevNet mint");
+      if (coinOn && !coinMint.trim()) throw new Error("Tokenization needs a DevNet mint");
       if (!coinMint.trim()) {
         const { error } = await db.from("project_coins").update({ enabled: false }).eq("project_id", projectId);
         if (error) throw error;
@@ -186,7 +186,7 @@ const CollabDeskPage = () => {
       <div className="mt-4"><BackerDisclaimer /></div>
 
       {[
-        { state: saveCoin, message: "The project coin couldn’t save.", retry: () => saveCoin.mutate() },
+        { state: saveCoin, message: "Tokenization couldn’t save.", retry: () => saveCoin.mutate() },
         { state: saveSplits, message: "The shares couldn’t save.", retry: () => saveSplits.mutate() },
         { state: addTier, message: "The pass tier couldn’t save.", retry: () => addTier.mutate() },
         { state: payout, message: "The payout preview couldn’t load.", retry: () => payout.mutate() },
@@ -208,8 +208,8 @@ const CollabDeskPage = () => {
 
       <BackerDetails className="mt-4">
         {project.linked_token_mint ? <p className="break-all text-sm text-muted-foreground">Linked token: {project.linked_token_mint}</p> : <BackerEmpty message="This project can run without a token." actionLabel="View pitch" to={`/pitch/${projectId}`} />}
-        <h2 className="text-sm font-semibold">Project coin</h2>
-        <p className="text-xs text-muted-foreground">Optional. DevNet only. Leave it off and the project has no coin.</p>
+        <h2 className="text-sm font-semibold">Tokenization (Optional)</h2>
+        <p className="text-xs text-muted-foreground">DevNet only. Leave it off and the project stays untokenized.</p>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={coinOn} onChange={(event) => setCoinOn(event.target.checked)} />
           Tokenize this project
@@ -218,7 +218,7 @@ const CollabDeskPage = () => {
         <Input value={coinSymbol} onChange={(event) => setCoinSymbol(event.target.value)} placeholder="Symbol" className="bg-card" />
         <Input value={coinSupply} onChange={(event) => setCoinSupply(event.target.value)} placeholder="Supply" className="bg-card" />
         <Button type="button" variant="outline" onClick={() => saveCoin.mutate()} disabled={saveCoin.isPending}>
-          Save project coin
+          Save tokenization
         </Button>
       </BackerDetails>
       <LaunchCoinCard className="mt-4" projectId={projectId} mint={project.linked_token_mint} ticker={project.linked_token_ticker} />
@@ -277,7 +277,7 @@ const CollabDeskPage = () => {
           disabled={holderGate.isPending}
           onClick={() => holderGate.mutate()}
         >
-          Check pass or coin
+          Check pass or token
         </Button>
         {holderGate.isPending && <SectionSkeleton lines={1} />}
         {!holderGate.error && holderGate.data && <p className="text-sm">{holderGate.data.unlocked ? "Unlocked" : "Locked"}</p>}

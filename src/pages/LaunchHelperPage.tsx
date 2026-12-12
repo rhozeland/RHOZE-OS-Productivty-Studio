@@ -34,7 +34,7 @@ const PROJECT_FIELDS =
 
 const GUIDE = [
   { icon: HeartHandshake, title: "What it can do", body: "Give supporters community perks and a way to follow along." },
-  { icon: Banknote, title: "What you don’t need it for", body: "CAD-first backing and collaborator payouts keep working fine without a coin." },
+  { icon: Banknote, title: "What you don’t need it for", body: "CAD-first backing and collaborator payouts keep working fine without tokenization." },
   { icon: ShieldAlert, title: "What it isn’t", body: "Not a financial promise. No guaranteed value or returns, and Rhozeland doesn’t promise price or liquidity." },
 ];
 
@@ -163,7 +163,8 @@ const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: Picke
         <ArrowLeft className="h-4 w-4" /> Backer desk
       </Link>
       <p className="rz-desk-meta mt-4">RhozeOS Launch Helper</p>
-      <h1 className="mt-2 font-display text-4xl">Launch a project coin (Optional)</h1>
+      <h1 className="mt-2 font-display text-4xl">Tokenize this project (Optional)</h1>
+      <p className="mt-2 text-sm text-muted-foreground">RhozeOS is about people backing each other. Tokenization is an optional extra layer if you want it.</p>
       <p className="mt-2 text-sm text-muted-foreground">{project.title}</p>
       <p className="mt-1 text-xs text-muted-foreground">{LAUNCH_RAILS_NOTE}</p>
       {picker && picker.length > 1 && (
@@ -189,7 +190,7 @@ const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: Picke
       )}
 
       <section className="rz-desk-section backer-card mt-5">
-        <h2 className="text-base font-medium">What launching a coin does (and doesn’t do)</h2>
+        <h2 className="text-base font-medium">What tokenizing a project means (and doesn’t do)</h2>
         <ul className="mt-4 grid gap-4 sm:grid-cols-3">
           {GUIDE.map(({ icon: Icon, title, body }) => (
             <li key={title}>
@@ -309,12 +310,12 @@ const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: Picke
 
             <div className="mt-4 rounded-2xl bg-muted px-4 py-3 text-sm" role="status">
               {state === "guest" && <p className="text-muted-foreground">Preview only. {SIGN_IN_PROMPT}.</p>}
-              {state === "not-launched" && <p className="text-muted-foreground">Not launched yet. No coin is linked to this project.</p>}
+              {state === "not-launched" && <p className="text-muted-foreground">This project isn’t tokenized yet.</p>}
               {mint && (
                 <>
                   <p className="flex flex-wrap items-center gap-2 font-medium">
                     <span className="inline-flex items-center gap-1 rounded-full bg-brand-mint/30 px-2.5 py-0.5 text-xs"><Check className="h-3 w-3" /> Tokenized</span>
-                    {project.linked_token_ticker ? `$${project.linked_token_ticker}` : "Coin linked"}
+                    {project.linked_token_ticker ? `$${project.linked_token_ticker}` : "Token linked"}
                   </p>
                   <div className="mt-2 flex items-center gap-2">
                     <p className="min-w-0 flex-1 break-all text-xs tabular-nums text-muted-foreground">{mint}</p>
@@ -322,18 +323,18 @@ const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: Picke
                   </div>
                   <div className="mt-3 border-t border-border pt-3">
                     {!user ? (
-                      <p className="text-muted-foreground">Sign in to see live pricing for this coin.</p>
+                      <p className="text-muted-foreground">Sign in to see live pricing for this token.</p>
                     ) : isBusy(priceQuery) ? (
                       <Block className="h-5 w-40" />
                     ) : priceQuery.error ? (
                       <BackerNotice message={plainError(priceQuery.error, "Live pricing couldn’t load.")} onRetry={() => { void priceQuery.refetch(); }} retrying={priceQuery.isFetching} />
                     ) : state === "linked" && typeof tokenUsd === "number" ? (
                       <>
-                        <p className="text-lg tabular-nums">{usd(tokenUsd)} <span className="text-xs text-muted-foreground">USD per coin</span></p>
+                        <p className="text-lg tabular-nums">{usd(tokenUsd)} <span className="text-xs text-muted-foreground">USD per token</span></p>
                         <CoinGeckoCredit className="mt-1" />
                       </>
                     ) : (
-                      <p className="text-muted-foreground">Pricing pending. CoinGecko may not list a brand-new coin right away, so no price is shown until it does.</p>
+                      <p className="text-muted-foreground">Pricing pending. CoinGecko may not list a brand-new token right away, so no price is shown until it does.</p>
                     )}
                   </div>
                 </>
@@ -359,10 +360,10 @@ const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: Picke
                 </Button>
               </div>
               {mintError && <p role="alert" className="mt-2 text-sm text-destructive">{mintError}</p>}
-              {link.error && <BackerNotice className="mt-3" message={plainError(link.error, "The coin couldn’t be linked. Try again.")} />}
+              {link.error && <BackerNotice className="mt-3" message={plainError(link.error, "The token couldn’t be linked. Try again.")} />}
               {link.isSuccess && !link.isPending && <p role="status" className="mt-2 text-sm text-muted-foreground">Linked. Live pricing is on for this project.</p>}
               {!user && <p className="mt-2 text-xs text-muted-foreground">{SIGN_IN_PROMPT}. Linking is for the project’s owner.</p>}
-              {!!user && !isOwner && <p className="mt-2 text-xs text-muted-foreground">Only this project’s owner can link a coin.</p>}
+              {!!user && !isOwner && <p className="mt-2 text-xs text-muted-foreground">Only this project’s owner can link a token.</p>}
             </form>
           </div>
         )}
@@ -410,7 +411,8 @@ const LaunchPicker = () => {
     return (
       <BackerShell>
         <p className="rz-desk-meta">RhozeOS Launch Helper</p>
-        <h1 className="mt-2 font-display text-4xl">Launch a project coin (Optional)</h1>
+        <h1 className="mt-2 font-display text-4xl">Tokenize this project (Optional)</h1>
+        <p className="mt-2 text-sm text-muted-foreground">RhozeOS is about people backing each other. Tokenization is an optional extra layer if you want it.</p>
         <div className="rz-desk-empty mt-6 rounded-3xl border border-border/80 bg-card/90 px-6 py-10 text-center">
           <p className="text-base text-muted-foreground">No public projects yet.</p>
           <Button asChild className="mt-5"><Link to="/pitch">Open the Pitch Room</Link></Button>
