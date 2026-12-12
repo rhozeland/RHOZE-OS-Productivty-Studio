@@ -13,6 +13,7 @@
 - [ ] Licensed Neue Haas files still to be dropped into public/fonts (waits on the owner); Inter shows until then.
 - [ ] Signed-in paths (creating a SmartBoard, sending a pitch, settling a backing) unchecked: no test account allowed.
 - [x] RhozeOS Launch Helper at /launch-helper and /launch-helper/:projectId, with the optional coin card on the Backer and Collab desks.
-- [x] $RHOZE Loyalty Wallet card on /portfolio (Privy-ready, off until VITE_PRIVY_APP_ID is set).
+- [x] $RHOZE Loyalty Wallet card on /portfolio (Privy-ready, with the owner's public app id as the default).
 - [ ] Signed-in checks of the Launch Helper link step and the wallet card: waits on an approved test sign-in.
-- [ ] Turn on embedded wallets: waits on a Privy app id from the owner.
+- [x] Configure the supplied public Privy app id and current-origin Launch Helper links.
+- [x] Follow-up compilation clean; 499 tests passed (105 skipped). Signed-out /portfolio card renders with no popup or page errors; two existing missing licensed-font requests still produce console 404s.

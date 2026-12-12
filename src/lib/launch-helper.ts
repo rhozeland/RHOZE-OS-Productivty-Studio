@@ -8,7 +8,6 @@ import { pumpFunCreateUrl } from "@/lib/pump-fun";
 export const TICKER_MIN = 3;
 export const TICKER_MAX = 6;
 export const DESCRIPTION_MAX = 280;
-export const PUBLIC_SITE = "https://rhozeland.app";
 export const LAUNCH_RAILS_NOTE =
   "Launched on Solana via standard bonding-curve rails — no manual mint setup required.";
 
@@ -69,8 +68,9 @@ export function launchCover(project: Pick<LaunchProject, "cover_image_url" | "pi
 }
 
 export function projectLinks(project: Pick<LaunchProject, "id" | "public_slug">): { label: string; url: string }[] {
-  const links = [{ label: "Rhozeland project page", url: `${PUBLIC_SITE}/pitch/${project.id}` }];
-  if (project.public_slug) links.push({ label: "Release page", url: `${PUBLIC_SITE}/release/${project.public_slug}` });
+  const origin = window.location.origin;
+  const links = [{ label: "Rhozeland project page", url: `${origin}/pitch/${project.id}` }];
+  if (project.public_slug) links.push({ label: "Release page", url: `${origin}/release/${project.public_slug}` });
   return links;
 }
 

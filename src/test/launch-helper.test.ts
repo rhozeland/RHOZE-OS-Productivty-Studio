@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
-  LAUNCH_RAILS_NOTE, cleanTickerInput, clampDescription, deriveLaunchTicker, isValidMint, launchState, tickerError,
+  LAUNCH_RAILS_NOTE, cleanTickerInput, clampDescription, deriveLaunchTicker, isValidMint, launchState, projectLinks, tickerError,
 } from "@/lib/launch-helper";
 
 describe("Launch Helper ticker", () => {
@@ -25,6 +25,21 @@ describe("Launch Helper ticker", () => {
 });
 
 describe("Launch Helper mint and states", () => {
+  it.each([
+    "https://id-preview--1eb96272-3a81-41d3-a24e-de61831ea64c.lovable.app",
+    "https://rhozeland.lovable.app",
+  ])("keeps project and release links on the current origin %s", (origin) => {
+    vi.stubGlobal("window", { location: { origin } });
+    try {
+      expect(projectLinks({ id: "project-123", public_slug: "release-123" })).toEqual([
+        { label: "Rhozeland project page", url: `${origin}/pitch/project-123` },
+        { label: "Release page", url: `${origin}/release/release-123` },
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("accepts a real Solana mint and rejects anything else", () => {
     expect(isValidMint("7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump")).toBe(true);
     expect(isValidMint("  7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump ")).toBe(true);

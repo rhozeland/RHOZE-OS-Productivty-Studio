@@ -10,7 +10,7 @@ vi.mock("@/components/wallet/PrivyLoyaltyWallet", () => {
 });
 
 import LoyaltyWalletCard from "@/components/wallet/LoyaltyWalletCard";
-import { LOYALTY_COPY, LOYALTY_PENDING_COPY, embeddedSolanaAddress, privyAppId } from "@/lib/loyalty-wallet";
+import { DEFAULT_PRIVY_APP_ID, LOYALTY_COPY, LOYALTY_PENDING_COPY, embeddedSolanaAddress, privyAppId } from "@/lib/loyalty-wallet";
 
 const renderCard = () => render(<MemoryRouter><LoyaltyWalletCard /></MemoryRouter>);
 
@@ -20,6 +20,24 @@ afterEach(() => {
 });
 
 describe("$RHOZE Loyalty Wallet card", () => {
+  it("uses the owner's public app id when the env override is unset", () => {
+    vi.stubEnv("VITE_PRIVY_APP_ID", undefined);
+    expect(privyAppId()).toBe("cmxkrwy1101xq0gidkxfho8cm");
+    expect(privyAppId()).toBe(DEFAULT_PRIVY_APP_ID);
+  });
+
+  it("uses a configured env override instead of the default", () => {
+    vi.stubEnv("VITE_PRIVY_APP_ID", "  another-public-app-id  ");
+    expect(privyAppId()).toBe("another-public-app-id");
+  });
+
+  it("does not load Privy or open a popup for guests with the default app id", () => {
+    vi.stubEnv("VITE_PRIVY_APP_ID", undefined);
+    renderCard();
+    expect(screen.getByRole("button", { name: "Sign in to get your wallet" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("shows the honest pending state, with no address or balance, when Privy is not configured", () => {
     vi.stubEnv("VITE_PRIVY_APP_ID", "");
     auth.user = { id: "u1" };

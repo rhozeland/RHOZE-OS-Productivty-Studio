@@ -110,15 +110,16 @@ through `VITE_*` variables.
 
 ### $RHOZE Loyalty Wallet (optional, Privy)
 
-The loyalty wallet card uses Privy embedded Solana wallets. It is off until you
-set the public app id (it is not a secret) in your local env file:
+The loyalty wallet card uses Privy embedded Solana wallets with the public
+Rhozeland Creator OS app id built in. Override it in your local env file if needed:
 
 ```dotenv
-VITE_PRIVY_APP_ID="your-privy-app-id"
+VITE_PRIVY_APP_ID=cmxkrwy1101xq0gidkxfho8cm
 ```
 
-Without it the card shows a "coming online" state and the Privy code is never
-downloaded. Privy is isolated to that card: it does not replace Supabase
+An unset value uses the built-in default; an explicitly empty value disables
+Privy and shows a "coming online" state. Privy loads only for signed-in users
+and opens login only on click. It is isolated to that card: it does not replace Supabase
 sign-in or the Phantom/Solflare wallet adapter, and no key material is stored
 by this app.
 

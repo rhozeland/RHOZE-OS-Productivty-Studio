@@ -9,9 +9,11 @@ export const LOYALTY_COPY =
 export const LOYALTY_PENDING_COPY =
   "Embedded wallets are coming online — your loyalty points are tracked on your account in the meantime.";
 
-/** The public Privy app id, or null when embedded wallets are not switched on. */
+export const DEFAULT_PRIVY_APP_ID = "cmxkrwy1101xq0gidkxfho8cm";
+
+/** Use the public default unless overridden; an explicit empty override disables Privy. */
 export function privyAppId(): string | null {
-  const id = (import.meta.env.VITE_PRIVY_APP_ID ?? "").trim();
+  const id = (import.meta.env.VITE_PRIVY_APP_ID ?? DEFAULT_PRIVY_APP_ID).trim();
   return id ? id : null;
 }
 

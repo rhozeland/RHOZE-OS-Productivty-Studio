@@ -1,6 +1,6 @@
 /**
  * $RHOZE Loyalty Wallet card. Privy is optional and isolated here: it is
- * only downloaded and mounted when VITE_PRIVY_APP_ID is set and a user is
+ * only downloaded and mounted when a Privy app id resolves and a user is
  * signed in. It never touches sign-in or the Phantom/Solflare wallet flow,
  * and this app never sees or stores a private key.
  */
