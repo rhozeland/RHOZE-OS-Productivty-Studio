@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  LAUNCH_RAILS_NOTE, cleanTickerInput, clampDescription, deriveLaunchTicker, isValidMint, launchState, projectLinks, tickerError,
+  LAUNCH_RAILS_NOTE, cleanTickerInput, clampDescription, deriveLaunchTicker, isValidMint, launchState, launchStep, projectLinks, tickerError,
 } from "@/lib/launch-helper";
 
 describe("Launch Helper ticker", () => {
@@ -60,5 +60,14 @@ describe("Launch Helper mint and states", () => {
   it("caps the description and keeps the launch note free of third-party brands", () => {
     expect(clampDescription("a".repeat(500))).toHaveLength(280);
     expect(LAUNCH_RAILS_NOTE).toBe("Launched on Solana via standard bonding-curve rails — no manual mint setup required.");
+  });
+
+  it("opens one of four cards from ?step=, defaulting to the first", () => {
+    expect(launchStep(null)).toBe(1);
+    expect(launchStep("abc")).toBe(1);
+    expect(launchStep("0")).toBe(1);
+    expect(launchStep("3")).toBe(3);
+    expect(launchStep("4")).toBe(4);
+    expect(launchStep("9")).toBe(4);
   });
 });

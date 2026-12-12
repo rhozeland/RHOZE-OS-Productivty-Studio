@@ -1,14 +1,15 @@
 /**
- * RhozeOS Launch Helper: an optional, guided way to launch a project coin.
- * Guests can read the whole flow from a real public project. Only the
- * project owner can link a mint, through the same linked_token_* fields the
- * Backer desk already writes.
+ * RhozeOS Launch Helper: an optional, guided way to tokenize a project, shown
+ * one card at a time. Guests can read the whole flow from a real public
+ * project. Only the project owner can link a mint, through the same
+ * linked_token_* fields the Backer desk already writes.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Banknote, Check, Download, ExternalLink, Eye, HeartHandshake, Link2, PencilLine, Rocket, ShieldAlert,
+  ArrowLeft, ArrowRight, Banknote, Check, CircleHelp, Download, ExternalLink, Eye, HeartHandshake, ShieldAlert,
 } from "lucide-react";
 import BackerShell from "@/components/backer/BackerShell";
 import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
@@ -16,6 +17,7 @@ import { BackerNotice, BackerNotFound, Block, DeskSkeleton, isBusy, isProjectId,
 import CopyButton from "@/components/launch/CopyButton";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
@@ -23,12 +25,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { invokeEdge } from "@/lib/backer-api";
 import type { BackerQuote } from "@/lib/backer";
 import {
-  DESCRIPTION_MAX, LAUNCH_RAILS_NOTE, TICKER_MAX, clampDescription, cleanTickerInput, deriveLaunchTicker,
-  isValidMint, launchCover, launchState, launchUrl, linkedTokenPatch, projectLinks, tickerError,
+  DESCRIPTION_MAX, LAUNCH_RAILS_NOTE, LAUNCH_STEPS, TICKER_MAX, clampDescription, cleanTickerInput, deriveLaunchTicker,
+  isValidMint, launchCover, launchState, launchStep, launchUrl, linkedTokenPatch, projectLinks, tickerError,
 } from "@/lib/launch-helper";
 import { invalidateTokenAttachmentQueries } from "@/lib/token-attachment";
 
 const SIGN_IN_PROMPT = "Sign in to launch your own";
+const HEADING = "Tokenize this project (Optional)";
+const SUBTITLE = "RhozeOS is about people backing each other. Tokenization is an optional extra layer if you want it.";
 const PROJECT_FIELDS =
   "id, title, description, user_id, is_public, cover_image_url, pitch_media_url, public_slug, linked_token_mint, linked_token_ticker, linked_token_name";
 
@@ -38,14 +42,16 @@ const GUIDE = [
   { icon: ShieldAlert, title: "What it isn’t", body: "Not a financial promise. No guaranteed value or returns, and Rhozeland doesn’t promise price or liquidity." },
 ];
 
-const STEPS = [
-  { icon: PencilLine, label: "Review" },
-  { icon: Rocket, label: "Launch" },
-  { icon: Link2, label: "Link" },
-];
+const CARD_TITLES = [HEADING, "Review your token package", "Launch on Solana", "Paste your mint to link it"];
 
 const usd = (value: number) =>
   value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumSignificantDigits: 4 });
+
+const slide = {
+  enter: (offset: number) => ({ opacity: 0, x: offset }),
+  center: { opacity: 1, x: 0 },
+  exit: (offset: number) => ({ opacity: 0, x: -offset }),
+};
 
 const Field = ({ label, copy, children }: { label: string; copy: string; children: React.ReactNode }) => (
   <div>
@@ -53,25 +59,31 @@ const Field = ({ label, copy, children }: { label: string; copy: string; childre
       <p className="rz-desk-meta">{label}</p>
       <CopyButton value={copy} label={label} />
     </div>
-    <div className="mt-2">{children}</div>
+    <div className="mt-1.5">{children}</div>
   </div>
 );
 
-interface PickerItem { id: string; title: string; mine: boolean }
+interface PickerItem { id: string; title: string; mine: boolean; cover: string | null }
 
-const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: PickerItem[] }) => {
+const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerItem[] }) => {
   const { user } = useAuth();
   const { requireAuth } = useAuthGate();
   const queryClient = useQueryClient();
+  const reduceMotion = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
-  const step = Math.min(3, Math.max(1, Number(searchParams.get("step")) || 1));
+  const step = launchStep(searchParams.get("step"));
+  const lastStep = useRef(step);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [ticker, setTicker] = useState("");
   const [story, setStory] = useState("");
   const [mintDraft, setMintDraft] = useState("");
   const [mintError, setMintError] = useState("");
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const projectQuery = useQuery({
     queryKey: ["launch-project", projectId],
+    // Keeps the card in place while a newly picked project loads.
+    placeholderData: (previous) => previous,
     queryFn: async () => {
       const { data, error } = await supabase.from("projects").select(PROJECT_FIELDS).eq("id", projectId).maybeSingle();
       if (error) throw error;
@@ -79,24 +91,9 @@ const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: Picke
     },
   });
   const project = projectQuery.data;
+  const current = project?.id === projectId;
   const mint = project?.linked_token_mint ?? null;
-  const isOwner = !!user && project?.user_id === user.id;
-
-  useEffect(() => {
-    if (!project) return;
-    setTicker(project.linked_token_ticker ? cleanTickerInput(project.linked_token_ticker) || deriveLaunchTicker(project.title) : deriveLaunchTicker(project.title));
-    setStory(clampDescription(project.description));
-    document.title = `${project.title} · RhozeOS Launch Helper`;
-  }, [project?.id, project?.title, project?.description, project?.linked_token_ticker]);
-
-  // Same quote call the Backer desk uses. A token price needs a signed-in caller.
-  const priceQuery = useQuery({
-    queryKey: ["coingecko-quote", 1, "usd", mint, !!user],
-    enabled: !!user && !!mint,
-    staleTime: 30_000,
-    retry: false,
-    queryFn: () => invokeEdge<BackerQuote>("coingecko-quote", { amount: 1, currency: "usd", mint }),
-  });
+  const isOwner = current && !!user && project?.user_id === user.id;
 
   const link = useMutation({
     mutationFn: async (nextMint: string) => {
@@ -118,6 +115,37 @@ const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: Picke
       ]);
     },
   });
+  const resetLink = link.reset;
+
+  useEffect(() => {
+    if (!project) return;
+    setTicker(project.linked_token_ticker ? cleanTickerInput(project.linked_token_ticker) || deriveLaunchTicker(project.title) : deriveLaunchTicker(project.title));
+    setStory(clampDescription(project.description));
+    document.title = `${project.title} · RhozeOS Launch Helper`;
+  }, [project?.id, project?.title, project?.description, project?.linked_token_ticker]);
+
+  // A newly picked project starts with a clean link form.
+  useEffect(() => {
+    setMintDraft("");
+    setMintError("");
+    resetLink();
+  }, [projectId, resetLink]);
+
+  // Each new card starts at its heading, for keyboard and screen-reader users.
+  useEffect(() => {
+    if (lastStep.current === step) return;
+    lastStep.current = step;
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
+
+  // Same quote call the Backer desk uses. A token price needs a signed-in caller.
+  const priceQuery = useQuery({
+    queryKey: ["coingecko-quote", 1, "usd", mint, !!user],
+    enabled: !!user && !!mint,
+    staleTime: 30_000,
+    retry: false,
+    queryFn: () => invokeEdge<BackerQuote>("coingecko-quote", { amount: 1, currency: "usd", mint }),
+  });
 
   if (isBusy(projectQuery)) return <BackerShell><DeskSkeleton /></BackerShell>;
   if (projectQuery.error) return <BackerShell><BackerNotice message={plainError(projectQuery.error, "This project couldn’t load.")} onRetry={() => { void projectQuery.refetch(); }} retrying={projectQuery.isFetching} /></BackerShell>;
@@ -130,11 +158,17 @@ const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: Picke
   const tokenUsd = priceQuery.data ? priceQuery.data.token?.usd ?? null : undefined;
   const state = launchState({ signedIn: !!user, mint, tokenUsd: priceQuery.error ? undefined : tokenUsd });
   const outbound = launchUrl({ name: project.title, ticker, description: story, cover });
+  const offset = reduceMotion ? 0 : step >= lastStep.current ? 28 : -28;
+
+  // The project in the address always shows in the list, even when it is not among the latest.
+  const choices = picker.some((item) => item.id === project.id)
+    ? picker
+    : [{ id: project.id, title: project.title, mine: !!user && project.user_id === user.id, cover: /^https:/i.test(project.cover_image_url ?? "") ? project.cover_image_url : null }, ...picker];
 
   const goTo = (next: number) =>
     setSearchParams((prev) => {
       const params = new URLSearchParams(prev);
-      if (next <= 1) params.delete("step"); else params.set("step", String(next));
+      if (next <= 1) params.delete("step"); else params.set("step", String(Math.min(LAUNCH_STEPS, next)));
       return params;
     }, { replace: true });
 
@@ -144,7 +178,7 @@ const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: Picke
     if (!isOwner) return;
     const next = mintDraft.trim();
     if (!isValidMint(next)) { setMintError("That doesn’t look like a Solana mint address."); return; }
-    if (tickerIssue) { setMintError("Fix the ticker in step 1 first."); return; }
+    if (tickerIssue) { setMintError("Fix the ticker on card 2 first."); return; }
     setMintError("");
     link.mutate(next);
   };
@@ -159,234 +193,290 @@ const LaunchHelper = ({ projectId, picker }: { projectId: string; picker?: Picke
 
   return (
     <BackerShell hasPrice={state === "linked" && typeof tokenUsd === "number"}>
-      <Link to={`/backer/${projectId}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Backer desk
-      </Link>
-      <p className="rz-desk-meta mt-4">RhozeOS Launch Helper</p>
-      <h1 className="mt-2 font-display text-4xl">Tokenize this project (Optional)</h1>
-      <p className="mt-2 text-sm text-muted-foreground">RhozeOS is about people backing each other. Tokenization is an optional extra layer if you want it.</p>
-      <p className="mt-2 text-sm text-muted-foreground">{project.title}</p>
-      <p className="mt-1 text-xs text-muted-foreground">{LAUNCH_RAILS_NOTE}</p>
-      {picker && picker.length > 1 && (
-        <nav aria-label="Choose a project" className="mt-4 flex flex-wrap gap-2">
-          {picker.map((item) => (
-            <Link
-              key={item.id}
-              to={`/launch-helper/${item.id}`}
-              aria-current={item.id === projectId ? "true" : undefined}
-              className={`rz-room-pill inline-flex max-w-full items-center rounded-full ${item.id === projectId ? "rz-room-pill-on" : ""}`}
-            >
-              <span className="truncate">{item.title}{item.mine ? " · yours" : ""}</span>
-            </Link>
-          ))}
-        </nav>
-      )}
+      <div className="mx-auto w-full max-w-[560px]">
+        <Link to={`/backer/${projectId}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft className="h-4 w-4" /> Backer desk
+        </Link>
 
-      {!user && (
-        <div role="status" className="rz-desk-notice mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card/80 px-4 py-3">
-          <p className="flex items-center gap-2 text-sm text-muted-foreground"><Eye className="h-4 w-4 shrink-0" /> Preview only. Nothing here changes this project.</p>
-          <Button type="button" size="sm" variant="outline" onClick={() => requireAuth(SIGN_IN_PROMPT)}>{SIGN_IN_PROMPT}</Button>
-        </div>
-      )}
-
-      <section className="rz-desk-section backer-card mt-5">
-        <h2 className="text-base font-medium">What tokenizing a project means (and doesn’t do)</h2>
-        <ul className="mt-4 grid gap-4 sm:grid-cols-3">
-          {GUIDE.map(({ icon: Icon, title, body }) => (
-            <li key={title}>
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-muted"><Icon className="h-4 w-4" /></span>
-              <p className="mt-3 text-sm font-medium">{title}</p>
-              <p className="mt-1 text-sm text-muted-foreground">{body}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="rz-desk-section backer-card mt-4" aria-label="Launch on Solana">
-        <ol className="flex items-center gap-2" aria-label="Steps">
-          {STEPS.map(({ icon: Icon, label }, index) => {
-            const number = index + 1;
-            const active = number === step;
-            return (
-              <li key={label} className="flex-1">
-                <Button
-                  type="button"
-                  variant={active ? "default" : "ghost"}
-                  size="sm"
-                  aria-current={active ? "step" : undefined}
-                  onClick={() => goTo(number)}
-                  className="w-full gap-1.5 px-2"
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{number} · {label}</span>
-                </Button>
-              </li>
-            );
-          })}
-        </ol>
-
-        {step === 1 && (
-          <div className="mt-6 space-y-6">
-            <h2 className="text-base font-medium">Review &amp; edit the package</h2>
-            <Field label="Token name" copy={project.title}>
-              <p className="text-lg">{project.title}</p>
-            </Field>
-            <Field label="Suggested ticker" copy={tickerIssue ? "" : ticker}>
-              <Input
-                aria-label="Ticker"
-                aria-invalid={!!tickerIssue}
-                value={ticker}
-                maxLength={TICKER_MAX}
-                onChange={(event) => setTicker(cleanTickerInput(event.target.value))}
-                className="max-w-[12rem] bg-card tabular-nums uppercase"
-              />
-              <p className="mt-1.5 text-xs text-muted-foreground">{tickerIssue ?? "3–6 letters. Edit it if you like."}</p>
-            </Field>
-            <Field label="Description / story" copy={story}>
-              <Textarea
-                aria-label="Description"
-                value={story}
-                maxLength={DESCRIPTION_MAX}
-                rows={4}
-                onChange={(event) => setStory(event.target.value.slice(0, DESCRIPTION_MAX))}
-                className="bg-card"
-              />
-              <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">{story.length} / {DESCRIPTION_MAX}</p>
-            </Field>
-            <Field label="Cover artwork" copy={cover ?? ""}>
-              {cover ? (
-                <div className="flex flex-wrap items-end gap-3">
-                  <img src={cover} alt={`${project.title} cover`} className="rz-desk-media h-32 w-32 rounded-2xl object-cover" />
-                  <Button asChild variant="outline" size="sm" className="h-8 gap-1.5 px-3 text-xs">
-                    <a href={cover} download target="_blank" rel="noopener noreferrer"><Download className="h-3.5 w-3.5" /> Download</a>
-                  </Button>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground">This project has no cover image yet. Add one on the project page first.</p>
-              )}
-            </Field>
-            <Field label="Project links" copy={linksText}>
-              <ul className="space-y-1 text-sm">
-                {links.map((item) => (
-                  <li key={item.url} className="break-all text-muted-foreground">{item.url}</li>
-                ))}
-              </ul>
-            </Field>
+        <section className="rz-desk-section backer-card mt-4 flex flex-col" aria-label="RhozeOS Launch Helper">
+          <div className="flex items-center justify-between gap-3">
+            <p className="rz-desk-meta">RhozeOS Launch Helper</p>
+            <p className="rz-desk-meta" aria-live="polite">{step} of {LAUNCH_STEPS}</p>
           </div>
-        )}
-
-        {step === 2 && (
-          <div className="mt-6">
-            <h2 className="text-base font-medium">Launch on Solana</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Your details are ready. Copy anything the launch page doesn’t fill in for you.</p>
-            <ul className="mt-4 divide-y divide-border">
-              {checklist.map((item) => (
-                <li key={item.label} className="flex items-center gap-3 py-3">
-                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${item.ready ? "bg-brand-mint/30" : "bg-muted"}`}>
-                    {item.ready && <Check className="h-3.5 w-3.5" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{item.label}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{item.ready ? ("shown" in item ? item.shown : item.value) : "Missing"}</span>
-                  </span>
-                  <CopyButton value={item.ready ? item.value : ""} label={item.label} />
+          <ol className="mt-3 flex items-center gap-1.5" aria-label="Progress">
+            {CARD_TITLES.map((title, index) => {
+              const number = index + 1;
+              return (
+                <li key={title} className="flex-1">
+                  <button
+                    type="button"
+                    onClick={() => goTo(number)}
+                    aria-label={`Card ${number}: ${title}`}
+                    aria-current={number === step ? "step" : undefined}
+                    className="block w-full py-2"
+                  >
+                    <span className={`block h-1 rounded-full transition-colors ${number <= step ? "bg-foreground" : "bg-border"}`} />
+                  </button>
                 </li>
-              ))}
-            </ul>
-            {tickerIssue ? (
-              <Button type="button" className="mt-5 w-full" disabled>Launch on Solana</Button>
-            ) : (
-              <Button asChild className="mt-5 w-full gap-2">
-                <a href={outbound} target="_blank" rel="noopener noreferrer">Launch on Solana <ExternalLink className="h-4 w-4" /></a>
-              </Button>
-            )}
-            <p className="mt-2 text-center text-xs text-muted-foreground">Opens in a new tab. You launch with your own wallet there, then come back for step 3.</p>
-          </div>
-        )}
+              );
+            })}
+          </ol>
 
-        {step === 3 && (
-          <div className="mt-6">
-            <h2 className="text-base font-medium">Paste your mint to link &amp; activate live pricing</h2>
+          <div className="-mx-1 overflow-hidden px-1 pb-1">
+            <AnimatePresence mode="wait" initial={false} custom={offset}>
+              <motion.div
+                key={step}
+                custom={offset}
+                variants={slide}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+                className="min-h-[24rem] pt-4"
+              >
+                {step > 1 && <p className="truncate text-sm text-muted-foreground">{project.title}</p>}
+                <h1 ref={headingRef} tabIndex={-1} className="font-display !text-[28px] leading-tight outline-none">{CARD_TITLES[step - 1]}</h1>
 
-            <div className="mt-4 rounded-2xl bg-muted px-4 py-3 text-sm" role="status">
-              {state === "guest" && <p className="text-muted-foreground">Preview only. {SIGN_IN_PROMPT}.</p>}
-              {state === "not-launched" && <p className="text-muted-foreground">This project isn’t tokenized yet.</p>}
-              {mint && (
-                <>
-                  <p className="flex flex-wrap items-center gap-2 font-medium">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-brand-mint/30 px-2.5 py-0.5 text-xs"><Check className="h-3 w-3" /> Tokenized</span>
-                    {project.linked_token_ticker ? `$${project.linked_token_ticker}` : "Token linked"}
-                  </p>
-                  <div className="mt-2 flex items-center gap-2">
-                    <p className="min-w-0 flex-1 break-all text-xs tabular-nums text-muted-foreground">{mint}</p>
-                    <CopyButton value={mint} label="mint address" />
-                  </div>
-                  <div className="mt-3 border-t border-border pt-3">
-                    {!user ? (
-                      <p className="text-muted-foreground">Sign in to see live pricing for this token.</p>
-                    ) : isBusy(priceQuery) ? (
-                      <Block className="h-5 w-40" />
-                    ) : priceQuery.error ? (
-                      <BackerNotice message={plainError(priceQuery.error, "Live pricing couldn’t load.")} onRetry={() => { void priceQuery.refetch(); }} retrying={priceQuery.isFetching} />
-                    ) : state === "linked" && typeof tokenUsd === "number" ? (
-                      <>
-                        <p className="text-lg tabular-nums">{usd(tokenUsd)} <span className="text-xs text-muted-foreground">USD per token</span></p>
-                        <CoinGeckoCredit className="mt-1" />
-                      </>
-                    ) : (
-                      <p className="text-muted-foreground">Pricing pending. CoinGecko may not list a brand-new token right away, so no price is shown until it does.</p>
+                {step === 1 && (
+                  <div>
+                    <p className="mt-2 text-sm text-muted-foreground">{SUBTITLE}</p>
+                    <nav aria-label="Choose a project" className="mt-5">
+                      <ul className="-mx-1 max-h-64 space-y-2 overflow-y-auto px-1 py-1">
+                        {choices.map((item) => {
+                          const on = item.id === projectId;
+                          return (
+                            <li key={item.id}>
+                              <Link
+                                to={`/launch-helper/${item.id}`}
+                                replace
+                                aria-current={on ? "true" : undefined}
+                                className={`flex items-center gap-3 rounded-2xl border bg-card/80 p-2.5 transition-colors ${on ? "border-foreground" : "border-border hover:border-foreground/40"}`}
+                              >
+                                {item.cover ? (
+                                  <img src={item.cover} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                                ) : (
+                                  <span className="rz-cover-fallback h-11 w-11 shrink-0 rounded-xl" aria-hidden />
+                                )}
+                                <span className="min-w-0 flex-1">
+                                  <span className="block truncate text-sm font-medium">{item.title}</span>
+                                  {item.mine && <span className="block text-xs text-muted-foreground">Yours</span>}
+                                </span>
+                                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? "bg-foreground text-background" : "border border-border"}`}>
+                                  {on && <Check className="h-3.5 w-3.5" />}
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </nav>
+
+                    <Collapsible open={guideOpen} onOpenChange={setGuideOpen} className="mt-5">
+                      <div className="flex items-start gap-2">
+                        <p className="min-w-0 flex-1 text-sm text-muted-foreground">Tokenizing gives supporters an optional token tied to this project, so they can follow along and share in community perks.</p>
+                        <CollapsibleTrigger asChild>
+                          <Button type="button" variant="outline" size="icon" aria-label="What tokenizing means" className="h-8 w-8 shrink-0">
+                            <CircleHelp className="h-4 w-4" />
+                          </Button>
+                        </CollapsibleTrigger>
+                      </div>
+                      <CollapsibleContent>
+                        <div className="mt-3 rounded-2xl bg-muted px-4 py-4">
+                          <h2 className="text-sm font-medium">What tokenizing a project means (and doesn’t do)</h2>
+                          <ul className="mt-3 space-y-3">
+                            {GUIDE.map(({ icon: Icon, title, body }) => (
+                              <li key={title} className="flex gap-3">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card"><Icon className="h-4 w-4" /></span>
+                                <span className="min-w-0">
+                                  <span className="block text-sm font-medium">{title}</span>
+                                  <span className="block text-sm text-muted-foreground">{body}</span>
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </CollapsibleContent>
+                    </Collapsible>
+
+                    {!user && (
+                      <p role="status" className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                        <Eye className="h-3.5 w-3.5 shrink-0" />
+                        <span>Preview only. Nothing here changes this project.</span>
+                        <button type="button" onClick={() => requireAuth(SIGN_IN_PROMPT)} className="font-medium text-foreground underline underline-offset-4">{SIGN_IN_PROMPT}</button>
+                      </p>
                     )}
                   </div>
-                </>
-              )}
-            </div>
+                )}
 
-            <form onSubmit={submitMint} className="mt-4" noValidate>
-              <label htmlFor="launch-mint" className="rz-desk-meta">Mint address</label>
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                <Input
-                  id="launch-mint"
-                  value={mintDraft}
-                  onChange={(event) => { setMintDraft(event.target.value); setMintError(""); }}
-                  placeholder="Solana mint address"
-                  autoComplete="off"
-                  spellCheck={false}
-                  aria-invalid={!!mintError}
-                  disabled={!!user && !isOwner}
-                  className="bg-card text-xs tabular-nums"
-                />
-                <Button type="submit" className="shrink-0" disabled={link.isPending || (!!user && !isOwner)}>
-                  {mint ? "Update link" : "Link & activate"}
-                </Button>
-              </div>
-              {mintError && <p role="alert" className="mt-2 text-sm text-destructive">{mintError}</p>}
-              {link.error && <BackerNotice className="mt-3" message={plainError(link.error, "The token couldn’t be linked. Try again.")} />}
-              {link.isSuccess && !link.isPending && <p role="status" className="mt-2 text-sm text-muted-foreground">Linked. Live pricing is on for this project.</p>}
-              {!user && <p className="mt-2 text-xs text-muted-foreground">{SIGN_IN_PROMPT}. Linking is for the project’s owner.</p>}
-              {!!user && !isOwner && <p className="mt-2 text-xs text-muted-foreground">Only this project’s owner can link a token.</p>}
-            </form>
+                {step === 2 && (
+                  <div className="mt-5 space-y-5">
+                    <Field label="Token name" copy={project.title}>
+                      <p className="text-base">{project.title}</p>
+                    </Field>
+                    <Field label="Suggested ticker" copy={tickerIssue ? "" : ticker}>
+                      <Input
+                        aria-label="Ticker"
+                        aria-invalid={!!tickerIssue}
+                        value={ticker}
+                        maxLength={TICKER_MAX}
+                        onChange={(event) => setTicker(cleanTickerInput(event.target.value))}
+                        className="max-w-[12rem] bg-card tabular-nums uppercase"
+                      />
+                      <p className="mt-1.5 text-xs text-muted-foreground">{tickerIssue ?? "3–6 letters. Edit it if you like."}</p>
+                    </Field>
+                    <Field label="Description / story" copy={story}>
+                      <Textarea
+                        aria-label="Description"
+                        value={story}
+                        maxLength={DESCRIPTION_MAX}
+                        rows={3}
+                        onChange={(event) => setStory(event.target.value.slice(0, DESCRIPTION_MAX))}
+                        className="bg-card"
+                      />
+                      <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">{story.length} / {DESCRIPTION_MAX}</p>
+                    </Field>
+                    <Field label="Cover artwork" copy={cover ?? ""}>
+                      {cover ? (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <img src={cover} alt={`${project.title} cover`} className="rz-desk-media h-20 w-20 rounded-2xl object-cover" />
+                          <Button asChild variant="outline" size="sm" className="h-8 gap-1.5 px-3 text-xs">
+                            <a href={cover} download target="_blank" rel="noopener noreferrer"><Download className="h-3.5 w-3.5" /> Download</a>
+                          </Button>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">This project has no cover image yet. Add one on the project page first.</p>
+                      )}
+                    </Field>
+                    <Field label="Project links" copy={linksText}>
+                      <ul className="space-y-1 text-sm">
+                        {links.map((item) => (
+                          <li key={item.url} className="break-all text-muted-foreground">{item.url}</li>
+                        ))}
+                      </ul>
+                    </Field>
+                  </div>
+                )}
+
+                {step === 3 && (
+                  <div>
+                    <p className="mt-2 text-sm text-muted-foreground">Your details are ready. Copy anything the launch page doesn’t fill in for you.</p>
+                    <ul className="mt-3 divide-y divide-border">
+                      {checklist.map((item) => (
+                        <li key={item.label} className="flex items-center gap-3 py-2.5">
+                          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${item.ready ? "bg-brand-mint/30" : "bg-muted"}`}>
+                            {item.ready && <Check className="h-3.5 w-3.5" />}
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-medium">{item.label}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{item.ready ? ("shown" in item ? item.shown : item.value) : "Missing"}</span>
+                          </span>
+                          <CopyButton value={item.ready ? item.value : ""} label={item.label} />
+                        </li>
+                      ))}
+                    </ul>
+                    {tickerIssue ? (
+                      <Button type="button" className="mt-4 w-full" disabled>Launch on Solana</Button>
+                    ) : (
+                      <Button asChild className="mt-4 w-full gap-2">
+                        <a href={outbound} target="_blank" rel="noopener noreferrer">Launch on Solana <ExternalLink className="h-4 w-4" /></a>
+                      </Button>
+                    )}
+                    <p className="mt-2 text-center text-xs text-muted-foreground">Opens in a new tab. You launch with your own wallet there, then come back to link it.</p>
+                    <p className="mt-1 text-center text-xs text-muted-foreground">{LAUNCH_RAILS_NOTE}</p>
+                  </div>
+                )}
+
+                {step === 4 && (
+                  <div>
+                    <div className="mt-4 rounded-2xl bg-muted px-4 py-3 text-sm" role="status">
+                      {state === "guest" && <p className="text-muted-foreground">Preview only. {SIGN_IN_PROMPT}.</p>}
+                      {state === "not-launched" && <p className="text-muted-foreground">This project isn’t tokenized yet.</p>}
+                      {mint && (
+                        <>
+                          <p className="flex flex-wrap items-center gap-2 font-medium">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-brand-mint/30 px-2.5 py-0.5 text-xs"><Check className="h-3 w-3" /> Tokenized</span>
+                            {project.linked_token_ticker ? `$${project.linked_token_ticker}` : "Token linked"}
+                          </p>
+                          <div className="mt-2 flex items-center gap-2">
+                            <p className="min-w-0 flex-1 break-all text-xs tabular-nums text-muted-foreground">{mint}</p>
+                            <CopyButton value={mint} label="mint address" />
+                          </div>
+                          <div className="mt-3 border-t border-border pt-3">
+                            {!user ? (
+                              <p className="text-muted-foreground">Sign in to see live pricing for this token.</p>
+                            ) : isBusy(priceQuery) ? (
+                              <Block className="h-5 w-40" />
+                            ) : priceQuery.error ? (
+                              <BackerNotice message={plainError(priceQuery.error, "Live pricing couldn’t load.")} onRetry={() => { void priceQuery.refetch(); }} retrying={priceQuery.isFetching} />
+                            ) : state === "linked" && typeof tokenUsd === "number" ? (
+                              <>
+                                <p className="text-lg tabular-nums">{usd(tokenUsd)} <span className="text-xs text-muted-foreground">USD per token</span></p>
+                                <CoinGeckoCredit className="mt-1" />
+                              </>
+                            ) : (
+                              <p className="text-muted-foreground">Pricing pending. CoinGecko may not list a brand-new token right away, so no price is shown until it does.</p>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
+
+                    <form onSubmit={submitMint} className="mt-4" noValidate>
+                      <label htmlFor="launch-mint" className="rz-desk-meta">Mint address</label>
+                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                        <Input
+                          id="launch-mint"
+                          value={mintDraft}
+                          onChange={(event) => { setMintDraft(event.target.value); setMintError(""); }}
+                          placeholder="Solana mint address"
+                          autoComplete="off"
+                          spellCheck={false}
+                          aria-invalid={!!mintError}
+                          disabled={!!user && !isOwner}
+                          className="bg-card text-xs tabular-nums"
+                        />
+                        <Button type="submit" className="shrink-0" disabled={link.isPending || (!!user && !isOwner)}>
+                          {mint ? "Update link" : "Link & activate"}
+                        </Button>
+                      </div>
+                      {mintError && <p role="alert" className="mt-2 text-sm text-destructive">{mintError}</p>}
+                      {link.error && <BackerNotice className="mt-3" message={plainError(link.error, "The token couldn’t be linked. Try again.")} />}
+                      {link.isSuccess && !link.isPending && (
+                        <p role="status" className="mt-3 flex items-center gap-2 text-sm">
+                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-mint/30"><Check className="h-3.5 w-3.5" /></span>
+                          Done. Linked, and live pricing is on for this project.
+                        </p>
+                      )}
+                      {!user && <p className="mt-2 text-xs text-muted-foreground">{SIGN_IN_PROMPT}. Linking is for the project’s owner.</p>}
+                      {!!user && current && !isOwner && <p className="mt-2 text-xs text-muted-foreground">Only this project’s owner can link a token.</p>}
+                    </form>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
-        )}
 
-        <div className="mt-6 flex items-center justify-between gap-3 border-t border-border pt-4">
-          <Button type="button" variant="ghost" size="sm" disabled={step === 1} onClick={() => goTo(step - 1)} className="gap-1.5">
-            <ArrowLeft className="h-3.5 w-3.5" /> Back
-          </Button>
-          {step < 3 ? (
-            <Button type="button" variant="outline" size="sm" onClick={() => goTo(step + 1)} className="gap-1.5">
-              Next <ArrowRight className="h-3.5 w-3.5" />
+          <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
+            <Button type="button" variant="ghost" size="sm" disabled={step === 1} onClick={() => goTo(step - 1)} className="gap-1.5">
+              <ArrowLeft className="h-3.5 w-3.5" /> Back
             </Button>
-          ) : (
-            <Button asChild variant="outline" size="sm"><Link to={`/backer/${projectId}`}>Open Backer desk</Link></Button>
-          )}
-        </div>
-      </section>
+            {step < LAUNCH_STEPS ? (
+              <Button type="button" size="sm" onClick={() => goTo(step + 1)} className="gap-1.5 px-5">
+                Next <ArrowRight className="h-3.5 w-3.5" />
+              </Button>
+            ) : (
+              <Button asChild size="sm" className="gap-1.5 px-5"><Link to={`/backer/${projectId}`}>Done <Check className="h-3.5 w-3.5" /></Link></Button>
+            )}
+          </div>
+        </section>
+      </div>
     </BackerShell>
   );
 };
 
-/** /launch-helper with no project: pick one. Guests start on the first public project. */
-const LaunchPicker = () => {
+/** Guests see public projects; signed-in users also see their own. With no project in the address, the first one is preselected. */
+const LaunchHelperPage = () => {
+  const { projectId } = useParams();
   const { user } = useAuth();
   const listQuery = useQuery({
     queryKey: ["launch-projects", user?.id ?? "guest"],
@@ -401,34 +491,38 @@ const LaunchPicker = () => {
     },
   });
 
-  useEffect(() => { document.title = "RhozeOS Launch Helper"; }, []);
+  useEffect(() => { if (!projectId) document.title = "RhozeOS Launch Helper"; }, [projectId]);
 
-  if (isBusy(listQuery)) return <BackerShell><DeskSkeleton /></BackerShell>;
-  if (listQuery.error) return <BackerShell><BackerNotice message={plainError(listQuery.error, "Projects couldn’t load.")} onRetry={() => { void listQuery.refetch(); }} retrying={listQuery.isFetching} /></BackerShell>;
+  if (projectId && !isProjectId(projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
 
   const projects = listQuery.data ?? [];
-  if (projects.length === 0) {
-    return (
-      <BackerShell>
-        <p className="rz-desk-meta">RhozeOS Launch Helper</p>
-        <h1 className="mt-2 font-display text-4xl">Tokenize this project (Optional)</h1>
-        <p className="mt-2 text-sm text-muted-foreground">RhozeOS is about people backing each other. Tokenization is an optional extra layer if you want it.</p>
-        <div className="rz-desk-empty mt-6 rounded-3xl border border-border/80 bg-card/90 px-6 py-10 text-center">
-          <p className="text-base text-muted-foreground">No public projects yet.</p>
-          <Button asChild className="mt-5"><Link to="/pitch">Open the Pitch Room</Link></Button>
-        </div>
-      </BackerShell>
-    );
+  if (!projectId) {
+    if (isBusy(listQuery)) return <BackerShell><DeskSkeleton /></BackerShell>;
+    if (listQuery.error) return <BackerShell><BackerNotice message={plainError(listQuery.error, "Projects couldn’t load.")} onRetry={() => { void listQuery.refetch(); }} retrying={listQuery.isFetching} /></BackerShell>;
+    if (projects.length === 0) {
+      return (
+        <BackerShell>
+          <div className="mx-auto w-full max-w-[560px]">
+            <p className="rz-desk-meta">RhozeOS Launch Helper</p>
+            <h1 className="mt-2 font-display !text-[28px] leading-tight">{HEADING}</h1>
+            <p className="mt-2 text-sm text-muted-foreground">{SUBTITLE}</p>
+            <div className="rz-desk-empty mt-6 rounded-3xl border border-border/80 bg-card/90 px-6 py-10 text-center">
+              <p className="text-base text-muted-foreground">No public projects yet.</p>
+              <Button asChild className="mt-5"><Link to="/pitch">Open the Pitch Room</Link></Button>
+            </div>
+          </div>
+        </BackerShell>
+      );
+    }
   }
-  const picker = projects.map((item) => ({ id: item.id, title: item.title, mine: !!user && item.user_id === user.id }));
-  return <LaunchHelper key={projects[0].id} projectId={projects[0].id} picker={picker} />;
-};
 
-const LaunchHelperPage = () => {
-  const { projectId } = useParams();
-  if (!projectId) return <LaunchPicker />;
-  if (!isProjectId(projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
-  return <LaunchHelper key={projectId} projectId={projectId} />;
+  const picker = projects.map((item) => ({
+    id: item.id,
+    title: item.title,
+    mine: !!user && item.user_id === user.id,
+    cover: /^https:/i.test(item.cover_image_url ?? "") ? item.cover_image_url : null,
+  }));
+  return <LaunchFlow projectId={projectId ?? projects[0].id} picker={picker} />;
 };
 
 export default LaunchHelperPage;

@@ -11,6 +11,15 @@ export const DESCRIPTION_MAX = 280;
 export const LAUNCH_RAILS_NOTE =
   "Launched on Solana via standard bonding-curve rails — no manual mint setup required.";
 
+/** The helper shows one card at a time: pick, review, launch, link. */
+export const LAUNCH_STEPS = 4;
+
+/** The card named by ?step=, kept inside 1–4. Anything else opens the first card. */
+export function launchStep(raw?: string | null): number {
+  const value = Math.trunc(Number(raw));
+  return Number.isFinite(value) ? Math.min(LAUNCH_STEPS, Math.max(1, value)) : 1;
+}
+
 const lettersOnly = (value: string) => value.toUpperCase().replace(/[^A-Z]/g, "");
 
 /** 3–6 uppercase letters from a project title. A "$TICKER" in the title wins. */
