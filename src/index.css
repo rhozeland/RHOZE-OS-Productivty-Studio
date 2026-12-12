@@ -511,3 +511,24 @@
 @keyframes rz-desk-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (max-width: 480px) { .rz-desk h1 { font-size: 36px; } .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section { padding: 22px; } .rz-desk .rz-desk-tab { padding-inline: 9px; gap: 4px; font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { .rz-desk .backer-card, .rz-desk .rz-desk-main-card, .rz-desk .rz-desk-section, .rz-desk .rz-desk-empty, .rz-desk .rz-desk-skeleton, .rz-desk [aria-label^="Loading"] { animation: none; } .rz-desk button, .rz-desk a.inline-flex, .rz-cover-card > .rz-cover-art { transition: none; } .rz-desk button:hover, .rz-desk a.inline-flex:hover, .rz-cover-card:hover > .rz-cover-art { transform: none; } }
+
+/* ── Canvas studio: dotted grid, drifting glow, liquid-glass selection ── */
+.rz-canvas { position: relative; isolation: isolate; overflow: clip; background-color: hsl(var(--canvas-base)); background-image: radial-gradient(circle, hsl(var(--foreground) / .17) 1px, transparent 1px); background-size: 20px 20px; }
+.rz-canvas-glow { position: absolute; inset: -25%; z-index: -1; pointer-events: none; opacity: .2; will-change: transform; animation: rz-canvas-drift 52s ease-in-out infinite alternate; background:
+  radial-gradient(38% 34% at 18% 22%, hsl(var(--brand-pink)) 0%, transparent 70%),
+  radial-gradient(34% 32% at 82% 18%, hsl(var(--brand-sky)) 0%, transparent 70%),
+  radial-gradient(32% 30% at 74% 80%, hsl(var(--brand-orange)) 0%, transparent 70%),
+  radial-gradient(36% 34% at 24% 82%, hsl(var(--brand-mint)) 0%, transparent 70%),
+  radial-gradient(26% 24% at 50% 50%, hsl(var(--brand-yellow)) 0%, transparent 70%); }
+@keyframes rz-canvas-drift { 0% { transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1); } 50% { transform: translate3d(4%, 2%, 0) rotate(8deg) scale(1.08); } 100% { transform: translate3d(-2%, 4%, 0) rotate(-6deg) scale(1.03); } }
+.rz-liquid { background-color: hsl(var(--glass)); backdrop-filter: blur(10px) saturate(1.25); -webkit-backdrop-filter: blur(10px) saturate(1.25); border-color: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), -1.5px 0 0 0 hsl(var(--brand-pink) / .28), 1.5px 0 0 0 hsl(var(--brand-sky) / .34), 0 22px 44px -22px hsl(var(--brand-ink) / .35); }
+.rz-liquid::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.08) 26%, transparent 46%); }
+.rz-sel { position: absolute; inset: -5px; z-index: 30; pointer-events: none; border: 1px solid #fff; box-shadow: 0 0 0 1px hsl(var(--brand-ink) / .3); }
+.rz-sel-handle { position: absolute; width: 8px; height: 8px; background: #fff; box-shadow: 0 0 0 1px hsl(var(--brand-ink) / .5); pointer-events: auto; touch-action: none; }
+.rz-sel-nw { left: -4px; top: -4px; cursor: nwse-resize; } .rz-sel-se { right: -4px; bottom: -4px; cursor: nwse-resize; }
+.rz-sel-ne { right: -4px; top: -4px; cursor: nesw-resize; } .rz-sel-sw { left: -4px; bottom: -4px; cursor: nesw-resize; }
+.rz-sel-n { left: calc(50% - 4px); top: -4px; cursor: ns-resize; } .rz-sel-s { left: calc(50% - 4px); bottom: -4px; cursor: ns-resize; }
+.rz-sel-w { left: -4px; top: calc(50% - 4px); cursor: ew-resize; } .rz-sel-e { right: -4px; top: calc(50% - 4px); cursor: ew-resize; }
+.rz-sel-radius { position: absolute; left: 12px; top: 12px; width: 9px; height: 9px; background: hsl(var(--brand-orange)); box-shadow: 0 0 0 1px #fff; transform: rotate(45deg); cursor: nwse-resize; pointer-events: auto; touch-action: none; }
+.rz-inspector { background-color: hsl(var(--card) / .86); border-color: hsl(var(--glass-border)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 24px 60px -28px hsl(var(--brand-ink) / .45); }
+@media (prefers-reduced-motion: reduce) { .rz-canvas-glow { animation: none; } }

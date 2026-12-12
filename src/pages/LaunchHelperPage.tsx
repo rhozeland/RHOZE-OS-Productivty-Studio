@@ -4,6 +4,7 @@
  * project. Only the project owner can link a mint, through the same
  * linked_token_* fields the Backer desk already writes.
  */
+import { spring } from "@/lib/motion";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -201,9 +202,17 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
         <section className="rz-desk-section backer-card mt-4 flex flex-col" aria-label="RhozeOS Launch Helper">
           <div className="flex items-center justify-between gap-3">
             <p className="rz-desk-meta">RhozeOS Launch Helper</p>
-            <p className="rz-desk-meta" aria-live="polite">{step} of {LAUNCH_STEPS}</p>
+            <p className="rz-desk-meta tabular-nums" aria-live="polite">Step {step} of {LAUNCH_STEPS}</p>
           </div>
-          <ol className="mt-3 flex items-center gap-1.5" aria-label="Progress">
+          <ol className="relative mt-3 flex items-center" aria-label="Progress">
+            <li aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-border">
+              <motion.span
+                className="block h-full rounded-full bg-foreground"
+                initial={false}
+                animate={{ width: `${(step / LAUNCH_STEPS) * 100}%` }}
+                transition={reduceMotion ? { duration: 0 } : spring}
+              />
+            </li>
             {CARD_TITLES.map((title, index) => {
               const number = index + 1;
               return (
@@ -213,10 +222,8 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
                     onClick={() => goTo(number)}
                     aria-label={`Card ${number}: ${title}`}
                     aria-current={number === step ? "step" : undefined}
-                    className="block w-full py-2"
-                  >
-                    <span className={`block h-1 rounded-full transition-colors ${number <= step ? "bg-foreground" : "bg-border"}`} />
-                  </button>
+                    className="relative block h-5 w-full"
+                  />
                 </li>
               );
             })}

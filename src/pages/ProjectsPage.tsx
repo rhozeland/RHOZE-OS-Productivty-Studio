@@ -11,7 +11,9 @@ import { Plus, MoreHorizontal, Trash2, Users, User, Calendar, CheckCircle2, Cloc
 import { toast } from "sonner";
 import { motion } from "framer-motion";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import ViewToggle, { parseView, type ListingView } from "@/components/ViewToggle";
+import { spring } from "@/lib/motion";
 import { format } from "date-fns";
 import { fetchCreatorContext } from "@/lib/creator-context";
 import { composeMilestoneDescription, chainMilestoneDates, type DraftedMilestone } from "@/hooks/useAiRoadmapDraft";
@@ -27,6 +29,13 @@ const statusConfig: Record<string, { icon: typeof Clock; label: string; classNam
 const ProjectsPage = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const view = parseView(searchParams.get("view"), "list");
+  const setView = (next: ListingView) => setSearchParams((prev) => {
+    const params = new URLSearchParams(prev);
+    if (next === "list") params.delete("view"); else params.set("view", next);
+    return params;
+  }, { replace: true });
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -392,6 +401,12 @@ const ProjectsPage = () => {
         </motion.div>
       )}
 
+      {!!projects?.length && (
+        <div className="flex justify-end">
+          <ViewToggle value={view} onChange={setView} id="projects-view" />
+        </div>
+      )}
+
       {/* Grid */}
       {isLoading ? (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -423,7 +438,7 @@ const ProjectsPage = () => {
         </motion.div>
       ) : (
         <motion.div
-          className="space-y-3"
+          className={view === "grid" ? "grid gap-3 md:grid-cols-2 xl:grid-cols-3" : "grid gap-3"}
           variants={containerVariants}
           initial="hidden"
           animate="show"
@@ -441,7 +456,7 @@ const ProjectsPage = () => {
             const initial = (project.title || "?").trim().charAt(0).toUpperCase();
 
             return (
-              <motion.div key={project.id} variants={cardVariants} layout>
+              <motion.div key={project.id} variants={cardVariants} layout transition={spring}>
                 <Link to={`/projects/${project.id}`} className="group block">
                   <div className="relative overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-foreground/20 hover:shadow-[0_8px_30px_-12px_hsl(var(--foreground)/0.15)]">
                     {/* Hover glow tinted with the project's accent */}
@@ -450,7 +465,7 @@ const ProjectsPage = () => {
                       style={{ backgroundColor: accent }}
                     />
 
-                    <div className="relative flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:gap-5 sm:p-5">
+                    <div className={`relative flex flex-col gap-4 p-4 sm:p-5 ${view === "grid" ? "" : "sm:flex-row sm:items-center sm:gap-5"}`}>
                       {/* Avatar circle */}
                       <div
                         className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-display font-bold text-white shadow-sm"
@@ -501,7 +516,7 @@ const ProjectsPage = () => {
                       </div>
 
                       {/* Progress */}
-                      <div className="flex w-full items-center gap-3 sm:w-48">
+                      <div className={`flex w-full items-center gap-3 ${view === "grid" ? "" : "sm:w-48"}`}>
                         <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                           <div
                             className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"

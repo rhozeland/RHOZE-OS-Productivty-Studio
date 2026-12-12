@@ -3,6 +3,8 @@
  * posting open calls appear as a second side only while a call is open. Public to browse; sending a pitch
  * to a brand needs a signed-in account. Reads existing data only.
  */
+import { motion } from "framer-motion";
+import { spring } from "@/lib/motion";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -306,17 +308,18 @@ const PitchRoomPage = () => {
 
       {hasCalls && <div role="group" aria-label="Pitch Room side" className="rz-desk-nav mt-8 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5">
         {([["artists", "Artists pitching"], ["brands", "Brands calling"]] as const).map(([key, label]) => (
-          <Button
+          <motion.button
             key={key}
             type="button"
-            size="sm"
-            variant={side === key ? "default" : "ghost"}
             aria-pressed={side === key}
-            className={`rz-desk-tab rounded-full px-4 ${side === key ? "rz-desk-tab-active" : ""}`}
+            whileTap={{ scale: 0.95 }}
+            transition={spring}
+            className={`relative isolate inline-flex h-9 items-center rounded-full px-4 text-xs font-medium transition-colors ${side === key ? "text-primary-foreground" : "text-foreground hover:bg-foreground/5"}`}
             onClick={() => setSide(key)}
           >
+            {side === key && <motion.span layoutId="pitch-room-side" transition={spring} className="absolute inset-0 -z-10 rounded-full bg-primary" />}
             {label}
-          </Button>
+          </motion.button>
         ))}
       </div>}
 

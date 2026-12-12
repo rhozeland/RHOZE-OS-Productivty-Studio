@@ -35,6 +35,12 @@ import {
   Minimize2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AnimatePresence, motion } from "framer-motion";
+import SelectionFrame from "@/components/canvas/SelectionFrame";
+import CanvasInspector, { type InspectorPatch } from "@/components/canvas/CanvasInspector";
+import { PillDivider, PillTool, PillToolbar } from "@/components/canvas/PillToolbar";
+import { dragRadius, resizeRect, type ResizeDir } from "@/lib/canvas-geometry";
+import { spring } from "@/lib/motion";
 
 const TEXT_COLORS = ["#0F172A", "#EF4444", "#F59E0B", "#10B981", "#3B82F6", "#F24CAE", "#FFFFFF"];
 const TEXT_FONTS = [
@@ -99,6 +105,9 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [cuttingId, setCuttingId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
+  // Files have no corner-radius column, so their radius lasts for this visit only.
+  const [fileRadii, setFileRadii] = useState<Record<string, number>>({});
+  const liveSaves = useRef(new Map<string, { table: "project_deliverables" | "project_board_elements"; patch: Record<string, any>; timer: number }>());
   useEffect(() => {
     if (!expanded) return;
     const prev = document.body.style.overflow;
@@ -372,41 +381,107 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
       const dy = (ev.clientY - startY) / zoom;
       curX = x + dx; curY = y + dy;
       const node = document.getElementById(`item-${id}`);
-      if (node) node.style.transform = `translate(${curX}px, ${curY}px) rotate(var(--rot, 0deg))`;
+      if (node) node.style.transform = `translate3d(${curX}px, ${curY}px, 0) rotate(var(--rot, 0deg))`;
     };
     const up = () => {
       document.removeEventListener("mousemove", move);
       document.removeEventListener("mouseup", up);
-      persist({ x: Math.round(curX), y: Math.round(curY) });
+      if (dragNode) dragNode.style.willChange = "";
+      if (curX !== x || curY !== y) persist({ x: Math.round(curX), y: Math.round(curY) });
     };
+    const dragNode = document.getElementById(`item-${id}`);
+    if (dragNode) dragNode.style.willChange = "transform";
     document.addEventListener("mousemove", move);
     document.addEventListener("mouseup", up);
   };
 
-  const beginResize = (e: React.MouseEvent, id: string, w: number, h: number, persist: (patch: any) => void) => {
+  // Resize from any handle. The node follows the pointer directly; the new
+  // box is saved once, on release.
+  const beginResize = (
+    dir: ResizeDir, e: React.PointerEvent, id: string,
+    box: { x: number; y: number; w: number; h: number }, persist: (patch: any) => void,
+  ) => {
     if (!canManage) return;
-    e.stopPropagation();
-    e.preventDefault();
     const startX = e.clientX, startY = e.clientY;
-    let curW = w, curH = h;
-    const move = (ev: MouseEvent) => {
-      const dx = (ev.clientX - startX) / zoom;
-      const dy = (ev.clientY - startY) / zoom;
-      curW = Math.max(80, w + dx);
-      curH = Math.max(60, h + dy);
-      const node = document.getElementById(`item-${id}`);
-      if (node) { node.style.width = `${curW}px`; node.style.height = `${curH}px`; }
+    let cur = box;
+    const node = document.getElementById(`item-${id}`);
+    const move = (ev: PointerEvent) => {
+      cur = resizeRect(dir, box, (ev.clientX - startX) / zoom, (ev.clientY - startY) / zoom);
+      if (node) {
+        node.style.width = `${cur.w}px`; node.style.height = `${cur.h}px`;
+        node.style.transform = `translate3d(${cur.x}px, ${cur.y}px, 0) rotate(var(--rot, 0deg))`;
+      }
     };
     const up = () => {
-      document.removeEventListener("mousemove", move);
-      document.removeEventListener("mouseup", up);
-      persist({ width: Math.round(curW), height: Math.round(curH) });
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      persist({ x: Math.round(cur.x), y: Math.round(cur.y), width: Math.round(cur.w), height: Math.round(cur.h) });
     };
-    document.addEventListener("mousemove", move);
-    document.addEventListener("mouseup", up);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
   };
 
-  // ───── background removal ─────
+  // Corner radius from the orange diamond; `commit` receives the final value.
+  const beginRadius = (e: React.PointerEvent, id: string, start: number, w: number, h: number, commit: (r: number) => void) => {
+    const startX = e.clientX, startY = e.clientY;
+    const inner = document.getElementById(`item-${id}`)?.querySelector<HTMLElement>("[data-card-body]");
+    const at = (ev: PointerEvent) => dragRadius(start, (ev.clientX - startX) / zoom, (ev.clientY - startY) / zoom, w, h);
+    const move = (ev: PointerEvent) => { if (inner) inner.style.borderRadius = `${at(ev)}px`; };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      commit(at(ev));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  // Files keep their board position in board_* columns.
+  const persistFile = (id: string) => (p: { x?: number; y?: number; width?: number; height?: number }) => {
+    const patch: Partial<Deliverable> = {};
+    if (p.x !== undefined) patch.board_x = p.x;
+    if (p.y !== undefined) patch.board_y = p.y;
+    if (p.width !== undefined) patch.board_width = p.width;
+    if (p.height !== undefined) patch.board_height = p.height;
+    qc.setQueryData(["project-deliverables", projectId], (prev: Deliverable[] | undefined) =>
+      prev?.map((d) => (d.id === id ? { ...d, ...patch } : d)));
+    patchDeliverable(id, patch);
+  };
+  const persistElement = (id: string) => (p: Partial<BoardElement>) => {
+    qc.setQueryData(["project-board-elements", projectId], (prev: BoardElement[] | undefined) =>
+      prev?.map((el) => (el.id === id ? { ...el, ...p } : el)));
+    patchElement(id, p);
+  };
+
+  // Inspector edits: the card updates on every keystroke, the save is debounced.
+  const liveEdit = (table: "project_deliverables" | "project_board_elements", id: string, patch: Record<string, any>) => {
+    const key = table === "project_deliverables" ? "project-deliverables" : "project-board-elements";
+    qc.setQueryData([key, projectId], (prev: any[] | undefined) => prev?.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+    const waiting = liveSaves.current.get(id);
+    if (waiting) window.clearTimeout(waiting.timer);
+    const merged = { ...(waiting?.patch ?? {}), ...patch };
+    const timer = window.setTimeout(() => {
+      liveSaves.current.delete(id);
+      supabase.from(table as any).update(merged as any).eq("id", id).then(({ error }) => {
+        if (error) toast.error("That change couldn’t be saved. Please try again.");
+      });
+    }, 400);
+    liveSaves.current.set(id, { table, patch: merged, timer });
+  };
+
+  const selectedFile = canManage ? positioned.find((d) => d.id === selectedId) : undefined;
+  const selectedElement = canManage ? elements?.find((el) => el.id === selectedId) : undefined;
+  const elementHasText = !!selectedElement && (selectedElement.kind === "note" || selectedElement.payload?.type === "text");
+  const onInspect = (patch: InspectorPatch) => {
+    if (selectedFile && patch.title !== undefined) liveEdit("project_deliverables", selectedFile.id, { title: patch.title });
+    if (selectedElement) {
+      const next: Record<string, any> = {};
+      if (patch.text !== undefined) next.payload = { ...selectedElement.payload, text: patch.text };
+      if (patch.color !== undefined) next.color = patch.color;
+      if (Object.keys(next).length) liveEdit("project_board_elements", selectedElement.id, next);
+    }
+  };
+
   const cutoutImage = async (d: Deliverable) => {
     if (!d.file_url || !user) return;
     setCuttingId(d.id);
@@ -448,19 +523,25 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
       <div
         id={`item-${d.id}`}
         key={d.id}
-        className={`absolute select-none group ${selected ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""} ${d.bg_removed ? "" : "bg-card border border-border shadow-md rounded-xl overflow-hidden"}`}
+        className="absolute select-none group"
         style={{
-          transform: `translate(${d.board_x}px, ${d.board_y}px) rotate(${d.board_rotation ?? 0}deg)`,
+          ["--rot" as any]: `${d.board_rotation ?? 0}deg`,
+          transform: `translate3d(${d.board_x}px, ${d.board_y}px, 0) rotate(${d.board_rotation ?? 0}deg)`,
           width: d.board_width ?? 240,
           height: d.board_height ?? 200,
           zIndex: d.board_z ?? 0,
           cursor: canManage && tool === "select" ? "grab" : "default",
         }}
-        onMouseDown={(e) => beginDrag(e, d.id, d.board_x!, d.board_y!, (p) => patchDeliverable(d.id, p))}
+        onMouseDown={(e) => beginDrag(e, d.id, d.board_x!, d.board_y!, persistFile(d.id))}
         onDragStart={(e) => e.preventDefault()}
         draggable={false}
         onClick={(e) => { e.stopPropagation(); setSelectedId(d.id); }}
       >
+        <div
+          data-card-body
+          className={`relative h-full w-full ${d.bg_removed ? "" : `overflow-hidden rounded-xl border border-border shadow-md ${selected ? "rz-liquid" : "bg-card"}`}`}
+          style={fileRadii[d.id] != null ? { borderRadius: fileRadii[d.id] } : undefined}
+        >
         {isImage && (
           <img src={d.file_url!} alt={d.title ?? ""} className="w-full h-full object-cover pointer-events-none" draggable={false} />
         )}
@@ -498,9 +579,11 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
           </div>
         )}
 
+        </div>
+
         {/* selection toolbar */}
         {selected && canManage && (
-          <div className="absolute -top-10 left-0 flex items-center gap-1 bg-background border border-border rounded-lg shadow-lg px-1 py-1 z-30">
+          <div className="absolute -top-12 left-0 flex items-center gap-1 bg-background border border-border rounded-lg shadow-lg px-1 py-1 z-30">
             {isImage && (
               <button
                 title="Remove background"
@@ -521,11 +604,10 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
           </div>
         )}
 
-        {/* resize handle */}
-        {selected && canManage && (
-          <div
-            onMouseDown={(e) => beginResize(e, d.id, d.board_width ?? 240, d.board_height ?? 200, (p) => patchDeliverable(d.id, p))}
-            className="absolute -right-1.5 -bottom-1.5 h-4 w-4 rounded-sm bg-primary border-2 border-background cursor-se-resize z-30"
+        {selected && (
+          <SelectionFrame
+            onResizeStart={canManage ? (dir, e) => beginResize(dir, e, d.id, { x: d.board_x!, y: d.board_y!, w: d.board_width ?? 240, h: d.board_height ?? 200 }, persistFile(d.id)) : undefined}
+            onRadiusStart={canManage && !d.bg_removed ? (e) => beginRadius(e, d.id, fileRadii[d.id] ?? 12, d.board_width ?? 240, d.board_height ?? 200, (r) => setFileRadii((prev) => ({ ...prev, [d.id]: r }))) : undefined}
           />
         )}
       </div>
@@ -538,17 +620,23 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
       <div
         id={`item-${el.id}`}
         key={el.id}
-        className={`absolute select-none ${selected ? "ring-2 ring-primary ring-offset-2 ring-offset-background" : ""}`}
+        className="absolute select-none"
         style={{
-          transform: `translate(${el.x}px, ${el.y}px) rotate(${el.rotation}deg)`,
+          ["--rot" as any]: `${el.rotation}deg`,
+          transform: `translate3d(${el.x}px, ${el.y}px, 0) rotate(${el.rotation}deg)`,
           width: el.width,
           height: el.height,
           zIndex: el.z,
           cursor: canManage && tool === "select" ? "grab" : "default",
         }}
-        onMouseDown={(e) => beginDrag(e, el.id, el.x, el.y, (p) => patchElement(el.id, p))}
+        onMouseDown={(e) => beginDrag(e, el.id, el.x, el.y, persistElement(el.id))}
         onClick={(e) => { e.stopPropagation(); setSelectedId(el.id); }}
       >
+        <div
+          data-card-body
+          className={`relative h-full w-full ${selected && el.kind === "note" ? "rz-liquid" : ""}`}
+          style={el.payload?.radius != null ? { borderRadius: el.payload.radius, overflow: "hidden" } : el.kind === "note" ? { borderRadius: 6 } : undefined}
+        >
         {el.kind === "note" && (
           <NoteBody
             color={el.color ?? "#FEF3C7"}
@@ -583,9 +671,12 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
           />
         )}
 
+        </div>
+
+        {selected && !canManage && <SelectionFrame />}
         {selected && canManage && (
           <>
-            <div className="absolute -top-10 left-0 flex items-center gap-1 bg-background border border-border rounded-lg shadow-lg px-1.5 py-1 z-30 whitespace-nowrap">
+            <div className="absolute -top-12 left-0 flex items-center gap-1 bg-background border border-border rounded-lg shadow-lg px-1.5 py-1 z-30 whitespace-nowrap">
               {el.kind === "note" && (
                 <div className="flex items-center gap-1 pr-1.5 border-r border-border">
                   {NOTE_COLORS.map((c) => (
@@ -689,9 +780,9 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div
-              onMouseDown={(e) => beginResize(e, el.id, el.width, el.height, (p) => patchElement(el.id, p))}
-              className="absolute -right-1.5 -bottom-1.5 h-4 w-4 rounded-sm bg-primary border-2 border-background cursor-se-resize z-30"
+            <SelectionFrame
+              onResizeStart={(dir, e) => beginResize(dir, e, el.id, { x: el.x, y: el.y, w: el.width, h: el.height }, persistElement(el.id))}
+              onRadiusStart={el.kind === "drawing" ? undefined : (e) => beginRadius(e, el.id, el.payload?.radius ?? 6, el.width, el.height, (r) => persistElement(el.id)({ payload: { ...el.payload, radius: r } }))}
             />
           </>
         )}
@@ -711,14 +802,15 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
       ref={wrapRef}
       className={
         expanded
-          ? "fixed inset-0 z-[100] w-screen h-screen bg-background border-0 rounded-none overflow-hidden bg-[radial-gradient(circle,_hsl(var(--muted-foreground)/0.15)_1px,_transparent_1px)] bg-[length:24px_24px]"
-          : "relative w-full rounded-2xl border border-border bg-[radial-gradient(circle,_hsl(var(--muted-foreground)/0.15)_1px,_transparent_1px)] bg-[length:24px_24px] overflow-hidden"
+          ? "rz-canvas !fixed inset-0 z-[100] w-screen h-screen border-0 rounded-none"
+          : "rz-canvas w-full rounded-3xl border border-border"
       }
       style={expanded ? { cursor } : { height: "min(78vh, 820px)", cursor }}
       onMouseDown={(e) => { onCanvasMouseDown(e); onPenDown(e); }}
       onContextMenu={(e) => e.preventDefault()}
       onWheel={onWheel}
     >
+      <div className="rz-canvas-glow" aria-hidden />
       {/* world */}
       <div
         data-canvasbg="true"
@@ -744,47 +836,59 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
         )}
       </div>
 
-      {/* toolbar */}
+      {/* toolbar: one black pill; the white pill slides to the active tool */}
       {canManage && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-background/95 backdrop-blur border border-border rounded-full shadow-xl px-2 py-1.5 z-40">
-          <ToolBtn icon={MousePointer2} label="Select" active={tool === "select"} onClick={() => setTool("select")} />
-          <ToolBtn icon={Hand} label="Pan" active={tool === "pan"} onClick={() => setTool("pan")} />
-          <div className="relative">
-            <ToolBtn icon={Pencil} label="Pen" active={tool === "pen"} onClick={() => setTool("pen")} />
+        <PillToolbar className="absolute bottom-4" label="Board tools">
+          <PillTool icon={MousePointer2} label="Select" groupId="board-tool" active={tool === "select"} onClick={() => setTool("select")} />
+          <PillTool icon={Hand} label="Pan" groupId="board-tool" active={tool === "pan"} onClick={() => setTool("pan")} />
+          <PillTool icon={Pencil} label="Pen" groupId="board-tool" active={tool === "pen"} onClick={() => setTool("pen")} />
+          <AnimatePresence initial={false}>
             {tool === "pen" && (
-              <div className="absolute bottom-12 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-background border border-border rounded-full shadow-lg px-2 py-1.5">
+              <motion.div key="pen-options" layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={spring} className="flex shrink-0 items-center gap-1 px-1.5">
                 {PEN_COLORS.map((c) => (
-                  <button key={c} onClick={() => setPenColor(c)} className={`h-5 w-5 rounded-full border-2 ${penColor === c ? "border-foreground" : "border-transparent"}`} style={{ background: c }} />
+                  <button key={c} aria-label={`Pen color ${c}`} onClick={() => setPenColor(c)} className={`h-5 w-5 rounded-full border-2 ${penColor === c ? "border-white" : "border-transparent"}`} style={{ background: c }} />
                 ))}
-                <div className="h-5 w-px bg-border mx-1" />
+                <span className="mx-1 h-5 w-px bg-white/25" />
                 {[2, 4, 8].map((w) => (
-                  <button key={w} onClick={() => setPenWidth(w)} className={`h-5 w-5 grid place-items-center rounded-full ${penWidth === w ? "bg-muted" : ""}`}>
-                    <div className="rounded-full bg-foreground" style={{ width: w, height: w }} />
+                  <button key={w} aria-label={`Pen width ${w}`} onClick={() => setPenWidth(w)} className={`h-5 w-5 grid place-items-center rounded-full ${penWidth === w ? "bg-white/25" : ""}`}>
+                    <span className="rounded-full bg-white" style={{ width: w, height: w }} />
                   </button>
                 ))}
-              </div>
+              </motion.div>
             )}
-          </div>
-          <div className="relative">
-            <ToolBtn icon={StickyNote} label="Sticky note" active={tool === "note"} onClick={() => setTool("note")} />
+          </AnimatePresence>
+          <PillTool icon={StickyNote} label="Sticky note" groupId="board-tool" active={tool === "note"} onClick={() => setTool("note")} />
+          <AnimatePresence initial={false}>
             {tool === "note" && (
-              <div className="absolute bottom-12 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-background border border-border rounded-full shadow-lg px-2 py-1.5">
+              <motion.div key="note-options" layout initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} transition={spring} className="flex shrink-0 items-center gap-1 px-1.5">
                 {NOTE_COLORS.map((c) => (
-                  <button key={c} onClick={() => setNoteColor(c)} className={`h-5 w-5 rounded-full border-2 ${noteColor === c ? "border-foreground" : "border-transparent"}`} style={{ background: c }} />
+                  <button key={c} aria-label={`Note color ${c}`} onClick={() => setNoteColor(c)} className={`h-5 w-5 rounded-full border-2 ${noteColor === c ? "border-white" : "border-transparent"}`} style={{ background: c }} />
                 ))}
-              </div>
+              </motion.div>
             )}
-          </div>
-          <ToolBtn icon={Type} label="Text" active={tool === "text"} onClick={() => setTool("text")} />
-          <ToolBtn icon={ImageIcon} label="Add file" onClick={onAdd} />
-          <div className="h-6 w-px bg-border mx-1" />
-          <ToolBtn icon={Minus} label="Zoom out" onClick={() => setZoom((z) => Math.max(0.25, z - 0.1))} />
-          <span className="text-[11px] tabular-nums w-10 text-center text-muted-foreground">{Math.round(zoom * 100)}%</span>
-          <ToolBtn icon={Plus} label="Zoom in" onClick={() => setZoom((z) => Math.min(3, z + 0.1))} />
-          <ToolBtn icon={RotateCcw} label="Reset view" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} />
-          <ToolBtn icon={expanded ? Minimize2 : Maximize2} label={expanded ? "Exit fullscreen" : "Expand"} onClick={() => setExpanded((v) => !v)} />
-        </div>
+          </AnimatePresence>
+          <PillTool icon={Type} label="Text" groupId="board-tool" active={tool === "text"} onClick={() => setTool("text")} />
+          <PillTool icon={ImageIcon} label="Add file" onClick={onAdd} />
+          <PillDivider />
+          <PillTool icon={Minus} label="Zoom out" onClick={() => setZoom((z) => Math.max(0.25, z - 0.1))} />
+          <motion.span layout className="w-10 shrink-0 text-center text-[11px] tabular-nums text-white/70">{Math.round(zoom * 100)}%</motion.span>
+          <PillTool icon={Plus} label="Zoom in" onClick={() => setZoom((z) => Math.min(3, z + 0.1))} />
+          <PillTool icon={RotateCcw} label="Reset view" onClick={() => { setZoom(1); setPan({ x: 0, y: 0 }); }} />
+          <PillTool icon={expanded ? Minimize2 : Maximize2} label={expanded ? "Exit fullscreen" : "Expand"} onClick={() => setExpanded((v) => !v)} />
+        </PillToolbar>
       )}
+
+      <CanvasInspector
+        targetId={selectedFile?.id ?? selectedElement?.id ?? null}
+        label={selectedFile ? "File" : selectedElement?.kind === "note" ? "Note" : selectedElement?.kind === "drawing" ? "Drawing" : "Text"}
+        title={selectedFile ? selectedFile.title ?? "" : undefined}
+        text={elementHasText ? selectedElement!.payload?.text ?? "" : undefined}
+        color={selectedElement ? selectedElement.color ?? "" : undefined}
+        colors={selectedElement?.kind === "note" ? NOTE_COLORS : selectedElement?.kind === "drawing" ? PEN_COLORS : TEXT_COLORS}
+        onChange={onInspect}
+        onClose={() => setSelectedId(null)}
+        className="absolute bottom-20 right-3 top-14"
+      />
 
       {/* empty state */}
       {positioned.length === 0 && (elements?.length ?? 0) === 0 && (
@@ -818,16 +922,6 @@ const ProjectBoardCanvas = ({ projectId, canManage, onAdd }: Props) => {
     </div>
   );
 };
-
-const ToolBtn = ({ icon: Icon, label, active, onClick }: { icon: any; label: string; active?: boolean; onClick: () => void }) => (
-  <button
-    title={label}
-    onClick={onClick}
-    className={`h-9 w-9 grid place-items-center rounded-full transition-colors ${active ? "bg-foreground text-background" : "hover:bg-muted text-foreground"}`}
-  >
-    <Icon className="h-4 w-4" />
-  </button>
-);
 
 const NoteBody = ({ color, text, editable, onChange }: { color: string; text: string; editable: boolean; onChange: (t: string) => void }) => {
   const [editing, setEditing] = useState(false);

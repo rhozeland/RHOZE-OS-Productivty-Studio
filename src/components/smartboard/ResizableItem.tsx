@@ -1,5 +1,7 @@
-import { useState, useCallback, useRef } from "react";
+import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import SelectionFrame from "@/components/canvas/SelectionFrame";
+import { dragRadius, resizeRect, trackPointer, type ResizeDir } from "@/lib/canvas-geometry";
 
 interface ResizableItemProps {
   itemId: string;
@@ -8,89 +10,88 @@ interface ResizableItemProps {
   editMode: boolean;
   children: React.ReactNode;
   className?: string;
+  /** Shows the selection box and the liquid-glass treatment. */
+  selected?: boolean;
+  /** Resize and corner-radius handles appear only for someone who may edit the item. */
+  canEdit?: boolean;
+  onSelect?: () => void;
+  /** Optional colour wash over the card. */
+  tint?: string;
 }
 
 const ResizableItem = ({
-  itemId,
-  initialWidth,
-  initialHeight,
-  editMode,
-  children,
-  className = "",
+  itemId, initialWidth, initialHeight, editMode, children, className = "",
+  selected = false, canEdit = false, onSelect, tint,
 }: ResizableItemProps) => {
-  const [size, setSize] = useState({
-    width: initialWidth || 0,
-    height: initialHeight || 0,
-  });
-  const [resizing, setResizing] = useState(false);
-  const startRef = useRef({ x: 0, y: 0, w: 0, h: 0 });
+  const [size, setSize] = useState({ width: initialWidth || 0, height: initialHeight || 0 });
+  // Corner radius has no column on board items, so it lives for this visit only.
+  const [radius, setRadius] = useState<number | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-
   const hasCustomSize = size.width > 0 && size.height > 0;
 
-  const onMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      if (!editMode) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const rect = containerRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      startRef.current = { x: e.clientX, y: e.clientY, w: rect.width, h: rect.height };
-      setResizing(true);
+  const onResizeStart = (dir: ResizeDir, e: React.PointerEvent | React.MouseEvent) => {
+    const node = containerRef.current;
+    if (!node) return;
+    const box = node.getBoundingClientRect();
+    const start = { x: 0, y: 0, w: box.width, h: box.height };
+    const next = (dx: number, dy: number) => {
+      const r = resizeRect(dir, start, dx, dy, 120, 80);
+      return { width: Math.round(r.w), height: Math.round(r.h) };
+    };
+    trackPointer(
+      e,
+      (dx, dy) => {
+        const s = next(dx, dy);
+        node.style.width = `${s.width}px`; node.style.height = `${s.height}px`;
+      },
+      async (dx, dy) => {
+        const s = next(dx, dy);
+        setSize(s);
+        await supabase.from("smartboard_items").update({ item_width: s.width, item_height: s.height }).eq("id", itemId);
+      },
+    );
+  };
 
-      const onMove = (ev: MouseEvent) => {
-        const dx = ev.clientX - startRef.current.x;
-        const dy = ev.clientY - startRef.current.y;
-        setSize({
-          width: Math.max(120, startRef.current.w + dx),
-          height: Math.max(80, startRef.current.h + dy),
-        });
-      };
-
-      const onUp = async () => {
-        document.removeEventListener("mousemove", onMove);
-        document.removeEventListener("mouseup", onUp);
-        setResizing(false);
-        const rect2 = containerRef.current?.getBoundingClientRect();
-        if (rect2) {
-          const w = Math.round(rect2.width);
-          const h = Math.round(rect2.height);
-          setSize({ width: w, height: h });
-          await supabase
-            .from("smartboard_items")
-            .update({ item_width: w, item_height: h })
-            .eq("id", itemId);
-        }
-      };
-
-      document.addEventListener("mousemove", onMove);
-      document.addEventListener("mouseup", onUp);
-    },
-    [editMode, itemId]
-  );
+  const onRadiusStart = (e: React.PointerEvent) => {
+    const node = containerRef.current;
+    const inner = node?.firstElementChild as HTMLElement | null;
+    if (!node || !inner) return;
+    const startRadius = radius ?? (parseFloat(getComputedStyle(inner).borderTopLeftRadius) || 0);
+    const next = (dx: number, dy: number) => dragRadius(startRadius, dx, dy, node.offsetWidth, node.offsetHeight);
+    trackPointer(e, (dx, dy) => { inner.style.borderRadius = `${next(dx, dy)}px`; }, (dx, dy) => setRadius(next(dx, dy)));
+  };
 
   return (
     <div
       ref={containerRef}
-      className={`relative ${className}`}
-      style={
-        hasCustomSize
-          ? { width: size.width, height: size.height }
-          : undefined
-      }
+      className="relative"
+      style={hasCustomSize ? { width: size.width, height: size.height } : undefined}
+      onClick={onSelect ? (e) => { e.stopPropagation(); onSelect(); } : undefined}
     >
-      {children}
-      {editMode && (
-        <div
-          onMouseDown={onMouseDown}
-          className={`absolute right-0 bottom-0 w-5 h-5 cursor-se-resize z-20 flex items-end justify-end ${
-            resizing ? "opacity-100" : "opacity-0 group-hover:opacity-100"
-          } transition-opacity`}
-        >
-          <svg width="12" height="12" viewBox="0 0 12 12" className="text-primary">
-            <path d="M11 1v10H1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-          </svg>
-        </div>
+      <div
+        className={`${className} ${hasCustomSize ? "h-full" : ""} ${selected ? "rz-liquid" : ""}`}
+        style={{
+          borderRadius: radius ?? undefined,
+          backgroundImage: tint ? `linear-gradient(0deg, ${tint}33, ${tint}33)` : undefined,
+        }}
+      >
+        {children}
+        {editMode && !selected && (
+          <div
+            onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); onResizeStart("se", e); }}
+            className="absolute right-0 bottom-0 z-20 flex h-5 w-5 cursor-se-resize items-end justify-end opacity-0 transition-opacity group-hover:opacity-100"
+          >
+            <svg width="12" height="12" viewBox="0 0 12 12" className="text-primary">
+              <path d="M11 1v10H1" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+            </svg>
+          </div>
+        )}
+      </div>
+      {selected && (
+        <SelectionFrame
+          onResizeStart={canEdit ? onResizeStart : undefined}
+          onRadiusStart={canEdit ? onRadiusStart : undefined}
+        />
       )}
     </div>
   );

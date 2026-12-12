@@ -8,6 +8,7 @@
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { ARCHETYPES, type Archetype } from "@/lib/archetypes";
+import { spring } from "@/lib/motion";
 
 interface Props {
   value: Archetype | "all";
@@ -32,15 +33,17 @@ const ArchetypeFilter = ({ value, onChange, className }: Props) => {
           const Icon = it.icon;
           const active = value === it.id;
           return (
-            <button
+            <motion.button
               key={it.id}
               type="button"
+              whileTap={{ scale: 0.95 }}
+              transition={spring}
               onClick={() => onChange(it.id)}
               title={it.tagline}
               className={[
-                "group relative inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-all",
+                "group relative isolate inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors",
                 active
-                  ? "border-foreground bg-foreground text-background shadow-sm"
+                  ? "border-transparent text-background"
                   : "border-border/65 bg-card/60 text-foreground/80 hover:border-foreground/45 hover:text-foreground",
               ].join(" ")}
               aria-pressed={active}
@@ -57,11 +60,11 @@ const ArchetypeFilter = ({ value, onChange, className }: Props) => {
               {active && (
                 <motion.span
                   layoutId="archetype-filter-active"
-                  className="absolute inset-0 -z-10 rounded-full"
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  className="absolute inset-0 -z-10 rounded-full bg-foreground shadow-sm"
+                  transition={spring}
                 />
               )}
-            </button>
+            </motion.button>
           );
         })}
       </div>

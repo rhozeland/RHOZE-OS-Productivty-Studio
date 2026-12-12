@@ -16,12 +16,15 @@ const SmartboardBackground = ({
   className = "",
 }: SmartboardBackgroundProps) => {
   const isGradient = color?.includes("gradient");
+  // No custom background chosen: the dotted canvas with its slow brand glow.
+  const isDefault = !url && !color;
 
   return (
     <div
-      className={`relative ${isGradient ? "animated-gradient" : ""} ${className}`}
+      className={`relative ${isGradient ? "animated-gradient" : ""} ${isDefault ? "rz-canvas" : ""} ${className}`}
       style={{ background: !url && color ? color : undefined }}
     >
+      {isDefault && <div className="rz-canvas-glow" aria-hidden />}
       {url && (
         <div
           className="absolute inset-0 bg-cover bg-center"

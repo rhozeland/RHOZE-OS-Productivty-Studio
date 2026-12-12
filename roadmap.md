@@ -17,3 +17,5 @@
 - [ ] Signed-in checks of the Launch Helper link step and the wallet card: waits on an approved test sign-in.
 - [x] Configure the supplied public Privy app id and current-origin Launch Helper links.
 - [x] Follow-up compilation clean; 499 tests passed (105 skipped). Signed-out /portfolio card renders with no popup or page errors; two existing missing licensed-font requests still produce console 404s.
+- [x] Final polish: dotted canvas with drifting glow, black tool pill, liquid-glass selection with handles and inspector, 1:1 dragging, six spring interactions; 505 tests pass.
+- [ ] Signed-in canvas paths (dragging, resizing, inspector saves on the release canvas and project board, Projects grid/list) unchecked: no test account allowed.

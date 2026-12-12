@@ -17,11 +17,11 @@ import {
   TrendingUp,
   Wallet as WalletIcon,
   Sparkles,
-  ArrowRight,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
+import HoverPillLink from "@/components/HoverPillLink";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import TicketCollection from "@/components/credits/TicketCollection";
 import VerifiedIPHub from "@/components/credits/VerifiedIPHub";
@@ -62,12 +62,7 @@ const SpacesPassportSection = ({ userId }: { userId: string }) => {
           <p className="text-sm text-muted-foreground">
             No spaces booked yet — they'll appear here on the day of your booking.
           </p>
-          <Link
-            to="/discover?kind=space"
-            className="inline-flex items-center gap-1 text-xs text-foreground hover:underline mt-2"
-          >
-            Browse spaces <ArrowRight className="h-3 w-3" />
-          </Link>
+          <HoverPillLink to="/discover?kind=space" className="mt-2 text-xs">Browse spaces</HoverPillLink>
         </div>
       </section>
     );

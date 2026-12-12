@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import HoverPillLink from "@/components/HoverPillLink";
 import { Pencil, Check, X, Lock, ArrowLeft, Plus, Eye, Calendar as CalendarIcon, ListChecks, Music, Video as VideoIcon, Image as ImageIcon, FileText, MoreHorizontal, Archive, ArchiveRestore, Trash2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -634,7 +635,7 @@ const ProjectDetailPage = () => {
             Open the pitch card. The CAD goal is first. Backing happens on the desk.
           </span>
         </span>
-        <span className="text-sm font-medium">Open desk</span>
+        <HoverPillLink className="shrink-0 font-medium text-neutral-950">Open desk</HoverPillLink>
       </Link>
       <ProjectCoinPanel projectId={id!} isOwner={isOwner} project={project} />
 

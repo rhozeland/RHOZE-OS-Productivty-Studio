@@ -16,7 +16,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Select,
@@ -39,7 +38,6 @@ import {
   FileText,
   Share2,
   Edit3,
-  Trash2,
   Download,
   Check,
   Video,
@@ -52,6 +50,11 @@ import { toast } from "sonner";
 import BackgroundCustomizer from "@/components/smartboard/BackgroundCustomizer";
 import SmartboardBackground from "@/components/smartboard/SmartboardBackground";
 import ResizableItem from "@/components/smartboard/ResizableItem";
+import CanvasInspector from "@/components/canvas/CanvasInspector";
+import { PillDivider, PillTool, PillToolbar } from "@/components/canvas/PillToolbar";
+import RemoveButton from "@/components/RemoveButton";
+import { useAuthGate } from "@/components/AuthGateDialog";
+import { spring } from "@/lib/motion";
 
 const SmartboardDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -93,6 +96,40 @@ const SmartboardDetailPage = () => {
   const [selectedFlowItemId, setSelectedFlowItemId] = useState<string | null>(null);
   const chatEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { requireAuth } = useAuthGate();
+  // Canvas selection: one card at a time opens the inspector.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Card colour has no column on board items, so it is kept for this visit only.
+  const [tints, setTints] = useState<Record<string, string>>({});
+  const pendingEdit = useRef<{ id: string; patch: { title?: string | null; content?: string | null } } | null>(null);
+  const editTimer = useRef<number | null>(null);
+
+  const flushEdit = () => {
+    if (editTimer.current) { window.clearTimeout(editTimer.current); editTimer.current = null; }
+    const pending = pendingEdit.current;
+    pendingEdit.current = null;
+    if (!pending) return;
+    supabase.from("smartboard_items").update(pending.patch).eq("id", pending.id).then(({ error }) => {
+      if (error) toast.error("That change couldn’t be saved. Please try again.");
+    });
+  };
+  // Save whatever is still waiting when leaving the board.
+  useEffect(() => flushEdit, []);
+
+  /** Live edit from the inspector: the card updates on every keystroke, the save is debounced. */
+  const editItem = (itemId: string, patch: { title?: string; text?: string; color?: string }) => {
+    if (patch.color !== undefined) setTints((prev) => ({ ...prev, [itemId]: patch.color! }));
+    const dbPatch: { title?: string | null; content?: string | null } = {};
+    if (patch.title !== undefined) dbPatch.title = patch.title || null;
+    if (patch.text !== undefined) dbPatch.content = patch.text || null;
+    if (Object.keys(dbPatch).length === 0) return;
+    queryClient.setQueryData(["smartboard-items", id], (prev: any[] | undefined) =>
+      prev?.map((it) => (it.id === itemId ? { ...it, ...dbPatch } : it)));
+    if (pendingEdit.current && pendingEdit.current.id !== itemId) flushEdit();
+    pendingEdit.current = { id: itemId, patch: { ...(pendingEdit.current?.patch ?? {}), ...dbPatch } };
+    if (editTimer.current) window.clearTimeout(editTimer.current);
+    editTimer.current = window.setTimeout(flushEdit, 400);
+  };
 
   const { data: board } = useQuery({
     queryKey: ["smartboard", id],
@@ -321,6 +358,7 @@ const SmartboardDetailPage = () => {
   });
 
   const isOwner = board?.user_id === user?.id;
+  const selectedItem = selectedId ? items?.find((it) => it.id === selectedId) : undefined;
 
   if (!board) return (
     <div className="flex min-h-[60vh] items-center justify-center">
@@ -417,11 +455,6 @@ const SmartboardDetailPage = () => {
         <div className="flex items-center gap-2">
           {isOwner && (
             <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-              <DialogTrigger asChild>
-                <Button variant="outline" size="sm" className="rounded-full text-xs">
-                  <UserPlus className="mr-1.5 h-3.5 w-3.5" /> Invite
-                </Button>
-              </DialogTrigger>
               <DialogContent>
                 <DialogHeader><DialogTitle>Invite Collaborator</DialogTitle></DialogHeader>
                 <form onSubmit={(e) => { e.preventDefault(); if (inviteEmail.trim()) inviteMember.mutate(); }} className="space-y-4">
@@ -439,20 +472,7 @@ const SmartboardDetailPage = () => {
               </DialogContent>
             </Dialog>
           )}
-          <Button
-            variant={chatOpen ? "default" : "outline"}
-            size="sm"
-            className="rounded-full text-xs"
-            onClick={() => setChatOpen(!chatOpen)}
-          >
-            <MessageSquare className="mr-1.5 h-3.5 w-3.5" /> Chat
-          </Button>
           <Dialog open={addOpen} onOpenChange={setAddOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm" className="rounded-full text-xs">
-                <Plus className="mr-1.5 h-3.5 w-3.5" /> Add
-              </Button>
-            </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Add to Board</DialogTitle></DialogHeader>
               {/* Content type tabs — condensed from 6 (note/link/img/vid/audio/pdf)
@@ -599,7 +619,7 @@ const SmartboardDetailPage = () => {
         opacity={board.background_opacity ?? 100}
         className="rounded-2xl p-4"
       >
-      <div className={`grid gap-4 ${chatOpen ? "grid-cols-1 lg:grid-cols-3" : "grid-cols-1"}`}>
+      <div className={`grid gap-4 pb-20 ${chatOpen ? "grid-cols-1 lg:grid-cols-3" : "grid-cols-1"}`} onClick={() => setSelectedId(null)}>
         {/* Multi-modal masonry grid */}
         <div className={chatOpen ? "lg:col-span-2" : ""}>
           {(!items || items.length === 0) ? (
@@ -622,7 +642,7 @@ const SmartboardDetailPage = () => {
                       initial={{ opacity: 0, y: 12 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, scale: 0.9 }}
-                      transition={{ delay: i * 0.03 }}
+                      transition={{ ...spring, delay: Math.min(i, 12) * 0.03 }}
                       className={editMode ? "" : "break-inside-avoid"}
                     >
                       <ResizableItem
@@ -630,7 +650,11 @@ const SmartboardDetailPage = () => {
                         initialWidth={item.item_width}
                         initialHeight={item.item_height}
                         editMode={editMode}
-                        className="group relative rounded-xl overflow-hidden bg-card border border-border shadow-sm hover:shadow-md transition-all"
+                        selected={selectedId === item.id}
+                        canEdit={item.user_id === user?.id}
+                        onSelect={() => setSelectedId(item.id)}
+                        tint={tints[item.id]}
+                        className="group relative rounded-xl overflow-hidden bg-card border border-border shadow-sm hover:shadow-md transition-shadow"
                       >
                       {isImage && (
                         <div className="relative">
@@ -720,24 +744,22 @@ const SmartboardDetailPage = () => {
 
                       {/* Edit mode overlay */}
                       {editMode && item.user_id === user?.id && (
-                        <div className="absolute inset-0 bg-foreground/10 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                          <button
-                            onClick={() => deleteItem.mutate(item.id)}
-                            className="h-9 w-9 rounded-full bg-card shadow-md flex items-center justify-center hover:bg-destructive hover:text-destructive-foreground transition-colors pointer-events-auto"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                        <div className="absolute inset-0 z-10 bg-foreground/10 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
+                          <RemoveButton
+                            onRemove={() => deleteItem.mutate(item.id)}
+                            label="Remove from board"
+                            className="pointer-events-auto h-9 w-9 shadow-md"
+                          />
                         </div>
                       )}
 
                       {/* Normal delete button */}
                       {!editMode && item.user_id === user?.id && (
-                        <button
-                          onClick={() => deleteItem.mutate(item.id)}
-                          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-card/80 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity hover:bg-destructive hover:text-destructive-foreground shadow-sm"
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </button>
+                        <RemoveButton
+                          onRemove={() => deleteItem.mutate(item.id)}
+                          label="Remove from board"
+                          className="absolute right-2 top-2 z-10 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+                        />
                       )}
                       </ResizableItem>
                     </motion.div>
@@ -753,6 +775,8 @@ const SmartboardDetailPage = () => {
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
+            transition={spring}
+            onClick={(e) => e.stopPropagation()}
             className="rounded-2xl bg-card border border-border flex flex-col overflow-hidden lg:col-span-1"
             style={{ height: "60vh" }}
           >
@@ -831,22 +855,43 @@ const SmartboardDetailPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Edit mode confirm bar */}
-      {editMode && (
-        <motion.div
-          initial={{ y: 50, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-card border border-border shadow-xl rounded-full px-4 py-2"
-        >
-          <div className="flex items-center gap-2">
-            <Trash2 className="h-4 w-4 text-muted-foreground" />
-            <span className="text-xs text-muted-foreground">Tap items to remove</span>
-          </div>
-          <Button size="sm" className="rounded-full" onClick={() => setEditMode(false)}>
-            Confirm
-          </Button>
-        </motion.div>
-      )}
+      {/* Floating tools: one black pill, bottom-center */}
+      <PillToolbar label="SmartBoard tools">
+        <PillTool
+          icon={Plus} label="Add" text groupId="smartboard-tools"
+          onClick={() => { if (requireAuth("Sign in to add to this SmartBoard")) setAddOpen(true); }}
+        />
+        <PillTool
+          icon={MessageSquare} label="Chat" text groupId="smartboard-tools"
+          active={chatOpen && !editMode} onClick={() => setChatOpen(!chatOpen)}
+        />
+        {isOwner && <PillTool icon={UserPlus} label="Invite" groupId="smartboard-tools" onClick={() => setInviteOpen(true)} />}
+        {isOwner && (
+          <PillTool
+            icon={Edit3} label="Edit" text={editMode} groupId="smartboard-tools"
+            active={editMode} onClick={() => setEditMode(!editMode)}
+          />
+        )}
+        {editMode && (
+          <>
+            <PillDivider />
+            <motion.span layout initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={spring} className="whitespace-nowrap px-2 text-xs text-white/70">
+              Resize or remove items
+            </motion.span>
+            <PillTool icon={Check} label="Done" text groupId="smartboard-tools" onClick={() => setEditMode(false)} />
+          </>
+        )}
+      </PillToolbar>
+
+      <CanvasInspector
+        targetId={selectedItem && selectedItem.user_id === user?.id ? selectedItem.id : null}
+        label={selectedItem?.content_type}
+        title={selectedItem?.title ?? ""}
+        text={selectedItem?.content ?? ""}
+        color={selectedItem ? tints[selectedItem.id] ?? "" : ""}
+        onChange={(patch) => selectedItem && editItem(selectedItem.id, patch)}
+        onClose={() => setSelectedId(null)}
+      />
     </div>
   );
 };

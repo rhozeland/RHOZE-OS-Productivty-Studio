@@ -173,8 +173,8 @@ const ProjectCanvasPage = () => {
           cards={cards}
           selectedIds={selectedIds}
           onSelectionChange={setSelectedIds}
-          onMovePreview={(cid, x, y) => patch(cid, { x: Math.round(x), y: Math.round(y) })}
           onCommitMove={onCommitMove}
+          onResizeCard={(cid, rect) => patch(cid, rect)}
           onEditPayload={(cid, p) => patch(cid, { payload: { ...(cards.find((c) => c.id === cid)?.payload ?? {}), ...p } })}
           onDelete={remove}
           onDropFiles={onDropFiles}
