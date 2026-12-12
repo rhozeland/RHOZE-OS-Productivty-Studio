@@ -7,6 +7,7 @@ export const COINGECKO_CREDIT_URL = "https://www.coingecko.com/";
 
 const CoinGeckoCredit = ({ className = "" }: { className?: string }) => (
   <p className={`rz-desk-credit text-xs text-muted-foreground ${className}`.trim()}>
+    <span className="rz-desk-meta mr-2">Live · CoinGecko</span>
     <a
       href={COINGECKO_CREDIT_URL}
       target="_blank"

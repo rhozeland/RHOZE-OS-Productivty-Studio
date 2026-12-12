@@ -371,7 +371,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
             </div>
 
             <BackerDetails className="mt-6">
-              {quote && <QuoteRateLines quote={quote} />}
+              {quote && !quoteQuery.error && <div><QuoteRateLines quote={quote} /><CoinGeckoCredit className="mt-2" /></div>}
               {mint ? <p className="break-all text-sm text-muted-foreground">Linked token{project.linked_token_ticker ? ` · $${project.linked_token_ticker}` : ""}: {mint}</p> : <BackerEmpty message="You can back this project without a token." actionLabel="View pitch" to={`/pitch/${projectId}`} />}
             {isOwner && (
               <div className="mt-4 rounded-2xl border border-border p-3">

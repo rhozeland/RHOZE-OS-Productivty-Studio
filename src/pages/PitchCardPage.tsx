@@ -123,7 +123,7 @@ const PitchCardPage = () => {
             {!isBusy(quoteQuery) && !quoteQuery.error && quoteQuery.data && <QuotePanel quote={quoteQuery.data} />}
 
             <BackerDetails>
-              {quoteQuery.data && <QuoteRateLines quote={quoteQuery.data} />}
+              {quoteQuery.data && !quoteQuery.error && <div><QuoteRateLines quote={quoteQuery.data} /><CoinGeckoCredit className="mt-2" /></div>}
               {mint ? <p className="break-all text-sm text-muted-foreground">Linked token{project?.linked_token_ticker ? ` · $${project.linked_token_ticker}` : ""}: {mint}</p> : <BackerEmpty message="You can back this project without a token." actionLabel={project ? "Back this project" : "Browse projects"} to={project ? `/backer/${project.id}` : "/discover"} />}
             </BackerDetails>
 
