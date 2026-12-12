@@ -2,7 +2,7 @@
  * useCreatorTokenMetrics — read-only on-chain metrics for a creator's coin.
  *
  * v11 Pillar 8.1 — calls the `creator-token-metrics` edge function which
- * proxies pump.fun + Birdeye server-side (browser CORS made the direct
+ * proxies Solana + Birdeye server-side (browser CORS made the direct
  * calls fail silently for most users). Returns market cap, ATH, holders,
  * 24h price change, volume, creator wallet, and a 7d sparkline.
  */

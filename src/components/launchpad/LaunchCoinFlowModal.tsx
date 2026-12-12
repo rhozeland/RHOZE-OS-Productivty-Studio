@@ -379,7 +379,7 @@ const LaunchCoinFlowModal = ({
         client_id: user.id,
         summary,
         category: "coin-launch",
-        outcome: `Launch $${ticker} on pump.fun with Rhozeland A&R support`,
+        outcome: `Launch $${ticker} on Solana with Rhozeland A&R support`,
         tier: "curated",
       })
       .select("id")
@@ -404,7 +404,7 @@ const LaunchCoinFlowModal = ({
             submitterEmail: user.email ?? null,
             submitterId: user.id,
             summary,
-            outcome: `Launch $${ticker} on pump.fun with Rhozeland A&R support`,
+            outcome: `Launch $${ticker} on Solana with Rhozeland A&R support`,
             requestId: inserted?.id ?? null,
             source: "LaunchCoinFlowModal",
           },
@@ -428,7 +428,7 @@ const LaunchCoinFlowModal = ({
           <VisuallyHidden>
             <DialogTitle>Launch a Coin</DialogTitle>
             <DialogDescription>
-              Pick a release and submit it to Rhozeland's A&R team to coin it on pump.fun.
+              Pick a release and submit it to Rhozeland's A&R team to coin it on Solana.
             </DialogDescription>
           </VisuallyHidden>
 
@@ -608,7 +608,7 @@ const LaunchCoinFlowModal = ({
                     ${ticker}
                   </p>
                   <p className="mt-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-                    Launching with Rhozeland · pump.fun
+                    Launching with Rhozeland · Solana
                   </p>
                 </div>
               </div>

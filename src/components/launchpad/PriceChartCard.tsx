@@ -348,7 +348,7 @@ const PriceChartCard = ({ launchId, ticker }: Props) => {
     const highs = displayCandles.map((candle) => candle.high);
     const lows = displayCandles.map((candle) => candle.low);
     const volumes = displayCandles.map((candle) => candle.totalVolume);
-    // Auto-zoom to actual price range — pump.fun / dexscreener style. Never floor
+    // Auto-zoom to actual price range — Solana / dexscreener style. Never floor
     // max to 1 (prices are sub-cent), never floor min to 0 (would squash all candles
     // to the bottom). Pad the range so the line breathes inside the panel.
     const rawMax = highs.length ? Math.max(...highs) : 0;

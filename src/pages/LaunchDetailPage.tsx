@@ -1,7 +1,7 @@
 /**
  * LaunchDetailPage — `/launchpad/:id`
  *
- * Pump.fun / Padre-style trading terminal:
+ * Solana / Padre-style trading terminal:
  *   - Top header strip: ticker, name, status, quick stats (price, mcap, vol, holders)
  *   - Main column: PriceChartCard (toggle Price ↔ Bonding Curve), then
  *     a tab strip (Trades · Holders · About).

@@ -3,7 +3,7 @@
  *
  * Reads creators with a linked Solana token (profiles.token_mint_address)
  * and renders their ticker + live USD price (Jupiter Price v3, batched).
- * Each card deep-links to pump.fun. Rhozeland NEVER simulates a swap;
+ * Each card deep-links to Solana. Rhozeland NEVER simulates a swap;
  * this is pure discovery.
  *
  * Self-gated: if no creators have linked a token, returns null.
@@ -90,7 +90,7 @@ const TrendingTokensLane = () => {
             Trending creator tokens
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Live from pump.fun · prices via Jupiter
+            Live from Solana · prices via Jupiter
           </p>
         </div>
       </div>

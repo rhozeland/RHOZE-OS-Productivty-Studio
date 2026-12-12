@@ -6,7 +6,7 @@ import { backingReceiptEmail, payoutStatementEmail } from "../../supabase/functi
 
 describe("collab emails", () => {
   it("writes a backing receipt without sending it", () => {
-    const draft = backingReceiptEmail({ projectTitle: "Night Market EP", sol: 0.2, signature: "sig" });
+    const draft = backingReceiptEmail({ projectTitle: "Server Incognito", sol: 0.2, signature: "sig" });
     expect(draft.kind).toBe("backing-receipt");
     expect(draft.text).toMatch(/Test network/);
     expect(draft.text.toLowerCase()).not.toMatch(/investor/);

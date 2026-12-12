@@ -1904,7 +1904,7 @@ function HoldingSection({ holdings }: { holdings: any[] }) {
                       rel="noreferrer"
                       className="text-[10px] underline-offset-2 hover:underline opacity-90"
                     >
-                      pump.fun ↗
+                      Solana ↗
                     </a>
                   ) : null}
                 </div>

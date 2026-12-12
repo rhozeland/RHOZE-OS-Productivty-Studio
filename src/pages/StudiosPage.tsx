@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { motion } from "framer-motion";
 import { rewriteShortDescription } from "@/lib/studio-copy";
+import { publicRhozeName } from "@/lib/rhoze-catalog";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,7 +56,7 @@ const StudiosPage = () => {
             Studio Spaces
           </h1>
           <p className="text-muted-foreground mt-1">
-            Find and book creative studios by the hour — recording, photo, video, and more.
+            Find and book creative hubs by the hour — recording, photo, video, and more.
           </p>
         </div>
         {user && (
@@ -100,7 +101,7 @@ const StudiosPage = () => {
           {user && (
             <Link to="/studios/apply" className="mt-4">
               <Button variant="outline" className="rounded-full gap-1.5">
-                <Plus className="h-4 w-4" /> List Your Studio
+                <Plus className="h-4 w-4" /> List a creative hub
               </Button>
             </Link>
           )}
@@ -125,7 +126,7 @@ const StudiosPage = () => {
                 {studio.cover_image_url ? (
                   <img
                     src={studio.cover_image_url}
-                    alt={studio.name}
+                    alt={publicRhozeName(studio.name)}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                 ) : (
@@ -150,7 +151,7 @@ const StudiosPage = () => {
               <div className="p-4 space-y-2">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-display font-semibold text-foreground text-base group-hover:text-primary transition-colors line-clamp-1">
-                    {studio.name}
+                    {publicRhozeName(studio.name)}
                   </h3>
                   {(studio.review_count ?? 0) > 0 && (
                     <div className="flex items-center gap-1 shrink-0">

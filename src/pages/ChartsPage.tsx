@@ -2,7 +2,7 @@
  * ChartsPage — /charts
  *
  * Creator coins ranked by momentum. Reads creators with linked Solana tokens
- * from `profiles.token_mint_address`, fans out to pump.fun frontend API to
+ * from `profiles.token_mint_address`, fans out to Solana frontend API to
  * fetch live market cap / trades / holders / 24h change, and renders a
  * Riipen × Dexscreener-style dense table. Fully read-only: every CTA links
  * back to the creator's Rhozeland profile.
@@ -70,8 +70,8 @@ const num = (v: unknown): number | null => {
 };
 
 const fetchPumpData = async (mint: string): Promise<{ data: PumpData; sparkline: number[] }> => {
-  // Browser cannot hit pump.fun directly (Cloudflare 403 + CORS). Go through
-  // our `creator-token-metrics` edge function, which proxies pump.fun +
+  // Browser cannot hit Solana directly (Cloudflare 403 + CORS). Go through
+  // our `creator-token-metrics` edge function, which proxies Solana +
   // Birdeye + Jupiter server-side and returns a normalized payload.
   const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/creator-token-metrics?mint=${encodeURIComponent(mint)}`;
   const empty = {
@@ -185,7 +185,7 @@ const ChartsPage = ({ embedded = false }: { embedded?: boolean } = {}) => {
     },
   });
 
-  // 2) live pump.fun metrics, one query per token, 60s refresh
+  // 2) live Solana metrics, one query per token, 60s refresh
   const pumpQueries = useQueries({
     queries: creators.map((c) => ({
       queryKey: ["charts-pump", c.token_mint_address],
@@ -434,7 +434,7 @@ const ChartsPage = ({ embedded = false }: { embedded?: boolean } = {}) => {
           <div className="absolute inset-0 opacity-50 pointer-events-none" style={{ backgroundImage: "radial-gradient(circle at 20% 30%, hsl(0 0% 100% / 0.25), transparent 40%), radial-gradient(circle at 80% 70%, hsl(0 0% 100% / 0.18), transparent 45%)" }} />
           <div className="relative px-5 py-4 sm:px-6 sm:py-5 text-white">
             <p className="text-[9px] uppercase tracking-[0.22em] text-white/80">
-              Live from pump.fun
+              Live from Solana
             </p>
             <h1 className="font-display text-xl sm:text-2xl font-bold leading-tight tracking-tight drop-shadow-sm mt-0.5">
               Charts

@@ -26,6 +26,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { invokeEdge } from "@/lib/backer-api";
 import type { BackerCurrency, BackerQuote, LiquidityCheck, TokenDashboard as TokenDash } from "@/lib/backer";
 import { isValidSolanaAddress } from "@/lib/solana";
+import { SelectPills, SpringStepper } from "@/components/motion/Tactile";
+import { getSolanaConfig } from "@/lib/solana-rhoze-config";
 import {
   confirmDevnetTransaction,
   createDevnetTransfer,
@@ -54,6 +56,8 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
   const queryClient = useQueryClient();
   const { publicKey, sendTransaction, connected } = useWallet();
   const { setVisible } = useWalletModal();
+  // Safe DevNet defaults. Unset env vars must not throw on this desk.
+  const solanaConfig = getSolanaConfig();
   const [amount, setAmount] = useState("25");
   const [currency, setCurrency] = useState<BackerCurrency>("cad");
   const [phase, setPhase] = useState("");
@@ -206,7 +210,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
     mutationFn: async () => {
       if (!user) throw new Error("Sign in to settle");
       if (!publicKey) throw new Error("Connect a wallet that is set to Devnet");
-      const treasuryAddress = project?.devnet_treasury || DEVNET_TREASURY_ADDRESS;
+      const treasuryAddress = project?.devnet_treasury || solanaConfig.treasuryAddress;
       const fresh = await quoteQuery.refetch();
       const quote = fresh.data;
       if (!quote) throw new Error(fresh.error instanceof Error ? fresh.error.message : "Could not refresh the CoinGecko quote");
@@ -305,7 +309,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
   });
 
   const quote = quoteQuery.data;
-  const treasuryAddress = project?.devnet_treasury || DEVNET_TREASURY_ADDRESS;
+  const treasuryAddress = project?.devnet_treasury || solanaConfig.treasuryAddress;
   const canSettle = !!quote && !!treasuryAddress && !settle.isPending;
 
   const mediaUrl = project?.pitch_media_url || project?.cover_image_url;
@@ -389,28 +393,30 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
             <label className="mt-6 block text-sm font-medium" htmlFor="backer-amount">
               Amount
             </label>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <Input
-                id="backer-amount"
-                inputMode="decimal"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                className="border-neutral-300 bg-white text-neutral-950"
-              />
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-100 p-1">
-                {CURRENCIES.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setCurrency(item.id)}
-                    className={`rounded-md px-3 py-2 text-sm font-medium ${
-                      currency === item.id ? "bg-neutral-950 text-white" : "text-neutral-600"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+            <div className="mt-2 flex flex-col gap-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <Input
+                  id="backer-amount"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                  className="border-neutral-300 bg-white text-neutral-950"
+                />
+                <SpringStepper
+                  value={Number(amount) || 0}
+                  min={5}
+                  max={5000}
+                  step={5}
+                  label="backing amount"
+                  onChange={(next) => setAmount(String(next))}
+                />
               </div>
+              <SelectPills<BackerCurrency>
+                value={currency}
+                onChange={setCurrency}
+                layoutId="backer-currency"
+                options={CURRENCIES.map((item) => ({ id: item.id, label: item.label }))}
+              />
             </div>
 
             <div className="mt-4">

@@ -1,7 +1,7 @@
 /**
  * ProjectCoinLiveCard — shown under the EditorSideRail when the project
- * has a linked, approved creator_token (i.e. coin is live on pump.fun).
- * One-tap deeplink out to the coin on pump.fun.
+ * has a linked, approved creator_token (i.e. coin is live on Solana).
+ * One-tap deeplink out to the coin on Solana.
  */
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
@@ -45,7 +45,7 @@ const ProjectCoinLiveCard = ({ linkedTokenId }: Props) => {
         <div className="min-w-0">
           <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-black uppercase tracking-wider border border-emerald-500/30 mb-2">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            Live on pump.fun
+            Live on Solana
           </div>
           <h3 className="text-2xl font-display font-black tracking-tighter leading-none">
             ${token.ticker}
@@ -58,7 +58,7 @@ const ProjectCoinLiveCard = ({ linkedTokenId }: Props) => {
       </div>
 
       <div className="relative mt-3 pt-3 border-t border-white/10 flex items-center justify-between text-[10px]">
-        <span className="font-bold uppercase tracking-widest text-slate-500">Trade on pump.fun</span>
+        <span className="font-bold uppercase tracking-widest text-slate-500">Trade on Solana</span>
         <span className="font-mono text-slate-500">
           {token.mint_address.slice(0, 4)}…{token.mint_address.slice(-4)}
         </span>

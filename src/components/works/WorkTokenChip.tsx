@@ -2,7 +2,7 @@
  * WorkTokenChip — v11 Pillar 4 "token-attached works"
  *
  * Compact read-only chip rendered on any work whose owner has linked
- * a pump.fun coin via `works.linked_token_mint`. Resolves the ticker
+ * a Solana coin via `works.linked_token_mint`. Resolves the ticker
  * by looking up the mint on `profiles` (only admin-approved tokens
  * show, by virtue of `token_mint_address` being the approved slot).
  *
@@ -70,7 +70,7 @@ const WorkTokenChip = ({ mint, variant = "default", className }: Props) => {
         isCompact ? "px-2 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs",
         className,
       )}
-      title={`Backs $${token.ticker} on pump.fun`}
+      title={`Backs $${token.ticker} on Solana`}
     >
       <Coins className={isCompact ? "h-2.5 w-2.5" : "h-3 w-3"} />
       <span>Backs ${token.ticker}</span>

@@ -36,7 +36,7 @@ const TokenizeBottomCta = ({ project, linkedTokenTicker, publicView, stagesPct }
     : "Turn this release into a coin";
 
   const sub = project.tokenize_ready
-    ? "Launch on pump.fun with your title, vision, and cover pre-filled. Holders unlock private updates and earn alongside you."
+    ? "Launch on Solana with your title, vision, and cover pre-filled. Holders unlock private updates and earn alongside you."
     : "Let fans hold a piece of this release and earn as it grows. Rhozeland handles the launch.";
 
   const preamble =
@@ -85,7 +85,7 @@ const TokenizeBottomCta = ({ project, linkedTokenTicker, publicView, stagesPct }
               onClick={() => setOpen(true)}
             >
               <Sparkles className="h-4 w-4" />
-              Launch on pump.fun
+              Launch on Solana
             </Button>
             <Button
               asChild

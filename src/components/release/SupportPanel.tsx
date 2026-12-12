@@ -408,7 +408,7 @@ const SupportPanel = ({
             <Coins className="h-4 w-4 text-emerald-500" />
             <div>
               <div className="text-sm font-semibold">Buy ${linkedTokenTicker}</div>
-              <div className="text-[10px] text-muted-foreground">Trade on pump.fun</div>
+              <div className="text-[10px] text-muted-foreground">Trade on Solana</div>
             </div>
           </div>
           <Sparkles className="h-3.5 w-3.5 text-emerald-500" />

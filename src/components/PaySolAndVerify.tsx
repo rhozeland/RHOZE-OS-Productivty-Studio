@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { PublicKey } from "@solana/web3.js";
+import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -9,10 +9,17 @@ import {
   confirmTransaction,
   getConnection,
 } from "@/lib/solana";
+import {
+  confirmDevnetTransaction,
+  createDevnetTransfer,
+  getDevnetConnection,
+} from "@/lib/solana-devnet";
+import { getSolanaConfig } from "@/lib/solana-rhoze-config";
 import { toast } from "sonner";
 import { Loader2, Wallet } from "lucide-react";
 
-export const TREASURY_ADDRESS = "6znjR2ttDJ5c6ScePsE4jU8e2g29dChX7cCVk6xjizr";
+// Public DevNet treasury. Resolved through the safe config so a blank env never crashes the page.
+export const TREASURY_ADDRESS = getSolanaConfig().treasuryAddress;
 
 interface PaySolAndVerifyProps {
   solAmount: number;
@@ -47,6 +54,8 @@ const PaySolAndVerify = ({
   const { setVisible } = useWalletModal();
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
+  // DevNet by default. This read never throws when mint, program, treasury, or payout env vars are unset.
+  const solanaConfig = getSolanaConfig();
 
   const handlePay = async () => {
     if (!publicKey) {
@@ -56,15 +65,25 @@ const PaySolAndVerify = ({
 
     setLoading(true);
     try {
-      // Step 1: Send SOL to treasury
+      // Step 1: Send SOL to the configured treasury. DevNet is the default cluster.
       setStatus("Sending SOL...");
-      const recipient = new PublicKey(TREASURY_ADDRESS);
-      const transaction = await createTransferTransaction(publicKey, recipient, solAmount);
-      const signature = await sendTransaction(transaction, getConnection());
-
-      // Step 2: Wait for confirmation
-      setStatus("Confirming on-chain...");
-      await confirmTransaction(signature);
+      const recipient = new PublicKey(solanaConfig.treasuryAddress);
+      let signature: string;
+      if (solanaConfig.environment === "devnet") {
+        const lamports = Math.round(solAmount * LAMPORTS_PER_SOL);
+        if (!Number.isInteger(lamports) || lamports <= 0) {
+          throw new Error("Enter a SOL amount greater than zero");
+        }
+        const transaction = await createDevnetTransfer(publicKey, recipient, lamports);
+        signature = await sendTransaction(transaction, getDevnetConnection());
+        setStatus("Confirming on DevNet...");
+        await confirmDevnetTransaction(signature);
+      } else {
+        const transaction = await createTransferTransaction(publicKey, recipient, solAmount);
+        signature = await sendTransaction(transaction, getConnection());
+        setStatus("Confirming on-chain...");
+        await confirmTransaction(signature);
+      }
 
       // Step 3: Verify on backend and credit user
       setStatus("Verifying & crediting...");

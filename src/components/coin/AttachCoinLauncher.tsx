@@ -238,7 +238,7 @@ const AttachCoinLauncher = ({ open, onOpenChange, scope }: Props) => {
                   Paste the <span style={{ color: "var(--kb-accent)" }}>contract</span>
                 </h1>
                 <p className="text-sm max-w-md mx-auto" style={{ color: "var(--kb-fg-dim)" }}>
-                  Drop your pump.fun mint address — we'll pull the ticker, price, and market cap.
+                  Drop your Solana mint address — we'll pull the ticker, price, and market cap.
                 </p>
               </div>
 
@@ -269,7 +269,7 @@ const AttachCoinLauncher = ({ open, onOpenChange, scope }: Props) => {
               </div>
 
               <p className="text-center text-[11px]" style={{ color: "var(--kb-fg-faint)" }}>
-                Rhozeland never custodies or trades. The chip deep-links to pump.fun.
+                Rhozeland never custodies or trades. The chip deep-links to Solana.
               </p>
             </div>
           )}
@@ -456,7 +456,7 @@ const AttachCoinLauncher = ({ open, onOpenChange, scope }: Props) => {
                   className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl border text-xs font-semibold transition-colors"
                   style={{ borderColor: "var(--kb-border)", color: "var(--kb-fg)" }}
                 >
-                  pump.fun <ExternalLink className="h-3 w-3" />
+                  Solana <ExternalLink className="h-3 w-3" />
                 </a>
               </div>
             </div>

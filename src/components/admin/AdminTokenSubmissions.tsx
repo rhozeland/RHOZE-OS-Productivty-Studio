@@ -1,5 +1,5 @@
 /**
- * AdminTokenSubmissions — review pending creator token (pump.fun) submissions.
+ * AdminTokenSubmissions — review pending creator token (Solana) submissions.
  *
  * Lists profiles with token_submission_status='pending' and lets an admin
  * approve (promotes shadow → live) or reject (with optional note) via the
@@ -80,7 +80,7 @@ const AdminTokenSubmissions = () => {
         <Coins className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
         <p className="text-sm font-medium">No pending token submissions</p>
         <p className="text-xs text-muted-foreground">
-          When Verified Artists link a pump.fun token, they'll show up here for review.
+          When Verified Artists link a Solana token, they'll show up here for review.
         </p>
       </div>
     );

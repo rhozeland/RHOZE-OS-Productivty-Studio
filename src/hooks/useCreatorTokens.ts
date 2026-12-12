@@ -1,5 +1,5 @@
 /**
- * useCreatorTokens — reads all approved pump.fun tokens a creator has linked.
+ * useCreatorTokens — reads all approved Solana tokens a creator has linked.
  *
  * v11 Pillar 8: a single creator can now link multiple coins (primary +
  * release tokens). Backed by the `creator_tokens` table; the primary row

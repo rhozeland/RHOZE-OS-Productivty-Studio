@@ -1,7 +1,7 @@
 /**
  * CreatorCoinsGallery — replaces the standalone "LIVE PROJECT" coin card
- * on the profile. Lists every approved pump.fun token the creator has
- * linked, primary first. Each tile is Birdeye + pump.fun enriched
+ * on the profile. Lists every approved Solana token the creator has
+ * linked, primary first. Each tile is Birdeye + Solana enriched
  * (Market Cap · ATH · % from ATH · 24h vol · Holders · Est. rewards).
  *
  * Empty state for owners → mounts <StartCoinCta /> so the launch path
@@ -46,7 +46,7 @@ const CreatorCoinsGallery = ({ userId, creatorName, isOwner, fallbackWallet }: P
           <Coins className="h-4 w-4 text-emerald-500" />
           {tokens.length > 1 ? "Coins" : "Coin"}
           <span className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground font-normal ml-1">
-            · pump.fun
+            · Solana
           </span>
         </h2>
         {isOwner && (

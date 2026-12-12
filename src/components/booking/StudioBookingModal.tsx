@@ -42,6 +42,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import PaySolAndVerify from "@/components/PaySolAndVerify";
 import SquareCardForm, { SQUARE_LOCATION_ID } from "@/components/booking/SquareCardForm";
+import { getSolanaConfig } from "@/lib/solana-rhoze-config";
+import { SpringStepper } from "@/components/motion/Tactile";
 
 type Step = "schedule" | "details" | "payment";
 type PaymentMethod = "credits" | "card" | "crypto";
@@ -67,6 +69,8 @@ const HOURS = Array.from({ length: 15 }, (_, i) => i + 8); // 8am - 10pm
 const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalProps) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  // Same safe DevNet loader the calendar uses. Missing env vars do not throw.
+  const solanaConfig = getSolanaConfig();
 
   const [step, setStep] = useState<Step>("schedule");
   const [currentWeek, setCurrentWeek] = useState(new Date());
@@ -267,7 +271,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
           _user_id: user.id,
           _amount: -creditsPrice,
           _type: "usage",
-          _description: `Studio booking: ${studio.name} — ${selectedDuration}h`,
+          _description: `Creative hub booking: ${studio.name} — ${selectedDuration}h`,
         });
         if (creditError) throw creditError;
       } else if (paymentMethod === "card") {
@@ -281,7 +285,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
           body: {
             amount_cents: Math.round(totalPrice * 100),
             currency: "USD",
-            description: `Rhozeland Studio: ${studio.name} — ${selectedDuration}h`,
+            description: `Rhozeland creative hub: ${studio.name} — ${selectedDuration}h`,
             source_id: token,
             location_id: SQUARE_LOCATION_ID,
           },
@@ -313,7 +317,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
       await supabase.from("calendar_events").insert({
         user_id: user.id,
         title: `🏛️ ${studio.name}`,
-        description: `Studio booking · ${selectedDuration}h · ${guestCount} guest(s)`,
+        description: `Creative hub booking · ${selectedDuration}h · ${guestCount} guest(s)`,
         start_time: startTime.toISOString(),
         end_time: endTime.toISOString(),
         color: "#2dd4a8",
@@ -323,7 +327,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
       queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
       queryClient.invalidateQueries({ queryKey: ["user-credits"] });
 
-      toast.success("Studio booked successfully!");
+      toast.success("Creative hub booked");
       onOpenChange(false);
       resetForm();
     } catch (err: any) {
@@ -605,37 +609,13 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
                 <Users className="inline h-3.5 w-3.5 mr-1" /> Guests
                 <span className="text-muted-foreground font-normal ml-1">(max {maxGuests})</span>
               </label>
-              <div className="flex items-center gap-3">
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-9 w-9 rounded-lg"
-                  disabled={guestCount <= 1}
-                  onClick={() => setGuestCount(Math.max(1, guestCount - 1))}
-                >
-                  <Minus className="h-4 w-4" />
-                </Button>
-                <Input
-                  type="number"
-                  min={1}
-                  max={maxGuests}
-                  value={guestCount}
-                  onChange={(e) => {
-                    const v = parseInt(e.target.value) || 1;
-                    setGuestCount(Math.min(maxGuests, Math.max(1, v)));
-                  }}
-                  className="w-20 text-center font-semibold"
-                />
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="h-9 w-9 rounded-lg"
-                  disabled={guestCount >= maxGuests}
-                  onClick={() => setGuestCount(Math.min(maxGuests, guestCount + 1))}
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-              </div>
+              <SpringStepper
+                value={guestCount}
+                min={1}
+                max={maxGuests}
+                onChange={setGuestCount}
+                label="guests"
+              />
             </div>
 
             {/* Notes */}
@@ -669,7 +649,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
             <div className="rounded-xl border border-border p-4 space-y-3 bg-muted/30">
               <h3 className="font-display font-semibold text-foreground">Booking Summary</h3>
               <div className="grid grid-cols-2 gap-2 text-sm">
-                <span className="text-muted-foreground">Studio</span>
+                <span className="text-muted-foreground">Creative hub</span>
                 <span className="text-foreground font-medium">{studio.name}</span>
                 <span className="text-muted-foreground">Date</span>
                 <span className="text-foreground font-medium">
@@ -767,7 +747,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
                 <div className="flex-1">
                   <p className="font-medium text-foreground">Pay with SOL</p>
                   <p className="text-xs text-muted-foreground">
-                    ~{solPrice} SOL via Phantom/Solflare
+                    ~{solPrice} SOL on {solanaConfig.environment}
                   </p>
                 </div>
                 {paymentMethod === "crypto" && <Check className="h-5 w-5 text-primary" />}
@@ -789,7 +769,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
               <PaySolAndVerify
                 solAmount={solPrice}
                 creditsToAdd={0}
-                description={`Studio: ${studio.name} — ${selectedDuration}h`}
+                description={`Creative hub: ${studio.name} — ${selectedDuration}h`}
                 label={`Pay ~${solPrice} SOL`}
                 className="w-full"
                 onSuccess={() => handleConfirm()}

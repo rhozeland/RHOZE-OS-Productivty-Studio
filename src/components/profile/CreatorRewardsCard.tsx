@@ -1,10 +1,10 @@
 /**
  * CreatorRewardsCard — Pillar 3 owner-only card.
  *
- * Shown on the artist's own profile when they have an approved pump.fun
- * token. Surfaces the slice of trade volume that pump.fun routes back to
+ * Shown on the artist's own profile when they have an approved Solana
+ * token. Surfaces the slice of trade volume that Solana routes back to
  * the original mint deployer (the "creator rewards" stream) plus a
- * one-tap deeplink to their pump.fun creator dashboard.
+ * one-tap deeplink to their Solana creator dashboard.
  *
  * Rhozeland never custodies the rewards — we just expose them and
  * teach why launching a coin is worth it.
@@ -18,13 +18,13 @@ interface Props {
   mint: string;
   ticker: string;
   /** Optional fallback wallet (from `profiles.solana_wallet`) used when
-   *  pump.fun's API doesn't return the creator field. */
+   *  Solana's API doesn't return the creator field. */
   fallbackWallet?: string | null;
   className?: string;
 }
 
-/** pump.fun creator-rewards rate (bps of trade volume that routes to the
- *  mint deployer). Source: pump.fun docs. Tweak if pump.fun updates. */
+/** Solana creator-rewards rate (bps of trade volume that routes to the
+ *  mint deployer). Source: Solana docs. Tweak if Solana updates. */
 const CREATOR_REWARDS_BPS = 5;
 
 export default function CreatorRewardsCard({
@@ -67,7 +67,7 @@ export default function CreatorRewardsCard({
               You earn on every trade
             </h3>
             <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-              pump.fun routes a slice of every ${ticker} trade back to the
+              Solana routes a slice of every ${ticker} trade back to the
               wallet that minted it — that's you. Fees stream in real time,
               no payout schedule.
             </p>
@@ -104,7 +104,7 @@ export default function CreatorRewardsCard({
                 rel="noopener noreferrer"
               >
                 <Coins className="h-4 w-4" />
-                Open my pump.fun rewards
+                Open my Solana rewards
                 <ArrowUpRight className="h-4 w-4" />
               </a>
             ) : (
@@ -124,8 +124,8 @@ export default function CreatorRewardsCard({
         </div>
 
         <p className="text-[10px] text-muted-foreground/70 leading-relaxed pt-1">
-          Estimates use pump.fun reported volume × {CREATOR_REWARDS_BPS / 100}%.
-          Exact payouts live on your pump.fun creator dashboard.
+          Estimates use Solana reported volume × {CREATOR_REWARDS_BPS / 100}%.
+          Exact payouts live on your Solana creator dashboard.
         </p>
       </div>
     </section>

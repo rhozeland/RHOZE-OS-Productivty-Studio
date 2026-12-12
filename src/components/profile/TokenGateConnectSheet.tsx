@@ -2,7 +2,7 @@
  * TokenGateConnectSheet — Pillar 2.
  *
  * Opens from <SubscriberLock /> when a creator has a linked, approved
- * pump.fun token. Flow:
+ * Solana token. Flow:
  *   1) Connect Solana wallet (reuses @solana/wallet-adapter modal).
  *   2) Build a fresh signed message: "Rhozeland token-gate access for {creatorId} at {ISO}".
  *   3) Wallet signMessage → POST /verify-token-grant.
@@ -76,8 +76,8 @@ export default function TokenGateConnectSheet({
       if (!data?.granted) {
         toast.error("Wallet doesn't hold this token", {
           description: ticker
-            ? `Buy some $${ticker} on pump.fun then try again.`
-            : "Buy some of this creator's token on pump.fun then try again.",
+            ? `Buy some $${ticker} on Solana then try again.`
+            : "Buy some of this creator's token on Solana then try again.",
         });
         return;
       }
@@ -143,7 +143,7 @@ export default function TokenGateConnectSheet({
               rel="noreferrer noopener"
               className="text-[11px] text-center text-muted-foreground hover:text-foreground inline-flex items-center justify-center gap-1"
             >
-              Don't hold ${ticker}? Buy on pump.fun{" "}
+              Don't hold ${ticker}? Buy on Solana{" "}
               <ExternalLink className="h-3 w-3" />
             </a>
           )}

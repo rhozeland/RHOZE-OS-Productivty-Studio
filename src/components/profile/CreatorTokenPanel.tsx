@@ -2,7 +2,7 @@
  * CreatorTokenPanel — editorial on-chain card for the Support sheet "Trade" tab.
  *
  * Renders real metrics (price, 24h change, market cap, liquidity, holders) +
- * a 7-day SVG sparkline + a pump.fun deeplink. No swap UI, ever — discovery
+ * a 7-day SVG sparkline + a Solana deeplink. No swap UI, ever — discovery
  * overlay only.
  */
 import { ExternalLink, Coins, TrendingUp, TrendingDown } from "lucide-react";
@@ -114,13 +114,13 @@ const CreatorTokenPanel = ({ mint, ticker, creatorName }: Props) => {
         rel="noreferrer noopener"
         className="inline-flex w-full items-center justify-center gap-1.5 h-10 rounded-xl bg-foreground hover:bg-foreground/90 text-background text-sm font-medium transition-colors"
       >
-        Trade ${ticker} on pump.fun
+        Trade ${ticker} on Solana
         <ExternalLink className="h-3.5 w-3.5" />
       </a>
 
       <p className="text-[10px] text-muted-foreground leading-relaxed">
         Data: {m?.source ?? "—"}{m && !isLoading ? ` · updated ${secondsAgo}s ago` : ""}. {creatorName}'s coin is independently traded
-        on pump.fun. Rhozeland doesn't custody, swap, or guarantee any token.
+        on Solana. Rhozeland doesn't custody, swap, or guarantee any token.
       </p>
     </div>
   );

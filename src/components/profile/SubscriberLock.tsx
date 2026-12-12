@@ -31,9 +31,9 @@ interface SubscriberLockProps {
  * Access granted if:
  *   - viewer is the owner (bypassForOwner), or
  *   - viewer has an active subscription to the creator (is_subscribed_to RPC), or
- *   - viewer holds the creator's pump.fun token (creator_token_grants, Pillar 2).
+ *   - viewer holds the creator's Solana token (creator_token_grants, Pillar 2).
  *
- * When locked AND the creator has an approved pump.fun token linked, the
+ * When locked AND the creator has an approved Solana token linked, the
  * upsell card surfaces two paths: subscribe ($5/mo) or hold $TICKER.
  */
 export function SubscriberLock({
@@ -57,7 +57,7 @@ export function SubscriberLock({
     isOwner ? null : creatorId,
   );
 
-  // Look up creator's approved pump.fun token (if any) to offer the
+  // Look up creator's approved Solana token (if any) to offer the
   // token-holder unlock path inside the upsell card.
   const { data: creatorToken } = useQuery({
     queryKey: ["subscriber-lock-creator-token", creatorId],
