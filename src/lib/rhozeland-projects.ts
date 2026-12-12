@@ -111,45 +111,60 @@ const OOAK_GALLERY: ShowcaseStill[] = [
   { src: "/projects/ooak/cover.jpg", caption: "Studio frame" },
 ];
 
-function visualsFor(id: string): { image: string | null; imageNote: string | null; gallery: ShowcaseStill[]; place: string } {
-  if (id === "solstalgia-mall") {
-    return {
-      image: SOLSTALGIA_GALLERY[0].src,
-      imageNote: "In-game still from the live build.",
-      gallery: SOLSTALGIA_GALLERY,
-      place: "Produced in Toronto",
-    };
-  }
-  if (id === "server-incognito") {
-    return {
-      image: SERVER_GALLERY[0].src,
-      imageNote: "Still from the Server Incognito installation.",
-      gallery: SERVER_GALLERY,
-      place: "Vector Festival, Toronto",
-    };
-  }
-  if (id === "cozal") {
-    return {
-      image: "/projects/cozal/holy-water.jpg",
-      imageNote: "Holy Water, from the Rhozeland catalog.",
-      gallery: COZAL_GALLERY,
-      place: "Toronto",
-    };
-  }
-  if (id === "ooak") {
-    return {
-      image: OOAK_GALLERY[0].src,
-      imageNote: "A studio frame for the pitch. The releases are Saint Flair West, The Mask, and At The Shop.",
-      gallery: OOAK_GALLERY,
-      place: "Toronto",
-    };
-  }
-  return { image: null, imageNote: null, gallery: [], place: "Toronto" };
+type ProjectVisual = {
+  image: string | null;
+  imageNote: string | null;
+  gallery: ShowcaseStill[];
+  place: string;
+  oneLiner?: string;
+};
+
+const EMPTY_VISUAL: ProjectVisual = { image: null, imageNote: null, gallery: [], place: "Toronto" };
+
+const VISUALS: Record<string, ProjectVisual> = {
+  "solstalgia-mall": {
+    image: SOLSTALGIA_GALLERY[0].src,
+    imageNote: "In-game still from the live build.",
+    gallery: SOLSTALGIA_GALLERY,
+    place: "Produced in Toronto",
+  },
+  "server-incognito": {
+    image: SERVER_GALLERY[0].src,
+    imageNote: "Still from the Server Incognito installation.",
+    gallery: SERVER_GALLERY,
+    place: "Vector Festival, Toronto",
+  },
+  cozal: {
+    image: "/projects/cozal/holy-water.jpg",
+    imageNote: "Holy Water, from the Rhozeland catalog.",
+    gallery: COZAL_GALLERY,
+    place: "Toronto",
+    oneLiner: "Corrado Salonia, Toronto. Holy Water, Sefra, and a catalog made with Rhozeland.",
+  },
+  ooak: {
+    image: OOAK_GALLERY[0].src,
+    imageNote: "A studio frame for the pitch. The releases are Saint Flair West, The Mask, and At The Shop.",
+    gallery: OOAK_GALLERY,
+    place: "Toronto",
+    oneLiner: "Saint Flair West, The Mask, and At The Shop. Produced with Rhozeland in Toronto.",
+  },
+};
+
+function visualsFor(id: string): ProjectVisual {
+  return VISUALS[id] ?? EMPTY_VISUAL;
 }
 
 function moneyField(market: RawProject["market"]): number | null {
   if (!market) return null;
   return market.marketCapUsdOnchainSupply ?? market.marketCapUsd ?? market.fdvUsd ?? null;
+}
+
+function fallbackOneLiner(project: RawProject): string {
+  const story = project.story?.oneLiner;
+  if (story) return publicLine(story);
+  const titles = (project.releases ?? []).map((release) => release.title);
+  if (titles.length === 0) return project.name;
+  return publicLine(`${project.name}: ${titles.join(", ")}.`);
 }
 
 function toShowcase(project: RawProject): ShowcaseProject {
@@ -159,16 +174,7 @@ function toShowcase(project: RawProject): ShowcaseProject {
   const solscan = links.solscan ?? (project.token?.mint ? `https://solscan.io/token/${project.token.mint}` : null);
   const gecko = links.geckoterminal ?? null;
   const visuals = visualsFor(project.id);
-  let oneLiner = publicLine(project.story?.oneLiner
-    ?? (project.releases?.length
-      ? `${project.name}: ${project.releases.map((release) => release.title).join(", ")}.`
-      : project.name));
-  if (project.id === "cozal") {
-    oneLiner = "Corrado Salonia, Toronto. Holy Water, Sefra, and a catalog made with Rhozeland.";
-  }
-  if (project.id === "ooak") {
-    oneLiner = "Saint Flair West, The Mask, and At The Shop. Produced with Rhozeland in Toronto.";
-  }
+  const oneLiner = visuals.oneLiner ?? fallbackOneLiner(project);
   const releases = (project.releases ?? []).map((release) => ({
     title: release.title,
     detail: publicLine([release.type, release.copy].filter(Boolean).join(", ")),

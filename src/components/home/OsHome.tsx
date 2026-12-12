@@ -151,33 +151,62 @@ const GtaMap = () => (
   </div>
 );
 
+type WaitStatus = "idle" | "busy" | "done" | "error";
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const WAIT_NOTE = "You're on the list. We'll write when the prototype opens further.";
+const WAIT_LABEL: Record<WaitStatus, string> = {
+  idle: "Join the waitlist",
+  busy: "Joining",
+  done: "You're in",
+  error: "Join the waitlist",
+};
+
+function duplicateWaitlist(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  if (error.code === "23505") return true;
+  return `${error.code ?? ""} ${error.message ?? ""}`.toLowerCase().includes("duplicate");
+}
+
+async function saveWaitlist(email: string): Promise<{ status: WaitStatus; note: string }> {
+  const clean = email.trim().toLowerCase();
+  if (!EMAIL_RE.test(clean)) return { status: "error", note: "Enter a valid email." };
+  const { error } = await supabase.from("waitlist").insert({ email: clean });
+  if (error && !duplicateWaitlist(error)) return { status: "error", note: "We couldn't add that email. Try again." };
+  return { status: "done", note: WAIT_NOTE };
+}
+
 const Waitlist = () => {
   const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const [status, setStatus] = useState<WaitStatus>("idle");
   const [note, setNote] = useState("");
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    const clean = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-      setStatus("error");
-      setNote("Enter a valid email.");
-      return;
-    }
     setStatus("busy");
-    const { error } = await supabase.from("waitlist").insert({ email: clean });
-    if (error && !`${error.code ?? ""} ${error.message}`.toLowerCase().includes("duplicate") && error.code !== "23505") {
-      setStatus("error");
-      setNote("We couldn't add that email. Try again.");
-      return;
-    }
-    setStatus("done");
-    setEmail("");
-    setNote("You're on the list. We'll write when the prototype opens further.");
+    const result = await saveWaitlist(email);
+    if (result.status === "done") setEmail("");
+    setStatus(result.status);
+    setNote(result.note);
   };
 
+  const locked = status === "busy" || status === "done";
   return (
-    <form onSubmit={submit} className="relative overflow-hidden rounded-[1.7rem] rz-liquid p-5 sm:p-6">
+    <WaitlistCard email={email} note={note} label={WAIT_LABEL[status]} locked={locked} onEmail={setEmail} onSubmit={submit} />
+  );
+};
+
+const WaitlistCard = ({
+  email, note, label, locked, onEmail, onSubmit,
+}: {
+  email: string;
+  note: string;
+  label: string;
+  locked: boolean;
+  onEmail: (value: string) => void;
+  onSubmit: (event: FormEvent) => void;
+}) => (
+  <form onSubmit={onSubmit} className="relative overflow-hidden rounded-[1.7rem] rz-liquid p-5 sm:p-6">
       <div aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#F24CAE]/40 blur-2xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-10 -left-6 h-28 w-28 rounded-full bg-[#7CD5F0]/50 blur-2xl" />
       <p className="relative text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/60">While the prototype scales</p>
@@ -192,23 +221,22 @@ const Waitlist = () => {
           type="email"
           autoComplete="email"
           value={email}
-          disabled={status === "done" || status === "busy"}
-          onChange={(event) => setEmail(event.target.value)}
+          disabled={locked}
+          onChange={(event) => onEmail(event.target.value)}
           placeholder="you@studio.com"
           className="h-12 flex-1 rounded-full border border-white/70 bg-white/70 px-4 text-sm text-[#231F20] outline-none placeholder:text-[#231F20]/40"
         />
         <button
           type="submit"
-          disabled={status === "busy" || status === "done"}
+          disabled={locked}
           className="inline-flex h-12 min-h-11 items-center justify-center rounded-full bg-[#FAE704] px-5 text-sm font-medium text-[#231F20] shadow-[0_14px_30px_-18px_rgba(35,31,32,.7)] disabled:opacity-60"
         >
-          {status === "busy" ? "Joining" : status === "done" ? "You're in" : "Join the waitlist"}
+          {label}
         </button>
       </div>
       {note && <p role="status" className="relative mt-3 text-sm font-light text-[#231F20]/80">{note}</p>}
     </form>
-  );
-};
+);
 
 const ProofRow = ({ project, label }: { project: ShowcaseProject; label: string }) => (
   <div className="grid gap-3 border-t border-white/10 py-4 sm:grid-cols-[1.3fr_1fr_auto] sm:items-center">

@@ -70,7 +70,10 @@ import RoadmapLockFlow from "@/components/project/RoadmapLockFlow";
 import ProjectDisputes from "@/components/project/ProjectDisputes";
 import ProjectControls from "@/components/project/ProjectControls";
 import RevenueSplitConfig from "@/components/revenue/RevenueSplitConfig";
+import ProjectTools from "@/components/project/ProjectTools";
+import DropRoomLauncher from "@/components/project/DropRoomLauncher";
 import { useProjectRole } from "@/hooks/useProjectRole";
+import { getHoldTier } from "@/lib/tier-matrix";
 import BackedByRhozelandBadge from "@/components/concierge/BackedByRhozelandBadge";
 import PublishReleaseCard from "@/components/project/PublishReleaseCard";
 import SignedAgreementCard from "@/components/proposals/SignedAgreementCard";
@@ -88,6 +91,13 @@ import ReleaseActivityFeed from "@/components/project/ReleaseActivityFeed";
 import { Progress } from "@/components/ui/progress";
 import { Sparkles as CanvasIcon, Activity as ActivityIcon } from "lucide-react";
 
+const SMARTBOARD_CAP_BY_TIER: Record<string, number> = {
+  spark: 2,
+  bloom: 5,
+  glow: 12,
+  play: Infinity,
+};
+
 const TAB_TRIGGER =
   "shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-0 pb-3 pt-0 text-sm font-medium text-muted-foreground shadow-none transition-all hover:text-foreground data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-primary data-[state=active]:font-semibold data-[state=active]:shadow-none";
 
@@ -98,6 +108,21 @@ const ProjectDetailPage = () => {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const { canManage: canManageProject, isOwner, isCollaborator } = useProjectRole(id);
+
+  const { data: credits } = useQuery({
+    queryKey: ["user-credits-balance", user?.id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("user_credits")
+        .select("balance")
+        .eq("user_id", user!.id)
+        .maybeSingle();
+      return data?.balance ?? 0;
+    },
+    enabled: !!user,
+  });
+  const userTier = getHoldTier(credits ?? 0);
+  const smartboardCap = SMARTBOARD_CAP_BY_TIER[userTier] ?? 2;
 
   const [editingHeader, setEditingHeader] = useState(false);
   const [editTitle, setEditTitle] = useState("");
@@ -240,6 +265,65 @@ const ProjectDetailPage = () => {
   });
   const [newTaskTitle, setNewTaskTitle] = useState("");
 
+  const { data: linkedSmartboards } = useQuery({
+    queryKey: ["project-smartboards", id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("project_smartboards" as any)
+        .select("*")
+        .eq("project_id", id!);
+      if (error) throw error;
+      return data as any[];
+    },
+  });
+
+  const linkedIds = linkedSmartboards?.map((ls: any) => ls.smartboard_id) ?? [];
+  const { data: smartboardDetails } = useQuery({
+    queryKey: ["smartboard-details", linkedIds],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("smartboards").select("*").in("id", linkedIds);
+      if (error) throw error;
+      return data;
+    },
+    enabled: linkedIds.length > 0,
+  });
+
+  const createSmartboard = useMutation({
+    mutationFn: async () => {
+      if (!user) throw new Error("Sign in required");
+      if (smartboardDetails && smartboardDetails.length >= smartboardCap) {
+        throw new Error(`You've hit your tier's smartboard cap (${smartboardCap}) for this project.`);
+      }
+      const count = (smartboardDetails?.length ?? 0) + 1;
+      const { data: board, error } = await supabase
+        .from("smartboards")
+        .insert({
+          title: `${project?.title ?? "Project"} · Board ${count}`,
+          description: null,
+          cover_color: project?.cover_color ?? "#F24CAE",
+          user_id: user.id,
+        })
+        .select("id")
+        .single();
+      if (error) throw error;
+      const { error: linkErr } = await supabase.from("project_smartboards" as any).insert({
+        project_id: id!,
+        smartboard_id: board.id,
+        linked_by: user.id,
+      } as any);
+      if (linkErr) throw linkErr;
+      return board.id as string;
+    },
+    onSuccess: (boardId) => {
+      queryClient.invalidateQueries({ queryKey: ["project-smartboards", id] });
+      toast.success("SmartBoard created");
+      navigate(`/smartboards/${boardId}?from=project:${id}`, {
+        state: { backTo: `/projects/${id}`, backLabel: "Back to project" },
+      });
+    },
+    onError: (e: any) => toast.error(e.message),
+  });
+
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [addAssetOpen, setAddAssetOpen] = useState(false);
 
@@ -271,6 +355,21 @@ const ProjectDetailPage = () => {
       navigate("/studio");
     },
     onError: (e: any) => toast.error(e.message),
+  });
+
+  const unlinkSmartboard = useMutation({
+    mutationFn: async (smartboardId: string) => {
+      const { error } = await supabase
+        .from("project_smartboards" as any)
+        .delete()
+        .eq("project_id", id!)
+        .eq("smartboard_id", smartboardId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["project-smartboards", id] });
+      toast.success("SmartBoard removed");
+    },
   });
 
   const updateHeader = useMutation({

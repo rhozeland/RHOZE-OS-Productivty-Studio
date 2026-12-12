@@ -21,9 +21,10 @@ import type { BackerQuote } from "@/lib/backer";
 import { formatCad, formatUsd } from "@/lib/backer-format";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
 import { FollowPill, ProgressPill, SelectPill } from "@/components/motion/Tactile";
-import { RHOZELAND_CAMPAIGNS, displayTitle, isBlockedPublicCopy, isStudioCoinCampaign } from "@/lib/public-showcase";
+import { displayTitle, isBlockedPublicCopy, isStudioCoinCampaign } from "@/lib/public-showcase";
 import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
+import StudioCampaigns, { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
 
 type Side = "artists" | "brands";
 
@@ -322,15 +323,7 @@ const PitchRoomPage = () => {
 
   return (
     <BackerShell wide hasPrice={side === "artists" && usdPerCad != null && visibleArtists.some((p) => p.goalCad > 0)}>
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">Part 2 of Rhozeland</p>
-      <h1 className="mt-2 font-display text-4xl">Pitch Room</h1>
-      <p className="mt-3 max-w-2xl text-base font-light leading-relaxed text-muted-foreground">
-        RhozeOS is the live project OS for creators and brands in Toronto and the GTA. Pitch an idea, raise traditional backing, and attach optional Solana proof.
-        This prototype is on DevNet, pre-audit. The studio and portfolio stay at <a href="https://www.rhozeland.com" className="underline underline-offset-4">rhozeland.com</a>.
-      </p>
-      <div className="mt-4">
-        <span className="inline-flex min-h-11 items-center rounded-full bg-[#FAE704] px-4 text-xs font-medium text-[#231F20]">Solana · DevNet Pre-Audit</span>
-      </div>
+      <PitchRoomIntro />
 
       {hasCalls && <div role="group" aria-label="Pitch Room side" className="rz-desk-nav mt-8 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5">
         {([["artists", "Artists pitching"], ["brands", "Brands calling"]] as const).map(([key, label]) => (
@@ -390,35 +383,7 @@ const PitchRoomPage = () => {
         </div>
       )}
 
-      {side === "artists" && (
-        <section className="mt-8" aria-label="Studio projects">
-          <h2 className="font-display text-2xl">From the studio</h2>
-          <p className="mt-2 max-w-2xl text-sm font-light leading-relaxed text-muted-foreground">
-            Projects made with Rhozeland, open here as pitches. Photography carries the card. On-chain proof is a link, not the headline. The studio itself is not on this board.
-          </p>
-          <ul className="rz-room-grid mt-5">
-            {RHOZELAND_CAMPAIGNS.map((campaign, index) => (
-              <li key={campaign.id} id={campaign.id}>
-                <CoverCard
-                  id={campaign.id}
-                  to={campaign.href}
-                  cover={campaign.image}
-                  label={`Open ${campaign.title}`}
-                  index={index}
-                  proof={campaign.solscan ? { href: campaign.solscan, label: "On-chain · Solscan ↗" } : null}
-                >
-                  <h2 className="text-2xl leading-tight">{campaign.title}</h2>
-                  <p className="rz-cover-sub mt-2 text-sm">{campaign.summary}</p>
-                  {!campaign.solscan && <span className="rz-cover-chip mt-3 inline-flex">Pitch ready</span>}
-                  <div className="mt-3">
-                    <FollowPill id={`showcase-${campaign.id}`} followsYou={campaign.id === "cozal"} />
-                  </div>
-                </CoverCard>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {side === "artists" && <StudioCampaigns />}
 
       {side === "artists" && visibleArtists.length > 0 && (
         <ul className="rz-room-grid mt-6">

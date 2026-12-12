@@ -85,22 +85,40 @@ export function readRhozelandHandoff(params: URLSearchParams): HandoffDraft | nu
   };
 }
 
+function pickText(...values: Array<string | null | undefined>): string | null {
+  return values.find((value) => Boolean(value)) ?? null;
+}
+
+function publishedHandoffId(record: HandoffRecord | null): string | null {
+  if (!record || record.published === false) return null;
+  return record.id;
+}
+
+function pitchPath(id: string | null): string | null {
+  if (!id || !UUID_RE.test(id)) return null;
+  return `/pitch/${id}`;
+}
+
 export function mergeHandoff(draft: HandoffDraft, loaded: HandoffLoaded | null): HandoffView {
   const handoff = loaded?.handoff ?? null;
   const project = loaded?.project ?? null;
-  const fromRecord = !!(handoff || project);
-  const openId = project?.id || (handoff && handoff.published !== false ? handoff.id : null);
   return {
-    id: handoff?.id || project?.id || draft.id,
-    title: project?.title || handoff?.title || draft.title,
-    cover: project?.pitch_media_url || project?.cover_image_url || handoff?.cover_url || draft.cover,
-    creator: handoff?.creator_name || draft.creator,
-    pitch: project?.description || handoff?.pitch || draft.pitch,
+    id: pickText(handoff?.id, project?.id, draft.id),
+    title: pickText(project?.title, handoff?.title, draft.title),
+    cover: pickText(project?.pitch_media_url, project?.cover_image_url, handoff?.cover_url, draft.cover),
+    creator: pickText(handoff?.creator_name, draft.creator),
+    pitch: pickText(project?.description, handoff?.pitch, draft.pitch),
     goalCad: positive(project?.pitch_ask_cad ?? handoff?.goal_cad ?? draft.goalCad),
-    slug: handoff?.slug || draft.slug,
-    pitchPath: openId && UUID_RE.test(openId) ? `/pitch/${openId}` : null,
-    fromRecord,
+    slug: pickText(handoff?.slug, draft.slug),
+    pitchPath: pitchPath(project?.id ?? publishedHandoffId(handoff)),
+    fromRecord: Boolean(handoff || project),
   };
+}
+
+function savedHandoff(byId: { error: unknown; data: HandoffRecord | null }, byProject: { error: unknown; data: HandoffRecord[] | null }): HandoffRecord | null {
+  if (!byId.error && byId.data) return byId.data;
+  if (byProject.error || !Array.isArray(byProject.data)) return null;
+  return byProject.data[0] ?? null;
 }
 
 /** Best-effort read. A missing row or a locked table falls back to the URL. */
@@ -127,11 +145,7 @@ export async function loadRhozelandRecord(id: string): Promise<HandoffLoaded | n
         .limit(1),
     ]);
     const project = projectRes.error ? null : projectRes.data;
-    const handoff = !byId.error && byId.data
-      ? byId.data
-      : !byProject.error && Array.isArray(byProject.data) && byProject.data[0]
-        ? byProject.data[0]
-        : null;
+    const handoff = savedHandoff(byId, byProject);
     if (!project && !handoff) return null;
     return { project, handoff };
   } catch {
