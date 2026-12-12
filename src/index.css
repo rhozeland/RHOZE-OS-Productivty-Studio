@@ -4,13 +4,20 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Slow brand-color drift behind the home dive. */
+@keyframes rhoze-spectral {
+  0% { background-position: 0% 40%; }
+  50% { background-position: 100% 60%; }
+  100% { background-position: 0% 40%; }
+}
+
 @layer base {
   :root {
     --font-display: 'DM Serif Display', Georgia, serif;
     --font-body: 'Inter', -apple-system, sans-serif;
 
-    --background: 0 0% 96%;
-    --foreground: 0 0% 8%;
+    --background: 200 14% 96%;
+    --foreground: 345 6% 13%;
 
     --card: 0 0% 100%;
     --card-foreground: 0 0% 8%;
@@ -145,6 +152,7 @@
   body {
     @apply bg-background text-foreground;
     font-family: var(--font-body);
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

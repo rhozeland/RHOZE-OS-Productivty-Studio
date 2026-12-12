@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { rewriteShortDescription } from "@/lib/studio-copy";
+import { publicRhozeName } from "@/lib/rhoze-catalog";
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -131,7 +132,7 @@ const StudioDetailPage = () => {
         className="aspect-[2/1] rounded-2xl bg-muted overflow-hidden"
       >
         {studio.cover_image_url ? (
-          <img src={studio.cover_image_url} alt={studio.name} className="w-full h-full object-cover" />
+          <img src={studio.cover_image_url} alt={publicRhozeName(studio.name)} className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
             <Building2 className="h-16 w-16 text-muted-foreground/20" />
@@ -145,7 +146,7 @@ const StudioDetailPage = () => {
         <div className="lg:col-span-2 space-y-6">
           <div>
             <div className="flex items-start justify-between gap-3 mb-2">
-              <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground">{studio.name}</h1>
+              <h1 className="font-display text-2xl md:text-3xl font-bold text-foreground">{publicRhozeName(studio.name)}</h1>
             </div>
             <div className="flex items-center gap-4 text-sm text-muted-foreground flex-wrap">
               {(studio.city || studio.country) && (
@@ -371,7 +372,7 @@ const StudioDetailPage = () => {
           onOpenChange={setBookingOpen}
           studio={{
             id: studio.id,
-            name: studio.name,
+            name: publicRhozeName(studio.name),
             hourly_rate: studio.hourly_rate,
             daily_rate: studio.daily_rate,
             max_guests: studio.max_guests,
@@ -385,7 +386,7 @@ const StudioDetailPage = () => {
           open={dmOpen}
           onOpenChange={setDmOpen}
           recipientId={studio.owner_id}
-          recipientName={studio.name}
+          recipientName={publicRhozeName(studio.name)}
         />
       )}
     </div>

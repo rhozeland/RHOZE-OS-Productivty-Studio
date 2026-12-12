@@ -6,9 +6,12 @@
  * (bottom-right), and a hover-reveal "Back this" pill.
  */
 import { Link } from "react-router-dom";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Heart, Users, Rocket, Sparkles } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { isBlockedRhozeTitle } from "@/lib/rhoze-catalog";
+import { FollowPill, ProgressPill, TiltCard } from "@/components/motion/Tactile";
 
 type Owner = {
   display_name: string | null;
@@ -100,6 +103,8 @@ const ActiveProjectsLane = ({ limit = 12, title = "Building Now", eyebrow = "Liv
   });
 
   if (!isLoading && data.length === 0) return null;
+  const rows = data.filter((project) => !isBlockedRhozeTitle(project.title));
+  if (!isLoading && rows.length === 0) return null;
 
   return (
     <section className="space-y-3">
@@ -120,118 +125,75 @@ const ActiveProjectsLane = ({ limit = 12, title = "Building Now", eyebrow = "Liv
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {data.map((p) => {
-          const ownerName = p.owner?.display_name ?? p.owner?.username ?? "Creator";
-          const total = p.milestonesTotal;
-          const done = p.milestonesDone;
-          const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-          const supporters = p.cheer_count ?? 0;
-
-          return (
-            <Link
-              key={p.id}
-              to={`/release/${p.public_slug}`}
-              className="group relative rounded-2xl border border-border/60 bg-card/80 backdrop-blur-sm overflow-hidden transition-all hover:-translate-y-0.5 hover:shadow-xl hover:border-foreground/30 flex flex-col"
-            >
-
-              {/* Cover */}
-              <div
-                className="relative aspect-[16/10] w-full bg-muted"
-                style={
-                  p.cover_image_url
-                    ? undefined
-                    : {
-                        backgroundImage: `linear-gradient(135deg, ${p.cover_color ?? "hsl(292 84% 61%)"}, hsl(330 85% 60%))`,
-                      }
-                }
-              >
-                {p.cover_image_url && (
-                  <img
-                    src={p.cover_image_url}
-                    alt={p.title}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                )}
-
-                {/* Owner chip — top left */}
-                <div className="absolute top-2 left-2 inline-flex items-center gap-1.5 rounded-full bg-background/85 backdrop-blur-md border border-border/40 pl-0.5 pr-2 py-0.5 max-w-[75%]">
-                  {p.owner?.avatar_url ? (
-                    <img
-                      src={p.owner.avatar_url}
-                      alt={ownerName}
-                      className="h-5 w-5 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="h-5 w-5 rounded-full bg-muted grid place-items-center text-[9px] font-bold text-muted-foreground">
-                      {ownerName.slice(0, 1).toUpperCase()}
-                    </div>
-                  )}
-                  <span className="text-[11px] font-medium text-foreground truncate">
-                    {ownerName}
-                  </span>
-                </div>
-
-                {p.tokenize_ready && (
-                  <span className="absolute top-2 right-2 inline-flex items-center gap-1 rounded-full bg-foreground/90 text-background px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-                    <Rocket className="h-2.5 w-2.5" /> Coin
-                  </span>
-                )}
-
-                {/* Hover CTA */}
-                <div className="absolute inset-x-0 bottom-0 p-2 opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-200 bg-gradient-to-t from-black/70 to-transparent">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white text-foreground px-2.5 py-1 text-[11px] font-semibold shadow-md">
-                    <Sparkles className="h-3 w-3" /> Back this
-                  </span>
-                </div>
-              </div>
-
-              {/* Body */}
-              <div className="p-3 space-y-2.5 flex-1 flex flex-col">
-                <p className="text-sm font-bold text-foreground line-clamp-2 leading-snug">
-                  {p.title}
-                </p>
-
-                {/* Milestone progress */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[10px] text-muted-foreground">
-                    <span className="uppercase tracking-wider font-semibold">
-                      Milestones
-                    </span>
-                    <span className="tabular-nums">
-                      {total > 0 ? `${done} of ${total}` : "—"}
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full rounded-full bg-muted/70 overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-[width] duration-500"
-                      style={{
-                        width: `${pct}%`,
-                        backgroundImage:
-                          "linear-gradient(90deg, hsl(330 85% 60%), hsl(292 84% 61%), hsl(38 92% 55%))",
-                      }}
-                    />
-                  </div>
-                </div>
-
-                {/* Stats bottom-right */}
-                <div className="mt-auto flex items-center justify-end gap-3 pt-1 text-[11px] text-muted-foreground">
-                  <span className="inline-flex items-center gap-1" title="Supporters">
-                    <Users className="h-3 w-3" />
-                    <span className="tabular-nums">{supporters}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1" title="Likes">
-                    <Heart className="h-3 w-3" />
-                    <span className="tabular-nums">{supporters}</span>
-                  </span>
-                </div>
-              </div>
-            </Link>
-          );
-        })}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+        {rows.map((project) => (
+          <ActiveProjectCard key={project.id} project={project} />
+        ))}
       </div>
     </section>
   );
 };
+
+function ActiveProjectCard({ project }: { project: Row }) {
+  const [following, setFollowing] = useState(false);
+  const ownerName = project.owner?.display_name ?? project.owner?.username ?? "Creator";
+  const total = project.milestonesTotal;
+  const done = project.milestonesDone;
+  const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  const supporters = project.cheer_count ?? 0;
+
+  return (
+    <TiltCard
+      className="flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card/80 backdrop-blur-sm"
+      action={
+        <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-foreground shadow-md">
+          <Sparkles className="h-3 w-3" /> Back this
+        </span>
+      }
+    >
+      <Link to={`/release/${project.public_slug}`} className="block">
+        <div
+          className="relative aspect-[16/10] w-full bg-muted"
+          style={
+            project.cover_image_url
+              ? undefined
+              : {
+                  backgroundImage: `linear-gradient(135deg, ${project.cover_color ?? "hsl(292 84% 61%)"}, hsl(330 85% 60%))`,
+                }
+          }
+        >
+          {project.cover_image_url && (
+            <img src={project.cover_image_url} alt={project.title} className="absolute inset-0 h-full w-full object-cover" />
+          )}
+          <div className="absolute left-2 top-2 inline-flex max-w-[75%] items-center gap-1.5 rounded-full border border-border/40 bg-background/85 py-0.5 pl-0.5 pr-2 backdrop-blur-md">
+            <span className="truncate text-[11px] font-medium text-foreground">{ownerName}</span>
+          </div>
+          {project.tokenize_ready && (
+            <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-foreground/90 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-background">
+              <Rocket className="h-2.5 w-2.5" /> Coin
+            </span>
+          )}
+        </div>
+      </Link>
+      <div className="flex flex-1 flex-col space-y-2.5 p-3">
+        <div className="flex items-start justify-between gap-2">
+          <p className="line-clamp-2 text-sm font-bold leading-snug text-foreground">{project.title}</p>
+          <FollowPill following={following} onChange={setFollowing} />
+        </div>
+        <ProgressPill value={pct} label={total > 0 ? `${done} of ${total} milestones` : "Milestones"} />
+        <div className="mt-auto flex items-center justify-end gap-3 pt-1 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1" title="Supporters">
+            <Users className="h-3 w-3" />
+            <span className="tabular-nums">{supporters}</span>
+          </span>
+          <span className="inline-flex items-center gap-1" title="Likes">
+            <Heart className="h-3 w-3" />
+            <span className="tabular-nums">{supporters}</span>
+          </span>
+        </div>
+      </div>
+    </TiltCard>
+  );
+}
 
 export default ActiveProjectsLane;

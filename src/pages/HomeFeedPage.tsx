@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
 import { ArrowRight, Flame, Globe2, Loader2, MessageSquare, Play, Radio, Sparkles } from "lucide-react";
 import FlowModePage from "@/pages/FlowModePage";
+import DepthDiveExperience from "@/components/hero/DepthDiveExperience";
 import { useDiscoverFeatured } from "@/components/discover/useDiscoverFeatured";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCreatorXP } from "@/hooks/useCreatorXP";
@@ -427,7 +428,8 @@ const HomeFeedPage = () => {
 
 
   return (
-    <main className="relative min-h-[calc(100vh-3.5rem)] overflow-hidden bg-background pb-28">
+    <DepthDiveExperience>
+    <main className="relative min-h-[calc(100vh-3.5rem)] min-w-0 overflow-x-hidden bg-background pb-28">
       <div className="px-4 pt-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
           <AnimatePresence mode="wait">
@@ -470,8 +472,8 @@ const HomeFeedPage = () => {
       </div>
 
       {/* Docking menu */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4 sm:bottom-6">
-        <div className="pointer-events-auto flex items-center gap-1 rounded-full border border-border/60 bg-background/80 p-1.5 shadow-[0_24px_60px_-24px_hsl(var(--foreground)/0.4)] backdrop-blur-xl">
+      <div className="pointer-events-none fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 sm:bottom-6">
+        <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-border/60 bg-background/80 p-1.5 shadow-[0_24px_60px_-24px_hsl(var(--foreground)/0.4)] backdrop-blur-xl">
           {MODES.map((m) => {
             const active = mode === m.id;
             const Icon = m.icon;
@@ -483,7 +485,7 @@ const HomeFeedPage = () => {
                 aria-label={m.label}
                 aria-pressed={active}
                 className={cn(
-                  "relative flex h-10 items-center gap-2 rounded-full px-4 text-xs font-medium uppercase tracking-[0.16em] transition-colors",
+                  "relative flex min-h-11 items-center gap-2 rounded-full px-4 text-xs font-medium uppercase tracking-[0.16em] transition-colors",
                   active ? "text-background" : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -502,6 +504,7 @@ const HomeFeedPage = () => {
         </div>
       </div>
     </main>
+    </DepthDiveExperience>
   );
 };
 

@@ -331,7 +331,7 @@ const FeaturedTile = ({ project, token, isOwnProfile, displayName, onStart, onAt
             style={{ color: "var(--kb-accent)" }}
           >
             <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "var(--kb-accent)" }} />
-            ${token.ticker} · trade on pump.fun
+            ${token.ticker} · trade on Solana
           </a>
         ) : isOwnProfile ? (
           <button

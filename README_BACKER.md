@@ -84,7 +84,7 @@ supabase db push --project-ref puielauovddatgqvgxdy
 
 Also deploy `token-dashboard` with the other three functions. All four live under `supabase/functions/`.
 
-The demo rows are in `supabase/seed/backer_demo.sql`. Run that file yourself in the SQL editor. It is not a migration, so a database push will not insert it. It creates one pitch with a 1,000 CAD goal and no token, and one tokenized sample. Fill in your user id, and optionally the Devnet treasury and an existing mint, before you run it.
+The four verified campaigns are in `supabase/seed/backer_demo.sql`. Run that file yourself in the SQL editor. It is not a migration, so a database push will not insert it. It adds Rhozeland $RHOZE, Server Incognito, Cozal, and Ooak. Fill in your user id before you run it. Only $RHOZE is given a mint, because that address is already public.
 
 Optional, once, to see that the key is alive:
 

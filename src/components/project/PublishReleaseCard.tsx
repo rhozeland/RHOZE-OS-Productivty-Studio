@@ -23,7 +23,7 @@ interface Props {
   publicSlug: string | null;
   cheerCount: number;
   tokenizeReady: boolean;
-  /** Optional — used to pre-fill pump.fun's coin-create form. */
+  /** Optional — used to pre-fill Solana's coin-create form. */
   title?: string;
   description?: string | null;
 }

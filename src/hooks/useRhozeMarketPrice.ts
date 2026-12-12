@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { publicMarketSource } from "@/lib/rhoze-catalog";
 
 /**
  * Live on-chain $RHOZE market price (USD per token).
@@ -21,7 +22,7 @@ export interface RhozeMarketPrice {
   priceUsd: number;
   /** Best pair we found, or null if DexScreener returned nothing. */
   pairAddress: string | null;
-  /** Source label for UI ("Pump.fun", "Raydium", etc). */
+  /** Source label for UI ("Solana", "Raydium", etc). */
   source: string | null;
 }
 
@@ -29,10 +30,10 @@ export const useRhozeMarketPrice = () => {
   return useQuery<RhozeMarketPrice>({
     queryKey: ["rhoze-market-price", RHOZE_MINT],
     queryFn: async () => {
-      // 1) Jupiter Lite price API — pump.fun-aware, returns a price even
+      // 1) Jupiter Lite price API — Solana-aware, returns a price even
       //    before a token has migrated to Raydium. This is our primary
       //    source. DexScreener often returns `pairs: null` for low-liquidity
-      //    pump.fun tokens, which left users staring at "Market price
+      //    Solana tokens, which left users staring at "Market price
       //    loading…" forever.
       try {
         const res = await fetch(
@@ -46,7 +47,7 @@ export const useRhozeMarketPrice = () => {
             return {
               priceUsd: price,
               pairAddress: null,
-              source: entry?.launchpad ?? "Jupiter",
+              source: publicMarketSource(entry?.launchpad) ?? "Jupiter",
             };
           }
         }
@@ -73,7 +74,7 @@ export const useRhozeMarketPrice = () => {
             return {
               priceUsd: Number(best.priceUsd),
               pairAddress: best.pairAddress ?? null,
-              source: best.dexId ?? "DexScreener",
+              source: publicMarketSource(best.dexId) ?? "DexScreener",
             };
           }
         }

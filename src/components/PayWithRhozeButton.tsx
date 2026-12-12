@@ -6,16 +6,32 @@ import {
   getAssociatedTokenAddressSync,
   createTransferInstruction,
   createAssociatedTokenAccountInstruction,
-  TOKEN_PROGRAM_ID,
 } from "@solana/spl-token";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { getConnection } from "@/lib/solana";
+import { getDevnetConnection } from "@/lib/solana-devnet";
+import { getSolanaConfig } from "@/lib/solana-rhoze-config";
 import { toast } from "sonner";
 import { Loader2, Wallet, Coins } from "lucide-react";
 
-const RHOZE_MINT = new PublicKey("7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump");
-const TREASURY = new PublicKey("6znjR2ttDJ5c6ScePsE4jU8e2g29dChX7cCVk6xjizr");
+// Built from the safe DevNet config. A bad env string falls back instead of crashing the page.
+const solanaDefaults = getSolanaConfig();
+const safeKey = (value: string, fallback: string) => {
+  try {
+    return new PublicKey(value);
+  } catch {
+    return new PublicKey(fallback);
+  }
+};
+const RHOZE_MINT = safeKey(solanaDefaults.rhozeMint, "7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump");
+const TREASURY = safeKey(solanaDefaults.payoutAddress, "6znjR2ttDJ5c6ScePsE4jU8e2g29dChX7cCVk6xjizr");
+const TOKEN_PROGRAM = safeKey(solanaDefaults.tokenProgramId, "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+
+function clusterConnection() {
+  if (solanaDefaults.environment === "devnet") return getDevnetConnection();
+  return getConnection();
+}
 const RHOZE_DECIMALS = 6;
 
 interface PayWithRhozeButtonProps {
@@ -61,11 +77,11 @@ const PayWithRhozeButton = ({
     setLoading(true);
     try {
       setStatus("Building transaction...");
-      const connection = getConnection();
+      const connection = clusterConnection();
       const rawAmount = BigInt(Math.floor(tokenAmount * Math.pow(10, RHOZE_DECIMALS)));
 
-      const senderATA = getAssociatedTokenAddressSync(RHOZE_MINT, publicKey);
-      const treasuryATA = getAssociatedTokenAddressSync(RHOZE_MINT, TREASURY);
+      const senderATA = getAssociatedTokenAddressSync(RHOZE_MINT, publicKey, false, TOKEN_PROGRAM);
+      const treasuryATA = getAssociatedTokenAddressSync(RHOZE_MINT, TREASURY, false, TOKEN_PROGRAM);
 
       const transaction = new Transaction();
 
@@ -73,12 +89,12 @@ const PayWithRhozeButton = ({
       const treasuryATAInfo = await connection.getAccountInfo(treasuryATA);
       if (!treasuryATAInfo) {
         transaction.add(
-          createAssociatedTokenAccountInstruction(publicKey, treasuryATA, TREASURY, RHOZE_MINT)
+          createAssociatedTokenAccountInstruction(publicKey, treasuryATA, TREASURY, RHOZE_MINT, TOKEN_PROGRAM)
         );
       }
 
       transaction.add(
-        createTransferInstruction(senderATA, treasuryATA, publicKey, rawAmount)
+        createTransferInstruction(senderATA, treasuryATA, publicKey, rawAmount, [], TOKEN_PROGRAM)
       );
 
       const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash();

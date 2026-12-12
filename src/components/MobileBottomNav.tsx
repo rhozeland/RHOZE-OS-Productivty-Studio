@@ -1,48 +1,39 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Compass, TrendingUp, Gem, Layers } from "lucide-react";
+import { Home, Play, FolderKanban, Coins, Calendar } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useActiveRole } from "@/hooks/useActiveRole";
 
-const FAN_TABS = [
+const TABS = [
   { label: "Home", icon: Home, path: "/home" },
-  { label: "Discover", icon: Compass, path: "/discover" },
-  { label: "Charts", icon: TrendingUp, path: "/charts" },
-  { label: "Pass", icon: Gem, path: "/credits" },
+  { label: "Flow", icon: Play, path: "/flow" },
+  { label: "Projects", icon: FolderKanban, path: "/projects" },
+  { label: "Backer", icon: Coins, path: "/backer" },
+  { label: "Calendar", icon: Calendar, path: "/calendar" },
 ];
 
-const MUSICIAN_TABS = [
-  { label: "Home", icon: Home, path: "/home" },
-  { label: "Studio", icon: Layers, path: "/my-projects" },
-  { label: "Discover", icon: Compass, path: "/discover" },
-  { label: "Charts", icon: TrendingUp, path: "/charts" },
-  { label: "Pass", icon: Gem, path: "/credits" },
-];
-
+/** Phone bar. Five stops, each at least 44px tall, no sideways scroll. */
 const MobileBottomNav = () => {
   const { pathname } = useLocation();
-  const [role] = useActiveRole();
-  const tabs = role === "creator" ? MUSICIAN_TABS : FAN_TABS;
 
   return (
     <nav
-      className="md:hidden fixed bottom-0 inset-x-0 z-40 flex h-16 items-center justify-around border-t border-border bg-background/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-stretch justify-around border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden"
       aria-label="Primary"
     >
-      {tabs.map((t) => {
-        const active = pathname === t.path || pathname.startsWith(t.path + "/");
-        const Icon = t.icon;
+      {TABS.map((tab) => {
+        const active = pathname === tab.path || pathname.startsWith(tab.path + "/");
+        const Icon = tab.icon;
         return (
           <Link
-            key={t.path}
-            to={t.path}
+            key={tab.path}
+            to={tab.path}
             className={cn(
-              "flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-[10px] font-medium transition-colors",
-              active ? "text-primary" : "text-muted-foreground hover:text-foreground",
+              "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[10px] font-medium",
+              active ? "text-primary" : "text-muted-foreground",
             )}
             aria-current={active ? "page" : undefined}
           >
-            <Icon className={cn("h-5 w-5", active && "fill-primary/10")} strokeWidth={active ? 2.4 : 2} />
-            <span>{t.label}</span>
+            <Icon className="h-5 w-5" strokeWidth={active ? 2.4 : 2} />
+            <span className="truncate">{tab.label}</span>
           </Link>
         );
       })}

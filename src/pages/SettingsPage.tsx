@@ -656,7 +656,7 @@ const SettingsPage = () => {
         </div>
       </div>
 
-      {/* Linked Solana token (pump.fun discovery overlay) — admin review gated */}
+      {/* Linked Solana token (Solana discovery overlay) — admin review gated */}
       {(() => {
         const p = (profile as any) ?? {};
         const status: "none" | "pending" | "approved" | "rejected" = p.token_submission_status ?? "none";
@@ -680,7 +680,7 @@ const SettingsPage = () => {
               </span>
             </div>
             <p className="text-[11px] text-muted-foreground">
-              Paste your pump.fun mint — once submitted, Rhozeland admins review and approve so the network stays high-signal. We never custody or trade tokens.
+              Paste your Solana mint — once submitted, Rhozeland admins review and approve so the network stays high-signal. We never custody or trade tokens.
             </p>
             {status === "pending" && (pendingMint || pendingTicker) && (
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-[11px]">
@@ -704,7 +704,7 @@ const SettingsPage = () => {
                   const match = raw.match(/pump\.fun\/(?:coin\/)?([1-9A-HJ-NP-Za-km-z]{32,44})/i);
                   setTokenMint(match ? match[1] : raw);
                 }}
-                placeholder="pump.fun URL or mint address"
+                placeholder="Solana URL or mint address"
                 className="font-mono text-xs"
               />
               <Input

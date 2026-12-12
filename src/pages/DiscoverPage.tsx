@@ -17,6 +17,7 @@ import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Loader2, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SelectPills } from "@/components/motion/Tactile";
 import { supabase } from "@/integrations/supabase/client";
 import CoinsInMotionLane from "@/components/discover/CoinsInMotionLane";
 import ActiveProjectsLane from "@/components/discover/ActiveProjectsLane";
@@ -343,27 +344,13 @@ const DiscoverPage = () => {
       <ActiveProjectsLane limit={12} />
 
       {/* Sticky filter bar */}
-      <div className="sticky top-0 z-20 -mx-1 px-1 py-2 bg-background/85 backdrop-blur-md border-y border-border/60">
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
-          {FILTERS.map((f) => {
-            const active = filter === f.key;
-            return (
-              <button
-                key={f.key}
-                type="button"
-                onClick={() => setFilter(f.key)}
-                className={cn(
-                  "shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-all",
-                  active
-                    ? "bg-foreground text-background border-foreground shadow-sm"
-                    : "bg-background/70 text-foreground/80 border-border hover:border-foreground/30 hover:text-foreground",
-                )}
-              >
-                {f.label}
-              </button>
-            );
-          })}
-        </div>
+      <div className="sticky top-0 z-20 -mx-1 px-1 py-2 bg-background/85 backdrop-blur-md">
+        <SelectPills<FilterKey>
+          value={filter}
+          onChange={setFilter}
+          layoutId="discover-filters"
+          options={FILTERS.map((item) => ({ id: item.key, label: item.label }))}
+        />
       </div>
 
       {/* Filtered feed below */}

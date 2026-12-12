@@ -6,7 +6,7 @@
  *
  * Private data (only when viewing your own profile):
  *   - creator_subscriptions → creators they back monthly
- *   - creator_token_grants  → pump.fun coins they hold
+ *   - creator_token_grants  → Solana coins they hold
  */
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";

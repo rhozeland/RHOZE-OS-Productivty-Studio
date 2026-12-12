@@ -22,6 +22,9 @@ import PitchCardPage from "@/pages/PitchCardPage";
 import CollabDeskPage from "@/pages/CollabDeskPage";
 import ProjectCanvasPage from "@/pages/ProjectCanvasPage";
 import CalendarPage from "@/pages/CalendarPage";
+import LaunchHelperPage from "@/pages/LaunchHelperPage";
+import CampaignProofPage from "@/pages/CampaignProofPage";
+import CommunityBoard from "@/components/initiatives/CommunityBoard";
 // FlowModePage is the public Verified-IP browser.
 
 import CreatorsHubPage from "@/pages/CreatorsHubPage";
@@ -166,6 +169,8 @@ export const REGISTERED_ROUTE_PATHS: string[] = [
   "/pitch/:projectId",
   "/collab/:projectId",
   "/calendar",
+  "/launch-helper",
+  "/campaigns/:id",
   "/bookings",
   "/credits",
   "/purchases",
@@ -239,6 +244,16 @@ const RootEntry = () => {
   return <Navigate to="/home" replace />;
 };
 
+
+/** Projects, pitch, launch helper, and campaign proof. Kept outside App so the shell stays short. */
+const FlagshipRoutes = () => (
+  <>
+    <Route path="/projects" element={<CommunityBoard initialView="list" heading="Projects" lede="Rhozeland original projects and community work. Commercial client shoots stay on rhozeland.com." />} />
+    <Route path="/pitch" element={<CommunityBoard initialView="grid" heading="Pitch" lede="Pitch a Rhozeland initiative. Open one to back it, or start in the launch helper." />} />
+    <Route path="/launch-helper" element={<LaunchHelperPage />} />
+    <Route path="/campaigns/:id" element={<CampaignProofPage />} />
+  </>
+);
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -324,20 +339,15 @@ const App = () => (
                 <Route path="/studios/apply" element={<StudioApplicationPage />} />
                 <Route path="/studios/:id/manage" element={<StudioManagePage />} />
                 <Route path="/services" element={<ServicesPage />} />
-                {/* v7: Projects collapses into Inbox (next pass adds
-                    inline-expansion). Bare /projects redirects; the
-                    detail page stays live so existing thread links and
-                    deep-links from Tools tabs still resolve. */}
-                <Route path="/projects" element={<Navigate to="/messages?tab=projects" replace />} />
+                <FlagshipRoutes />
                 <Route path="/my-projects" element={<StudioPage />} />
                 <Route path="/studio" element={<StudioPage />} />
                 <Route path="/projects-legacy" element={<ProjectsPage />} />
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
-                {/* Rhozeland distribution. rhozeland.com sends a project_id to these two URLs. */}
                 <Route path="/pitch/:projectId" element={<PitchCardPage />} />
                 <Route path="/collab/:projectId" element={<ProtectedRoute><CollabDeskPage /></ProtectedRoute>} />
-                <Route path="/backer" element={<ProtectedRoute><BackerDeskPage /></ProtectedRoute>} />
-                <Route path="/backer/:projectId" element={<ProtectedRoute><BackerDeskPage /></ProtectedRoute>} />
+                <Route path="/backer" element={<BackerDeskPage />} />
+                <Route path="/backer/:projectId" element={<BackerDeskPage />} />
                 <Route path="/projects/:id/canvas" element={<ProjectCanvasPage />} />
                 {/* v11 Tier 3: public "build in public" release page. Owner
                     flips is_public on the project to surface this URL. */}
@@ -369,7 +379,7 @@ const App = () => (
                 <Route path="/launchpad/:id" element={<Navigate to="/discover" replace />} />
                 <Route path="/coin/:slug" element={<Navigate to="/discover" replace />} />
                 
-                <Route path="/smartboards" element={<Navigate to="/projects" replace />} />
+                <Route path="/smartboards" element={<CommunityBoard initialView="board" heading="SmartBoards" lede="Boards for Rhozeland initiatives. Empty demo boards are gone." />} />
                 <Route path="/smartboards/:id" element={<SmartboardDetailPage />} />
                 <Route path="/drop-rooms" element={<Navigate to="/projects" replace />} />
                 <Route path="/drop-rooms/:id" element={<DropRoomDetailPage />} />

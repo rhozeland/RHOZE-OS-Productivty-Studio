@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { REGIONS, type RegionMarket } from "@/lib/regions";
+import { isBlockedRhozeTitle, publicRhozeName } from "@/lib/rhoze-catalog";
 
 export type FeaturedKind = "artist" | "event" | "space";
 
@@ -490,7 +491,7 @@ export const useDiscoverFeatured = (marketFilter: RegionMarket | "All") => {
         kind: "event" as const,
         id: event.id,
         href: `/spaces/events/${event.id}`,
-        title: event.title,
+        title: publicRhozeName(event.title),
         subtitle: event.description ?? null,
         banner: event.cover_url_poster ?? event.cover_url ?? null,
         starts_at: event.starts_at,
@@ -505,7 +506,7 @@ export const useDiscoverFeatured = (marketFilter: RegionMarket | "All") => {
         kind: "space" as const,
         id: space.id,
         href: `/studios/${space.id}`,
-        title: space.name,
+        title: publicRhozeName(space.name),
         subtitle: space.short_description ?? null,
         banner: space.cover_image_url,
         location: [space.city, space.country].filter(Boolean).join(", ") || space.location || null,
@@ -528,7 +529,7 @@ export const useDiscoverFeatured = (marketFilter: RegionMarket | "All") => {
       if (eventSlides[i]) interleaved.push(eventSlides[i]);
       if (spaceSlides[i]) interleaved.push(spaceSlides[i]);
     }
-    return interleaved;
+    return interleaved.filter((slide) => !isBlockedRhozeTitle(slide.title));
   }, [artists, events, spaces, marketFilter]);
 
   const spotlights = useMemo<FeaturedSpotlight[]>(() => {

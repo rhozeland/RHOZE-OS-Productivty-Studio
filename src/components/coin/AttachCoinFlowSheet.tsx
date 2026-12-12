@@ -2,14 +2,14 @@
  * AttachCoinFlowSheet — new v11 attach-a-coin UX.
  *
  * Simple 4-step flow:
- *   1. Paste the pump.fun contract address → preview card (price, MC, 24h)
+ *   1. Paste the Solana contract address → preview card (price, MC, 24h)
  *   2. Choose target — Project or Content (a Flow post / work)
  *   3. Pick the specific project or work from a list
  *   4. Celebration screen with next-step CTAs
  *
  * Writes denormalized token metadata directly onto
  * `projects.linked_token_*` or `works.linked_token_*` so any
- * pump.fun mint can be attached without going through the
+ * Solana mint can be attached without going through the
  * admin-approved profile token slot.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -259,7 +259,7 @@ const AttachCoinFlowSheet = ({ open, onOpenChange, scope }: Props) => {
                   Paste the contract address
                 </SheetTitle>
                 <SheetDescription>
-                  Drop any pump.fun (or SPL) contract address. We'll pull the
+                  Drop any Solana (or SPL) contract address. We'll pull the
                   live coin info and let you attach it to a project or a track.
                 </SheetDescription>
               </SheetHeader>
@@ -288,7 +288,7 @@ const AttachCoinFlowSheet = ({ open, onOpenChange, scope }: Props) => {
                   {fetching ? "Fetching…" : "Preview coin"}
                 </Button>
                 <p className="text-[11px] text-muted-foreground/70 leading-relaxed pt-1">
-                  Data via pump.fun + Birdeye. Rhozeland never custodies the
+                  Data via Solana + Birdeye. Rhozeland never custodies the
                   token — attaching just tags your work with the coin.
                 </p>
               </div>
@@ -518,7 +518,7 @@ const CoinPreviewCard = ({ preview }: { preview: TokenPreview }) => {
           <div className="flex items-center gap-2">
             <div className="font-medium truncate">${preview.symbol}</div>
             <Badge variant="secondary" className="text-[10px] px-1.5 py-0">
-              pump.fun
+              Solana
             </Badge>
           </div>
           <div className="text-xs text-muted-foreground truncate">

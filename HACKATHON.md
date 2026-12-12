@@ -114,7 +114,7 @@ Checked 10 Dec 2026 against Supabase project `puielauovddatgqvgxdy` and the Lova
 - All seven functions answer **404**. They are in git and not deployed.
 - The live `projects` table has none of `devnet_treasury`, `pitch_ask_cad`, `backer_tokenized`, or `collab_platform_fee_bps`. The three migrations are not applied, so passes, splits, and project coins are not there either.
 - Lovable's Rhozeland Creator OS follows the branch `lovable/dev`, not `main`. Publishing that project does not pick up this desk until someone syncs `main` into it.
-- `supabase/seed/backer_demo.sql` is manual. It refuses to run until `owner_id` is a real user. Do not treat its sample titles as live market data.
+- `supabase/seed/backer_demo.sql` is manual. It refuses to run until `owner_id` is a real user. It only names Rhozeland $RHOZE, Server Incognito, Cozal, and Ooak.
 - The desk shows CoinGecko errors until `COINGECKO_API_KEY` is set. It does not invent a price.
 - The wallet app has to be on DevNet. Faucet SOL has no dollar value.
 

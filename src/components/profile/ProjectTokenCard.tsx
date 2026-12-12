@@ -4,10 +4,10 @@
  * Editorial "Live Project" card on creator profiles. Adds:
  *  - 3-stat row (Market Cap · Holders · 24h change)
  *  - 7d price sparkline (white line on the dark card)
- *  - Wallet-aware CTA: disconnected → pump.fun deeplink (unchanged);
+ *  - Wallet-aware CTA: disconnected → Solana deeplink (unchanged);
  *    Phantom/Solflare connected → in-app Jupiter swap (SOL → token).
  *
- * Read-only data still pulled via useCreatorTokenMetrics (pump.fun +
+ * Read-only data still pulled via useCreatorTokenMetrics (Solana +
  * Birdeye fallback). Swap path uses Jupiter v6 quote/swap endpoints —
  * Rhozeland never custodies; the wallet signs and broadcasts directly.
  */
@@ -250,7 +250,7 @@ const ProjectTokenCard = ({ creatorId, creatorName, className }: Props) => {
         </div>
 
         <p className="text-slate-400 text-xs leading-relaxed mb-3">
-          Back {name}'s work directly. Trade ${token.ticker} on pump.fun.
+          Back {name}'s work directly. Trade ${token.ticker} on Solana.
         </p>
 
         {/* 7d sparkline */}
@@ -271,14 +271,14 @@ const ProjectTokenCard = ({ creatorId, creatorName, className }: Props) => {
             rel="noopener noreferrer"
             className="group flex items-center justify-center gap-2 w-full py-3.5 bg-white text-slate-900 hover:bg-slate-100 transition-colors rounded-xl text-center font-black text-sm shadow-lg shadow-black/10"
           >
-            Back creator on pump.fun
+            Back creator on Solana
             <ExternalLink className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
           </a>
         )}
 
         <div className="mt-3 flex items-center justify-between opacity-60">
           <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">
-            Token trades on pump.fun. Price fluctuates with market activity.
+            Token trades on Solana. Price fluctuates with market activity.
           </span>
           <span className="font-mono text-[9px] text-slate-500 shrink-0 ml-2">
             {token.mint.slice(0, 4)}…{token.mint.slice(-4)}

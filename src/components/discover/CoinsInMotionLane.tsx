@@ -1,12 +1,12 @@
 /**
  * CoinsInMotionLane — v11 Tier 2 discovery surface.
  *
- * Pulls every profile that has linked a pump.fun token via
+ * Pulls every profile that has linked a Solana token via
  * `profiles.token_mint_address`, fans out to `useCreatorTokenMetrics` per
- * row (Birdeye → pump.fun → Jupiter), then ranks by absolute 24h price
+ * row (Birdeye → Solana → Jupiter), then ranks by absolute 24h price
  * change so both pumping and dumping coins surface as "in motion".
  *
- * Read-only — every card deeplinks to `pump.fun/coin/<mint>` for the trade
+ * Read-only — every card deeplinks to `Solana/coin/<mint>` for the trade
  * itself. No swap UI on Rhozeland.
  */
 import { KeyboardEvent, useMemo } from "react";
@@ -156,9 +156,9 @@ const CoinCard = ({ profile }: { profile: TokenProfile }) => {
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
           className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
-          title={`Trade $${ticker} on pump.fun`}
+          title={`Trade $${ticker} on Solana`}
         >
-          pump.fun <ExternalLink className="h-3 w-3" />
+          Solana <ExternalLink className="h-3 w-3" />
         </a>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { PublicKey } from "@solana/web3.js";
+import { LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -9,10 +9,41 @@ import {
   confirmTransaction,
   getConnection,
 } from "@/lib/solana";
+import {
+  confirmDevnetTransaction,
+  createDevnetTransfer,
+  getDevnetConnection,
+} from "@/lib/solana-devnet";
+import { getSolanaConfig } from "@/lib/solana-rhoze-config";
 import { toast } from "sonner";
 import { Loader2, Wallet } from "lucide-react";
 
-export const TREASURY_ADDRESS = "6znjR2ttDJ5c6ScePsE4jU8e2g29dChX7cCVk6xjizr";
+// Public DevNet treasury. Resolved through the safe config so a blank env never crashes the page.
+export const TREASURY_ADDRESS = getSolanaConfig().treasuryAddress;
+
+type SolSender = {
+  publicKey: import("@solana/web3.js").PublicKey;
+  sendTransaction: (transaction: import("@solana/web3.js").Transaction, connection: import("@solana/web3.js").Connection) => Promise<string>;
+};
+
+/** Send the booking SOL on the configured cluster. DevNet is the default. */
+async function submitSolPayment(sender: SolSender, solAmount: number, treasuryAddress: string, environment: string): Promise<string> {
+  const recipient = new PublicKey(treasuryAddress);
+  if (environment !== "devnet") {
+    const transaction = await createTransferTransaction(sender.publicKey, recipient, solAmount);
+    const signature = await sender.sendTransaction(transaction, getConnection());
+    await confirmTransaction(signature);
+    return signature;
+  }
+  const lamports = Math.round(solAmount * LAMPORTS_PER_SOL);
+  if (!Number.isInteger(lamports) || lamports <= 0) {
+    throw new Error("Enter a SOL amount greater than zero");
+  }
+  const transaction = await createDevnetTransfer(sender.publicKey, recipient, lamports);
+  const signature = await sender.sendTransaction(transaction, getDevnetConnection());
+  await confirmDevnetTransaction(signature);
+  return signature;
+}
 
 interface PaySolAndVerifyProps {
   solAmount: number;
@@ -47,6 +78,8 @@ const PaySolAndVerify = ({
   const { setVisible } = useWalletModal();
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState("");
+  // DevNet by default. This read never throws when mint, program, treasury, or payout env vars are unset.
+  const solanaConfig = getSolanaConfig();
 
   const handlePay = async () => {
     if (!publicKey) {
@@ -56,15 +89,13 @@ const PaySolAndVerify = ({
 
     setLoading(true);
     try {
-      // Step 1: Send SOL to treasury
       setStatus("Sending SOL...");
-      const recipient = new PublicKey(TREASURY_ADDRESS);
-      const transaction = await createTransferTransaction(publicKey, recipient, solAmount);
-      const signature = await sendTransaction(transaction, getConnection());
-
-      // Step 2: Wait for confirmation
-      setStatus("Confirming on-chain...");
-      await confirmTransaction(signature);
+      const signature = await submitSolPayment(
+        { publicKey, sendTransaction },
+        solAmount,
+        solanaConfig.treasuryAddress,
+        solanaConfig.environment,
+      );
 
       // Step 3: Verify on backend and credit user
       setStatus("Verifying & crediting...");

@@ -65,7 +65,7 @@ vi.mock("@/integrations/supabase/client", () => ({
           data: [
             {
               id: "project-1",
-              title: "Night Market EP",
+              title: "Server Incognito",
               description: "A short record.",
               pitch_ask_cad: 2500,
               pitch_media_url: null,
@@ -93,7 +93,7 @@ vi.mock("@/integrations/supabase/client", () => ({
               maybeSingle: async () => ({
                 data: {
                   id: "project-1",
-                  title: "Night Market EP",
+                  title: "Server Incognito",
                   description: "A short record.",
                   user_id: "owner-1",
                   linked_token_mint: "MintAddress11111111111111111111111111111111",
@@ -109,7 +109,7 @@ vi.mock("@/integrations/supabase/client", () => ({
                   data: [
                     {
                       id: "project-1",
-                      title: "Night Market EP",
+                      title: "Server Incognito",
                       description: "A short record.",
                       linked_token_ticker: "NIGHT",
                       linked_token_mint: "MintAddress11111111111111111111111111111111",
@@ -165,7 +165,7 @@ describe("Rhozeland Backer page", () => {
     renderAt("/backer");
     expect(await screen.findByRole("heading", { name: "Rhozeland Backer" })).toBeInTheDocument();
     expect(screen.getByText("Test network. No real funds. Not an investment.")).toBeInTheDocument();
-    expect(await screen.findByText("Night Market EP")).toBeInTheDocument();
+    expect(await screen.findByText("Server Incognito")).toBeInTheDocument();
   });
 
   it("shows the CoinGecko quote, a liquidity fail, and the Devnet settle button", async () => {

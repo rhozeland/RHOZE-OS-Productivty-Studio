@@ -23,6 +23,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { BackerFeedProject } from "@/lib/backer";
 import { formatCad } from "@/lib/backer-format";
 import { isValidSolanaAddress } from "@/lib/solana";
+import { isBlockedRhozeTitle } from "@/lib/rhoze-catalog";
+import CommunityBoard from "@/components/initiatives/CommunityBoard";
+import { FollowPill, ProgressPill, TiltCard } from "@/components/motion/Tactile";
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -46,6 +49,7 @@ const BackerFeed = () => {
   const [mint, setMint] = useState("");
   const [ticker, setTicker] = useState("");
   const [treasury, setTreasury] = useState("");
+  const [followed, setFollowed] = useState<Record<string, boolean>>({});
 
   const feed = useQuery({
     queryKey: ["backer-feed"],
@@ -126,49 +130,54 @@ const BackerFeed = () => {
       )}
 
       <ul className="mt-5 space-y-4">
-        {(feed.data ?? []).map((project, index) => {
+        {(feed.data ?? []).filter((project) => !isBlockedRhozeTitle(project.title)).map((project, index) => {
           const mediaUrl = project.pitch_media_url || project.cover_image_url;
+          const goal = project.pitch_ask_cad != null ? Number(project.pitch_ask_cad) : 0;
+          const backed = Number(project.backing_count) || 0;
+          const pct = goal > 0 ? Math.min(100, backed * 10) : 0;
           return (
-            <li key={project.id} className="backer-card" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
-              <Link
-                to={`/pitch/${project.id}`}
-                className="block overflow-hidden rounded-3xl border border-white/70 bg-white shadow-sm transition-transform duration-300 active:scale-[0.99]"
-              >
-                {mediaUrl ? (
-                  <img src={mediaUrl} alt="" className="aspect-[16/10] w-full object-cover" />
-                ) : (
-                  <div className="aspect-[16/10] w-full bg-gradient-to-br from-neutral-100 to-neutral-200" />
-                )}
-                <div className="space-y-1 px-4 py-3">
+            <li key={project.id} className="backer-card min-w-0" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
+              <TiltCard className="overflow-hidden rounded-3xl border border-white/70 bg-white shadow-sm">
+                <Link to={`/pitch/${project.id}`} className="block">
+                  {mediaUrl ? (
+                    <img src={mediaUrl} alt="" className="aspect-[16/10] w-full object-cover" />
+                  ) : (
+                    <div className="aspect-[16/10] w-full bg-gradient-to-br from-neutral-100 to-neutral-200" />
+                  )}
+                </Link>
+                <div className="space-y-3 px-4 py-3">
                   <div className="flex items-start justify-between gap-3">
-                    <h2 className="font-display text-2xl leading-tight">{project.title}</h2>
-                    {project.backer_tokenized && (
-                      <span className="rounded-full bg-neutral-950 px-2 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">
-                        {project.linked_token_ticker ? `$${project.linked_token_ticker}` : "Token"}
-                      </span>
-                    )}
+                    <Link to={`/pitch/${project.id}`} className="min-w-0">
+                      <h2 className="font-display text-2xl leading-tight">{project.title}</h2>
+                    </Link>
+                    <FollowPill
+                      following={!!followed[project.id]}
+                      onChange={(next) => setFollowed((current) => ({ ...current, [project.id]: next }))}
+                    />
                   </div>
                   {project.description && (
                     <p className="line-clamp-2 text-sm text-neutral-600">{project.description}</p>
                   )}
+                  <ProgressPill value={pct} label={goal > 0 ? `Goal ${formatCad(goal)}` : "No CAD goal yet"} />
                   <p className="text-xs text-neutral-500">
-                    {project.pitch_ask_cad != null ? `Goal ${formatCad(Number(project.pitch_ask_cad))}` : "No CAD goal yet"}
-                    {" · "}
-                    {Number(project.backing_count)} recent backing{Number(project.backing_count) === 1 ? "" : "s"}
+                    {backed} recent backing{backed === 1 ? "" : "s"}
                     {" · "}
                     {Number(project.view_count)} views
                   </p>
                 </div>
-              </Link>
+              </TiltCard>
             </li>
           );
         })}
       </ul>
 
-      {feed.data && feed.data.length === 0 && (
-        <p className="mt-6 text-sm text-neutral-600">
-          The feed is empty. Pitch a project and it will show up here.
-        </p>
+      {feed.data && feed.data.filter((project) => !isBlockedRhozeTitle(project.title)).length === 0 && (
+        <div className="mt-6">
+          <p className="text-sm text-neutral-600">No live pitches yet. These are the Rhozeland initiatives.</p>
+          <div className="mt-4">
+            <CommunityBoard initialView="list" heading="Community work" lede="Original Rhozeland projects only." />
+          </div>
+        </div>
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>

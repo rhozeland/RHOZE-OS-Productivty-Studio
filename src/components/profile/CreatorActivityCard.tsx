@@ -7,7 +7,7 @@
  *   • Backer milestone       (+15) → creator_subscriptions count crosses 10/25/50/100
  *
  * The header makes the value loop explicit: activity → Signal → demand for
- * the linked pump.fun token.
+ * the linked Solana token.
  */
 import { useQuery } from "@tanstack/react-query";
 import {

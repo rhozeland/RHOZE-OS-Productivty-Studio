@@ -22,6 +22,8 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { ChevronLeft, ChevronRight, Clock, X, CalendarDays, RefreshCw, Coins, CreditCard, Wallet, Check, Building2, FolderKanban, Bell, Pencil, Trash2, Plus, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getSolanaConfig } from "@/lib/solana-rhoze-config";
+import { SelectPills } from "@/components/motion/Tactile";
 import SquareCardForm, { SQUARE_LOCATION_ID } from "@/components/booking/SquareCardForm";
 import PaySolAndVerify from "@/components/PaySolAndVerify";
 import {
@@ -59,6 +61,8 @@ interface CalendarEvent {
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 8); // 8am - 8pm
 
 const CalendarPage = () => {
+  // Payment config is resolved up front so a blank production env cannot crash this route.
+  const solanaConfig = getSolanaConfig();
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -314,7 +318,7 @@ const CalendarPage = () => {
       const { error } = await supabase.from("bookings").insert({
         user_id: user.id,
         service_id: selectedService || null,
-        title: service?.title || "Studio Booking",
+        title: service?.title || "Creative hub booking",
         start_time: start.toISOString(),
         end_time: end.toISOString(),
         duration_hours: duration,
@@ -607,7 +611,7 @@ const CalendarPage = () => {
   const isOverMax = selectedDuration > maxDragHours;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6 overflow-x-hidden">
       {/* Service pre-selection banner */}
       {searchParams.get("service") && selectedServiceObj && (
         <div className="flex items-center gap-3 rounded-xl bg-primary/10 border border-primary/20 p-4">
@@ -707,15 +711,15 @@ const CalendarPage = () => {
       </div>
 
       {/* Calendar */}
-      <div className="surface-card p-6">
-        <div className="flex items-center justify-between mb-6">
+      <div className="surface-card min-w-0 p-3 sm:p-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => setCurrentDate(new Date())}>today</Button>
-            <Button variant="outline" size="icon" className="h-8 w-8"
+            <Button variant="outline" size="sm" className="min-h-11" onClick={() => setCurrentDate(new Date())}>today</Button>
+            <Button variant="outline" size="icon" className="h-11 w-11"
               onClick={() => setCurrentDate(viewMode === "month" ? subMonths(currentDate, 1) : subWeeks(currentDate, 1))}>
               <ChevronLeft className="h-4 w-4" />
             </Button>
-            <Button variant="outline" size="icon" className="h-8 w-8"
+            <Button variant="outline" size="icon" className="h-11 w-11"
               onClick={() => setCurrentDate(viewMode === "month" ? addMonths(currentDate, 1) : addWeeks(currentDate, 1))}>
               <ChevronRight className="h-4 w-4" />
             </Button>
@@ -727,28 +731,22 @@ const CalendarPage = () => {
               : `${format(weekDays[0], "MMM d")} – ${format(weekDays[4], "d, yyyy")}`}
           </h2>
 
-          <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
-            {(["month", "week"] as ViewMode[]).map((mode) => (
-              <button
-                key={mode}
-                onClick={() => setViewMode(mode)}
-                className={`px-3 py-1.5 text-sm font-medium rounded-md capitalize transition-colors ${
-                  viewMode === mode
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {mode}
-              </button>
-            ))}
-          </div>
+          <SelectPills<ViewMode>
+            value={viewMode}
+            onChange={setViewMode}
+            layoutId="calendar-view"
+            options={[
+              { id: "month", label: "Month" },
+              { id: "week", label: "Week" },
+            ]}
+          />
         </div>
 
         {/* Month view */}
         {viewMode === "month" && (
           <div className="grid grid-cols-7 border border-border rounded-lg overflow-hidden">
             {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => (
-              <div key={d} className="p-3 text-center text-sm font-medium text-muted-foreground bg-muted/30 border-b border-border">{d}</div>
+              <div key={d} className="border-b border-border bg-muted/30 p-1 text-center text-[10px] font-medium text-muted-foreground sm:p-3 sm:text-sm">{d}</div>
             ))}
             {paddedMonthDays.map((day, i) => {
               const items = day ? getItemsForDay(day) : { bookings: [], events: [], google: [] };
@@ -803,9 +801,10 @@ const CalendarPage = () => {
 
         {/* Week view with draggable slots */}
         {viewMode === "week" && (
+          <div className="overflow-x-auto">
           <div
             ref={gridRef}
-            className="grid border border-border rounded-lg overflow-hidden select-none"
+            className="grid min-w-[36rem] select-none overflow-hidden rounded-lg border border-border"
             style={{ gridTemplateColumns: "60px repeat(5, 1fr)" }}
             onMouseLeave={() => { if (isDragging) handleMouseUp(); }}
           >
@@ -883,6 +882,7 @@ const CalendarPage = () => {
                 })}
               </>
             ))}
+          </div>
           </div>
         )}
 
@@ -1070,7 +1070,7 @@ const CalendarPage = () => {
               {!eventType
                 ? "What would you like to do?"
                 : eventType === "studio"
-                ? "Book a Studio Session"
+                ? "Book a creative hub session"
                 : eventType === "project"
                 ? (editingEventId ? "Edit Project Session" : "Schedule Project Session")
                 : (editingEventId ? "Edit Reminder" : "Set a Reminder")}
@@ -1094,7 +1094,7 @@ const CalendarPage = () => {
           {!eventType && (
             <div className="grid gap-3">
               {[
-                { type: "studio" as EventType, icon: Building2, title: "Book a Studio", desc: "Browse studios and reserve a session", color: "bg-primary/10 text-primary" },
+                { type: "studio" as EventType, icon: Building2, title: "Book a creative hub", desc: "Reserve time in a Rhozeland content house", color: "bg-primary/10 text-primary" },
                 { type: "project" as EventType, icon: FolderKanban, title: "Project Session", desc: "Schedule time for a project", color: "bg-accent/10 text-accent-foreground" },
                 { type: "reminder" as EventType, icon: Bell, title: "Set a Reminder", desc: "Add a personal reminder to your calendar", color: "bg-muted text-muted-foreground" },
               ].map((opt) => (
@@ -1192,7 +1192,7 @@ const CalendarPage = () => {
                       <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10"><Wallet className="h-4 w-4 text-primary" /></div>
                       <div className="flex-1">
                         <p className="text-sm font-medium text-foreground">Pay with SOL</p>
-                        <p className="text-xs text-muted-foreground">~{((selectedServiceObj.non_member_rate ?? selectedServiceObj.credits_cost * 75) / 150).toFixed(4)} SOL</p>
+                        <p className="text-xs text-muted-foreground">~{((selectedServiceObj.non_member_rate ?? selectedServiceObj.credits_cost * 75) / 150).toFixed(4)} SOL on {solanaConfig.environment}</p>
                       </div>
                       {paymentMethod === "crypto" && <Check className="h-4 w-4 text-primary" />}
                     </button>
