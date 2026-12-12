@@ -11,12 +11,12 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { PublicKey } from "@solana/web3.js";
 import { ArrowLeft, Loader2, Wallet } from "lucide-react";
-import { toast } from "sonner";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
 import BackerFeed from "@/components/backer/BackerFeed";
 import BackerShell from "@/components/backer/BackerShell";
 import LiquidityBadge from "@/components/backer/LiquidityBadge";
-import QuotePanel from "@/components/backer/QuotePanel";
+import { BackerDetails, BackerEmpty, BackerNotice, BackerNotFound, DeskSkeleton, QuoteSkeleton, SectionSkeleton, isBusy, isProjectId, plainError } from "@/components/backer/BackerStates";
+import QuotePanel, { QuoteRateLines } from "@/components/backer/QuotePanel";
 import TokenDashboard from "@/components/backer/TokenDashboard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,13 +39,6 @@ const CURRENCIES: { id: BackerCurrency; label: string }[] = [
   { id: "usd", label: "USD" },
   { id: "sol", label: "SOL" },
 ];
-
-function friendlyDbError(message: string): string {
-  if (/backings|devnet_treasury|price_cache|schema cache/i.test(message)) {
-    return "The Backer desk tables are not on this database yet. Apply the migration, then reload.";
-  }
-  return message;
-}
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -99,7 +92,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
   const quoteQuery = useQuery({
     queryKey: ["coingecko-quote", amountNumber, currency, mint],
-    enabled: amountOk,
+    enabled: amountOk && !!project,
     staleTime: 30_000,
     retry: false,
     queryFn: () =>
@@ -112,7 +105,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
   const liquidityQuery = useQuery({
     queryKey: ["liquidity-check", mint],
-    enabled: !tokenized,
+    enabled: !!project && !!mint && !tokenized,
     staleTime: 60_000,
     retry: false,
     queryFn: () => invokeEdge<LiquidityCheck>("liquidity-check", { mint: mint ?? null }),
@@ -120,7 +113,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
   const dashboardQuery = useQuery({
     queryKey: ["token-dashboard", mint],
-    enabled: tokenized,
+    enabled: !!project && tokenized,
     staleTime: 60_000,
     retry: false,
     queryFn: () => invokeEdge<TokenDash>("token-dashboard", { mint }),
@@ -128,6 +121,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
   const totalsQuery = useQuery({
     queryKey: ["backer-totals", projectId],
+    enabled: !!project,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("backings")
@@ -148,7 +142,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
   const backingsQuery = useQuery({
     queryKey: ["backer-rows", projectId, user?.id],
-    enabled: !!user,
+    enabled: !!user && !!project,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("backings")
@@ -177,10 +171,9 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success(tokenizeOn ? "Token linked" : "Token dashboard hidden");
+
       queryClient.invalidateQueries({ queryKey: ["backer-project", projectId] });
     },
-    onError: (error: Error) => toast.error(friendlyDbError(error.message)),
   });
 
   const saveTreasury = useMutation({
@@ -196,10 +189,9 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
       if (error) throw error;
     },
     onSuccess: () => {
-      toast.success("Devnet treasury saved");
+
       queryClient.invalidateQueries({ queryKey: ["backer-project", projectId] });
     },
-    onError: (error: Error) => toast.error(friendlyDbError(error.message)),
   });
 
   const settle = useMutation({
@@ -278,12 +270,11 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
       setPhase("");
       // Keep the signature on screen so the Explorer link stays after the toast.
       setReceipt({ id: result.backingId, signature: result.signature, verified: true });
-      toast.success("Devnet transfer verified");
+
       queryClient.invalidateQueries({ queryKey: ["backer-rows", projectId] });
     },
-    onError: (error: Error) => {
+    onError: () => {
       setPhase("");
-      toast.error(friendlyDbError(error.message));
       queryClient.invalidateQueries({ queryKey: ["backer-rows", projectId] });
     },
   });
@@ -298,10 +289,9 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
     },
     onSuccess: () => {
       setReceipt((current) => (current ? { ...current, verified: true } : current));
-      toast.success("Devnet transfer verified");
+
       queryClient.invalidateQueries({ queryKey: ["backer-rows", projectId] });
     },
-    onError: (error: Error) => toast.error(error.message),
   });
 
   const quote = quoteQuery.data;
@@ -311,6 +301,10 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
   const mediaUrl = project?.pitch_media_url || project?.cover_image_url;
   const backed = totalsQuery.data ?? { count: 0, sol: 0, cad: 0 };
 
+  if (isBusy(projectQuery)) return <BackerShell><DeskSkeleton /></BackerShell>;
+  if (projectQuery.error) return <BackerShell><BackerNotice message={plainError(projectQuery.error, "This project couldn’t load.")} onRetry={() => { void projectQuery.refetch(); }} retrying={projectQuery.isFetching} /></BackerShell>;
+  if (!project) return <BackerShell><BackerNotFound /></BackerShell>;
+
   return (
     <BackerShell>
       <Link to="/backer" className="inline-flex items-center gap-1 text-sm text-neutral-600 hover:text-neutral-950">
@@ -319,13 +313,6 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
       <div className="mt-3 rounded-3xl border border-white/80 bg-white/95 p-4 shadow-sm sm:p-6">
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-neutral-500">RhozeOS</p>
         <h1 className="mt-2 font-display text-4xl">Rhozeland Backer</h1>
-        {projectQuery.isLoading && <p className="mt-4 text-sm text-neutral-500">Loading project…</p>}
-        {projectQuery.error && (
-          <p className="mt-4 text-sm text-red-700">{friendlyDbError((projectQuery.error as Error).message)}</p>
-        )}
-        {!projectQuery.isLoading && !project && (
-          <p className="mt-4 text-sm text-neutral-600">That project is not public, or it does not exist.</p>
-        )}
         {project && (
           <>
             <h2 className="mt-4 text-lg font-semibold">{project.title}</h2>
@@ -335,7 +322,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
             {mediaUrl && (
               <img src={mediaUrl} alt="" className="mt-4 aspect-[16/10] w-full rounded-2xl object-cover" />
             )}
-            {project.pitch_ask_cad != null && (
+            {Number.isFinite(Number(project.pitch_ask_cad)) && Number(project.pitch_ask_cad) > 0 && (
               <p className="mt-3 text-sm text-neutral-600">
                 Goal {Number(project.pitch_ask_cad).toLocaleString("en-CA", { style: "currency", currency: "CAD" })}
               </p>
@@ -347,6 +334,45 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
               <BackerDisclaimer />
             </div>
 
+            <label className="mt-6 block text-sm font-medium" htmlFor="backer-amount">
+              Amount
+            </label>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <Input
+                id="backer-amount"
+                inputMode="decimal"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+                className="border-neutral-300 bg-white text-neutral-950"
+              />
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-100 p-1">
+                {CURRENCIES.map((item) => (
+                  <Button
+                    variant="ghost"
+                    key={item.id}
+                    type="button"
+                    onClick={() => setCurrency(item.id)}
+                    className={`rounded-md px-3 py-2 text-sm font-medium ${
+                      currency === item.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground"
+                    }`}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-4">
+              {isBusy(quoteQuery) && <QuoteSkeleton />}
+              {quoteQuery.error && (
+                <BackerNotice message={plainError(quoteQuery.error, "Live prices couldn’t load.")} onRetry={() => { void quoteQuery.refetch(); }} retrying={quoteQuery.isFetching} />
+              )}
+              {!isBusy(quoteQuery) && !quoteQuery.error && quote && <QuotePanel quote={quote} />}
+            </div>
+
+            <BackerDetails className="mt-6">
+              {quote && <QuoteRateLines quote={quote} />}
+              {mint ? <p className="break-all text-sm text-muted-foreground">Linked token{project.linked_token_ticker ? ` · $${project.linked_token_ticker}` : ""}: {mint}</p> : <BackerEmpty message="You can back this project without a token." actionLabel="View pitch" to={`/pitch/${projectId}`} />}
             {isOwner && (
               <div className="mt-4 rounded-2xl border border-neutral-200 p-3">
                 <div className="flex items-center justify-between gap-3">
@@ -378,71 +404,21 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
 
             {tokenized && (
               <div className="mt-4">
-                {dashboardQuery.isFetching && <p className="text-sm text-neutral-500">Loading CoinGecko…</p>}
+                {(isBusy(dashboardQuery) || isBusy(totalsQuery)) && <SectionSkeleton />}
                 {dashboardQuery.error && (
-                  <p className="text-sm text-red-700">{(dashboardQuery.error as Error).message}</p>
+                  <BackerNotice message={plainError(dashboardQuery.error, "Token details couldn’t load.")} onRetry={() => { void dashboardQuery.refetch(); }} retrying={dashboardQuery.isFetching} />
                 )}
-                {dashboardQuery.data && <TokenDashboard dash={dashboardQuery.data} backed={backed} />}
+                {!isBusy(dashboardQuery) && !isBusy(totalsQuery) && !dashboardQuery.error && dashboardQuery.data && <TokenDashboard dash={dashboardQuery.data} backed={backed} />}
               </div>
             )}
 
-            <label className="mt-6 block text-sm font-medium" htmlFor="backer-amount">
-              Amount
-            </label>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <Input
-                id="backer-amount"
-                inputMode="decimal"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                className="border-neutral-300 bg-white text-neutral-950"
-              />
-              <div className="grid grid-cols-3 gap-1 rounded-lg bg-neutral-100 p-1">
-                {CURRENCIES.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setCurrency(item.id)}
-                    className={`rounded-md px-3 py-2 text-sm font-medium ${
-                      currency === item.id ? "bg-neutral-950 text-white" : "text-neutral-600"
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+            {mint && !tokenized && (
+              <div className="mt-4">
+                {isBusy(liquidityQuery) ? <SectionSkeleton /> : liquidityQuery.error ? (
+                  <BackerNotice message={plainError(liquidityQuery.error, "Token details couldn’t load.")} onRetry={() => { void liquidityQuery.refetch(); }} retrying={liquidityQuery.isFetching} />
+                ) : liquidityQuery.data?.pass != null ? <LiquidityBadge check={liquidityQuery.data} /> : null}
               </div>
-            </div>
-
-            <div className="mt-4">
-              {quoteQuery.isFetching && <p className="text-sm text-neutral-500">Asking CoinGecko…</p>}
-              {quoteQuery.error && (
-                <p className="text-sm text-red-700">{(quoteQuery.error as Error).message}</p>
-              )}
-              {quote && <QuotePanel quote={quote} />}
-            </div>
-
-            <div className="mt-4">
-              {!tokenized && !mint && (
-                <p className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm font-medium text-neutral-700">
-                  No token linked
-                </p>
-              )}
-              {!tokenized && mint && liquidityQuery.isFetching && (
-                <p className="text-sm text-neutral-500">Checking liquidity on CoinGecko…</p>
-              )}
-              {!tokenized && mint && liquidityQuery.error && (
-                <p className="text-sm text-red-700">{(liquidityQuery.error as Error).message}</p>
-              )}
-              {!tokenized && liquidityQuery.data?.pass != null && (
-                <LiquidityBadge check={liquidityQuery.data} />
-              )}
-              {!tokenized && mint && liquidityQuery.data?.pass == null && (
-                <p className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm font-medium text-neutral-700">
-                  No token linked
-                </p>
-              )}
-            </div>
-
+            )}
             <div className="mt-6 rounded-2xl border border-neutral-200 p-4">
               <h3 className="text-sm font-semibold">Devnet treasury</h3>
               <p className="mt-1 break-all font-mono text-xs text-neutral-600">{treasuryAddress}</p>
@@ -475,6 +451,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
               </p>
             </div>
 
+            </BackerDetails>
             <div className="sticky bottom-24 z-10 mt-6 rounded-2xl bg-white/95 p-2 shadow-sm backdrop-blur md:bottom-4">
               {!connected ? (
                 <Button type="button" className="w-full" onClick={() => setVisible(true)}>
@@ -524,6 +501,19 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
               )}
             </div>
 
+            {[
+              [totalsQuery, "Backing totals couldn’t load."],
+              [backingsQuery, "Recent backings couldn’t load."],
+            ].map(([query, message], index) => {
+              const state = query as typeof totalsQuery;
+              return isBusy(state) ? <SectionSkeleton key={index} /> : state.error ? <BackerNotice key={index} message={plainError(state.error, String(message))} onRetry={() => { void state.refetch(); }} retrying={state.isFetching} /> : null;
+            })}
+            {[
+              { state: saveTokenize, message: "The token link couldn’t save.", retry: () => saveTokenize.mutate() },
+              { state: saveTreasury, message: "The treasury couldn’t save.", retry: () => saveTreasury.mutate() },
+              { state: settle, message: "The transfer couldn’t finish. Check your wallet before retrying.", retry: () => settle.mutate() },
+              { state: retryVerify, message: "The transfer couldn’t be verified.", retry: () => retryVerify.mutate() },
+            ].map(({ state, message, retry }) => state.error ? <BackerNotice key={message} message={plainError(state.error, message)} onRetry={retry} retrying={state.isPending} /> : null)}
             {(backingsQuery.data?.length ?? 0) > 0 && (
               <ul className="mt-8 space-y-2 border-t border-neutral-200 pt-4">
                 {backingsQuery.data?.map((row) => (
@@ -531,10 +521,10 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                     <span>
                       <span className="font-medium capitalize">{row.status}</span>
                       <span className="text-neutral-500">
-                        {" "}· {Number(row.amount_sol)} SOL · {Number(row.amount_cad)} CAD · {Number(row.amount_usd)} USD
+                        {[ [row.amount_sol, "SOL"], [row.amount_cad, "CAD"], [row.amount_usd, "USD"] ].filter(([value]) => Number.isFinite(Number(value)) && Number(value) > 0).map(([value, label]) => ` · ${Number(value)} ${label}`).join("")}
                       </span>
                       {row.failure_reason && (
-                        <span className="block text-xs text-neutral-500">{row.failure_reason}</span>
+                        <span className="block text-xs text-neutral-500">{"This backing couldn’t finish."}</span>
                       )}
                     </span>
                     {row.tx_signature && (
@@ -567,7 +557,8 @@ const BackerDeskPage = () => {
       </BackerShell>
     );
   }
-  return <BackerDesk projectId={projectId} />;
+  if (!isProjectId(projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
+  return <BackerDesk key={projectId} projectId={projectId} />;
 };
 
 export default BackerDeskPage;
