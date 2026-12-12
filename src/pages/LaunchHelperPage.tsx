@@ -4,13 +4,13 @@
  * project. Only the project owner can link a mint, through the same
  * linked_token_* fields the Backer desk already writes.
  */
-import { spring } from "@/lib/motion";
+import { ProgressPill, SelectPill } from "@/components/motion/Tactile";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
-  ArrowLeft, ArrowRight, Banknote, Check, CircleHelp, Download, ExternalLink, Eye, HeartHandshake, ShieldAlert,
+  ArrowLeft, ArrowRight, Banknote, Check, CircleHelp, Download, Eye, HeartHandshake, ShieldAlert,
 } from "lucide-react";
 import BackerShell from "@/components/backer/BackerShell";
 import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
@@ -27,7 +27,7 @@ import { invokeEdge } from "@/lib/backer-api";
 import type { BackerQuote } from "@/lib/backer";
 import {
   DESCRIPTION_MAX, LAUNCH_RAILS_NOTE, LAUNCH_STEPS, TICKER_MAX, clampDescription, cleanTickerInput, deriveLaunchTicker,
-  isValidMint, launchCover, launchState, launchStep, launchUrl, linkedTokenPatch, projectLinks, tickerError,
+  isValidMint, launchCover, launchState, launchStep, linkedTokenPatch, projectLinks, tickerError,
 } from "@/lib/launch-helper";
 import { invalidateTokenAttachmentQueries } from "@/lib/token-attachment";
 
@@ -43,7 +43,7 @@ const GUIDE = [
   { icon: ShieldAlert, title: "What it isn’t", body: "Not a financial promise. No guaranteed value or returns, and Rhozeland doesn’t promise price or liquidity." },
 ];
 
-const CARD_TITLES = [HEADING, "Review your token package", "Launch on Solana", "Paste your mint to link it"];
+const CARD_TITLES = ["Create the project", "Pitch and goal", "Optional bonding-curve launch", "Live chart and curation hub"];
 
 const usd = (value: number) =>
   value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumSignificantDigits: 4 });
@@ -158,7 +158,6 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
   const tickerIssue = tickerError(ticker);
   const tokenUsd = priceQuery.data ? priceQuery.data.token?.usd ?? null : undefined;
   const state = launchState({ signedIn: !!user, mint, tokenUsd: priceQuery.error ? undefined : tokenUsd });
-  const outbound = launchUrl({ name: project.title, ticker, description: story, cover });
   const offset = reduceMotion ? 0 : step >= lastStep.current ? 28 : -28;
 
   // The project in the address always shows in the list, even when it is not among the latest.
@@ -201,33 +200,30 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
 
         <section className="rz-desk-section backer-card mt-4 flex flex-col" aria-label="RhozeOS Launch Helper">
           <div className="flex items-center justify-between gap-3">
-            <p className="rz-desk-meta">RhozeOS Launch Helper</p>
+            <p className="rz-desk-meta">Launch Helper · DevNet · Pre-Audit</p>
             <p className="rz-desk-meta tabular-nums" aria-live="polite">Step {step} of {LAUNCH_STEPS}</p>
           </div>
-          <ol className="relative mt-3 flex items-center" aria-label="Progress">
-            <li aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 overflow-hidden rounded-full bg-border">
-              <motion.span
-                className="block h-full rounded-full bg-foreground"
-                initial={false}
-                animate={{ width: `${(step / LAUNCH_STEPS) * 100}%` }}
-                transition={reduceMotion ? { duration: 0 } : spring}
-              />
-            </li>
+          {/* Four step choices. The highlight slides; the pill shows the real step. */}
+          <div className="mt-3 flex gap-2" aria-label="Progress">
             {CARD_TITLES.map((title, index) => {
               const number = index + 1;
               return (
-                <li key={title} className="flex-1">
-                  <button
-                    type="button"
-                    onClick={() => goTo(number)}
-                    aria-label={`Card ${number}: ${title}`}
-                    aria-current={number === step ? "step" : undefined}
-                    className="relative block h-5 w-full"
-                  />
-                </li>
+                <SelectPill
+                  key={title}
+                  active={number === step}
+                  layoutId="launch-helper-step"
+                  onClick={() => goTo(number)}
+                  ariaLabel={`Card ${number}: ${title}`}
+                  className="flex-1 px-2"
+                >
+                  {number}
+                </SelectPill>
               );
             })}
-          </ol>
+          </div>
+          <div className="mt-3">
+            <ProgressPill value={(step / LAUNCH_STEPS) * 100} label={`${step}/${LAUNCH_STEPS}`} />
+          </div>
 
           <div className="-mx-1 overflow-hidden px-1 pb-1">
             <AnimatePresence mode="wait" initial={false} custom={offset}>
@@ -253,25 +249,26 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
                           const on = item.id === projectId;
                           return (
                             <li key={item.id}>
-                              <Link
-                                to={`/launch-helper/${item.id}`}
+                              <SelectPill
+                                href={`/launch-helper/${item.id}`}
                                 replace
-                                aria-current={on ? "true" : undefined}
-                                className={`flex items-center gap-3 rounded-2xl border bg-card/80 p-2.5 transition-colors ${on ? "border-foreground" : "border-border hover:border-foreground/40"}`}
+                                active={on}
+                                layoutId="launch-helper-choice"
+                                className="h-auto w-full justify-start py-2"
                               >
-                                {item.cover ? (
-                                  <img src={item.cover} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
-                                ) : (
-                                  <span className="rz-cover-fallback h-11 w-11 shrink-0 rounded-xl" aria-hidden />
-                                )}
-                                <span className="min-w-0 flex-1">
-                                  <span className="block truncate text-sm font-medium">{item.title}</span>
-                                  {item.mine && <span className="block text-xs text-muted-foreground">Yours</span>}
+                                <span className="flex w-full items-center gap-3 text-left">
+                                  {item.cover ? (
+                                    <img src={item.cover} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                                  ) : (
+                                    <span className="rz-cover-fallback h-11 w-11 shrink-0 rounded-xl" aria-hidden />
+                                  )}
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm font-medium">{item.title}</span>
+                                    {item.mine && <span className="block text-xs opacity-70">Yours</span>}
+                                  </span>
+                                  {on && <Check className="h-3.5 w-3.5 shrink-0" />}
                                 </span>
-                                <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${on ? "bg-foreground text-background" : "border border-border"}`}>
-                                  {on && <Check className="h-3.5 w-3.5" />}
-                                </span>
-                              </Link>
+                              </SelectPill>
                             </li>
                           );
                         })}
@@ -381,15 +378,12 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
                         </li>
                       ))}
                     </ul>
-                    {tickerIssue ? (
-                      <Button type="button" className="mt-4 w-full" disabled>Launch on Solana</Button>
-                    ) : (
-                      <Button asChild className="mt-4 w-full gap-2">
-                        <a href={outbound} target="_blank" rel="noopener noreferrer">Launch on Solana <ExternalLink className="h-4 w-4" /></a>
-                      </Button>
-                    )}
-                    <p className="mt-2 text-center text-xs text-muted-foreground">Opens in a new tab. You launch with your own wallet there, then come back to link it.</p>
-                    <p className="mt-1 text-center text-xs text-muted-foreground">{LAUNCH_RAILS_NOTE}</p>
+                    <p className="mt-4 rounded-full bg-[#FAE704] px-3 py-1 text-center text-xs font-medium">DevNet · Pre-Audit</p>
+                    <p className="mt-3 text-sm text-muted-foreground">
+                      Optional bonding-curve launch and the first buy stay on Solana DevNet until the mainnet audit. Come back here and paste the mint.
+                    </p>
+                    <Button type="button" className="mt-4 w-full" onClick={() => goTo(4)}>Continue to the mint</Button>
+                    <p className="mt-2 text-center text-xs text-muted-foreground">{LAUNCH_RAILS_NOTE}</p>
                   </div>
                 )}
 

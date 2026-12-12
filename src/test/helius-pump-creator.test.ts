@@ -37,7 +37,7 @@ function response(payload: unknown): Response {
 }
 
 describe("getHeliusPumpCreatorWallet", () => {
-  it("queries the mint's history for successful Pump.fun create instructions", async () => {
+  it("queries the mint's history for successful Solana create instructions", async () => {
     const fetcher: typeof fetch = async (input, init) => {
       expect(String(input)).toContain("https://mainnet.helius-rpc.com/v1/parsed-events/scan");
       expect(String(input)).toContain("api-key=test-key");

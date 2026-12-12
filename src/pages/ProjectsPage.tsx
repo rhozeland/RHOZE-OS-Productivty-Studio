@@ -438,7 +438,7 @@ const ProjectsPage = () => {
         </motion.div>
       ) : (
         <motion.div
-          className={view === "grid" ? "grid gap-3 md:grid-cols-2 xl:grid-cols-3" : "grid gap-3"}
+          className={view === "list" ? "grid gap-3" : view === "board" ? "grid gap-4 sm:grid-cols-2" : "grid gap-3 md:grid-cols-2 xl:grid-cols-3"}
           variants={containerVariants}
           initial="hidden"
           animate="show"
@@ -456,7 +456,7 @@ const ProjectsPage = () => {
             const initial = (project.title || "?").trim().charAt(0).toUpperCase();
 
             return (
-              <motion.div key={project.id} variants={cardVariants} layout transition={spring}>
+              <motion.div key={project.id} variants={cardVariants} layout layoutId={`project-card-${project.id}`} transition={spring}>
                 <Link to={`/projects/${project.id}`} className="group block">
                   <div className="relative overflow-hidden rounded-2xl border border-border bg-card transition-all duration-300 hover:border-foreground/20 hover:shadow-[0_8px_30px_-12px_hsl(var(--foreground)/0.15)]">
                     {/* Hover glow tinted with the project's accent */}
@@ -465,7 +465,7 @@ const ProjectsPage = () => {
                       style={{ backgroundColor: accent }}
                     />
 
-                    <div className={`relative flex flex-col gap-4 p-4 sm:p-5 ${view === "grid" ? "" : "sm:flex-row sm:items-center sm:gap-5"}`}>
+                    <div className={`relative flex flex-col gap-4 p-4 sm:p-5 ${view === "list" ? "sm:flex-row sm:items-center sm:gap-5" : ""}`}>
                       {/* Avatar circle */}
                       <div
                         className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-display font-bold text-white shadow-sm"
@@ -516,7 +516,7 @@ const ProjectsPage = () => {
                       </div>
 
                       {/* Progress */}
-                      <div className={`flex w-full items-center gap-3 ${view === "grid" ? "" : "sm:w-48"}`}>
+                      <div className={`flex w-full items-center gap-3 ${view === "list" ? "sm:w-48" : ""}`}>
                         <div className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
                           <div
                             className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"

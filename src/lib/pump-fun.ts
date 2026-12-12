@@ -1,12 +1,12 @@
 /**
- * pump-fun.ts — shared deeplink builder for the pump.fun coin-create handoff.
+ * pump-fun.ts — shared deeplink builder for the Solana coin-create handoff.
  *
- * pump.fun reads `name`, `symbol`, `description`, and `image` from the URL
+ * Solana reads `name`, `symbol`, `description`, and `image` from the URL
  * query string on its /create page when it's available. We pre-fill those
  * from release / project metadata so the artist's coin launch feels native
- * to Rhozeland — one click and they're on pump.fun with a half-finished form.
+ * to Rhozeland — one click and they're on Solana with a half-finished form.
  *
- * If pump.fun ignores any param in the future, the fallback "Copy details"
+ * If Solana ignores any param in the future, the fallback "Copy details"
  * affordance on the release page lets the artist paste the JSON manually.
  */
 export interface PumpFunCreateInput {
@@ -20,7 +20,8 @@ export interface PumpFunCreateInput {
   imageUrl?: string | null;
 }
 
-export const PUMP_FUN_BASE = "https://pump.fun/create";
+/** In-app handoff. The launch stays inside Rhozeland on DevNet. */
+export const PUMP_FUN_BASE = "/launch-helper";
 
 const sanitizeSymbol = (raw: string) =>
   raw

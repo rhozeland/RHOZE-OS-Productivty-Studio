@@ -49,6 +49,23 @@ export class SolanaConfigError extends Error {
   }
 }
 
+/**
+ * Safe DevNet fills used only when a field is blank.
+ * The mint is the public $RHOZE mint. The program id is the standard SPL
+ * Token program. The wallet is the public Backer desk treasury. Payments,
+ * claims, and anchoring stay off, so these addresses are never a send target
+ * unless a caller turns a feature on and supplies its own keys.
+ */
+export const DEVNET_RHOZE_MINT = "7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump";
+export const SPL_TOKEN_PROGRAM_ID = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+export const DEVNET_FALLBACK_WALLET = "6znjR2ttDJ5c6ScePsE4jU8e2g29dChX7cCVk6xjizr";
+
+const blank = (value: string | undefined) => !value?.trim();
+
+/** Use the DevNet fill when the field was left empty and the fill is allowed. */
+const fillBlank = (value: string | undefined, fallback: string, allow: boolean) =>
+  blank(value) && allow ? fallback : value;
+
 const PRODUCTION_ENVIRONMENT: SolanaEnvironment = "mainnet";
 
 const isSolanaEnvironment = (
@@ -161,19 +178,31 @@ export const resolveSolanaConfig = (
   const issues: string[] = [];
   const { environment: resolvedEnvironment, cluster, rpcUrl } = connectionConfig;
 
-  const rhozeMint = parsePublicKey(input.rhozeMint, "rhozeMint", issues);
+  // Blank DevNet installs (calendar, booking, every route) must render.
+  // If a wallet was left empty, payments, claims, and anchoring stay off so
+  // a placeholder address is never a send target.
+  const onDevnet = resolvedEnvironment === "devnet";
+  const treasuryBlank = blank(input.treasuryAddress);
+  const payoutBlank = blank(input.payoutAddress);
+  const usingPlaceholderWallet = onDevnet && (treasuryBlank || payoutBlank);
+
+  const rhozeMint = parsePublicKey(
+    fillBlank(input.rhozeMint, DEVNET_RHOZE_MINT, onDevnet),
+    "rhozeMint",
+    issues,
+  );
   const tokenProgramId = parsePublicKey(
-    input.tokenProgramId,
+    fillBlank(input.tokenProgramId, SPL_TOKEN_PROGRAM_ID, onDevnet),
     "tokenProgramId",
     issues,
   );
   const treasuryAddress = parsePublicKey(
-    input.treasuryAddress,
+    fillBlank(input.treasuryAddress, DEVNET_FALLBACK_WALLET, onDevnet),
     "treasuryAddress",
     issues,
   );
   const payoutAddress = parsePublicKey(
-    input.payoutAddress,
+    fillBlank(input.payoutAddress, DEVNET_FALLBACK_WALLET, onDevnet),
     "payoutAddress",
     issues,
   );
@@ -200,16 +229,14 @@ export const resolveSolanaConfig = (
     rhozeDecimals,
     treasuryAddress,
     payoutAddress,
-    solPaymentsEnabled: parseBoolean(
-      input.solPaymentsEnabled,
-      parseBoolean(input.paymentsEnabled, false),
-    ),
-    rhozePaymentsEnabled: parseBoolean(
-      input.rhozePaymentsEnabled,
-      parseBoolean(input.paymentsEnabled, false),
-    ),
-    claimsEnabled: parseBoolean(input.claimsEnabled, false),
-    anchoringEnabled: parseBoolean(input.anchoringEnabled, false),
+    solPaymentsEnabled: usingPlaceholderWallet
+      ? false
+      : parseBoolean(input.solPaymentsEnabled, parseBoolean(input.paymentsEnabled, false)),
+    rhozePaymentsEnabled: usingPlaceholderWallet
+      ? false
+      : parseBoolean(input.rhozePaymentsEnabled, parseBoolean(input.paymentsEnabled, false)),
+    claimsEnabled: usingPlaceholderWallet ? false : parseBoolean(input.claimsEnabled, false),
+    anchoringEnabled: usingPlaceholderWallet ? false : parseBoolean(input.anchoringEnabled, false),
   };
 };
 

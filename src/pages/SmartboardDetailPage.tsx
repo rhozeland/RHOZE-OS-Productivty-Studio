@@ -55,6 +55,7 @@ import { PillDivider, PillTool, PillToolbar } from "@/components/canvas/PillTool
 import RemoveButton from "@/components/RemoveButton";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import { spring } from "@/lib/motion";
+import { SelectPill } from "@/components/motion/Tactile";
 
 const SmartboardDetailPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -81,6 +82,7 @@ const SmartboardDetailPage = () => {
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState("viewer");
   const [editMode, setEditMode] = useState(false);
+  const [tag, setTag] = useState("all");
   const [aboutOpen, setAboutOpen] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editDesc, setEditDesc] = useState("");
@@ -376,6 +378,9 @@ const SmartboardDetailPage = () => {
     }
   };
 
+  const boardTags = Array.from(new Set((items ?? []).map((item) => item.content_type).filter(Boolean)));
+  const visibleItems = (items ?? []).filter((item) => tag === "all" || item.content_type === tag);
+
   return (
     <div className="space-y-4">
       {/* Header */}
@@ -622,6 +627,16 @@ const SmartboardDetailPage = () => {
       <div className={`grid gap-4 pb-20 ${chatOpen ? "grid-cols-1 lg:grid-cols-3" : "grid-cols-1"}`} onClick={() => setSelectedId(null)}>
         {/* Multi-modal masonry grid */}
         <div className={chatOpen ? "lg:col-span-2" : ""}>
+          {boardTags.length > 0 && (
+            <div className="mb-4 flex max-w-full gap-2 overflow-x-auto" role="group" aria-label="SmartBoard tags">
+              <SelectPill active={tag === "all"} layoutId="smartboard-tag" onClick={() => setTag("all")}>All</SelectPill>
+              {boardTags.map((type) => (
+                <SelectPill key={type} active={tag === type} layoutId="smartboard-tag" onClick={() => setTag(type)} className="capitalize">
+                  {type}
+                </SelectPill>
+              ))}
+            </div>
+          )}
           {(!items || items.length === 0) ? (
             <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl bg-muted/20 border border-border">
               <StickyNote className="mb-3 h-10 w-10 text-muted-foreground/50" />
@@ -631,7 +646,7 @@ const SmartboardDetailPage = () => {
           ) : (
             <div className={editMode ? "flex flex-wrap gap-3" : "columns-2 md:columns-3 gap-3 space-y-3"}>
               <AnimatePresence>
-                {items.map((item, i) => {
+                {visibleItems.map((item, i) => {
                   const isImage = item.content_type === "image" && item.file_url;
                   const isVideo = item.content_type === "video" && item.file_url;
                   const isAudio = item.content_type === "audio" && item.file_url;

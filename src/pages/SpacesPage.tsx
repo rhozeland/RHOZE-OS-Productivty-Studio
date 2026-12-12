@@ -110,7 +110,7 @@ const SpacesPage = () => {
             Where the work happens.
           </h1>
           <p className="text-muted-foreground mt-1.5 text-sm max-w-lg">
-            Vetted physical studios you can book, and live digital rooms you can
+            Vetted rooms you can book, and live digital rooms you can
             jump into. Same Rhozeland network — two doors in.
           </p>
         </div>

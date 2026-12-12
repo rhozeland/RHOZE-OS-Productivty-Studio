@@ -4,7 +4,7 @@
  * Auto-detects which of three states applies based on the artist's data:
  *   STATE 1 — no projects yet → Follow-only
  *   STATE 2 — has projects, no coin → Back a stage (inline 3-step flow) + Follow
- *   STATE 3 — has an approved coin → Buy coin (pump.fun) + Back a stage + Follow
+ *   STATE 3 — has an approved coin → Buy coin (Solana) + Back a stage + Follow
  *
  * Visual styles, gradients, and tokens match the rest of the app — we reuse the
  * pink→fuchsia→amber primary gradient, the dark/zinc surfaces from Tokenize CTAs,
@@ -307,7 +307,7 @@ export default function SupportFlowSheet({
       <div className="relative">
         <div className="flex items-center justify-between mb-3">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-2 py-0.5 text-[10px] uppercase tracking-wider font-semibold text-amber-300">
-            <Coins className="h-3 w-3" /> On pump.fun
+            <Coins className="h-3 w-3" /> On Solana
           </span>
           <RewardPill>+{COIN_FIRST_BUY_REWARD} $RHOZE first buy</RewardPill>
         </div>
@@ -328,7 +328,7 @@ export default function SupportFlowSheet({
           size="lg"
           className="w-full gap-1.5 bg-white text-black hover:bg-white/90"
           onClick={() => {
-            window.open(`https://pump.fun/coin/${creator?.token_mint_address}`, "_blank", "noopener");
+            window.open(`https://solscan.io/token/${creator?.token_mint_address}`, "_blank", "noopener");
           }}
         >
           <Coins className="h-4 w-4" /> Buy ${ticker}

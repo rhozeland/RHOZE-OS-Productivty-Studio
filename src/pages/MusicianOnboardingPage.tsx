@@ -344,7 +344,7 @@ const MusicianOnboardingPage = () => {
                   </span>
                 </h1>
                 <p className="text-base sm:text-lg text-muted-foreground max-w-md mx-auto mb-10">
-                  Build in public. Get backed by fans. Launch your coin on pump.fun.
+                  Build in public. Get backed by fans. Launch your coin on Solana.
                 </p>
                 <Button
                   onClick={goNext}
@@ -379,7 +379,7 @@ const MusicianOnboardingPage = () => {
                     {[
                       { n: "1", Icon: Rocket, title: "Start a project publicly", body: "Plan your next release in the open — fans see every step." },
                       { n: "2", Icon: Users, title: "Fans back your milestones", body: "They cheer, share, and tune in as you ship each beat." },
-                      { n: "3", Icon: Coins, title: "Launch your coin. Get paid.", body: "When momentum hits, mint on pump.fun and reward early believers." },
+                      { n: "3", Icon: Coins, title: "Launch your coin. Get paid.", body: "When momentum hits, mint on Solana and reward early believers." },
                     ].map((s) => (
                       <li
                         key={s.n}

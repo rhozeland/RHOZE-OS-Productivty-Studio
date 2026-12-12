@@ -32,4 +32,4 @@ export const AR_ROSTER_BADGE = "On the Rhozeland Roster";
 /** Coin / token call-to-action copy (musician-first framing). */
 export const COIN_CTA = "Start your artist coin";
 export const COIN_CTA_SUB =
-  "Launch a $TICKER on pump.fun. Fans discover & trade it from your profile.";
+  "Launch a $TICKER on Solana. Fans discover & trade it from your profile.";

@@ -96,7 +96,7 @@ const STEPS = [
     icon: Coins,
     label: "Launch",
     title: "Drop the coin",
-    body: "Tokenize on pump.fun when you're ready. Fans back the work, you earn from every trade.",
+    body: "Tokenize on Solana when you're ready. Fans back the work, you earn from every trade.",
   },
 ];
 

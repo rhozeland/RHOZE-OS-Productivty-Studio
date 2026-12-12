@@ -193,7 +193,7 @@ const FlowCreatorPeek = ({ open, onOpenChange, creatorId, initial }: Props) => {
                 <CreatorReadinessCard creatorId={creatorId} memberSince={profile?.created_at} />
               </div>
 
-              {/* Read-only token discovery chip (no swap, deeplinks to pump.fun) */}
+              {/* Read-only token discovery chip (no swap, deeplinks to Solana) */}
               <div className="mb-6">
                 <TokenDiscoveryChip creatorId={creatorId} />
               </div>

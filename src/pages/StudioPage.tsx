@@ -1899,12 +1899,12 @@ function HoldingSection({ holdings }: { holdings: any[] }) {
                   </span>
                   {c.launch.mint_address ? (
                     <a
-                      href={`https://pump.fun/${c.launch.mint_address}`}
+                      href={`https://solscan.io/token/${c.launch.mint_address}`}
                       target="_blank"
                       rel="noreferrer"
                       className="text-[10px] underline-offset-2 hover:underline opacity-90"
                     >
-                      pump.fun ↗
+                      Solana ↗
                     </a>
                   ) : null}
                 </div>

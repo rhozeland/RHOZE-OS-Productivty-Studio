@@ -236,8 +236,8 @@ export default function CreatorTiersCard() {
             Token discovery chip
           </p>
           <p className="text-xs text-muted-foreground mt-0.5">
-            If you've launched a coin on pump.fun, show a small read-only chip on your profile
-            with live price and a "Trade on pump.fun" link. Turn off to hide it entirely — no
+            If you've launched a coin on Solana, show a small read-only chip on your profile
+            with live price and a "Trade on Solana" link. Turn off to hide it entirely — no
             trading or token UI will appear on your profile.
           </p>
         </div>

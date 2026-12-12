@@ -52,10 +52,10 @@ const StudiosPage = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-3xl font-bold text-foreground tracking-tight">
-            Studio Spaces
+            Rhozeland creative hub
           </h1>
           <p className="text-muted-foreground mt-1">
-            Find and book creative studios by the hour — recording, photo, video, and more.
+            Book a room in the Rhozeland creative hub — recording, photo, video, and more.
           </p>
         </div>
         {user && (

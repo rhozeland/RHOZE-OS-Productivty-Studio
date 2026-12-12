@@ -92,7 +92,7 @@ const ExploreStudiosPage = () => {
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6 py-8 space-y-6">
         <div>
-          <h1 className="font-display text-3xl font-bold text-foreground tracking-tight">Browse Studio Spaces</h1>
+          <h1 className="font-display text-3xl font-bold text-foreground tracking-tight">Rhozeland creative hub</h1>
           <p className="text-muted-foreground mt-1">Find the perfect creative space for your next project.</p>
         </div>
 

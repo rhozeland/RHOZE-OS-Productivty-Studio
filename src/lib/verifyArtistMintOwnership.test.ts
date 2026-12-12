@@ -90,7 +90,7 @@ describe("verifyArtistMintOwnership", () => {
     invoke.mockResolvedValueOnce({
       data: null,
       error: functionError(
-        "Connect the wallet used to launch this mint on Pump.fun.",
+        "Connect the wallet used to launch this mint on Solana.",
         "wallet_mismatch",
         409,
       ),
@@ -101,21 +101,21 @@ describe("verifyArtistMintOwnership", () => {
     ).rejects.toMatchObject({
       name: "ArtistMintOwnershipError",
       code: "wallet_mismatch",
-      message: "Connect the wallet used to launch this mint on Pump.fun.",
+      message: "Connect the wallet used to launch this mint on Solana.",
     });
     expect(signMessage).not.toHaveBeenCalled();
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    ["mint_not_found", "Pump.fun could not find this mint."],
+    ["mint_not_found", "Solana could not find this mint."],
     [
       "pump_lookup_failed",
-      "Could not retrieve token details from Pump.fun. Try again later.",
+      "Could not retrieve token details from Solana. Try again later.",
     ],
     [
       "pump_invalid_response",
-      "Pump.fun did not return a valid creator wallet.",
+      "Solana did not return a valid creator wallet.",
     ],
     ["wallet_lookup_failed", "Unable to retrieve the account wallet"],
     [

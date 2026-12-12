@@ -161,7 +161,7 @@ export default function PitchNewIdeaDialog({ open, onOpenChange }: Props) {
       .insert({
         client_id: user.id,
         summary: summaryBlob,
-        outcome: outcome.trim() || `Launch a pump.fun coin for "${title.trim()}" with Rhozeland A&R support`,
+        outcome: outcome.trim() || `Launch a Solana coin for "${title.trim()}" with Rhozeland A&R support`,
         category: "coin-launch",
         tier: "curated",
         attachments: [

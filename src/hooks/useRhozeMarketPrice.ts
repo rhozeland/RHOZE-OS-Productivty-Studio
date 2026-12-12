@@ -22,7 +22,7 @@ export interface RhozeMarketPrice {
   priceUsd: number;
   /** Best pair we found, or null if DexScreener returned nothing. */
   pairAddress: string | null;
-  /** Source label for UI ("Pump.fun", "Raydium", etc). */
+  /** Source label for UI ("Solana", "Raydium", etc). */
   source: string | null;
 }
 
@@ -32,10 +32,10 @@ export const useRhozeMarketPrice = () => {
     enabled: IS_MAINNET && RHOZE_MINT.length > 0,
     placeholderData: { priceUsd: 0, pairAddress: null, source: null },
     queryFn: async () => {
-      // 1) Jupiter Lite price API — pump.fun-aware, returns a price even
+      // 1) Jupiter Lite price API — Solana-aware, returns a price even
       //    before a token has migrated to Raydium. This is our primary
       //    source. DexScreener often returns `pairs: null` for low-liquidity
-      //    pump.fun tokens, which left users staring at "Market price
+      //    Solana tokens, which left users staring at "Market price
       //    loading…" forever.
       try {
         const res = await fetch(

@@ -317,7 +317,7 @@ const SupportPanel = ({
             </Button>
             {linkedTokenTicker && (
               <a
-                href={linkedTokenMint ? `https://pump.fun/coin/${linkedTokenMint}` : `https://pump.fun/board?q=${encodeURIComponent(linkedTokenTicker)}`}
+                href={linkedTokenMint ? `https://solscan.io/token/${linkedTokenMint}` : `https://solscan.io/token/${encodeURIComponent(linkedTokenTicker)}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/5 px-2.5 h-8 text-xs font-semibold hover:bg-emerald-500/10 transition"
@@ -397,8 +397,8 @@ const SupportPanel = ({
         <a
           href={
             linkedTokenMint
-              ? `https://pump.fun/coin/${linkedTokenMint}`
-              : `https://pump.fun/board?q=${encodeURIComponent(linkedTokenTicker)}`
+              ? `https://solscan.io/token/${linkedTokenMint}`
+              : `https://solscan.io/token/${encodeURIComponent(linkedTokenTicker)}`
           }
           target="_blank"
           rel="noopener noreferrer"
@@ -408,7 +408,7 @@ const SupportPanel = ({
             <Coins className="h-4 w-4 text-emerald-500" />
             <div>
               <div className="text-sm font-semibold">Buy ${linkedTokenTicker}</div>
-              <div className="text-[10px] text-muted-foreground">Trade on pump.fun</div>
+              <div className="text-[10px] text-muted-foreground">Trade on Solana</div>
             </div>
           </div>
           <Sparkles className="h-3.5 w-3.5 text-emerald-500" />

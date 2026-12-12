@@ -7,7 +7,7 @@
  * resolve. Renders:
  *   • ticker + truncated CA
  *   • live price (Jupiter price API v3, no key required) when available
- *   • "Trade on pump.fun ↗" deeplink
+ *   • "Trade on Solana ↗" deeplink
  *
  * Returns null if the creator hasn't linked a token (or opted out via
  * `show_token_chip = false`), so callers can drop it in unconditionally.
@@ -74,7 +74,7 @@ const TokenDiscoveryChip = ({ creatorId, className }: Props) => {
   if (!token) return null;
 
   const priceLabel = price != null ? fmtPrice(price) : null;
-  const pumpUrl = `https://pump.fun/coin/${token.mint}`;
+  const pumpUrl = `https://solscan.io/token/${token.mint}`;
 
   return (
     <a
@@ -86,7 +86,7 @@ const TokenDiscoveryChip = ({ creatorId, className }: Props) => {
         "px-3 py-1.5 text-xs hover:bg-card hover:border-border transition-colors max-w-full",
         className,
       )}
-      title={`Trade $${token.ticker} on pump.fun`}
+      title={`Trade $${token.ticker} on Solana`}
     >
       <Coins className="h-3.5 w-3.5 text-primary shrink-0" />
       <span className="tabular-nums font-medium text-foreground shrink-0">${token.ticker}</span>
@@ -97,7 +97,7 @@ const TokenDiscoveryChip = ({ creatorId, className }: Props) => {
         {trunc(token.mint)}
       </span>
       <span className="ml-auto inline-flex items-center gap-0.5 text-muted-foreground group-hover:text-foreground transition-colors shrink-0">
-        <span className="hidden sm:inline">pump.fun</span>
+        <span className="hidden sm:inline">Solana</span>
         <ExternalLink className="h-3 w-3" />
       </span>
     </a>

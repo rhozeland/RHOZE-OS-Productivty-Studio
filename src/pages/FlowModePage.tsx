@@ -56,6 +56,7 @@ import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { motion, AnimatePresence, useMotionValue, useTransform, PanInfo } from "framer-motion";
+import { SelectPill } from "@/components/motion/Tactile";
 import { toast } from "sonner";
 import { playSwipeSound } from "@/lib/swipe-sound";
 import FlowCard from "@/components/flow/FlowCard";
@@ -1233,6 +1234,22 @@ const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
     allItems.map((i: any) => i.user_id),
   );
 
+  const activeFlowCategory = feedScope === "all" || selectedCategories.length !== 1 ? "all" : selectedCategories[0];
+
+  const pickFlowCategory = (cat: string) => {
+    if (cat === "all") {
+      setSelectedCategories(CATEGORIES);
+      setPreferredCategories(CATEGORIES);
+      setFeedScope("all");
+      void persistFlowPrefs({ scope: "all", preferred: CATEGORIES });
+      return;
+    }
+    setSelectedCategories([cat]);
+    setPreferredCategories([cat]);
+    setFeedScope("preferred");
+    void persistFlowPrefs({ scope: "preferred", preferred: [cat] });
+  };
+
   const handleCalibrationSelect = (option: string) => {
     const updated = selectedCategories.includes(option)
       ? selectedCategories.filter((c) => c !== option)
@@ -1583,25 +1600,9 @@ const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
 
       {/* Top bar */}
       <div className="relative z-10 flex items-center justify-between gap-3 px-4 py-3 md:px-6">
-        <div className="flex items-center gap-0.5 rounded-full bg-card/60 backdrop-blur-sm border border-border/30 p-0.5">
-          <button
-            onClick={() => setViewMode("swipe")}
-            className={cn(
-              "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-              viewMode === "swipe" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Swipe
-          </button>
-          <button
-            onClick={() => setViewMode("browse")}
-            className={cn(
-              "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-              viewMode === "browse" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            Browse
-          </button>
+        <div className="flex items-center gap-1 rounded-full bg-card/60 p-1 backdrop-blur-sm">
+          <SelectPill active={viewMode === "swipe"} layoutId="flow-view-mode" onClick={() => setViewMode("swipe")}>Swipe</SelectPill>
+          <SelectPill active={viewMode === "browse"} layoutId="flow-view-mode" onClick={() => setViewMode("browse")}>Browse</SelectPill>
         </div>
 
         {/* v11 Pillar 7 (May 30 2026) — feed tabs hoisted into the top bar
@@ -1682,7 +1683,7 @@ const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
         <div className="flex items-center gap-1.5 shrink-0">
           <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="rounded-full bg-card/60 backdrop-blur-sm hover:bg-card/80 h-9 w-9">
+              <Button variant="ghost" size="icon" className="h-11 w-11 rounded-full bg-card/60 backdrop-blur-sm hover:bg-card/80">
                 <Settings2 className="h-4 w-4" />
               </Button>
             </SheetTrigger>
@@ -1823,7 +1824,7 @@ const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
             <Button
               variant="ghost"
               size="icon"
-              className="rounded-full bg-card/60 backdrop-blur-sm hover:bg-card/80 h-9 w-9"
+              className="h-11 w-11 rounded-full bg-card/60 backdrop-blur-sm hover:bg-card/80"
               onClick={() => setAddOpen(true)}
               aria-label="Add to Flow"
             >
@@ -1834,7 +1835,7 @@ const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
           <Button
             variant="ghost"
             size="icon"
-            className="rounded-full bg-card/60 backdrop-blur-sm hover:bg-card/80 h-9 w-9"
+            className="h-11 w-11 rounded-full bg-card/60 backdrop-blur-sm hover:bg-card/80"
             onClick={handleExitFlow}
             aria-label={embedded ? "Expand Flow Mode" : "Exit Flow Mode"}
             title={embedded ? "Expand Flow Mode" : "Exit Flow Mode"}
@@ -1844,7 +1845,15 @@ const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
         </div>
       </div>
 
-      {/* Feed tabs (All · Following) moved into the top bar above. */}
+      {/* Category choices. One pill slides to the active filter. */}
+      <div className="relative z-10 flex max-w-full gap-2 overflow-x-auto px-4 pb-2 md:px-6" role="group" aria-label="Categories">
+        <SelectPill active={activeFlowCategory === "all"} layoutId="flow-category" onClick={() => pickFlowCategory("all")}>All</SelectPill>
+        {CATEGORIES.map((cat) => (
+          <SelectPill key={cat} active={activeFlowCategory === cat} layoutId="flow-category" onClick={() => pickFlowCategory(cat)} className="capitalize">
+            {cat}
+          </SelectPill>
+        ))}
+      </div>
 
 
 

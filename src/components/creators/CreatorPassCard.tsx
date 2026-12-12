@@ -440,7 +440,7 @@ const BalanceCard = ({ balance, holdTier }: { balance: number; holdTier: TierId 
   // Live on-chain market price — NOT the internal top-up rate. Users were
   // confused because the old display showed 100k $RHOZE ≈ $1,000 (the rate
   // we *sell* credits at), while the same tokens trade for fractions of a
-  // cent on Pump.fun. We now show the real-world value.
+  // cent on Solana. We now show the real-world value.
   const { data: market } = useRhozeMarketPrice();
   const priceUsd = market?.priceUsd ?? 0;
   const usd = balance * priceUsd;

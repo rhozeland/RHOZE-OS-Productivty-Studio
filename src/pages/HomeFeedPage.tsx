@@ -11,6 +11,9 @@ import { useCreatorXP } from "@/hooks/useCreatorXP";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import type { RegionMarket } from "@/lib/regions";
+import { CampaignHub, DepthDiveGate } from "@/components/home/DepthDiveHero";
+import { ProgressPill } from "@/components/motion/Tactile";
+import { isBlockedPublicCopy } from "@/lib/public-showcase";
 
 const DiscoverGlobe = lazy(() => import("@/components/discover/DiscoverGlobe"));
 
@@ -88,18 +91,8 @@ const PassHeroCard = () => {
           <span>{totalXP} XP</span>
           <span>{nextLevelXP} XP</span>
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${progressPct}%` }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="h-full rounded-full"
-            style={{
-              background: `linear-gradient(90deg, hsl(${tierColor}), hsl(${tierColor} / 0.5))`,
-              boxShadow: `0 0 8px hsl(${tierColor} / 0.6)`,
-            }}
-          />
-        </div>
+        {/* Real pass progress. The pill rides the percentage that already exists. */}
+        <ProgressPill value={progressPct} label={`${Math.round(progressPct)}%`} />
       </div>
 
       {streak > 0 && (
@@ -274,7 +267,6 @@ const ProjectsProgressCard = () => {
             const total = p.total ?? 0;
             const done = p.done ?? 0;
             const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-            const accent = p.cover_color || "var(--primary)";
             return (
               <li key={p.id}>
                 <Link
@@ -287,14 +279,8 @@ const ProjectsProgressCard = () => {
                       {total > 0 ? `${done}/${total}` : "—"}
                     </span>
                   </div>
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full transition-all"
-                      style={{
-                        width: `${pct}%`,
-                        background: `linear-gradient(90deg, ${accent}, ${accent}88)`,
-                      }}
-                    />
+                  <div className="mt-1.5">
+                    <ProgressPill value={pct} label={total > 0 ? `${pct}%` : "Open"} />
                   </div>
                 </Link>
               </li>
@@ -341,10 +327,12 @@ const RecentActivityList = () => {
       const profileById = new Map(
         (profiles ?? []).map((profile) => [profile.user_id, profile.display_name || profile.username || null]),
       );
-      return rows.map((row) => ({
-        ...row,
-        ownerName: row.user_id ? profileById.get(row.user_id) ?? null : null,
-      }));
+      return rows
+        .filter((row) => !isBlockedPublicCopy(`${row.title ?? ""} ${row.vision ?? ""}`))
+        .map((row) => ({
+          ...row,
+          ownerName: row.user_id ? profileById.get(row.user_id) ?? null : null,
+        }));
     },
   });
 
@@ -427,9 +415,11 @@ const HomeFeedPage = () => {
 
 
   return (
-    <main className="relative min-h-[calc(100vh-3.5rem)] overflow-hidden bg-background pb-28">
+    <main className="relative min-h-[calc(100vh-3.5rem)] overflow-x-clip bg-background pb-28">
+      <DepthDiveGate />
       <div className="px-4 pt-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-6xl">
+          <CampaignHub />
           <AnimatePresence mode="wait">
             <motion.div
               key={mode}

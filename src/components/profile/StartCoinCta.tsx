@@ -2,8 +2,8 @@
  * StartCoinCta — v11 Tier 1 owner-only card on Profile.
  *
  * Renders when the profile owner is viewing their own profile and has NOT
- * yet linked a pump.fun token (`profiles.token_mint_address` is null).
- * The pump.fun create flow is the primary action; "Already have one?" links
+ * yet linked a Solana token (`profiles.token_mint_address` is null).
+ * The Solana create flow is the primary action; "Already have one?" links
  * to Settings → token submission where the existing approval gate lives.
  *
  * This is the single most-promoted CTA in the v11 framing: "Start a coin"
@@ -54,7 +54,7 @@ export default function StartCoinCta({ creatorName, className }: Props) {
               Start {creatorName ? `${creatorName}'s` : "your"} coin
             </h3>
             <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-              Launch a $TICKER on pump.fun and earn 5bps on every trade.
+              Launch a $TICKER on Solana and earn 5bps on every trade.
             </p>
           </div>
         </div>
@@ -65,7 +65,7 @@ export default function StartCoinCta({ creatorName, className }: Props) {
             className="w-full rounded-full gap-2"
             onClick={() => setOpen(true)}
           >
-            Launch on pump.fun
+            Launch on Solana
             <ArrowUpRight className="h-4 w-4" />
           </Button>
           <div className="flex flex-col gap-1.5">

@@ -6,7 +6,7 @@
  * Liquidity dropped (noisy + confusing for bonding-curve coins).
  *
  * Owner-only: extra "Open my rewards" CTA deeplinks the artist into
- * their pump.fun creator dashboard.
+ * their Solana creator dashboard.
  */
 import { Coins, TrendingUp, TrendingDown, ExternalLink, Star, Award } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -132,17 +132,17 @@ const CoinGalleryTile = ({ mint, ticker: ttk, isPrimary, isOwner, fallbackWallet
 
         <div className="space-y-1.5">
           <a
-            href={`https://pump.fun/coin/${mint}`}
+            href={`https://solscan.io/token/${mint}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex w-full items-center justify-center gap-1.5 h-10 rounded-xl bg-foreground hover:bg-foreground/90 text-background text-sm font-medium transition-colors"
           >
-            Trade ${ttk} on pump.fun
+            Trade ${ttk} on Solana
             <ExternalLink className="h-3.5 w-3.5" />
           </a>
           {isOwner && wallet && (
             <Button asChild variant="outline" size="sm" className="w-full gap-1.5 rounded-xl">
-              <a href={`https://pump.fun/profile/${wallet}`} target="_blank" rel="noopener noreferrer">
+              <a href={`https://solscan.io/account/${wallet}`} target="_blank" rel="noopener noreferrer">
                 <Award className="h-3.5 w-3.5" /> Open my rewards dashboard
               </a>
             </Button>
@@ -150,7 +150,7 @@ const CoinGalleryTile = ({ mint, ticker: ttk, isPrimary, isOwner, fallbackWallet
         </div>
 
         <p className="text-[10px] text-muted-foreground leading-relaxed">
-          Rewards estimate = volume × {CREATOR_REWARDS_BPS / 100}% (pump.fun creator-rewards rate).
+          Rewards estimate = volume × {CREATOR_REWARDS_BPS / 100}% (Solana creator-rewards rate).
           Rhozeland never custodies or guarantees any token.
         </p>
       </div>

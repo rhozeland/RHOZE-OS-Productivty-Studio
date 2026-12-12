@@ -1,7 +1,7 @@
 /**
  * ArSplitterGuidePage — public 3-step guide explaining how a Rhozeland Roster
- * artist sets up a Squads v4 multisig as their pump.fun creator wallet, so
- * pump.fun creator rewards stream into a shared address Rhozeland co-signs.
+ * artist sets up a Squads v4 multisig as their Solana creator wallet, so
+ * Solana creator rewards stream into a shared address Rhozeland co-signs.
  *
  * Zero on-chain code on our side — this page is process + a settings field
  * to record the splitter address inside the A&R intake.
@@ -28,9 +28,9 @@ const STEPS = [
   {
     n: 2,
     icon: ShieldCheck,
-    title: "Set the multisig as your pump.fun creator wallet",
-    body: "On pump.fun, open your coin's creator dashboard and update the creator-rewards destination to the Squads vault address (NOT the multisig manager — the vault PDA). Every buy/sell will now route the ~0.05% creator fee straight into the multisig instead of your personal wallet.",
-    cta: { label: "Open pump.fun", href: "https://pump.fun", external: true },
+    title: "Set the multisig as your Solana creator wallet",
+    body: "On Solana, open your coin's creator dashboard and update the creator-rewards destination to the Squads vault address (NOT the multisig manager — the vault PDA). Every buy/sell will now route the ~0.05% creator fee straight into the multisig instead of your personal wallet.",
+    cta: { label: "Open Solana", href: "https://solscan.io", external: true },
   },
   {
     n: 3,
@@ -52,7 +52,7 @@ const FAQ = [
   },
   {
     q: "What if I already launched my coin to my personal wallet?",
-    a: "You can still update the creator-rewards destination on pump.fun after launch. Set up the Squads multisig, then point your coin's creator wallet at it. Future rewards route to the multisig.",
+    a: "You can still update the creator-rewards destination on Solana after launch. Set up the Squads multisig, then point your coin's creator wallet at it. Future rewards route to the multisig.",
   },
   {
     q: "What share does Rhozeland take?",
@@ -85,7 +85,7 @@ export default function ArSplitterGuidePage() {
             .
           </h1>
           <p className="text-base text-muted-foreground leading-relaxed max-w-2xl">
-            Rhozeland Roster artists route their pump.fun creator-rewards
+            Rhozeland Roster artists route their Solana creator-rewards
             stream through a Squads multisig. Both sides sign every
             withdrawal. No middlemen, no platform-custody. Three steps,
             ~15 minutes.

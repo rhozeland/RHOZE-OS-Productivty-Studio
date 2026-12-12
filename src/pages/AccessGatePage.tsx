@@ -39,7 +39,7 @@ const timeline = [
 
 const features = [
   { icon: Fingerprint, title: "Verified IP", desc: "SHA-256 fingerprint, anchored on-chain." },
-  { icon: Coins, title: "Attach your coin", desc: "Link a pump.fun token. Holders unlock drops." },
+  { icon: Coins, title: "Attach your coin", desc: "Link a Solana token. Holders unlock drops." },
   { icon: Sparkles, title: "$RHOZE rewards", desc: "Every action drips credits." },
   { icon: Users, title: "Back projects", desc: "Fund releases. Sign on-chain. No middlemen." },
 ];
@@ -71,11 +71,11 @@ const whitepaperSections = [
   },
   {
     title: "03 · The Stack",
-    body: "Supabase-backed core, Solana for provenance and payments, pump.fun for creator token markets. SHA-256 fingerprinting on every work. Signed on-chain contracts for every collaboration. Non-custodial by design.",
+    body: "Supabase-backed core, Solana for provenance and payments, Solana for creator token markets. SHA-256 fingerprinting on every work. Signed on-chain contracts for every collaboration. Non-custodial by design.",
   },
   {
     title: "04 · The Economy",
-    body: "$RHOZE is the platform currency — earned through participation, spent on features, held to unlock tier perks. Creator coins are launched on pump.fun; we surface them, we don't mint them. Platform fees scale down with tier (15% → 7%).",
+    body: "$RHOZE is the platform currency — earned through participation, spent on features, held to unlock tier perks. Creator coins are launched on Solana; we surface them, we don't mint them. Platform fees scale down with tier (15% → 7%).",
   },
   {
     title: "05 · The Roadmap",

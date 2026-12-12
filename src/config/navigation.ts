@@ -61,7 +61,7 @@ export const NAV_ITEMS: NavItem[] = [
   // Sits beside Projects: a pitch is a project looking for backing.
   { id: "pitch", label: "Pitch Room", icon: Presentation, path: "/pitch" },
   { id: "flow", label: "Flow", icon: Waves, path: "/flow" },
-  { id: "backer", label: "Backer", icon: Coins, path: "/backer" },
+  { id: "backer", label: "Directory", icon: Coins, path: "/directory", matchPaths: ["/backer"] },
   { id: "smartboards", label: "SmartBoards", icon: Palette, path: "/smartboards" },
   { id: "profile", label: "Profile", icon: User, path: "/profile" },
   // Legacy / utility entries

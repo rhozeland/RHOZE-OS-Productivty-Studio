@@ -327,7 +327,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
           body: {
             amount_cents: Math.round(totalPrice * 100),
             currency: "USD",
-            description: `Rhozeland Studio: ${studio.name} — ${selectedDuration}h`,
+            description: `Rhozeland creative hub: ${studio.name} — ${selectedDuration}h`,
             source_id: token,
             location_id: SQUARE_LOCATION_ID,
           },

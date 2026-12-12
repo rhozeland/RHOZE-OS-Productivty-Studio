@@ -163,9 +163,15 @@ export async function loadFlowFeed(
     }
   }
 
-  return items.map((i) => ({
-    ...i,
-    profiles: profileMap.get(i.user_id) ?? null,
-  }));
+  return items
+    .filter((item) => {
+      const profile = profileMap.get(item.user_id);
+      const blob = `${JSON.stringify(item)} ${profile?.display_name ?? ""} ${profile?.username ?? ""}`;
+      return !/indol[eé]stic|pump\.fun|\$indo|steelo|annabelle|creative studio/i.test(blob);
+    })
+    .map((i) => ({
+      ...i,
+      profiles: profileMap.get(i.user_id) ?? null,
+    }));
 }
 

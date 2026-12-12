@@ -324,14 +324,14 @@ const FeaturedTile = ({ project, token, isOwnProfile, displayName, onStart, onAt
         style={{ borderColor: "rgba(255,255,255,0.15)", background: "rgba(0,0,0,0.35)", backdropFilter: "blur(8px)" }}>
         {showCoinChip ? (
           <a
-            href={`https://pump.fun/coin/${token.mint_address}`}
+            href={`https://solscan.io/token/${token.mint_address}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 font-bold hover:opacity-80 transition-opacity"
             style={{ color: "var(--kb-accent)" }}
           >
             <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: "var(--kb-accent)" }} />
-            ${token.ticker} · trade on pump.fun
+            ${token.ticker} · trade on Solana
           </a>
         ) : isOwnProfile ? (
           <button

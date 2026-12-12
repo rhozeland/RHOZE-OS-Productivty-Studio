@@ -116,8 +116,8 @@ describe("TokenAttachmentDialog", () => {
     mocks.attachExternal.mockResolvedValue({ token: { mint: "verified-mint", ticker: "VERIFIED" } });
     renderDialog(targetType);
 
-    fireEvent.click(screen.getByRole("button", { name: /External pump.fun token/i }));
-    fireEvent.change(screen.getByLabelText(/Pump.fun mint address/i), { target: { value: "Mint111111111111111111111111111111111111111" } });
+    fireEvent.click(screen.getByRole("button", { name: /External Solana token/i }));
+    fireEvent.change(screen.getByLabelText(/Solana mint address/i), { target: { value: "Mint111111111111111111111111111111111111111" } });
     fireEvent.click(screen.getByRole("button", { name: /Verify creator wallet and attach/i }));
 
     await waitFor(() => expect(mocks.attachExternal).toHaveBeenCalledWith({
@@ -143,8 +143,8 @@ describe("TokenAttachmentDialog", () => {
     mocks.attachExternal.mockRejectedValue(new WalletSignatureRejectedError());
     renderDialog("work");
 
-    fireEvent.click(screen.getByRole("button", { name: /External pump.fun token/i }));
-    fireEvent.change(screen.getByLabelText(/Pump.fun mint address/i), { target: { value: "Mint111111111111111111111111111111111111111" } });
+    fireEvent.click(screen.getByRole("button", { name: /External Solana token/i }));
+    fireEvent.change(screen.getByLabelText(/Solana mint address/i), { target: { value: "Mint111111111111111111111111111111111111111" } });
     fireEvent.click(screen.getByRole("button", { name: /Verify creator wallet and attach/i }));
 
     await waitFor(() => expect(mocks.toastInfo).toHaveBeenCalledWith("Wallet signature canceled. No token was attached."));
@@ -159,8 +159,8 @@ describe("TokenAttachmentDialog", () => {
     const { rerenderDialog } = renderDialog("work");
     expect(document.body.style.pointerEvents).toBe("none");
 
-    fireEvent.click(screen.getByRole("button", { name: /External pump.fun token/i }));
-    fireEvent.change(screen.getByLabelText(/Pump.fun mint address/i), { target: { value: mintAddress } });
+    fireEvent.click(screen.getByRole("button", { name: /External Solana token/i }));
+    fireEvent.change(screen.getByLabelText(/Solana mint address/i), { target: { value: mintAddress } });
     fireEvent.click(screen.getByRole("button", { name: /Verify creator wallet and attach/i }));
 
     await waitFor(() => expect(mocks.attachExternal).toHaveBeenCalledTimes(1));
@@ -178,7 +178,7 @@ describe("TokenAttachmentDialog", () => {
 
     act(() => rerenderDialog());
 
-    expect(screen.queryByLabelText(/Pump.fun mint address/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Solana mint address/i)).not.toBeInTheDocument();
     expect(document.body.style.pointerEvents).not.toBe("none");
     expect(walletOption).toHaveFocus();
     expect(mocks.attachExternal).toHaveBeenCalledTimes(1);
@@ -186,7 +186,7 @@ describe("TokenAttachmentDialog", () => {
     mocks.walletModalVisible = false;
     act(() => rerenderDialog());
 
-    expect(screen.getByLabelText(/Pump.fun mint address/i)).toHaveValue(mintAddress);
+    expect(screen.getByLabelText(/Solana mint address/i)).toHaveValue(mintAddress);
     expect(document.body.style.pointerEvents).toBe("none");
     expect(mocks.attachExternal).toHaveBeenCalledTimes(1);
 
@@ -206,8 +206,8 @@ describe("TokenAttachmentDialog", () => {
     mocks.attachExternal.mockRejectedValue(new Error("External verification service unavailable"));
     renderDialog("project");
 
-    fireEvent.click(screen.getByRole("button", { name: /External pump.fun token/i }));
-    fireEvent.change(screen.getByLabelText(/Pump.fun mint address/i), { target: { value: "Mint111111111111111111111111111111111111111" } });
+    fireEvent.click(screen.getByRole("button", { name: /External Solana token/i }));
+    fireEvent.change(screen.getByLabelText(/Solana mint address/i), { target: { value: "Mint111111111111111111111111111111111111111" } });
     fireEvent.click(screen.getByRole("button", { name: /Verify creator wallet and attach/i }));
 
     await waitFor(() => expect(mocks.toastError).toHaveBeenCalledWith("External verification service unavailable"));

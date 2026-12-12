@@ -4,7 +4,7 @@
  * RLS reminder: `coin_holdings` is only readable by the holder themself
  * or the launch creator. So:
  *   - If the viewer is the creator → show full list with profiles.
- *   - Otherwise → show a privacy notice (matches pump.fun's lightweight
+ *   - Otherwise → show a privacy notice (matches Solana's lightweight
  *     "you can see your own position" model in the right column).
  */
 import { useQuery } from "@tanstack/react-query";
