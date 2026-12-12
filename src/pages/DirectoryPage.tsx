@@ -51,9 +51,15 @@ const DirectoryPage = () => {
             <h2 className="mt-1 text-2xl font-medium">{entry.name}</h2>
             <p className="mt-2 text-sm text-muted-foreground">{entry.blurb}</p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link to={entry.href} className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
-                Collaborate
-              </Link>
+              {entry.href.startsWith("http") ? (
+                <a href={entry.href} className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
+                  Visit the studio
+                </a>
+              ) : (
+                <Link to={entry.href} className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
+                  Collaborate
+                </Link>
+              )}
               <button
                 type="button"
                 className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm"

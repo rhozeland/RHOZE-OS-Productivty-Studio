@@ -4,7 +4,6 @@ import {
   FolderKanban,
 
   MessageSquare,
-  Palette,
   Radio,
 
   CreditCard,
@@ -15,7 +14,6 @@ import {
   Sparkles,
   Coins,
   Compass,
-  Waves,
   Presentation,
   type LucideIcon,
 } from "lucide-react";
@@ -59,9 +57,7 @@ export const NAV_ITEMS: NavItem[] = [
   // Pitch Room — public two-sided board (artists pitching, brands calling).
   // Sits beside Projects: a pitch is a project looking for backing.
   { id: "pitch", label: "Pitch Room", icon: Presentation, path: "/pitch" },
-  { id: "flow", label: "Flow", icon: Waves, path: "/flow" },
   { id: "backer", label: "Directory", icon: Coins, path: "/directory", matchPaths: ["/backer"] },
-  { id: "smartboards", label: "SmartBoards", icon: Palette, path: "/smartboards" },
   { id: "profile", label: "Profile", icon: User, path: "/profile" },
   // Legacy / utility entries
   
@@ -174,13 +170,8 @@ export interface NavAlias {
  *   - no duplicate `from` entries across NAV_ITEMS.matchPaths + EXTRA_ALIASES
  */
 export const EXTRA_ALIASES: NavAlias[] = [
-  // Smartboards / Drop Rooms index routes are absorbed by Projects.
-  // Detail routes (/smartboards/:id, /drop-rooms/:id) remain mounted in
-  // App.tsx for direct access from the project Tools panel.
-  //
-  // /flow is intentionally NOT aliased — Flow Mode is a first-class page
-  // again as the public browser for fingerprinted creative IP. The Tools
-  // tab inside Projects still links to it via a real route.
+  // Flow and SmartBoards redirect from their own routes in app-routes.
+  // A prefix alias would keep the suffix (/smartboards/:id -> /home/:id).
 ];
 
 /**

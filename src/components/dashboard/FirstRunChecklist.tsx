@@ -102,8 +102,8 @@ const FirstRunChecklist = () => {
         label: isFan ? "Discover a creator" : "Share something",
         helper: isFan
           ? "Find someone rising early before everyone else does"
-          : "Post a track, image, or work-in-progress to the Flow feed.",
-        href: isFan ? "/discover" : "/flow",
+          : "Open a project in the Pitch Room.",
+        href: isFan ? "/discover" : "/pitch",
         icon: isFan ? Sparkles : Flame,
       },
 

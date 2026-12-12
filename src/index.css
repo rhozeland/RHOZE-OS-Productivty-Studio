@@ -534,7 +534,16 @@
 .rz-inspector { background-color: hsl(var(--card) / .86); border-color: hsl(var(--glass-border)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 24px 60px -28px hsl(var(--brand-ink) / .45); }
 @media (prefers-reduced-motion: reduce) { .rz-canvas-glow { animation: none; } }
 
-/* Light-mode depth dive: a slow wash of the five brand hues, and the enter sphere. */
+/* Light-mode depth dive: a slow wash of the brand hues, and the enter sphere. */
+.rhoze-stage {
+  background:
+    radial-gradient(42% 36% at 8% 8%, #F24CAE2e, transparent 68%),
+    radial-gradient(38% 34% at 96% 4%, #7CD5F038, transparent 70%),
+    radial-gradient(36% 32% at 88% 92%, #F78D1128, transparent 68%),
+    radial-gradient(34% 30% at 6% 90%, #70CDA92e, transparent 70%),
+    radial-gradient(26% 22% at 48% 42%, #FAE70422, transparent 70%),
+    linear-gradient(180deg, #f7f4ef 0%, #eef4f7 46%, #f6f1ea 100%);
+}
 .rhoze-spectral {
   background:
     radial-gradient(40% 36% at 12% 20%, #F24CAE55, transparent 70%),

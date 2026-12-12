@@ -34,7 +34,7 @@ describe("NAV_SHORTCUTS table", () => {
       "discover",
       "projects",
       "calendar",
-      "flow",
+      "pitch",
     ]);
   });
 
@@ -56,7 +56,7 @@ describe("decideShortcut — Alt chords", () => {
     ["1", "/discover"],
     ["2", "/projects"],
     ["3", "/calendar"],
-    ["4", "/flow"],
+    ["4", "/pitch"],
   ])("Alt+%s navigates to %s", (key, path) => {
     const action = decideShortcut(ev({ key, altKey: true }), false);
     expect(action).toEqual({ kind: "navigate", path, via: "chord" });
@@ -92,7 +92,7 @@ describe("decideShortcut — leader sequence", () => {
     ["d", "/discover"],
     ["p", "/projects"],
     ["c", "/calendar"],
-    ["f", "/flow"],
+    ["r", "/pitch"],
   ])("'g' then '%s' navigates to %s", (key, path) => {
     expect(decideShortcut(ev({ key }), true)).toEqual({
       kind: "navigate",

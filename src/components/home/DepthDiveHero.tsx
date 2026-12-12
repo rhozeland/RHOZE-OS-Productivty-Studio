@@ -2,18 +2,16 @@
  * Condensed light-mode entrance. Scroll carries the headline into the
  * project flow. Skip remembers this session and never traps the visitor.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
-import { AnimatePresence, motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { spring, springSnap } from "@/lib/motion";
-import { SHOWCASE_PROJECTS } from "@/lib/rhozeland-projects";
 
 const STORAGE_KEY = "rhoze-depth-dive-dismissed";
 const LINES = [
-  "Five Rhozeland projects",
-  "Back the work, or the mint",
-  "A creative hub, held in the open",
+  "The live project OS",
+  "For creators and brands",
+  "Part 2 of Rhozeland",
 ];
 
 function alreadyDismissed() {
@@ -69,48 +67,6 @@ function HeadlineCarousel() {
         </motion.h2>
       </AnimatePresence>
     </div>
-  );
-}
-
-/** Short hero, then the five projects as the flow. */
-export function CampaignHub() {
-  const ref = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const y = useTransform(scrollYProgress, [0, 1], [0, -36]);
-  const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0.4]);
-
-  return (
-    <section ref={ref} aria-label="Rhozeland campaigns" className="relative mb-6 overflow-hidden rounded-[2rem] bg-[#F4F6F7] px-4 py-6 text-[#231F20] sm:px-6">
-      <div className="rhoze-spectral pointer-events-none absolute inset-0" aria-hidden />
-      <motion.div style={{ y, opacity }} className="relative">
-        <p className="text-center text-[11px] font-medium uppercase tracking-[0.22em] text-[#231F20]/55">Rhozeland creative hub</p>
-        <div className="mt-2 flex justify-center">
-          <div aria-hidden className="grid h-12 w-12 place-items-center rounded-full border border-white/80 bg-white/70 text-2xl font-light backdrop-blur">+</div>
-        </div>
-        <HeadlineCarousel />
-      </motion.div>
-      <ul className="relative mt-4 flex snap-x gap-3 overflow-x-auto pb-2">
-        {SHOWCASE_PROJECTS.map((project, index) => (
-          <motion.li
-            key={project.id}
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.4 }}
-            transition={{ ...spring, delay: index * 0.05 }}
-            className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-[31%]"
-          >
-            <Link to={`/project/${project.id}`} className="group block min-h-11 overflow-hidden rounded-3xl border border-white/80 bg-white/75 shadow-sm">
-              {project.image && <img src={project.image} alt="" className="h-28 w-full object-cover transition duration-500 group-hover:scale-105" />}
-              <div className="p-4">
-                <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">{project.badge}</p>
-                <h3 className="mt-1 text-xl font-medium">{project.name}{project.symbol ? ` ${project.symbol}` : ""}</h3>
-                <p className="mt-1 line-clamp-3 text-sm font-light text-[#231F20]/75">{project.oneLiner}</p>
-              </div>
-            </Link>
-          </motion.li>
-        ))}
-      </ul>
-    </section>
   );
 }
 
@@ -171,7 +127,7 @@ export function DepthDiveGate() {
     <div className="fixed inset-0 z-[80] overflow-hidden bg-[#F4F6F7] text-[#231F20]">
       <div className="rhoze-spectral pointer-events-none absolute inset-0" aria-hidden />
       <button type="button" onClick={skip} className="absolute right-4 top-4 z-20 inline-flex min-h-11 items-center rounded-full bg-white/90 px-4 text-sm font-medium">
-        Skip to workspace
+        Enter RhozeOS
       </button>
       <motion.div
         className="relative flex h-full flex-col items-center justify-between px-6 pb-10 pt-24"
@@ -185,7 +141,7 @@ export function DepthDiveGate() {
         }}
       >
         <div className="w-full max-w-lg text-center">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em]">Rhozeland creative hub</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.22em]">RhozeOS · Part 2</p>
           <div className="mt-4"><HeadlineCarousel /></div>
         </div>
         <button type="button" onClick={enter} aria-label="Swipe up to enter" className="relative grid h-40 w-40 place-items-center overflow-visible">

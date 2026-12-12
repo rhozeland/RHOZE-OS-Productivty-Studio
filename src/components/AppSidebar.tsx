@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   FolderKanban,
   Presentation,
+  Flame,
 } from "lucide-react";
 
 import { motion } from "framer-motion";

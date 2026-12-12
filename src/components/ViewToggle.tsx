@@ -1,4 +1,4 @@
-/** Grid / SmartBoard / List switch. One pill slides between the three. */
+/** Grid / Board / List switch. One pill slides between the three. */
 import { motion } from "framer-motion";
 import { LayoutGrid, List, PanelsTopLeft } from "lucide-react";
 import { springSnap } from "@/lib/motion";
@@ -9,7 +9,7 @@ export const parseView = (value: string | null, fallback: ListingView): ListingV
 
 const OPTIONS = [
   { id: "grid", label: "Grid view", Icon: LayoutGrid },
-  { id: "board", label: "SmartBoard view", Icon: PanelsTopLeft },
+  { id: "board", label: "Board view", Icon: PanelsTopLeft },
   { id: "list", label: "List view", Icon: List },
 ] as const;
 

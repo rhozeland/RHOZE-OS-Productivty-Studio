@@ -3,7 +3,7 @@
  * The link is /pitch/:projectId. The CAD goal is the number on the card.
  * CoinGecko turns that goal into USD and SOL. Backing happens on the desk.
  */
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
 import BackerShell from "@/components/backer/BackerShell";
@@ -15,9 +15,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { invokeEdge } from "@/lib/backer-api";
 import type { BackerQuote } from "@/lib/backer";
 import { formatCad } from "@/lib/backer-format";
+import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
+import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 
 const PitchCardPage = () => {
   const { projectId } = useParams();
+  const [search] = useSearchParams();
+  const handoffDraft = readRhozelandHandoff(search);
 
   const projectQuery = useQuery({
     queryKey: ["pitch-card", projectId],
@@ -39,14 +43,24 @@ const PitchCardPage = () => {
     enabled: isProjectId(projectId) && projectQuery.isSuccess && !projectQuery.data,
     queryFn: async () => {
       const db = supabase as unknown as { from: (table: string) => any };
-      const { data, error } = await db
+      const fields = "id, title, cover_url, creator_name, pitch, goal_cad, slug, tokenized, coin_mint, published";
+      const byId = await db
         .from("distribution_handoffs")
-        .select("id, title, cover_url, creator_name, pitch, goal_cad, slug, tokenized, coin_mint, published")
+        .select(fields)
         .eq("id", projectId)
         .eq("published", true)
         .maybeSingle();
-      if (error) throw error;
-      return data;
+      if (byId.error) throw byId.error;
+      if (byId.data) return byId.data;
+      const byProject = await db
+        .from("distribution_handoffs")
+        .select(fields)
+        .eq("project_id", projectId)
+        .eq("published", true)
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (byProject.error) throw byProject.error;
+      return byProject.data?.[0] ?? null;
     },
   });
 
@@ -76,6 +90,14 @@ const PitchCardPage = () => {
   const mint = project?.linked_token_mint || handoff?.coin_mint;
   const title = project?.title || handoff?.title;
   const story = project?.description || handoff?.pitch;
+
+  if (handoffDraft) {
+    return (
+      <BackerShell wide>
+        <ClaimLaunch draft={{ ...handoffDraft, id: handoffDraft.id || projectId || null }} />
+      </BackerShell>
+    );
+  }
 
   if (!isProjectId(projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
   if (isBusy(projectQuery) || (!project && isBusy(handoffQuery))) return <BackerShell><PitchSkeleton /></BackerShell>;

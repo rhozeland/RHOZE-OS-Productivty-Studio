@@ -17,7 +17,7 @@ import NotificationsBell from "@/components/NotificationsBell";
 // FlowLauncher (floating FAB) retired — Flow is now reachable via the Hub view toggle + HubFlowWidget.
 // DockBar retired in v7 (post phase-2) — navigation happens via the left side nav + global ⌘K search.
 // v10.4: top-bar Inbox restored as a slide-out drawer sibling to NotificationBell (with unread ticker).
-import { Workflow, Search, Building2, ShoppingBag, User, Palette, Radio, FolderKanban, Calendar, Settings as SettingsIcon, LogOut, Coins, ChevronDown, Sun, Moon } from "lucide-react";
+import { Workflow, Search, Building2, ShoppingBag, User, FolderKanban, Calendar, Settings as SettingsIcon, LogOut, Coins, ChevronDown, Sun, Moon } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -59,12 +59,10 @@ import { CelebrationProvider } from "@/components/hud/CelebrationProvider";
 // demoted — they're how you support a creator, not destinations).
 const PAGES: { name: string; path: string; icon: any; keywords?: string[] }[] = [
   { name: "Discover", path: "/discover", icon: Search, keywords: ["home", "feed", "stream", "explore"] },
-  { name: "Flow Mode", path: "/flow", icon: Radio, keywords: ["swipe", "drops", "reels"] },
   { name: "Creators", path: "/discover", icon: User, keywords: ["artists", "people", "profiles"] },
   { name: "Offerings", path: "/marketplace", icon: ShoppingBag, keywords: ["marketplace", "services", "shop", "listings"] },
   { name: "Projects", path: "/projects", icon: FolderKanban, keywords: ["work", "collabs"] },
   { name: "Pitch Room", path: "/pitch", icon: FolderKanban, keywords: ["pitch", "brands", "open call", "sponsorship", "funding"] },
-  { name: "SmartBoards", path: "/smartboards", icon: Palette, keywords: ["boards", "mood board", "references", "moodboard"] },
   { name: "Backer desk", path: "/backer", icon: Coins, keywords: ["back", "coingecko", "devnet", "sol"] },
   { name: "Messages", path: "/messages", icon: User, keywords: ["dms", "inbox", "conversations", "chat"] },
   { name: "Subscriptions", path: "/subscriptions", icon: Coins, keywords: ["subscribe", "tiers", "creators", "back"] },
@@ -88,7 +86,6 @@ const HEADER_NAV: NavItem[] = HEADER_NAV_IDS
 // a different label). Maps NavItem.id → header label.
 const HEADER_LABELS: Record<string, string> = {
   hub: "Hub",
-  boards: "SmartBoards",
   droprooms: "Drops",
 };
 
