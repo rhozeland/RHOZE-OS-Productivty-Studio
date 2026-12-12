@@ -4,6 +4,7 @@
  * ticker, token image, and off-chain metadata links.
  */
 import raw from "@/data/tokenized-projects.json";
+import { presentProject } from "@/lib/showcase-art";
 
 const HIDDEN = /pump\.fun|\bpump\b|indol[eé]stic|\$indo|\bindo\b|steelo|annabelle|\bemc\b|young\s*\$?\s*teelo|toronto academy/i;
 
@@ -75,96 +76,13 @@ function plain(value: string): string {
   return value.replace(/\s*—\s*/g, ", ").replace(/\s+/g, " ").trim();
 }
 
-function publicLine(value: string): string {
-  return plain(value).replace(/\$SOLSTALGIA/gi, "the mint").replace(/\$RHOZE/gi, "the loyalty coin");
-}
-
 function clean(lines: string[] | undefined): string[] {
-  return (lines ?? []).map((line) => publicLine(line)).filter((line) => line && !HIDDEN.test(line));
-}
-
-const COZAL_GALLERY: ShowcaseStill[] = [
-  { src: "/projects/cozal/lisa.jpg", caption: "Lisa" },
-  { src: "/projects/cozal/angels-in-the-snow.jpg", caption: "Angels in the Snow" },
-  { src: "/projects/cozal/holy-water.jpg", caption: "Holy Water" },
-  { src: "/projects/cozal/greatest-gift.jpg", caption: "My Greatest Gift of Life" },
-  { src: "/projects/cozal/studio.jpg", caption: "Studio / JW Marriott" },
-];
-
-const SOLSTALGIA_GALLERY: ShowcaseStill[] = [
-  { src: "/solstalgia/stills/greet-bot-entrance.webp", caption: "Mall entrance, in game" },
-  { src: "/solstalgia/stills/dark-concourse.webp", caption: "Concourse, in game" },
-  { src: "/solstalgia/stills/gallery-lounge.webp", caption: "Gallery lounge, in game" },
-  { src: "/solstalgia/stills/rooftop-skyline.webp", caption: "Rooftop, in game" },
-  { src: "/solstalgia/stills/ngmi-food-court.webp", caption: "Food court, in game" },
-  { src: "/solstalgia/stills/gallery-statue.webp", caption: "Gallery, in game" },
-  { src: "/solstalgia/stills/blackout-flashlight.webp", caption: "Blackout, in game" },
-  { src: "/solstalgia/stills/corkboard-clues.webp", caption: "Clue board, in game" },
-];
-
-const SERVER_GALLERY: ShowcaseStill[] = [
-  { src: "/projects/server-incognito/cover.jpg", caption: "Installation still" },
-  { src: "/projects/server-incognito/loop.gif", caption: "Installation loop" },
-];
-
-const OOAK_GALLERY: ShowcaseStill[] = [
-  { src: "/projects/ooak/cover.jpg", caption: "Studio frame" },
-];
-
-type ProjectVisual = {
-  image: string | null;
-  imageNote: string | null;
-  gallery: ShowcaseStill[];
-  place: string;
-  oneLiner?: string;
-};
-
-const EMPTY_VISUAL: ProjectVisual = { image: null, imageNote: null, gallery: [], place: "Toronto" };
-
-const VISUALS: Record<string, ProjectVisual> = {
-  "solstalgia-mall": {
-    image: SOLSTALGIA_GALLERY[0].src,
-    imageNote: "In-game still from the live build.",
-    gallery: SOLSTALGIA_GALLERY,
-    place: "Produced in Toronto",
-  },
-  "server-incognito": {
-    image: SERVER_GALLERY[0].src,
-    imageNote: "Still from the Server Incognito installation.",
-    gallery: SERVER_GALLERY,
-    place: "Vector Festival, Toronto",
-  },
-  cozal: {
-    image: "/projects/cozal/holy-water.jpg",
-    imageNote: "Holy Water, from the Rhozeland catalog.",
-    gallery: COZAL_GALLERY,
-    place: "Toronto",
-    oneLiner: "Corrado Salonia, Toronto. Holy Water, Sefra, and a catalog made with Rhozeland.",
-  },
-  ooak: {
-    image: OOAK_GALLERY[0].src,
-    imageNote: "A studio frame for the pitch. The releases are Saint Flair West, The Mask, and At The Shop.",
-    gallery: OOAK_GALLERY,
-    place: "Toronto",
-    oneLiner: "Saint Flair West, The Mask, and At The Shop. Produced with Rhozeland in Toronto.",
-  },
-};
-
-function visualsFor(id: string): ProjectVisual {
-  return VISUALS[id] ?? EMPTY_VISUAL;
+  return (lines ?? []).map((line) => plain(line).replace(/\$SOLSTALGIA/gi, "the mint").replace(/\$RHOZE/gi, "the loyalty coin")).filter((line) => line && !HIDDEN.test(line));
 }
 
 function moneyField(market: RawProject["market"]): number | null {
   if (!market) return null;
   return market.marketCapUsdOnchainSupply ?? market.marketCapUsd ?? market.fdvUsd ?? null;
-}
-
-function fallbackOneLiner(project: RawProject): string {
-  const story = project.story?.oneLiner;
-  if (story) return publicLine(story);
-  const titles = (project.releases ?? []).map((release) => release.title);
-  if (titles.length === 0) return project.name;
-  return publicLine(`${project.name}: ${titles.join(", ")}.`);
 }
 
 function toShowcase(project: RawProject): ShowcaseProject {
@@ -173,20 +91,23 @@ function toShowcase(project: RawProject): ShowcaseProject {
   const links = project.links ?? {};
   const solscan = links.solscan ?? (project.token?.mint ? `https://solscan.io/token/${project.token.mint}` : null);
   const gecko = links.geckoterminal ?? null;
-  const visuals = visualsFor(project.id);
-  const oneLiner = visuals.oneLiner ?? fallbackOneLiner(project);
-  const releases = (project.releases ?? []).map((release) => ({
+  const mapped = (project.releases ?? []).map((release) => ({
     title: release.title,
-    detail: publicLine([release.type, release.copy].filter(Boolean).join(", ")),
+    detail: plain([release.type, release.copy].filter(Boolean).join(", ")),
     href: release.page || release.youtube,
-    image: release.title === "Holy Water" ? "/projects/cozal/holy-water.jpg" : undefined,
   }));
+  const art = presentProject({
+    id: project.id,
+    name: project.name,
+    story: plain(project.story?.oneLiner ?? ""),
+    releases: mapped,
+  });
   return {
     id: project.id,
     name: project.name,
     badge: tokenized ? "On-chain" : "Pitch ready",
-    oneLiner,
-    place: visuals.place,
+    oneLiner: art.oneLiner,
+    place: art.place,
     hasToken: tokenized,
     symbol: tokenized && !hideIdentity ? (project.displayName ?? null) : null,
     mint: tokenized ? project.token!.mint! : null,
@@ -201,32 +122,15 @@ function toShowcase(project: RawProject): ShowcaseProject {
     graduated: tokenized ? project.token?.graduated !== false && (project.token?.graduationPct ?? 0) >= 100 : false,
     lastTrade: tokenized ? project.market?.lastCandleDate ?? null : null,
     volume24hUsd: tokenized ? project.market?.volume24hUsd ?? null : null,
-    image: visuals.image,
-    imageNote: visuals.imageNote,
-    gallery: visuals.gallery,
-    releases,
+    image: art.image,
+    imageNote: art.imageNote,
+    gallery: art.gallery,
+    releases: art.releases,
     facts: clean(project.story?.facts).slice(0, 4),
   };
 }
 
-function withCatalog(project: ShowcaseProject): ShowcaseProject {
-  if (project.id !== "cozal") return project;
-  const extras: ShowcaseRelease[] = [
-    { title: "Lisa", detail: "Catalog visual from the Rhozeland studio archive.", image: "/projects/cozal/lisa.jpg" },
-    { title: "Angels in the Snow", detail: "Catalog visual from the Rhozeland studio archive.", image: "/projects/cozal/angels-in-the-snow.jpg" },
-    { title: "My Greatest Gift of Life", detail: "Catalog visual from the Rhozeland studio archive.", image: "/projects/cozal/greatest-gift.jpg" },
-    { title: "Studio / JW Marriott", detail: "Studio and JW Marriott work with Cozal in Toronto.", image: "/projects/cozal/studio.jpg" },
-  ];
-  const order = ["Lisa", "Angels in the Snow", "Holy Water", "Sefra", "My Greatest Gift of Life", "Studio / JW Marriott"];
-  const byTitle = new Map([...project.releases, ...extras].map((release) => [release.title, release]));
-  const releases = [
-    ...order.map((title) => byTitle.get(title)).filter((release): release is ShowcaseRelease => !!release),
-    ...[...project.releases, ...extras].filter((release) => !order.includes(release.title)),
-  ];
-  return { ...project, releases };
-}
-
-const ALL_PROJECTS: ShowcaseProject[] = projects.map((project) => withCatalog(toShowcase(project)));
+const ALL_PROJECTS: ShowcaseProject[] = projects.map(toShowcase);
 
 /** The studio loyalty coin. Part 1. Never a pitch card. */
 export const LOYALTY_COIN: ShowcaseProject | undefined = ALL_PROJECTS.find((project) => project.id === "rhoze");

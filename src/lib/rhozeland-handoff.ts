@@ -85,33 +85,123 @@ export function readRhozelandHandoff(params: URLSearchParams): HandoffDraft | nu
   };
 }
 
-function pickText(...values: Array<string | null | undefined>): string | null {
-  return values.find((value) => Boolean(value)) ?? null;
+function textChain(values: Array<string | null | undefined>): string | null {
+  for (const value of values) {
+    if (value) return value;
+  }
+  return null;
 }
 
-function publishedHandoffId(record: HandoffRecord | null): string | null {
-  if (!record || record.published === false) return null;
+function handoffFrom(loaded: HandoffLoaded | null): HandoffRecord | null {
+  if (!loaded) return null;
+  return loaded.handoff;
+}
+
+function projectFrom(loaded: HandoffLoaded | null): HandoffProject | null {
+  if (!loaded) return null;
+  return loaded.project;
+}
+
+function recordId(record: { id: string } | null): string | null {
+  if (!record) return null;
   return record.id;
 }
 
-function pitchPath(id: string | null): string | null {
-  if (!id || !UUID_RE.test(id)) return null;
+function projectTitle(project: HandoffProject | null): string | null {
+  if (!project) return null;
+  return project.title;
+}
+
+function handoffTitle(handoff: HandoffRecord | null): string | null {
+  if (!handoff) return null;
+  return handoff.title;
+}
+
+function projectCover(project: HandoffProject | null): string | null {
+  if (!project) return null;
+  return textChain([project.pitch_media_url, project.cover_image_url]);
+}
+
+function handoffCover(handoff: HandoffRecord | null): string | null {
+  if (!handoff) return null;
+  return handoff.cover_url;
+}
+
+function handoffCreator(handoff: HandoffRecord | null): string | null {
+  if (!handoff) return null;
+  return handoff.creator_name;
+}
+
+function projectPitch(project: HandoffProject | null): string | null {
+  if (!project) return null;
+  return project.description;
+}
+
+function handoffPitch(handoff: HandoffRecord | null): string | null {
+  if (!handoff) return null;
+  return handoff.pitch;
+}
+
+function handoffSlug(handoff: HandoffRecord | null): string | null {
+  if (!handoff) return null;
+  return handoff.slug;
+}
+
+function projectGoal(project: HandoffProject | null): number | null {
+  if (!project) return null;
+  return positive(project.pitch_ask_cad);
+}
+
+function handoffGoal(handoff: HandoffRecord | null): number | null {
+  if (!handoff) return null;
+  return positive(handoff.goal_cad);
+}
+
+function goalChain(project: HandoffProject | null, handoff: HandoffRecord | null, draft: HandoffDraft): number | null {
+  const fromProject = projectGoal(project);
+  if (fromProject != null) return fromProject;
+  const fromHandoff = handoffGoal(handoff);
+  if (fromHandoff != null) return fromHandoff;
+  return draft.goalCad;
+}
+
+function asPath(id: string | null): string | null {
+  if (!id) return null;
+  if (!UUID_RE.test(id)) return null;
   return `/pitch/${id}`;
 }
 
+function handoffPath(handoff: HandoffRecord | null): string | null {
+  if (!handoff) return null;
+  if (handoff.published === false) return null;
+  return asPath(handoff.id);
+}
+
+function pathChain(project: HandoffProject | null, handoff: HandoffRecord | null): string | null {
+  const fromProject = asPath(recordId(project));
+  if (fromProject) return fromProject;
+  return handoffPath(handoff);
+}
+
+function recorded(handoff: HandoffRecord | null, project: HandoffProject | null): boolean {
+  if (handoff) return true;
+  if (project) return true;
+  return false;
+}
+
 export function mergeHandoff(draft: HandoffDraft, loaded: HandoffLoaded | null): HandoffView {
-  const handoff = loaded?.handoff ?? null;
-  const project = loaded?.project ?? null;
+  const handoff = handoffFrom(loaded);
+  const project = projectFrom(loaded);
   return {
-    id: pickText(handoff?.id, project?.id, draft.id),
-    title: pickText(project?.title, handoff?.title, draft.title),
-    cover: pickText(project?.pitch_media_url, project?.cover_image_url, handoff?.cover_url, draft.cover),
-    creator: pickText(handoff?.creator_name, draft.creator),
-    pitch: pickText(project?.description, handoff?.pitch, draft.pitch),
-    goalCad: positive(project?.pitch_ask_cad ?? handoff?.goal_cad ?? draft.goalCad),
-    slug: pickText(handoff?.slug, draft.slug),
-    pitchPath: pitchPath(project?.id ?? publishedHandoffId(handoff)),
-    fromRecord: Boolean(handoff || project),
+    id: textChain([recordId(handoff), recordId(project), draft.id]),
+    title: textChain([projectTitle(project), handoffTitle(handoff), draft.title]),
+    cover: textChain([projectCover(project), handoffCover(handoff), draft.cover]),
+    creator: textChain([handoffCreator(handoff), draft.creator]),
+    pitch: textChain([projectPitch(project), handoffPitch(handoff), draft.pitch]),
+    goalCad: goalChain(project, handoff, draft),
+    slug: textChain([handoffSlug(handoff), draft.slug]),
+    pitchPath: pathChain(project, handoff),
+    fromRecord: recorded(handoff, project),
   };
 }
 
