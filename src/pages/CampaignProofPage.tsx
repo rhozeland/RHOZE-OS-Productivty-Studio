@@ -12,6 +12,26 @@ import { ProgressPill, SpringStepper } from "@/components/motion/Tactile";
 
 const RHOZE_MINT = "7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump";
 
+type MarketActivity = { change24h: number | null; volume24h: number | null };
+
+const EMPTY_ACTIVITY: MarketActivity = { change24h: null, volume24h: null };
+
+function finiteOrNull(value: unknown): number | null {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return null;
+  return number;
+}
+
+/** Pick the busiest pair and keep only numbers the feed actually sent. */
+function readDexActivity(json: { pairs?: { priceChange?: { h24?: number }; volume?: { h24?: number }; liquidity?: { usd?: number } }[] }): MarketActivity {
+  const pairs = Array.isArray(json?.pairs) ? json.pairs : [];
+  const best = [...pairs].sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0];
+  return {
+    change24h: finiteOrNull(best?.priceChange?.h24),
+    volume24h: finiteOrNull(best?.volume?.h24),
+  };
+}
+
 function useRhozeActivity(enabled: boolean) {
   return useQuery({
     queryKey: ["rhoze-market-activity", RHOZE_MINT],
@@ -19,17 +39,8 @@ function useRhozeActivity(enabled: boolean) {
     staleTime: 60_000,
     queryFn: async () => {
       const response = await fetch(`https://api.dexscreener.com/latest/dex/tokens/${RHOZE_MINT}`);
-      if (!response.ok) return { change24h: null as number | null, volume24h: null as number | null };
-      const json = await response.json();
-      const pairs: { priceChange?: { h24?: number }; volume?: { h24?: number }; liquidity?: { usd?: number } }[] =
-        Array.isArray(json?.pairs) ? json.pairs : [];
-      const best = [...pairs].sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0))[0];
-      const change = Number(best?.priceChange?.h24);
-      const volume = Number(best?.volume?.h24);
-      return {
-        change24h: Number.isFinite(change) ? change : null,
-        volume24h: Number.isFinite(volume) ? volume : null,
-      };
+      if (!response.ok) return EMPTY_ACTIVITY;
+      return readDexActivity(await response.json());
     },
   });
 }

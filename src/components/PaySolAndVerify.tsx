@@ -21,6 +21,30 @@ import { Loader2, Wallet } from "lucide-react";
 // Public DevNet treasury. Resolved through the safe config so a blank env never crashes the page.
 export const TREASURY_ADDRESS = getSolanaConfig().treasuryAddress;
 
+type SolSender = {
+  publicKey: import("@solana/web3.js").PublicKey;
+  sendTransaction: (transaction: import("@solana/web3.js").Transaction, connection: import("@solana/web3.js").Connection) => Promise<string>;
+};
+
+/** Send the booking SOL on the configured cluster. DevNet is the default. */
+async function submitSolPayment(sender: SolSender, solAmount: number, treasuryAddress: string, environment: string): Promise<string> {
+  const recipient = new PublicKey(treasuryAddress);
+  if (environment !== "devnet") {
+    const transaction = await createTransferTransaction(sender.publicKey, recipient, solAmount);
+    const signature = await sender.sendTransaction(transaction, getConnection());
+    await confirmTransaction(signature);
+    return signature;
+  }
+  const lamports = Math.round(solAmount * LAMPORTS_PER_SOL);
+  if (!Number.isInteger(lamports) || lamports <= 0) {
+    throw new Error("Enter a SOL amount greater than zero");
+  }
+  const transaction = await createDevnetTransfer(sender.publicKey, recipient, lamports);
+  const signature = await sender.sendTransaction(transaction, getDevnetConnection());
+  await confirmDevnetTransaction(signature);
+  return signature;
+}
+
 interface PaySolAndVerifyProps {
   solAmount: number;
   /**
@@ -65,25 +89,13 @@ const PaySolAndVerify = ({
 
     setLoading(true);
     try {
-      // Step 1: Send SOL to the configured treasury. DevNet is the default cluster.
       setStatus("Sending SOL...");
-      const recipient = new PublicKey(solanaConfig.treasuryAddress);
-      let signature: string;
-      if (solanaConfig.environment === "devnet") {
-        const lamports = Math.round(solAmount * LAMPORTS_PER_SOL);
-        if (!Number.isInteger(lamports) || lamports <= 0) {
-          throw new Error("Enter a SOL amount greater than zero");
-        }
-        const transaction = await createDevnetTransfer(publicKey, recipient, lamports);
-        signature = await sendTransaction(transaction, getDevnetConnection());
-        setStatus("Confirming on DevNet...");
-        await confirmDevnetTransaction(signature);
-      } else {
-        const transaction = await createTransferTransaction(publicKey, recipient, solAmount);
-        signature = await sendTransaction(transaction, getConnection());
-        setStatus("Confirming on-chain...");
-        await confirmTransaction(signature);
-      }
+      const signature = await submitSolPayment(
+        { publicKey, sendTransaction },
+        solAmount,
+        solanaConfig.treasuryAddress,
+        solanaConfig.environment,
+      );
 
       // Step 3: Verify on backend and credit user
       setStatus("Verifying & crediting...");

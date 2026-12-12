@@ -27,6 +27,11 @@ const safeKey = (value: string, fallback: string) => {
 const RHOZE_MINT = safeKey(solanaDefaults.rhozeMint, "7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump");
 const TREASURY = safeKey(solanaDefaults.payoutAddress, "6znjR2ttDJ5c6ScePsE4jU8e2g29dChX7cCVk6xjizr");
 const TOKEN_PROGRAM = safeKey(solanaDefaults.tokenProgramId, "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA");
+
+function clusterConnection() {
+  if (solanaDefaults.environment === "devnet") return getDevnetConnection();
+  return getConnection();
+}
 const RHOZE_DECIMALS = 6;
 
 interface PayWithRhozeButtonProps {
@@ -72,7 +77,7 @@ const PayWithRhozeButton = ({
     setLoading(true);
     try {
       setStatus("Building transaction...");
-      const connection = solanaDefaults.environment === "devnet" ? getDevnetConnection() : getConnection();
+      const connection = clusterConnection();
       const rawAmount = BigInt(Math.floor(tokenAmount * Math.pow(10, RHOZE_DECIMALS)));
 
       const senderATA = getAssociatedTokenAddressSync(RHOZE_MINT, publicKey, false, TOKEN_PROGRAM);

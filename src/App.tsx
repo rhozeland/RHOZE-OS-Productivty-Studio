@@ -245,6 +245,16 @@ const RootEntry = () => {
 };
 
 
+/** Projects, pitch, launch helper, and campaign proof. Kept outside App so the shell stays short. */
+const FlagshipRoutes = () => (
+  <>
+    <Route path="/projects" element={<CommunityBoard initialView="list" heading="Projects" lede="Rhozeland original projects and community work. Commercial client shoots stay on rhozeland.com." />} />
+    <Route path="/pitch" element={<CommunityBoard initialView="grid" heading="Pitch" lede="Pitch a Rhozeland initiative. Open one to back it, or start in the launch helper." />} />
+    <Route path="/launch-helper" element={<LaunchHelperPage />} />
+    <Route path="/campaigns/:id" element={<CampaignProofPage />} />
+  </>
+);
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
@@ -329,17 +339,11 @@ const App = () => (
                 <Route path="/studios/apply" element={<StudioApplicationPage />} />
                 <Route path="/studios/:id/manage" element={<StudioManagePage />} />
                 <Route path="/services" element={<ServicesPage />} />
-                {/* v7: Projects collapses into Inbox (next pass adds
-                    inline-expansion). Bare /projects redirects; the
-                    detail page stays live so existing thread links and
-                    deep-links from Tools tabs still resolve. */}
-                <Route path="/projects" element={<CommunityBoard initialView="list" heading="Projects" lede="Rhozeland original projects and community work. Commercial client shoots stay on rhozeland.com." />} />
+                <FlagshipRoutes />
                 <Route path="/my-projects" element={<StudioPage />} />
                 <Route path="/studio" element={<StudioPage />} />
                 <Route path="/projects-legacy" element={<ProjectsPage />} />
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
-                {/* Rhozeland distribution. rhozeland.com sends a project_id to these two URLs. */}
-                <Route path="/pitch" element={<CommunityBoard initialView="grid" heading="Pitch" lede="Pitch a Rhozeland initiative. Open one to back it, or start in the launch helper." />} />
                 <Route path="/pitch/:projectId" element={<PitchCardPage />} />
                 <Route path="/collab/:projectId" element={<ProtectedRoute><CollabDeskPage /></ProtectedRoute>} />
                 <Route path="/backer" element={<BackerDeskPage />} />
@@ -355,8 +359,6 @@ const App = () => (
                     /works keeps working as a deep link via redirect. */}
                 <Route path="/works" element={<Navigate to="/settings#provenance" replace />} />
                 <Route path="/calendar" element={<CalendarPage />} />
-                <Route path="/launch-helper" element={<LaunchHelperPage />} />
-                <Route path="/campaigns/:id" element={<CampaignProofPage />} />
                 <Route path="/bookings" element={<CalendarPage />} />
                 <Route path="/credits" element={<CreditShopPage />} />
                 <Route path="/purchases" element={<Navigate to="/credits?tab=activity" replace />} />
