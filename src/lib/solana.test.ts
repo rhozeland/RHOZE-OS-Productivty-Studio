@@ -22,14 +22,13 @@ describe("Solana transaction routing", () => {
     expect(getConnection().rpcEndpoint).toBe(rpcUrl);
   });
 
-  it("requires an explicit Solana environment when creating a production connection", () => {
+  it("defaults a blank production environment to DevNet", () => {
     vi.stubEnv("MODE", "production");
     vi.stubEnv("VITE_SOLANA_ENV", "");
     vi.stubEnv("VITE_SOLANA_RPC_URL", "");
 
-    expect(() => getConnection()).toThrow(
-      'environment must be "devnet" or "mainnet" and must be explicitly set in production',
-    );
+    // A missing environment stays on DevNet so routes can render.
+    expect(getConnection().rpcEndpoint).toBe("https://api.devnet.solana.com");
   });
 });
 

@@ -331,7 +331,7 @@ export function ConciergeIntakeSheet({ open, onOpenChange, initialTier }: Props)
                   </label>
                 </div>
                 <p className="text-[10px] text-muted-foreground leading-relaxed">
-                  Roster artists route pump.fun creator rewards through a Squads multisig
+                  Roster artists route Solana creator rewards through a Squads multisig
                   we both sign. Paste your multisig vault address if you've already deployed —
                   otherwise we'll walk you through it on the kickoff call.
                 </p>

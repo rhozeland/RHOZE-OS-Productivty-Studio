@@ -24,6 +24,8 @@ import StudioPage from "@/pages/StudioPage";
 import ProjectsPage from "@/pages/ProjectsPage";
 import ProjectDetailPage from "@/pages/ProjectDetailPage";
 import BackerDeskPage from "@/pages/BackerDeskPage";
+import DirectoryPage from "@/pages/DirectoryPage";
+import ProjectShowcasePage from "@/pages/ProjectShowcasePage";
 import PitchCardPage from "@/pages/PitchCardPage";
 import PitchRoomPage from "@/pages/PitchRoomPage";
 import LaunchHelperPage from "@/pages/LaunchHelperPage";
@@ -98,7 +100,9 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },
   { path: "/launch-helper", element: <LaunchHelperPage /> },
   { path: "/launch-helper/:projectId", element: <LaunchHelperPage /> },
-  { path: "/backer", element: <BackerDeskPage /> },
+  { path: "/project/:slug", element: <ProjectShowcasePage /> },
+  { path: "/directory", element: <DirectoryPage /> },
+  { path: "/backer", element: <DirectoryPage /> },
   { path: "/backer/:projectId", element: <BackerDeskPage /> },
   { path: "/projects/:id/canvas", element: <ProjectCanvasPage /> },
   { path: "/release/:slug", element: <ReleasePage /> },

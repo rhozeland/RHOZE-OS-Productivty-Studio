@@ -8,7 +8,7 @@ import {
   Gem,
   Layers,
   ShieldCheck,
-  Flame,
+  FolderKanban,
   Presentation,
 } from "lucide-react";
 
@@ -70,9 +70,9 @@ type NavSpec = {
 // profile menu.
 const PRIMARY_NAV: NavSpec[] = [
   { icon: Home, label: "Home", description: "", path: "/home" },
-  { icon: Flame, label: "Flow", description: "", path: "/flow" },
   { icon: Presentation, label: "Pitch", description: "", path: "/pitch" },
-  { icon: Gem, label: "Backer", description: "", path: "/backer" },
+  { icon: Gem, label: "Directory", description: "", path: "/directory" },
+  { icon: FolderKanban, label: "Projects", description: "", path: "/projects" },
   { icon: Layers, label: "SmartBoards", description: "", path: "/smartboards" },
 ];
 

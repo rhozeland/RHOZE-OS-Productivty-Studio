@@ -1,7 +1,7 @@
 /**
  * BuyRhozeSection — two clear paths to load up:
  *
- *  1. Pump.fun deeplink (on-chain, requires a Solana wallet).
+ *  1. Solana deeplink (on-chain, requires a Solana wallet).
  *  2. Card top-up via Square — user buys a USD amount of $RHOZE; the
  *     actual token amount they receive is estimated from the live market
  *     price (Jupiter / DexScreener) instead of a fixed 100:1 conversion.
@@ -28,7 +28,7 @@ import { useRhozeMarketPrice, formatRhozeUsd } from "@/hooks/useRhozeMarketPrice
 const RHOZE_CA = import.meta.env.VITE_SOLANA_RHOZE_MINT?.trim() ?? "";
 const IS_MAINNET = import.meta.env.VITE_SOLANA_ENV === "mainnet";
 const PUMP_FUN_URL =
-  IS_MAINNET && RHOZE_CA ? `https://pump.fun/coin/${RHOZE_CA}` : null;
+  IS_MAINNET && RHOZE_CA ? `https://solscan.io/token/${RHOZE_CA}` : null;
 
 const PRESETS = [
   { usd: 5,   label: "Starter",   blurb: "Try it out" },
@@ -100,7 +100,7 @@ const BuyRhozeSection = () => {
           Two ways to load up.
         </h3>
         <p className="text-sm text-muted-foreground mt-2 max-w-2xl leading-relaxed">
-          Trade on Pump.fun if you've got a Solana wallet, or buy with a card —
+          Trade on Solana if you've got a Solana wallet, or buy with a card —
           credits land in your in-app balance instantly. The amount of $RHOZE you
           receive tracks the live market price.
         </p>
@@ -242,13 +242,13 @@ const BuyRhozeSection = () => {
               <Coins className="h-4 w-4 text-amber-500" />
             </div>
             <div>
-              <p className="font-display font-semibold text-foreground">Trade on Pump.fun</p>
+              <p className="font-display font-semibold text-foreground">Trade on Solana</p>
               <p className="text-xs text-muted-foreground">On-chain · requires SOL wallet</p>
             </div>
           </div>
 
           <p className="text-sm text-muted-foreground leading-relaxed">
-            $RHOZE trades live on Pump.fun. Connect your Solana wallet, swap SOL → $RHOZE,
+            $RHOZE trades live on Solana. Connect your Solana wallet, swap SOL → $RHOZE,
             then bind your wallet in Settings to use it across Rhozeland.
           </p>
 
@@ -265,7 +265,7 @@ const BuyRhozeSection = () => {
           {PUMP_FUN_URL ? (
             <a href={PUMP_FUN_URL} target="_blank" rel="noopener noreferrer">
               <Button className="w-full h-11 rounded-full gap-2" variant="outline">
-                <ExternalLink className="h-4 w-4" /> Open Pump.fun
+                <ExternalLink className="h-4 w-4" /> Open Solana
               </Button>
             </a>
           ) : (

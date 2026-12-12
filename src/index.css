@@ -169,6 +169,7 @@
 
   html {
     background-color: hsl(var(--canvas-base));
+    overflow-x: clip;
   }
 
   body {
@@ -532,3 +533,34 @@
 .rz-sel-radius { position: absolute; left: 12px; top: 12px; width: 9px; height: 9px; background: hsl(var(--brand-orange)); box-shadow: 0 0 0 1px #fff; transform: rotate(45deg); cursor: nwse-resize; pointer-events: auto; touch-action: none; }
 .rz-inspector { background-color: hsl(var(--card) / .86); border-color: hsl(var(--glass-border)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: 0 24px 60px -28px hsl(var(--brand-ink) / .45); }
 @media (prefers-reduced-motion: reduce) { .rz-canvas-glow { animation: none; } }
+
+/* Light-mode depth dive: a slow wash of the five brand hues, and the enter sphere. */
+.rhoze-spectral {
+  background:
+    radial-gradient(40% 36% at 12% 20%, #F24CAE55, transparent 70%),
+    radial-gradient(36% 32% at 88% 16%, #7CD5F055, transparent 70%),
+    radial-gradient(34% 30% at 80% 82%, #F78D1155, transparent 70%),
+    radial-gradient(38% 34% at 16% 84%, #70CDA955, transparent 70%),
+    radial-gradient(28% 24% at 50% 48%, #FAE70444, transparent 70%);
+  background-size: 140% 140%;
+  animation: rhoze-spectral 22s ease-in-out infinite alternate;
+}
+.rhoze-sphere {
+  background:
+    radial-gradient(circle at 35% 30%, #ffffff 0%, #f7fbff 42%, #e7eef3 72%, #d5dee6 100%);
+  box-shadow:
+    inset 0 -12px 24px rgba(35, 31, 32, 0.08),
+    0 18px 40px -16px rgba(35, 31, 32, 0.35),
+    0 0 32px rgba(255, 255, 255, 0.9);
+}
+@keyframes rhoze-spectral {
+  from { background-position: 0% 40%; }
+  to { background-position: 100% 60%; }
+}
+.rz-cover-reveal { opacity: 0; transition: opacity .35s ease; }
+.rz-cover-card:hover .rz-cover-reveal,
+.rz-cover-card:focus-visible .rz-cover-reveal,
+.rz-cover-card:active .rz-cover-reveal { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .rhoze-spectral { animation: none; }
+}

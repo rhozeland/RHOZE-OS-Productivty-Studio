@@ -6,6 +6,8 @@
  */
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { AmountStepper } from "@/components/motion/Tactile";
+import { readDevnetAmount, writeDevnetAmount } from "@/lib/public-showcase";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
@@ -51,7 +53,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
   const queryClient = useQueryClient();
   const { publicKey, sendTransaction, connected } = useWallet();
   const { setVisible } = useWalletModal();
-  const [amount, setAmount] = useState("25");
+  const [amount, setAmount] = useState(() => readDevnetAmount());
   const [currency, setCurrency] = useState<BackerCurrency>("cad");
   const [phase, setPhase] = useState("");
   const [treasuryDraft, setTreasuryDraft] = useState("");
@@ -340,13 +342,16 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
             <label className="mt-6 block text-sm font-medium" htmlFor="backer-amount">
               Amount
             </label>
-            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-              <Input
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
+              {/* Plus and minus keep the DevNet amount in step with the home hub. */}
+              <AmountStepper
                 id="backer-amount"
-                inputMode="decimal"
                 value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                className="border-input bg-card text-foreground"
+                label="Backing amount"
+                onChange={(next) => {
+                  setAmount(next);
+                  writeDevnetAmount(next);
+                }}
               />
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-muted p-1">
                 {CURRENCIES.map((item) => (

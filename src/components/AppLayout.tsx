@@ -360,7 +360,7 @@ const AppLayout = () => {
           <PaymentTestModeBanner />
           <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/90 backdrop-blur-sm px-4 md:px-6 gap-4">
             <div className="flex items-center gap-3 shrink-0">
-              <SidebarTrigger className="shrink-0" />
+              <SidebarTrigger className="h-11 w-11 shrink-0 md:h-8 md:w-8" />
               {/* Persistent top-nav links — visible on desktop for guests + signed-in.
                   Uses shared `isNavItemActive` helper so deep links like
                   /drop-rooms/:id stay highlighted (and any new matchPaths in
@@ -418,7 +418,7 @@ const AppLayout = () => {
               {/* Mobile search trigger — desktop has the inline search bar */}
               <button
                 onClick={() => setSearchOpen(true)}
-                className="md:hidden h-8 w-8 rounded-full border border-border bg-card flex items-center justify-center hover:bg-muted/50 transition-colors"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card transition-colors hover:bg-muted/50 md:hidden"
                 aria-label="Search"
               >
                 <Search className="h-4 w-4 text-muted-foreground" />
@@ -522,7 +522,7 @@ const AppLayout = () => {
               )}
             </div>
           </header>
-          <main className="flex-1 p-4 md:p-8 pb-24 md:pb-28">
+          <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-24 md:p-8 md:pb-28">
             <Outlet />
           </main>
           {/* HudDock retired — gamification stats moved to sidebar footer (SidebarHud). */}

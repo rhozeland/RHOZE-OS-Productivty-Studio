@@ -1,7 +1,10 @@
 import { PublicKey } from "@solana/web3.js";
 import {
+  DEVNET_FALLBACK_WALLET,
+  DEVNET_RHOZE_MINT,
   resolveSolanaConnectionConfig,
   resolveSolanaConfig,
+  SPL_TOKEN_PROGRAM_ID,
 } from "./solana-config";
 
 const validInput = {
@@ -180,6 +183,40 @@ describe("resolveSolanaConfig", () => {
     expect(resolveSolanaConfig({ ...validInput, paymentsEnabled: true })).toMatchObject({
       solPaymentsEnabled: true,
       rhozePaymentsEnabled: true,
+    });
+  });
+
+  it("fills safe DevNet defaults when asset fields are unset and payments are off", () => {
+    expect(resolveSolanaConfig({}, "production")).toEqual({
+      environment: "devnet",
+      cluster: "devnet",
+      rpcUrl: "https://api.devnet.solana.com",
+      rhozeMint: DEVNET_RHOZE_MINT,
+      tokenProgramId: SPL_TOKEN_PROGRAM_ID,
+      rhozeDecimals: 6,
+      treasuryAddress: DEVNET_FALLBACK_WALLET,
+      payoutAddress: DEVNET_FALLBACK_WALLET,
+      solPaymentsEnabled: false,
+      rhozePaymentsEnabled: false,
+      claimsEnabled: false,
+      anchoringEnabled: false,
+    });
+  });
+
+  it("keeps payments off on DevNet when the wallet fields are blank", () => {
+    expect(resolveSolanaConfig({
+      solPaymentsEnabled: "true",
+      rhozePaymentsEnabled: "true",
+      claimsEnabled: "true",
+      anchoringEnabled: "true",
+    }, "production")).toMatchObject({
+      environment: "devnet",
+      treasuryAddress: DEVNET_FALLBACK_WALLET,
+      payoutAddress: DEVNET_FALLBACK_WALLET,
+      solPaymentsEnabled: false,
+      rhozePaymentsEnabled: false,
+      claimsEnabled: false,
+      anchoringEnabled: false,
     });
   });
 });

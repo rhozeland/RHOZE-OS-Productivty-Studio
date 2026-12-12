@@ -38,7 +38,7 @@ describe("external mint attachment validation", () => {
     expect(isSolanaPublicKey("1111111111111111111111111111111111111111111111111111111111111111")).toBe(false);
   });
 
-  it("accepts pump.fun metadata only for the exact mint and sanitizes display fields", () => {
+  it("accepts Solana metadata only for the exact mint and sanitizes display fields", () => {
     expect(parsePumpCoin({
       mint: MINT,
       creator: CREATOR,
@@ -54,7 +54,7 @@ describe("external mint attachment validation", () => {
     });
   });
 
-  it("rejects missing or mismatched pump.fun mint metadata and unsafe image URLs", () => {
+  it("rejects missing or mismatched Solana mint metadata and unsafe image URLs", () => {
     const coin = { mint: MINT, creator: CREATOR, name: "Token", symbol: "TOK", image_uri: "javascript:alert(1)" };
     expect(parsePumpCoin(coin, CREATOR)).toBeNull();
     expect(parsePumpCoin({ ...coin, mint: undefined }, MINT)).toBeNull();

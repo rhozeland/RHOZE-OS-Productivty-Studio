@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
@@ -36,6 +35,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
+import { AmountStepper } from "@/components/motion/Tactile";
 
 interface Goal {
   id: string;
@@ -231,14 +231,14 @@ const ProjectBudget = ({ project, goals, milestones }: ProjectBudgetProps) => {
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label className="text-xs text-muted-foreground">Grand Total Override</Label>
-              <Input
-                type="number"
+              <Label className="text-xs text-muted-foreground" htmlFor="project-budget-total">Grand Total Override</Label>
+              <AmountStepper
+                id="project-budget-total"
                 value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                placeholder={stageTotal > 0 ? `Auto: ${stageTotal}` : "0.00"}
-                min="0"
-                step="0.01"
+                onChange={setBudget}
+                step={50}
+                min={0}
+                label="Budget total"
               />
               {stageTotal > 0 && (
                 <p className="text-[10px] text-muted-foreground mt-1">

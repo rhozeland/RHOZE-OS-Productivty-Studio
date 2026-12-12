@@ -3,7 +3,7 @@
  * of /why-coin. Replaces the flat "Ready when you are" footer with a clear
  * self-sort ladder:
  *
- *   Tier 1  · DIY            → pump.fun deeplink
+ *   Tier 1  · DIY            → Solana deeplink
  *   Tier 2  · Curated match  → A&R lite intake (tier='curated')
  *   Tier 3  · Full Roster    → A&R intake (tier='roster')
  */
@@ -40,12 +40,12 @@ const LaunchLadder = () => {
           </div>
           <h3 className="font-display text-lg font-semibold">Do it yourself</h3>
           <p className="text-xs text-muted-foreground mt-1.5 flex-1">
-            You know your audience and you're ready to ship. Launch on pump.fun
+            You know your audience and you're ready to ship. Launch on Solana
             in 30 seconds. Link it here when you're done — admin approves
             same-day.
           </p>
           <Button variant="outline" className="w-full mt-4 gap-2 rounded-full" onClick={() => setLaunchOpen(true)}>
-            Launch on pump.fun
+            Launch on Solana
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Button>
           <p className="text-[10px] text-muted-foreground/70 text-center mt-2">

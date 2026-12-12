@@ -6,7 +6,7 @@
  *      attend their next event. This is where the platform fee actually flows.
  *   2. Subscribe & Tip — recurring + one-off (less hot until creators ship
  *      private feeds, so demoted to tab 2).
- *   3. Trade — read-only Birdeye/pump.fun overlay. Hidden when no coin linked.
+ *   3. Trade — read-only Birdeye/Solana overlay. Hidden when no coin linked.
  */
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";

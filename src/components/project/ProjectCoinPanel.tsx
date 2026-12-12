@@ -8,7 +8,7 @@
  *  - No coin linked + non-owner → renders nothing.
  *  - Coin linked → editorial crypto card: sparkline chart, live price, market
  *    cap, holders, creator-rewards estimate (~5 bps × 24h volume), and two
- *    distinct primary buttons (Trade on pump.fun · Unlink for owner).
+ *    distinct primary buttons (Trade on Solana · Unlink for owner).
  *
  * Existing market details stay inline; attachment actions use the shared dialog.
  */
@@ -133,7 +133,7 @@ const ProjectCoinPanel = ({ projectId, isOwner, project }: Props) => {
 
   const up = (metrics?.change24h ?? 0) >= 0;
   const rewardsEst = useMemo(() => {
-    // pump.fun creator rewards ≈ 5 bps of trade volume
+    // Solana creator rewards ≈ 5 bps of trade volume
     if (!metrics?.volumeUsd) return null;
     return metrics.volumeUsd * 0.0005;
   }, [metrics?.volumeUsd]);
@@ -150,7 +150,7 @@ const ProjectCoinPanel = ({ projectId, isOwner, project }: Props) => {
             </div>
             <div className="flex-1 min-w-0">
               <h3 className="font-display text-sm font-semibold tracking-tight">Attach a coin to this release</h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">Choose an approved creator token or verify an external pump.fun mint.</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Choose an approved creator token or verify an external Solana mint.</p>
             </div>
           </div>
           <div className="p-5 space-y-3">
@@ -170,7 +170,7 @@ const ProjectCoinPanel = ({ projectId, isOwner, project }: Props) => {
       </>
     );
   }
-  const pumpUrl = `https://pump.fun/coin/${mint}`;
+  const pumpUrl = `https://solscan.io/token/${mint}`;
   const chartUrl = `https://dexscreener.com/solana/${mint}`;
 
   return (
@@ -239,7 +239,7 @@ const ProjectCoinPanel = ({ projectId, isOwner, project }: Props) => {
         <div className="px-3 -mt-1 flex items-center justify-between text-[9px] uppercase tracking-widest text-slate-500">
           <span>7d price</span>
           <span className="inline-flex items-center gap-1">
-            <BarChart3 className="h-2.5 w-2.5" /> pump.fun · birdeye
+            <BarChart3 className="h-2.5 w-2.5" /> Solana · birdeye
           </span>
         </div>
       </div>
@@ -283,14 +283,14 @@ const ProjectCoinPanel = ({ projectId, isOwner, project }: Props) => {
               <span className="text-[10px] text-slate-500">est. earned</span>
             </div>
             <p className="text-[10px] text-slate-500 mt-1 leading-relaxed">
-              pump.fun pays the coin creator ~0.05% of every trade. Claim on{" "}
+              Solana pays the coin creator ~0.05% of every trade. Claim on{" "}
               <a
-                href={metrics?.creatorWallet ? `https://pump.fun/profile/${metrics.creatorWallet}` : pumpUrl}
+                href={metrics?.creatorWallet ? `https://solscan.io/account/${metrics.creatorWallet}` : pumpUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="underline decoration-emerald-500/40 underline-offset-2 hover:text-emerald-300"
               >
-                pump.fun
+                Solana
               </a>
               .
             </p>

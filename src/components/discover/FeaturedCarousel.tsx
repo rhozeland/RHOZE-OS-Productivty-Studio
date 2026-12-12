@@ -182,7 +182,7 @@ const FeaturedCarousel = ({ slides }: FeaturedCarouselProps) => {
 
                 {/* v10.2 — "Invest in $TICKER" chip removed; Rhozeland is no
                     longer a launchpad. Profile header shows a read-only
-                    TokenDiscoveryChip that deep-links to pump.fun. */}
+                    TokenDiscoveryChip that deep-links to Solana. */}
                 <div className="inline-flex items-center gap-1.5 rounded-full bg-background/70 backdrop-blur border border-border px-3 py-1 text-[11px] font-medium text-foreground">
                   <Sparkles className="h-3 w-3" /> Hold $RHOZE to back
                 </div>

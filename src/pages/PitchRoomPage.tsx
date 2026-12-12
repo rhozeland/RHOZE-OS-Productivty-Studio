@@ -20,6 +20,8 @@ import { invokeEdge } from "@/lib/backer-api";
 import type { BackerQuote } from "@/lib/backer";
 import { formatCad, formatUsd } from "@/lib/backer-format";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
+import { FollowPill, ProgressPill, SelectPill } from "@/components/motion/Tactile";
+import { RHOZELAND_CAMPAIGNS, isBlockedPublicCopy } from "@/lib/public-showcase";
 
 type Side = "artists" | "brands";
 
@@ -159,6 +161,14 @@ const ArtistCard = ({ pitch, usdPerCad, index }: { pitch: ArtistPitch; usdPerCad
           {pitch.tokenized && <span className="rz-cover-chip">Token optional</span>}
         </div>
       )}
+      {pitch.goalCad > 0 && (
+        <div className="mt-3">
+          <ProgressPill value={0} label="Open" caption="No published raise total" />
+        </div>
+      )}
+      <div className="mt-3">
+        <FollowPill id={`pitch-${pitch.id}`} />
+      </div>
     </CoverCard>
   </li>
 );
@@ -295,8 +305,8 @@ const PitchRoomPage = () => {
       return out;
     }, { replace: true });
 
-  const visibleArtists = (artists.data ?? []).filter(matches);
-  const visibleBrands = (brands.data ?? []).filter(matches);
+  const visibleArtists = (artists.data ?? []).filter(matches).filter((pitch) => !isBlockedPublicCopy(`${pitch.title} ${pitch.creator ?? ""}`));
+  const visibleBrands = (brands.data ?? []).filter(matches).filter((call) => !isBlockedPublicCopy(`${call.title} ${call.brand} ${call.lookingFor ?? ""}`));
   const visibleCount = side === "artists" ? visibleArtists.length : visibleBrands.length;
 
   return (
@@ -329,15 +339,14 @@ const PitchRoomPage = () => {
           {available.map((option) => {
             const on = applied.includes(option.key);
             return (
-              <button
+              <SelectPill
                 key={option.key}
-                type="button"
-                aria-pressed={on}
+                active={on}
+                layoutId={`pitch-open-${option.key}`}
                 onClick={() => toggle(option.key)}
-                className={`rz-room-pill ${on ? "rz-room-pill-on" : ""}`}
               >
                 {option.label}
-              </button>
+              </SelectPill>
             );
           })}
         </div>
@@ -363,6 +372,27 @@ const PitchRoomPage = () => {
           <p className="text-base text-muted-foreground">Nothing matches these filters.</p>
           <Button type="button" className="mt-5" onClick={clear}>Clear filters</Button>
         </div>
+      )}
+
+      {side === "artists" && (
+        <section className="mt-8" aria-label="Rhozeland campaigns">
+          <h2 className="font-display text-2xl">Rhozeland campaigns</h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Five verified projects. Traditional backing and an optional Solana mint sit side by side on each project.</p>
+          <ul className="rz-room-grid mt-4">
+            {RHOZELAND_CAMPAIGNS.map((campaign, index) => (
+              <li key={campaign.id} id={campaign.id}>
+                <CoverCard id={campaign.id} to={campaign.href} label={`Open ${campaign.title}`} index={index}>
+                  <p className="rz-cover-meta">{campaign.kicker}</p>
+                  <h2 className="mt-1 text-2xl leading-tight">{campaign.title}</h2>
+                  <p className="rz-cover-sub mt-2 text-sm">{campaign.summary}</p>
+                  <div className="mt-3">
+                    <FollowPill id={`showcase-${campaign.id}`} followsYou={campaign.id === "cozal"} />
+                  </div>
+                </CoverCard>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {side === "artists" && visibleArtists.length > 0 && (

@@ -18,9 +18,9 @@ import { spring } from "@/lib/motion";
 const COLUMNS = "id, title, description, background_url, is_public, user_id, updated_at";
 
 const Grid = ({ boards, mine, view }: { boards: any[]; mine?: boolean; view: ListingView }) => (
-  <ul className={view === "list" ? "mt-5 grid gap-3" : "mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
+  <ul className={view === "list" ? "mt-5 grid gap-3" : view === "board" ? "mt-5 grid gap-4 sm:grid-cols-2" : "mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"}>
     {boards.map((board, index) => (
-      <motion.li key={board.id} layout transition={spring}>
+      <motion.li key={board.id} layout layoutId={`smartboard-card-${board.id}`} transition={spring}>
         <CoverCard
           id={board.id} to={`/smartboards/${board.id}`} cover={board.background_url} label={`Open SmartBoard: ${board.title}`} index={index} wide
           className={view === "list" ? "!aspect-auto h-28 sm:h-32" : undefined}

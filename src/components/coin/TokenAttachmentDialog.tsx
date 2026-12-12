@@ -141,7 +141,7 @@ export default function TokenAttachmentDialog({ open, onOpenChange, targetType, 
               className="rounded-xl border border-border bg-card p-4 text-left transition-colors hover:bg-muted/50"
             >
               <Wallet className="mb-3 h-5 w-5" />
-              <div className="font-medium">External pump.fun token</div>
+              <div className="font-medium">External Solana token</div>
               <div className="mt-1 text-xs text-muted-foreground">Prove creator-wallet ownership with a message signature.</div>
             </button>
           </div>
@@ -196,7 +196,7 @@ export default function TokenAttachmentDialog({ open, onOpenChange, targetType, 
             <Button type="button" variant="ghost" size="sm" onClick={() => setMethod("choose")} disabled={attachment.isPending}>
               Back to methods
             </Button>
-            <label htmlFor="external-pump-mint" className="text-sm font-medium">Pump.fun mint address</label>
+            <label htmlFor="external-pump-mint" className="text-sm font-medium">Solana mint address</label>
             <Input
               id="external-pump-mint"
               value={mintAddress}
@@ -207,7 +207,7 @@ export default function TokenAttachmentDialog({ open, onOpenChange, targetType, 
               disabled={attachment.isPending}
             />
             <p className="text-xs text-muted-foreground">
-              Your connected wallet must be the pump.fun creator wallet. Signing a message does not send a transaction or spend SOL.
+              Your connected wallet must be the Solana creator wallet. Signing a message does not send a transaction or spend SOL.
             </p>
             <Button type="button" className="w-full" onClick={() => void attachExternal()} disabled={attachment.isPending || !mintAddress.trim()}>
               {attachment.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Verifying and attaching…</> : "Verify creator wallet and attach"}

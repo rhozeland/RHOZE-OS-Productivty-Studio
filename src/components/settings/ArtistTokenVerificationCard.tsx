@@ -175,7 +175,7 @@ export default function ArtistTokenVerificationCard({
         </span>
       </div>
       <p className="text-[11px] text-muted-foreground">
-        Enter your pump.fun mint and ticker, then choose Verify token. A free wallet signature check can approve it automatically. No transaction is sent, and we never custody or trade tokens.
+        Enter your Solana mint and ticker, then choose Verify token. A free wallet signature check can approve it automatically. No transaction is sent, and we never custody or trade tokens.
       </p>
       <TokenStatusDetails
         status={status}
@@ -187,7 +187,7 @@ export default function ArtistTokenVerificationCard({
         <Input
           value={tokenMint}
           onChange={(event) => onTokenMintChange(getMintAddressInputValue(event.target.value))}
-          placeholder="pump.fun URL or mint address"
+          placeholder="Solana URL or mint address"
           className="tabular-nums text-xs"
         />
         <Input

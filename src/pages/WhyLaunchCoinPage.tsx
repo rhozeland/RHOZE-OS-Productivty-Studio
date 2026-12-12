@@ -1,10 +1,10 @@
 /**
  * WhyLaunchCoinPage — Pillar 3 education hub.
  *
- * Editorial answer to "why should I launch a coin on pump.fun, and what
+ * Editorial answer to "why should I launch a coin on Solana, and what
  * does Rhozeland do with it?" Surfaces:
  *   - The 3 reasons (creator rewards, fan ownership, discovery).
- *   - How pump.fun rewards work (bps of trade volume, instant streaming).
+ *   - How Solana rewards work (bps of trade volume, instant streaming).
  *   - What Rhozeland adds on top (token-gated feed, discovery lane,
  *     read-only chip, A&R signals).
  *   - FAQ.
@@ -32,7 +32,7 @@ const WHY_REASONS = [
   {
     icon: TrendingUp,
     title: "You earn on every trade",
-    body: "pump.fun routes ~0.05% of every buy and sell of your coin back to the wallet that minted it. No payout schedule — fees stream in real time as fans trade.",
+    body: "Solana routes ~0.05% of every buy and sell of your coin back to the wallet that minted it. No payout schedule — fees stream in real time as fans trade.",
   },
   {
     icon: Users,
@@ -42,7 +42,7 @@ const WHY_REASONS = [
   {
     icon: Compass,
     title: "Discovery becomes self-fueling",
-    body: "Every trade pushes your coin up the pump.fun trending board and the Rhozeland Coins-in-Motion lane. New fans find you because old fans believed.",
+    body: "Every trade pushes your coin up the Solana trending board and the Rhozeland Coins-in-Motion lane. New fans find you because old fans believed.",
   },
 ];
 
@@ -60,7 +60,7 @@ const PLATFORM_PERKS = [
   {
     icon: ShieldCheck,
     title: "Admin-approved & read-only",
-    body: "Every token is reviewed before it shows. Rhozeland never custodies, swaps, or simulates trades — every CTA deeplinks to pump.fun.",
+    body: "Every token is reviewed before it shows. Rhozeland never custodies, swaps, or simulates trades — every CTA deeplinks to Solana.",
   },
 ];
 
@@ -70,7 +70,7 @@ const FAQ = [
     a: "No. Subscriptions, projects, A&R, spaces, and events all work without a coin. Launching one just adds a second unlock path and a passive revenue stream.",
   },
   {
-    q: "What does pump.fun charge me to launch?",
+    q: "What does Solana charge me to launch?",
     a: "A small SOL fee for the deploy transaction (~$2 at current SOL prices). Rhozeland charges nothing to link or display the coin.",
   },
   {
@@ -79,11 +79,11 @@ const FAQ = [
   },
   {
     q: "Can I unlink it later?",
-    a: "Yes — toggle Show token chip off in Settings, or contact support to remove the link entirely. The coin keeps trading on pump.fun either way.",
+    a: "Yes — toggle Show token chip off in Settings, or contact support to remove the link entirely. The coin keeps trading on Solana either way.",
   },
   {
     q: "Where do fans actually trade?",
-    a: "Only on pump.fun. Every Trade ${'$'}TICKER button on Rhozeland is a deeplink — we never run a swap UI.",
+    a: "Only on Solana. Every Trade ${'$'}TICKER button on Rhozeland is a deeplink — we never run a swap UI.",
   },
 ];
 
@@ -117,7 +117,7 @@ export default function WhyLaunchCoinPage() {
             .
           </h1>
           <p className="text-base text-muted-foreground leading-relaxed max-w-2xl">
-            A pump.fun coin is the lightest-weight way to share upside with the
+            A Solana coin is the lightest-weight way to share upside with the
             people who got you here. Rhozeland makes it count — token holders
             unlock your private feed, your coin earns from every trade, and
             discovery flywheels itself.
@@ -125,7 +125,7 @@ export default function WhyLaunchCoinPage() {
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Button size="lg" className="rounded-full gap-2" onClick={() => setLaunchOpen(true)}>
               <Coins className="h-4 w-4" />
-              Launch on pump.fun
+              Launch on Solana
               <ArrowUpRight className="h-4 w-4" />
             </Button>
             <Button
@@ -174,9 +174,9 @@ export default function WhyLaunchCoinPage() {
             ~0.05% of every trade routes to your wallet
           </h2>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            pump.fun's creator-rewards program pays the mint deployer (you) a
+            Solana's creator-rewards program pays the mint deployer (you) a
             fee on every buy and sell. It accrues in real time, streams
-            straight into your wallet, and you can see it on your pump.fun
+            straight into your wallet, and you can see it on your Solana
             profile dashboard.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
@@ -185,8 +185,8 @@ export default function WhyLaunchCoinPage() {
             <RewardExample volume="$1M" earned="≈ $500" />
           </div>
           <p className="text-[11px] text-muted-foreground/80 pt-1">
-            Estimates — exact rate is set by pump.fun and may change. Always
-            verify on your pump.fun creator dashboard.
+            Estimates — exact rate is set by Solana and may change. Always
+            verify on your Solana creator dashboard.
           </p>
         </section>
 

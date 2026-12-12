@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import type { FeaturedSlide } from "./useDiscoverFeatured";
 import { todayGradient } from "@/lib/rhoze-gradients";
 import ArtistSpotlightCard from "./ArtistSpotlightCard";
+import { isBlockedPublicCopy } from "@/lib/public-showcase";
 
 // City-level coordinates so pins land on real cities, not country centroids.
 // Defaults bias toward Toronto for early adopters — most Rhozeland creators
@@ -490,6 +491,8 @@ const DiscoverGlobe = ({ marketFilter, onSelectMarket, featuredSlides = [], heig
                   {spotlightMarkers
                     .filter((m) => m.key === activeSpotlight?.key)
                     .map((marker) => {
+                      const title = marker.title.replace(/creative studio/gi, "creative hub");
+                      if (isBlockedPublicCopy(title)) return null;
                       const front = marker.depth > -0.12;
                       const cardOnLeft = marker.x > 50;
                       const role = (marker as any).creator_roles?.[0] ?? (marker as any).mediums?.[0] ?? null;
@@ -559,11 +562,11 @@ const DiscoverGlobe = ({ marketFilter, onSelectMarket, featuredSlides = [], heig
                               {avatar ? (
                                 <img src={avatar} alt="" className="h-full w-full object-cover" />
                               ) : (
-                                initials(marker.title)
+                                initials(title)
                               )}
                             </span>
                             <span className="flex min-w-0 flex-col leading-tight">
-                              <span className="truncate text-[12px] font-semibold text-foreground">{marker.title}</span>
+                              <span className="truncate text-[12px] font-semibold text-foreground">{title}</span>
                               {role && (
                                 <span className="truncate text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
                                   {role}

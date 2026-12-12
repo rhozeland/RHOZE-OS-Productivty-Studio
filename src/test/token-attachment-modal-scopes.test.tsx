@@ -177,8 +177,8 @@ describe("wallet chooser modal scopes", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Attach coin/ }));
-    fireEvent.click(screen.getByRole("button", { name: /External pump.fun token/ }));
-    const mintInput = screen.getByLabelText("Pump.fun mint address");
+    fireEvent.click(screen.getByRole("button", { name: /External Solana token/ }));
+    const mintInput = screen.getByLabelText("Solana mint address");
     fireEvent.change(mintInput, { target: { value: "11111111111111111111111111111111" } });
     fireEvent.click(screen.getByRole("button", { name: /Verify creator wallet and attach/ }));
 
@@ -189,6 +189,6 @@ describe("wallet chooser modal scopes", () => {
     expect(screen.queryByRole("heading", { name: "Attach a token" })).not.toBeInTheDocument();
 
     act(() => walletModalState.setVisible(false));
-    expect(await screen.findByLabelText("Pump.fun mint address")).toHaveValue("11111111111111111111111111111111");
+    expect(await screen.findByLabelText("Solana mint address")).toHaveValue("11111111111111111111111111111111");
   });
 });
