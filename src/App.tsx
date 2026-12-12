@@ -15,7 +15,6 @@ import AccessGatePage from "@/pages/AccessGatePage";
 
 // FlowModePage is the public Verified-IP browser.
 
-import SmartboardPresentationPage from "@/pages/SmartboardPresentationPage";
 // DropRoomsPage retained as a file but no longer routed at /drop-rooms (redirects to /projects).
 import ExploreStudiosPage from "@/pages/ExploreStudiosPage";
 import ExploreCreatorsPage from "@/pages/ExploreCreatorsPage";
@@ -136,7 +135,7 @@ const App = () => (
                   <Route key={path} path={path} element={element} />
                 ))}
               </Route>
-              <Route path="/boards/:id" element={<SmartboardPresentationPage />} />
+              <Route path="/boards/:id" element={<Navigate to="/home" replace />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
             </PrivateBuildGate>

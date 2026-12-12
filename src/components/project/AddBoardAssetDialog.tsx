@@ -124,7 +124,7 @@ const AddBoardAssetDialog = ({ projectId, open, onOpenChange }: Props) => {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Save to SmartBoard</DialogTitle>
+          <DialogTitle>Save to the board</DialogTitle>
           <DialogDescription>Upload an image, video, audio clip — or paste a link.</DialogDescription>
         </DialogHeader>
         <Tabs value={kind} onValueChange={(v) => setKind(v as Kind)}>

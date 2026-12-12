@@ -19,7 +19,7 @@
  * can be unit-tested without DOM/React.
  */
 
-export type NavShortcutId = "discover" | "projects" | "calendar" | "flow";
+export type NavShortcutId = "discover" | "projects" | "calendar" | "pitch";
 
 export interface NavShortcut {
   /** Nav item id from src/config/navigation.ts. */
@@ -38,7 +38,7 @@ export const NAV_SHORTCUTS: readonly NavShortcut[] = [
   { id: "discover", path: "/discover", label: "Discover", chord: "Alt+1", leaderKey: "d" },
   { id: "projects", path: "/projects", label: "Projects", chord: "Alt+2", leaderKey: "p" },
   { id: "calendar", path: "/calendar", label: "Calendar", chord: "Alt+3", leaderKey: "c" },
-  { id: "flow",     path: "/flow",     label: "Flow",     chord: "Alt+4", leaderKey: "f" },
+  { id: "pitch",    path: "/pitch",    label: "Pitch Room", chord: "Alt+4", leaderKey: "r" },
 ] as const;
 
 /** Window in which a leader-sequence second-key must arrive. */

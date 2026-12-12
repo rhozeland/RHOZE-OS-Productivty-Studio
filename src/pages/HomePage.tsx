@@ -10,7 +10,6 @@
  *
  * Authed users skip this entirely (App.tsx routes them to /discover).
  */
-import { Suspense, lazy, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
@@ -19,7 +18,6 @@ import { Button } from "@/components/ui/button";
 import {
   ArrowRight,
   Eye,
-  Loader2,
   Sparkles,
   ShieldCheck,
   Coins,
@@ -28,10 +26,6 @@ import {
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
 import Tilt3D from "@/components/ui/Tilt3D";
 import { TIERS } from "@/lib/tier-matrix";
-import { useDiscoverFeatured } from "@/components/discover/useDiscoverFeatured";
-import type { RegionMarket } from "@/lib/regions";
-
-const DiscoverGlobe = lazy(() => import("@/components/discover/DiscoverGlobe"));
 import { DailyDropContainer } from "@/components/daily-drop/DailyDropModal";
 
 const STEPS = [
@@ -53,9 +47,6 @@ const STEPS = [
 ];
 
 const HomePage = () => {
-  const [marketFilter, setMarketFilter] = useState<RegionMarket | "All">("All");
-  const { slides: featuredSlides } = useDiscoverFeatured(marketFilter);
-
   // Live creators count — small trust signal under the hero.
   const { data: creatorCount = 0 } = useQuery({
     queryKey: ["home-creator-count"],
@@ -216,34 +207,6 @@ const HomePage = () => {
               </p>
             </div>
           </motion.div>
-        </div>
-      </section>
-
-      {/* ─── Live globe — featured artists / events / spaces ────────────── */}
-      <section className="relative px-4 sm:px-6 pb-12">
-        <div className="max-w-6xl mx-auto">
-          <div className="text-center mb-5">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground/70 mb-1.5">
-              Featured worldwide
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground">
-              A living map of creative work.
-            </h2>
-          </div>
-          <Suspense
-            fallback={
-              <div className="flex h-[420px] w-full items-center justify-center rounded-[2rem] border border-border/60 bg-card/40">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              </div>
-            }
-          >
-            <DiscoverGlobe
-              marketFilter={marketFilter}
-              onSelectMarket={setMarketFilter}
-              featuredSlides={featuredSlides}
-              height={420}
-            />
-          </Suspense>
         </div>
       </section>
 

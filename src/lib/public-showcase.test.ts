@@ -6,15 +6,19 @@ import {
 } from "./public-showcase";
 
 describe("public showcase", () => {
-  it("lists the four real Rhozeland campaigns", () => {
+  it("lists the studio projects without tickers or the studio coin", () => {
     expect(RHOZELAND_CAMPAIGNS.map((campaign) => campaign.title)).toEqual([
-      "Rhozeland $RHOZE",
-      "Solstalgia Mall $SOLSTALGIA",
+      "Solstalgia Mall",
       "Server Incognito",
       "Cozal",
       "Ooak",
     ]);
+    for (const campaign of RHOZELAND_CAMPAIGNS) {
+      expect(campaign.title.includes("$")).toBe(false);
+      expect(campaign.image).toBeTruthy();
+    }
     expect(RHOZELAND_CAMPAIGNS.find((campaign) => campaign.id === "server-incognito")?.title.includes("INDO")).toBe(false);
+    expect(RHOZELAND_CAMPAIGNS.some((campaign) => campaign.id === "rhoze")).toBe(false);
   });
 
   it("hides demo, client-shoot, and banned names", () => {

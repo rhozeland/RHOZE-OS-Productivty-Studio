@@ -21,7 +21,10 @@ import type { BackerQuote } from "@/lib/backer";
 import { formatCad, formatUsd } from "@/lib/backer-format";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
 import { FollowPill, ProgressPill, SelectPill } from "@/components/motion/Tactile";
-import { RHOZELAND_CAMPAIGNS, isBlockedPublicCopy } from "@/lib/public-showcase";
+import { displayTitle, isBlockedPublicCopy, isStudioCoinCampaign } from "@/lib/public-showcase";
+import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
+import ClaimLaunch from "@/components/pitch/ClaimLaunch";
+import StudioCampaigns, { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
 
 type Side = "artists" | "brands";
 
@@ -146,7 +149,7 @@ const ChipRow = ({ keys }: { keys: OpenToKey[] }) =>
 const ArtistCard = ({ pitch, usdPerCad, index }: { pitch: ArtistPitch; usdPerCad: number | null; index: number }) => (
   <li>
     <CoverCard id={pitch.id} to={`/pitch/${pitch.id}`} cover={pitch.cover} label={`Open pitch: ${pitch.title}`} index={index}>
-      <h2 className="text-2xl leading-tight">{pitch.title}</h2>
+      <h2 className="text-2xl leading-tight">{displayTitle(pitch.title)}</h2>
       {pitch.creator && <p className="rz-cover-sub mt-1 text-sm">{pitch.creator}</p>}
       {pitch.goalCad > 0 && (
         <div className="mt-4">
@@ -257,11 +260,12 @@ const BrandCard = ({ call }: { call: BrandCall }) => {
 
 const PitchRoomPage = () => {
   const [params, setParams] = useSearchParams();
+  const handoff = readRhozelandHandoff(params);
   const wantsBrands = params.get("side") === "brands";
   const selected = (params.get("open") ?? "").split(",").filter((key): key is OpenToKey => OPEN_TO.some((o) => o.key === key));
 
-  const artists = useQuery({ queryKey: ["pitch-room", "artists"], queryFn: loadArtistPitches, retry: 1 });
-  const brands = useQuery({ queryKey: ["pitch-room", "brands"], queryFn: loadBrandCalls, retry: 1 });
+  const artists = useQuery({ queryKey: ["pitch-room", "artists"], queryFn: loadArtistPitches, retry: 1, enabled: !handoff });
+  const brands = useQuery({ queryKey: ["pitch-room", "brands"], queryFn: loadBrandCalls, retry: 1, enabled: !handoff });
   // The brand side only exists once there is a real open call to answer.
   const hasCalls = (brands.data?.length ?? 0) > 0;
   const side: Side = wantsBrands && hasCalls ? "brands" : "artists";
@@ -305,16 +309,21 @@ const PitchRoomPage = () => {
       return out;
     }, { replace: true });
 
-  const visibleArtists = (artists.data ?? []).filter(matches).filter((pitch) => !isBlockedPublicCopy(`${pitch.title} ${pitch.creator ?? ""}`));
+  const visibleArtists = (artists.data ?? []).filter(matches).filter((pitch) => !isBlockedPublicCopy(`${pitch.title} ${pitch.creator ?? ""}`) && !isStudioCoinCampaign(pitch.title));
   const visibleBrands = (brands.data ?? []).filter(matches).filter((call) => !isBlockedPublicCopy(`${call.title} ${call.brand} ${call.lookingFor ?? ""}`));
   const visibleCount = side === "artists" ? visibleArtists.length : visibleBrands.length;
 
+  if (handoff) {
+    return (
+      <BackerShell wide>
+        <ClaimLaunch draft={handoff} />
+      </BackerShell>
+    );
+  }
+
   return (
     <BackerShell wide hasPrice={side === "artists" && usdPerCad != null && visibleArtists.some((p) => p.goalCad > 0)}>
-      <h1 className="font-display text-4xl">Pitch Room</h1>
-      <p className="mt-3 max-w-2xl text-base text-muted-foreground">
-        Projects looking for backing. Open one, read the pitch, back it in CAD.
-      </p>
+      <PitchRoomIntro />
 
       {hasCalls && <div role="group" aria-label="Pitch Room side" className="rz-desk-nav mt-8 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5">
         {([["artists", "Artists pitching"], ["brands", "Brands calling"]] as const).map(([key, label]) => (
@@ -367,33 +376,14 @@ const PitchRoomPage = () => {
           : null
       )}
 
-      {active.data && items.length > 0 && visibleCount === 0 && (
+      {active.data && applied.length > 0 && items.length > 0 && visibleCount === 0 && (
         <div className="rz-desk-empty mt-6 border px-6 py-10 text-center">
           <p className="text-base text-muted-foreground">Nothing matches these filters.</p>
           <Button type="button" className="mt-5" onClick={clear}>Clear filters</Button>
         </div>
       )}
 
-      {side === "artists" && (
-        <section className="mt-8" aria-label="Rhozeland campaigns">
-          <h2 className="font-display text-2xl">Rhozeland campaigns</h2>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Five verified projects. Traditional backing and an optional Solana mint sit side by side on each project.</p>
-          <ul className="rz-room-grid mt-4">
-            {RHOZELAND_CAMPAIGNS.map((campaign, index) => (
-              <li key={campaign.id} id={campaign.id}>
-                <CoverCard id={campaign.id} to={campaign.href} label={`Open ${campaign.title}`} index={index}>
-                  <p className="rz-cover-meta">{campaign.kicker}</p>
-                  <h2 className="mt-1 text-2xl leading-tight">{campaign.title}</h2>
-                  <p className="rz-cover-sub mt-2 text-sm">{campaign.summary}</p>
-                  <div className="mt-3">
-                    <FollowPill id={`showcase-${campaign.id}`} followsYou={campaign.id === "cozal"} />
-                  </div>
-                </CoverCard>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {side === "artists" && <StudioCampaigns />}
 
       {side === "artists" && visibleArtists.length > 0 && (
         <ul className="rz-room-grid mt-6">

@@ -83,7 +83,7 @@ const gradientFor = (seed: string) => {
 const filterChips: { id: Cat; label: string }[] = [
   { id: "all", label: "All" },
   { id: "images", label: "Images" },
-  { id: "references", label: "SmartBoard" },
+  { id: "references", label: "References" },
   { id: "files", label: "Files" },
   { id: "links", label: "Links" },
 ];

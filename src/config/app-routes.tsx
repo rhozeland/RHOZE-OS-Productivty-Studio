@@ -3,7 +3,6 @@ import { Navigate } from "react-router-dom";
 import { LegacyAliasRedirect } from "@/components/LegacyAliasRedirect";
 import LegacyEventRedirect from "@/components/LegacyEventRedirect";
 import ProtectedRoute from "@/components/ProtectedRoute";
-import SmartboardsPage from "@/pages/SmartboardsPage";
 import { NAV_ALIASES } from "@/config/navigation";
 import HomeFeedPage from "@/pages/HomeFeedPage";
 import SceneRoomPage from "@/pages/SceneRoomPage";
@@ -36,8 +35,6 @@ import ArSplitterGuidePage from "@/pages/ArSplitterGuidePage";
 import CalendarPage from "@/pages/CalendarPage";
 import CreditShopPage from "@/pages/CreditShopPage";
 import SwapHistoryPage from "@/pages/SwapHistoryPage";
-import FlowModePage from "@/pages/FlowModePage";
-import SmartboardDetailPage from "@/pages/SmartboardDetailPage";
 import DropRoomDetailPage from "@/pages/DropRoomDetailPage";
 import ListingDetailPage from "@/pages/ListingDetailPage";
 import MarketplacePage from "@/pages/MarketplacePage";
@@ -115,12 +112,13 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/purchases", element: <Navigate to="/credits?tab=activity" replace /> },
   { path: "/rewards", element: <Navigate to="/credits?tab=how" replace /> },
   { path: "/swaps", element: <SwapHistoryPage /> },
-  { path: "/flow", element: <FlowModePage /> },
+  { path: "/flow", element: <Navigate to="/home" replace /> },
+  { path: "/flow/*", element: <Navigate to="/home" replace /> },
   { path: "/launchpad", element: <Navigate to="/discover" replace /> },
   { path: "/launchpad/:id", element: <Navigate to="/discover" replace /> },
   { path: "/coin/:slug", element: <Navigate to="/discover" replace /> },
-  { path: "/smartboards", element: <SmartboardsPage /> },
-  { path: "/smartboards/:id", element: <SmartboardDetailPage /> },
+  { path: "/smartboards", element: <Navigate to="/home" replace /> },
+  { path: "/smartboards/:id", element: <Navigate to="/home" replace /> },
   { path: "/drop-rooms", element: <Navigate to="/projects" replace /> },
   { path: "/drop-rooms/:id", element: <DropRoomDetailPage /> },
   { path: "/creators", element: <Navigate to="/discover" replace /> },

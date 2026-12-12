@@ -12,6 +12,8 @@ export type RhozelandCampaign = {
   href: string;
   status: string;
   accent: string;
+  image: string | null;
+  solscan: string | null;
   /** Parallax depth. Nearer cards stay sharp; farther cards soften. */
   depth: number;
 };
@@ -20,14 +22,27 @@ const ACCENTS = ["#F24CAE", "#7CD5F0", "#F78D11", "#70CDA9", "#FAE704"];
 
 export const RHOZELAND_CAMPAIGNS: RhozelandCampaign[] = SHOWCASE_PROJECTS.map((project, index) => ({
   id: project.id,
-  title: project.symbol ? `${project.name} ${project.symbol}` : project.name,
-  kicker: project.badge,
+  title: project.name,
+  kicker: project.hasToken ? "On-chain" : "Pitch ready",
   summary: project.oneLiner,
   href: `/project/${project.id}`,
   status: project.lastTrade ? `Last trade ${project.lastTrade}` : project.badge,
   accent: ACCENTS[index % ACCENTS.length],
+  image: project.image,
+  solscan: project.solscan,
   depth: 1 - index * 0.12,
 }));
+
+/** Strip a trailing ticker so a project title never carries one. */
+export function displayTitle(title: string): string {
+  return title.replace(/\s+\$[A-Za-z][A-Za-z0-9]*/g, "").replace(/\s{2,}/g, " ").trim();
+}
+
+/** The studio loyalty coin is not a pitch. */
+export function isStudioCoinCampaign(title: string): boolean {
+  const name = displayTitle(title).toLowerCase();
+  return name === "rhozeland" || name === "rhoze";
+}
 
 /** Names that must never appear on a public Rhozeland surface. */
 const BLOCKED_PUBLIC_COPY =

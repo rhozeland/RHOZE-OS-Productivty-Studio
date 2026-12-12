@@ -4,16 +4,20 @@
  * ticker, token image, and off-chain metadata links.
  */
 import raw from "@/data/tokenized-projects.json";
+import { presentProject } from "@/lib/showcase-art";
 
 const HIDDEN = /pump\.fun|\bpump\b|indol[eé]stic|\$indo|\bindo\b|steelo|annabelle|\bemc\b|young\s*\$?\s*teelo|toronto academy/i;
 
-export type ShowcaseRelease = { title: string; detail: string; href?: string };
+export type ShowcaseRelease = { title: string; detail: string; href?: string; image?: string };
+
+export type ShowcaseStill = { src: string; caption: string };
 
 export type ShowcaseProject = {
   id: string;
   name: string;
   badge: string;
   oneLiner: string;
+  place: string;
   hasToken: boolean;
   /** Null when the ticker must not be shown. */
   symbol: string | null;
@@ -30,6 +34,8 @@ export type ShowcaseProject = {
   lastTrade: string | null;
   volume24hUsd: number | null;
   image: string | null;
+  imageNote: string | null;
+  gallery: ShowcaseStill[];
   releases: ShowcaseRelease[];
   facts: string[];
 };
@@ -71,7 +77,7 @@ function plain(value: string): string {
 }
 
 function clean(lines: string[] | undefined): string[] {
-  return (lines ?? []).map((line) => plain(line)).filter((line) => line && !HIDDEN.test(line));
+  return (lines ?? []).map((line) => plain(line).replace(/\$SOLSTALGIA/gi, "the mint").replace(/\$RHOZE/gi, "the loyalty coin")).filter((line) => line && !HIDDEN.test(line));
 }
 
 function moneyField(market: RawProject["market"]): number | null {
@@ -85,18 +91,23 @@ function toShowcase(project: RawProject): ShowcaseProject {
   const links = project.links ?? {};
   const solscan = links.solscan ?? (project.token?.mint ? `https://solscan.io/token/${project.token.mint}` : null);
   const gecko = links.geckoterminal ?? null;
+  const mapped = (project.releases ?? []).map((release) => ({
+    title: release.title,
+    detail: plain([release.type, release.copy].filter(Boolean).join(", ")),
+    href: release.page || release.youtube,
+  }));
+  const art = presentProject({
+    id: project.id,
+    name: project.name,
+    story: plain(project.story?.oneLiner ?? ""),
+    releases: mapped,
+  });
   return {
     id: project.id,
     name: project.name,
-    badge: tokenized
-      ? (project.token?.graduated === false || (project.token?.graduationPct ?? 100) < 100
-        ? "Tokenized · Bonding curve"
-        : "Tokenized · Graduated pool")
-      : "Creator Release · Pitch Ready",
-    oneLiner: plain(project.story?.oneLiner
-      ?? (project.releases?.length
-        ? `${project.name}: ${project.releases.map((release) => release.title).join(", ")}.`
-        : project.name)),
+    badge: tokenized ? "On-chain" : "Pitch ready",
+    oneLiner: art.oneLiner,
+    place: art.place,
     hasToken: tokenized,
     symbol: tokenized && !hideIdentity ? (project.displayName ?? null) : null,
     mint: tokenized ? project.token!.mint! : null,
@@ -111,21 +122,20 @@ function toShowcase(project: RawProject): ShowcaseProject {
     graduated: tokenized ? project.token?.graduated !== false && (project.token?.graduationPct ?? 0) >= 100 : false,
     lastTrade: tokenized ? project.market?.lastCandleDate ?? null : null,
     volume24hUsd: tokenized ? project.market?.volume24hUsd ?? null : null,
-    image: hideIdentity
-      ? null
-      : project.id === "solstalgia-mall"
-        ? "/solstalgia/posters/hero-montage.jpg"
-        : null,
-    releases: (project.releases ?? []).map((release) => ({
-      title: release.title,
-      detail: plain([release.type, release.copy].filter(Boolean).join(", ")),
-      href: release.page || release.youtube,
-    })),
+    image: art.image,
+    imageNote: art.imageNote,
+    gallery: art.gallery,
+    releases: art.releases,
     facts: clean(project.story?.facts).slice(0, 4),
   };
 }
 
-export const SHOWCASE_PROJECTS: ShowcaseProject[] = projects.map(toShowcase);
+const ALL_PROJECTS: ShowcaseProject[] = projects.map(toShowcase);
+
+/** The studio loyalty coin. Part 1. Never a pitch card. */
+export const LOYALTY_COIN: ShowcaseProject | undefined = ALL_PROJECTS.find((project) => project.id === "rhoze");
+
+export const SHOWCASE_PROJECTS: ShowcaseProject[] = ALL_PROJECTS.filter((project) => project.id !== "rhoze");
 
 export function showcaseProject(id: string | undefined): ShowcaseProject | undefined {
   return SHOWCASE_PROJECTS.find((project) => project.id === id);
@@ -141,7 +151,7 @@ export function usd(value: number | null | undefined): string {
 
 /** Directory rows built only from the verified projects and their artists. */
 export const DIRECTORY_ENTRIES = [
-  { id: "rhozeland", name: "Rhozeland", category: "Businesses", blurb: "The project layer for creators. $RHOZE is the loyalty coin.", href: "/project/rhoze" },
+  { id: "rhozeland", name: "Rhozeland", category: "Businesses", blurb: "The Toronto studio. Part 1, the portfolio, lives at rhozeland.com.", href: "https://www.rhozeland.com" },
   { id: "solstalgia-mall", name: "Solstalgia Mall", category: "Brands", blurb: "A playable 90s mall in the browser, produced by Rhozeland.", href: "/project/solstalgia-mall" },
   { id: "server-incognito", name: "Server Incognito", category: "Brands", blurb: "A Rhozeland installation at Vector Festival 2025, Toronto.", href: "/project/server-incognito" },
   { id: "cozal", name: "Cozal", category: "Artists", blurb: "Corrado Salonia. Holy Water and Sefra, with Rhozeland.", href: "/project/cozal" },
