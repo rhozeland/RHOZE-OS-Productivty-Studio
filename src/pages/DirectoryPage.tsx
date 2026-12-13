@@ -60,13 +60,27 @@ const DirectoryPage = () => {
                   Collaborate
                 </Link>
               )}
-              <button
-                type="button"
-                className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm"
-                onClick={() => requireAuth("Sign in to send a note")}
-              >
-                Connect
-              </button>
+              {entry.href.startsWith("http") ? (
+                <a
+                  href={entry.href}
+                  className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm"
+                  onClick={(event) => {
+                    if (!requireAuth("Sign in to connect")) event.preventDefault();
+                  }}
+                >
+                  Connect
+                </a>
+              ) : (
+                <Link
+                  to={entry.href}
+                  className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm"
+                  onClick={(event) => {
+                    if (!requireAuth("Sign in to connect")) event.preventDefault();
+                  }}
+                >
+                  Connect
+                </Link>
+              )}
             </div>
           </li>
         ))}
