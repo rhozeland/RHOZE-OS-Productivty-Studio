@@ -39,7 +39,7 @@ import { payoutSplit } from "@/lib/pitch-milestones";
 import { canOpenStudio } from "@/lib/pitch-studio";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
-import { PitchStory } from "@/components/pitch/PitchStory";
+import { DealRoom } from "@/components/pitch/DealRoom";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
 import { PitchProgress } from "@/components/pitch/PitchFacts";
 import SupportPanel from "@/components/pitch/SupportPanel";
@@ -112,7 +112,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
 
   return (
     <div className="pb-8">
-      <PitchStory pitch={pitch} raised={raised} canManage={canManage} onBack={() => setPledgeOpen(true)} />
+      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={() => setPledgeOpen(true)} />
       <PledgeSheet open={pledgeOpen} onOpenChange={setPledgeOpen} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
     </div>
   );

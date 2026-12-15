@@ -1,0 +1,193 @@
+{
+  "slug": "cozal-live-run",
+  "title": "Cozal Live Run",
+  "goal_cad": 10000,
+  "deadline": "2027-02-13",
+  "tagline": "Help Cozal take his music live and on camera, with the team behind Sefra and Holy Water.",
+  "overview": "Cozal is a Canadian singer and songwriter from Toronto. His music blends electronic, pop and funk, and it is made to make people dance. In 2026 he released Holy Water and Sefra with Rhozeland, and the two videos have passed 160,000 YouTube views together.\n\nThe Live Run is the next step: getting that music in front of people in a room and on camera, with the live sessions and streams Rhozeland already films with him. Backers fund the production so each live moment also becomes video and content that keeps working after the night.\n\nRhozeland is a Toronto content house that makes video and content of every kind. It directed, shot and finished both of Cozal's 2026 videos and has worked with him since 2024. Exact dates and venues are set by Cozal and Rhozeland and will be posted here as they are locked.",
+  "fans": {
+    "story": "You are backing an artist who already has a catalogue and an audience, not a demo. Holy Water was shot at a cottage lake and waterfall. Sefra is a story film shot across Toronto in one winter day. The Live Run puts the songs in front of people and films it properly.",
+    "rewards": [
+      {
+        "name": "Front Row",
+        "amount_cad": 25,
+        "what_you_get": "Your name in the thank-you credits and the recap of the Live Run."
+      },
+      {
+        "name": "Backstage",
+        "amount_cad": 100,
+        "what_you_get": "Everything in Front Row, plus a behind-the-scenes cut from the live sessions before it is public."
+      },
+      {
+        "name": "Producer Circle",
+        "amount_cad": 500,
+        "what_you_get": "Everything in Backstage, plus a credit as a supporter on the main release and an invitation to a private listening session."
+      }
+    ],
+    "reward_note": "Reward tiers are editable defaults set by the owner.",
+    "refund_note": "If the goal is not reached by the deadline, backers are refunded. Payments go through Square and you get a receipt."
+  },
+  "brands": {
+    "audience": "People who listen to up-tempo electronic, pop and funk, mostly in Toronto and online through YouTube and social. Detailed age and location data has not been published yet, and it will be added to the media kit once it is available.",
+    "reach": [
+      {
+        "stat": "Sefra (Cozal) has 101,029 YouTube views",
+        "source": "Public YouTube view count"
+      },
+      {
+        "stat": "Holy Water (Cozal) has 60,087 YouTube views",
+        "source": "Public YouTube view count"
+      }
+    ],
+    "deliverables": [
+      "Short-form videos cut from the live sessions, in vertical and 16:9",
+      "Logo or product placement on the live stream and in the recap film",
+      "A branded segment or product moment inside a live session",
+      "Photo set from the session for the brand's own channels",
+      "Cross-posting on Cozal's and Rhozeland's channels"
+    ],
+    "packages": [
+      {
+        "name": "Presenting partner",
+        "price_cad": null,
+        "includes": "Naming on the Live Run, logo on stream and recap, a branded segment, short-form videos and photos. Custom quote."
+      },
+      {
+        "name": "Session partner",
+        "price_cad": null,
+        "includes": "One live session carries your brand, with short-form videos and photos cut for your channels. Custom quote."
+      },
+      {
+        "name": "Content partner",
+        "price_cad": null,
+        "includes": "Short-form videos and photos made for your brand using the Live Run footage. Custom quote."
+      }
+    ],
+    "timeline": "Funding closes February 13, 2027. Production dates are set with Cozal once the round closes. Brand deliverables are agreed before any filming.",
+    "past_brand_work": [
+      {
+        "client": "eBay Live (via VIBRANT)",
+        "what": "Coverage of the eBay Live pack break at the Toronto Sports Card Expo, November 2026: a 60-second vertical recap and 82 edited photos. The activation drew 128 new accounts, 1,000+ surveys, 1,030 mystery bags, 5,000+ engagements and 8,000+ impressions.",
+        "case_slug": "ebay-live",
+        "link": null
+      },
+      {
+        "client": "Drambuie, Cafe Drambuie pop-up (via VIBRANT)",
+        "what": "Capture of a two-day shaken espresso pop-up on October 7 and 8, 2026: a 30-second vertical reel in four music versions, three short cuts and 60 edited photos.",
+        "case_slug": "cafe-drambuie",
+        "link": null
+      },
+      {
+        "client": "Runner's Club",
+        "what": "Toronto apparel brand. Campaign work every year from 2023 to 2026: concept videos, content days, stock and product photography, event coverage, posters and expo design.",
+        "case_slug": "runners-club",
+        "link": null
+      },
+      {
+        "client": "Palapa Tours",
+        "what": "Toronto harbour tiki-boat cruises. Three seasons (2024 to 2026) of content days, drone footage, vertical reels, a website film and onboard screen and dockside designs.",
+        "case_slug": "palapa-tours",
+        "link": null
+      }
+    ],
+    "media_kit_points": [
+      "Cozal bio and release list",
+      "Sefra and Holy Water videos with view counts",
+      "Live session stills and clips",
+      "Package options and how a partnership is scoped",
+      "Contact: support@rhozeland.com"
+    ],
+    "packages_note": "Packages are scoped per brand and quoted on request."
+  },
+  "investors": {
+    "opportunity": "An independent artist with two finished 2026 videos, 160,000+ combined YouTube views and a long-term working relationship with a production team that makes his content in-house. The Live Run funds the production of live moments that become video and content.",
+    "business_model": [
+      "Revenue participation for backers in the Live Run's net income, on terms set by the owner",
+      "Brand partnerships and sponsorship of live sessions and streams",
+      "Ticketed or hosted live moments, where the format allows",
+      "Video and content licensing from the live footage",
+      "Streaming and release income tied to Cozal's catalogue, shared as agreed in the collaboration agreements"
+    ],
+    "traction": [
+      {
+        "stat": "Sefra (Cozal) has 101,029 YouTube views",
+        "source": "Public YouTube view count"
+      },
+      {
+        "stat": "Holy Water (Cozal) has 60,087 YouTube views",
+        "source": "Public YouTube view count"
+      },
+      {
+        "stat": "Sefra and Holy Water each have a signed collaboration agreement between Cozal and Rhozeland",
+        "source": "Rhozeland Drive: collaboration agreements (terms not published here)"
+      },
+      {
+        "stat": "Rhozeland has produced Cozal's Holy Water, a hotel promo for JW Marriott Muskoka, live session episodes and live streams",
+        "source": "Rhozeland Drive: Social Media Content folder and session recordings"
+      }
+    ],
+    "use_of_funds": [],
+    "use_of_funds_note": "To be set by owner. No budget breakdown exists in the source documents yet.",
+    "milestones": [],
+    "milestones_note": "To be set by owner. Dates for the Live Run are not set yet.",
+    "team": [
+      {
+        "name": "Michael L\u00e9",
+        "role": "Founder and Director, Rhozeland",
+        "bio": "Grew a backyard shed into a Toronto content house. Leads sales and product, and directs and edits much of Rhozeland's video work."
+      },
+      {
+        "name": "MARV (Marvin Ceron)",
+        "role": "Producer, artist development",
+        "bio": "Writes, produces and mixes music in-house. Audio engineer on Cozal's Sefra and Holy Water."
+      },
+      {
+        "name": "Cozal",
+        "role": "Artist",
+        "bio": "Canadian singer and songwriter from Toronto. Electronic, pop and funk. Releases include Angels in the Snow and Oba Oba (2024), LISA (2024), Holy Water and Sefra."
+      },
+      {
+        "name": "Julian Wilson",
+        "role": "Camera",
+        "bio": "Camera on the Holy Water shoot with Michael L\u00e9."
+      }
+    ],
+    "risks": [
+      "The Live Run has no published dates, venues or budget yet, so scope can change before it is final.",
+      "Audience growth for an independent artist is not guaranteed, and revenue from live and content work can be uneven.",
+      "Rhozeland relies on a small team and a handful of long-term clients, so a delay on one project can move others."
+    ],
+    "terms_note": "Editable by the owner. Revenue participation for this project, with caps and the share set by the owner. A signed agreement and eligibility check are required before an investment is accepted."
+  },
+  "faq": [
+    {
+      "q": "What is the Live Run?",
+      "a": "A funding round to produce Cozal's live moments, such as sessions and streams, and turn each into video and content."
+    },
+    {
+      "q": "When and where are the shows?",
+      "a": "Dates and venues are not locked yet. They will be posted on this page when Cozal and Rhozeland confirm them."
+    },
+    {
+      "q": "What happens if the goal is not reached?",
+      "a": "You are refunded. Nobody is charged for a round that does not reach its goal by February 13, 2027."
+    },
+    {
+      "q": "Can a brand get involved?",
+      "a": "Yes. Open the Brands tab, pick a package or ask for a custom quote. All packages are scoped per brand."
+    },
+    {
+      "q": "Who makes the content?",
+      "a": "Rhozeland, a Toronto content house. It directed and finished Sefra and Holy Water."
+    }
+  ],
+  "sources": [
+    "Drive: Visual Treatment for Holy Water",
+    "Drive: Sefra and Holy Water project folders and collaboration agreements",
+    "rhozeland.com case studies: Sefra, Holy Water, eBay Live, Cafe Drambuie, Runner's Club, Palapa Tours",
+    "Public YouTube view counts"
+  ],
+  "entity": "Rhozeland Manifesto Design Inc., Toronto",
+  "contact": "support@rhozeland.com",
+  "currency": "CAD"
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { squareWebhookOk } from "../../supabase/functions/_shared/square";
+import { squareWebhookOk } from "./square";
 
 const KEY = "signature-key";
 const URL = "https://puielauovddatgqvgxdy.supabase.co/functions/v1/square-webhook";

@@ -20,6 +20,84 @@ import {
 } from "@/lib/pitch-invest";
 import type { RaiseConfig } from "@/lib/raise-config";
 
+function offerProblem(input: { user: boolean; name: string; email: string; path: string; relationship: string; signed: string }): string {
+  if (!input.user) return "Sign in to continue.";
+  if (!input.name.trim()) return "Add your name and email.";
+  if (!input.email.includes("@")) return "Add your name and email.";
+  if (input.path === "ffba" && !input.relationship.trim()) return "Name how you know Michael Lé.";
+  const same = input.signed.trim().toLowerCase() === input.name.trim().toLowerCase();
+  if (!same) return "Type your name to sign.";
+  return "";
+}
+
+function commitmentNote(priced: boolean): string {
+  if (priced) return "Commitment signed. No money is taken until Michael Lé countersigns and Square sends an invoice.";
+  return "Commitment signed. Price terms are not set, so this is a commitment only. No money was taken.";
+}
+
+async function storeOffer(input: {
+  pitch: PitchRow;
+  userId: string;
+  path: string;
+  name: string;
+  email: string;
+  amount: string;
+  relationship: string;
+  test: AccreditedTest;
+  kind: ReturnType<typeof instrumentForSlug>;
+  terms: RaiseConfig;
+  signed: string;
+}): Promise<string> {
+  if (input.path === "interest") {
+    await saveInvestorInterest({
+      pitchId: input.pitch.id,
+      userId: input.userId,
+      name: input.name.trim(),
+      email: input.email.trim(),
+      amountRange: input.amount.trim() || "Not stated",
+      accredited: "no",
+      note: "Interest list. Not an offer of securities.",
+    });
+    return "You are on the interest list. No money was taken.";
+  }
+  const row = commitmentRow(input);
+  const table = supabase as unknown as { from: (name: string) => { insert: (value: typeof row) => Promise<{ error: { message: string } | null }> } };
+  const { error: saveError } = await table.from("pitch_investments").insert(row);
+  if (saveError) throw new Error(saveError.message);
+  return commitmentNote(input.terms.capCad != null || input.terms.discountPercent != null);
+}
+
+function commitmentRow(input: {
+  pitch: PitchRow;
+  userId: string;
+  path: string;
+  name: string;
+  email: string;
+  amount: string;
+  relationship: string;
+  test: AccreditedTest;
+  kind: ReturnType<typeof instrumentForSlug>;
+  terms: RaiseConfig;
+  signed: string;
+}) {
+  const amount = Number(input.amount);
+  return {
+    pitch_id: input.pitch.id,
+    user_id: input.userId,
+    signer_name: input.name.trim(),
+    signer_email: input.email.trim().toLowerCase(),
+    path: input.path,
+    eligibility: input.path === "accredited" ? input.test : input.relationship.trim(),
+    instrument: input.kind,
+    amount_cad: amount > 0 ? amount : null,
+    cap_cad: input.terms.capCad,
+    discount_percent: input.terms.discountPercent,
+    acknowledgement_version: input.terms.agreementVersion || INVEST_ACK_VERSION,
+    signature_name: input.signed.trim(),
+    status: "commitment",
+  };
+}
+
 const TESTS: { id: AccreditedTest; label: string }[] = [
   { id: "income", label: "Income over $200,000" },
   { id: "spouse", label: "Income over $300,000 with a spouse" },
@@ -27,7 +105,7 @@ const TESTS: { id: AccreditedTest; label: string }[] = [
   { id: "net", label: "Net assets over $5 million" },
 ];
 
-export function InvestOffer({ pitch, track, terms }: { pitch: PitchRow; track: TrackWork[]; terms: RaiseConfig }) {
+export function InvestOffer({ pitch, track, terms, onPassed }: { pitch: PitchRow; track: TrackWork[]; terms: RaiseConfig; onPassed?: (path: string) => void }) {
   const { user } = useAuth();
   const [choice, setChoice] = useState<"accredited" | "ffba" | "other">("other");
   const [test, setTest] = useState<AccreditedTest>("income");
@@ -46,46 +124,14 @@ export function InvestOffer({ pitch, track, terms }: { pitch: PitchRow; track: T
 
   const submit = async () => {
     setError("");
-    if (!user) { setError("Sign in to continue."); return; }
-    if (!name.trim() || !email.includes("@")) { setError("Add your name and email."); return; }
-    if (path === "ffba" && !relationship.trim()) { setError("Name how you know Michael Lé."); return; }
-    if (signed.trim().toLowerCase() !== name.trim().toLowerCase()) { setError("Type your name to sign."); return; }
+    const problem = offerProblem({ user: !!user, name, email, path, relationship, signed });
+    if (problem) { setError(problem); return; }
+    if (!user) return;
     setBusy(true);
     try {
-      if (path === "interest") {
-        await saveInvestorInterest({
-          pitchId: pitch.id,
-          userId: user.id,
-          name: name.trim(),
-          email: email.trim(),
-          amountRange: amount.trim() || "Not stated",
-          accredited: "no",
-          note: "Interest list. Not an offer of securities.",
-        });
-        setDone("You are on the interest list. No money was taken.");
-        return;
-      }
-      const row = {
-        pitch_id: pitch.id,
-        user_id: user.id,
-        signer_name: name.trim(),
-        signer_email: email.trim().toLowerCase(),
-        path,
-        eligibility: path === "accredited" ? test : relationship.trim(),
-        instrument: kind,
-        amount_cad: Number(amount) > 0 ? Number(amount) : null,
-        cap_cad: terms.capCad,
-        discount_percent: terms.discountPercent,
-        acknowledgement_version: terms.agreementVersion || INVEST_ACK_VERSION,
-        signature_name: signed.trim(),
-        status: "commitment",
-      };
-      const table = supabase as unknown as { from: (name: string) => { insert: (value: typeof row) => Promise<{ error: { message: string } | null }> } };
-      const { error: saveError } = await table.from("pitch_investments").insert(row);
-      if (saveError) throw new Error(saveError.message);
-      setDone(priced
-        ? "Commitment signed. No money is taken until Michael Lé countersigns and Square sends an invoice."
-        : "Commitment signed. Price terms are not set, so this is a commitment only. No money was taken.");
+      const message = await storeOffer({ pitch, userId: user.id, path, name, email, amount, relationship, test, kind, terms, signed });
+      setDone(message);
+      if (path !== "interest") onPassed?.(path);
     } catch (err) {
       setError(err instanceof Error ? err.message : "That could not be saved. The investments table may still need to be applied.");
     } finally {

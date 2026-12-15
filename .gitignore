@@ -26,6 +26,7 @@ docs/**
 !docs/RHOZEOS_RHOZELAND_CONTRACT.md
 !docs/apply_raise_config.sql
 !docs/apply_acceptance_hash.sql
+!docs/apply_pitch_questions.sql
 
 # Editor directories and files
 .vscode/*

@@ -3,7 +3,7 @@
  * A new coin is not created here: the in-repo coin tools read a coin or save a mint.
  */
 import { useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { getPitch } from "@/lib/pitch-db";
 import { useCreatorTokenMetrics } from "@/hooks/useCreatorTokenMetrics";
 import { readPublicToken } from "@/lib/token-public";
 import { RaiseDesk } from "@/components/pitch/RaiseDesk";
+import { StudioMarket } from "@/components/pitch/StudioMarket";
 import { solscanTokenUrl } from "@/lib/solana-explorer";
 import {
   canOpenStudio,
@@ -35,6 +36,8 @@ type Member = { id: string; user_id: string | null; display_name: string; email:
 
 const ProjectStudioPage = () => {
   const { projectId = "" } = useParams();
+  const [search] = useSearchParams();
+  const demo = search.get("demo") === "1";
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -75,7 +78,7 @@ const ProjectStudioPage = () => {
   const row = pitch.data;
   const myRole = (members.data ?? []).find((member) => member.user_id && member.user_id === user?.id)?.role ?? null;
   const isCreator = !!user && user.id === row?.creator_id;
-  const canEdit = canOpenStudio(myRole, isCreator);
+  const canEdit = !demo && canOpenStudio(myRole, isCreator);
   const canInvite = isCreator || myRole === "owner" || myRole === "manager";
   const shareUrl = row ? pitchShareUrl(row.slug || row.id, window.location) : "";
   const announcement = row
@@ -152,9 +155,12 @@ const ProjectStudioPage = () => {
         </div>
       </header>
 
+      {demo && <p className="text-sm font-light text-[#231F20]/60">Read-only preview for the walkthrough. Editing stays with the people who run the project.</p>}
       <RaiseDesk pitchId={row.id} canEdit={canEdit} />
+      <Allocation slug={row.slug} goal={row.goal_cad} />
+      <StudioMarket slug={row.slug} />
 
-      <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
+      {!demo && <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
         <h2 className="font-display text-2xl">Token</h2>
         {mintRow.data ? (
           <div className="mt-4">
@@ -182,7 +188,7 @@ const ProjectStudioPage = () => {
           <Button type="button" className="rounded-full" disabled={!canEdit} onClick={() => { void saveMint(); }}>Save token</Button>
         </div>
         {!user && <p className="mt-3 text-sm">Sign in as an owner, manager, or editor to save a token or invite someone.</p>}
-      </section>
+      </section>}
 
       <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
         <h2 className="font-display text-2xl">Share kit</h2>
@@ -233,5 +239,32 @@ const ProjectStudioPage = () => {
     </div>
   );
 };
+
+const PLANS: Record<string, { label: string; parts: [string, number][] }> = {
+  "cozal-live-run": { label: "Music and live", parts: [["Events and venue", 35], ["Marketing and promotion", 30], ["Production", 25], ["Contingency", 10]] },
+  "solstalgia-mall": { label: "Game", parts: [["Equipment and tech", 45], ["Marketing and promotion", 25], ["Events and venue", 15], ["Production", 10], ["Contingency", 5]] },
+  "server-incognito": { label: "Art and installation", parts: [["Production", 40], ["Equipment and tech", 30], ["Marketing and promotion", 20], ["Contingency", 10]] },
+  "fus-freestyles-season-2": { label: "Series", parts: [["Production", 45], ["Talent and team", 25], ["Marketing and promotion", 20], ["Contingency", 10]] },
+  "rhozeland-house": { label: "Company", parts: [["Production", 40], ["Marketing and promotion", 30], ["Talent and team", 20], ["Contingency", 10]] },
+};
+
+function Allocation({ slug, goal }: { slug: string; goal: number }) {
+  const plan = PLANS[slug];
+  if (!plan) return null;
+  return (
+    <section className="rounded-[28px] bg-white p-6 shadow-sm ring-1 ring-[#231F20]/10">
+      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Planned allocation, set by the creator</p>
+      <h2 className="mt-2 font-display text-2xl">{plan.label}</h2>
+      <ul className="mt-4 space-y-3">
+        {plan.parts.map(([label, percent]) => (
+          <li key={label} className="flex items-baseline justify-between gap-4 text-sm">
+            <span>{label}</span>
+            <span className="tabular-nums">{percent}% · {new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(goal * percent / 100)}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default ProjectStudioPage;

@@ -239,7 +239,7 @@ const AuthPage = () => {
             </motion.p>
           </div>
 
-          {rhozelandOffer && (
+          {false && rhozelandOffer && (
             <div className="mb-4 space-y-2 rounded-2xl border border-border bg-secondary/40 p-4 text-sm">
               <p>You are signed in on RhozeOS. The same email can open rhozeland.com.</p>
               <Button type="button" className="w-full rounded-full" disabled={loading} onClick={() => { void continueRhozeland(); }}>

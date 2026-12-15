@@ -29,21 +29,35 @@ function num(value: unknown): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+function keptText(value: unknown, fallback: string, trim: boolean): string {
+  if (typeof value !== "string") return fallback;
+  if (!value.trim()) return fallback;
+  if (trim) return value.trim();
+  return value;
+}
+
+function keptMin(value: unknown): number {
+  const min = num(value);
+  if (min == null) return DEFAULT_RAISE.minPledgeCad;
+  if (min <= 0) return DEFAULT_RAISE.minPledgeCad;
+  return min;
+}
+
+function configRow(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object") return {};
+  return value as Record<string, unknown>;
+}
+
 /** Missing fields keep the default. An empty object does not wipe the agreement. */
 export function parseRaiseConfig(value: unknown): RaiseConfig {
-  const row = value && typeof value === "object" ? value as Record<string, unknown> : {};
-  const version = typeof row.agreementVersion === "string" && row.agreementVersion.trim() ? row.agreementVersion.trim() : DEFAULT_RAISE.agreementVersion;
-  const body = typeof row.agreementBody === "string" && row.agreementBody.trim() ? row.agreementBody : DEFAULT_RAISE.agreementBody;
-  const sponsor = typeof row.sponsorBody === "string" && row.sponsorBody.trim() ? row.sponsorBody : DEFAULT_RAISE.sponsorBody;
-  const note = typeof row.eligibilityNote === "string" && row.eligibilityNote.trim() ? row.eligibilityNote : DEFAULT_RAISE.eligibilityNote;
-  const min = num(row.minPledgeCad);
+  const row = configRow(value);
   return {
-    agreementVersion: version,
-    agreementBody: body,
-    sponsorBody: sponsor,
+    agreementVersion: keptText(row.agreementVersion, DEFAULT_RAISE.agreementVersion, true),
+    agreementBody: keptText(row.agreementBody, DEFAULT_RAISE.agreementBody, false),
+    sponsorBody: keptText(row.sponsorBody, DEFAULT_RAISE.sponsorBody, false),
     capCad: num(row.capCad),
     discountPercent: num(row.discountPercent),
-    minPledgeCad: min != null && min > 0 ? min : DEFAULT_RAISE.minPledgeCad,
-    eligibilityNote: note,
+    minPledgeCad: keptMin(row.minPledgeCad),
+    eligibilityNote: keptText(row.eligibilityNote, DEFAULT_RAISE.eligibilityNote, false),
   };
 }

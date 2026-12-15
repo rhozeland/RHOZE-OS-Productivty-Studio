@@ -15,6 +15,7 @@ export default defineConfig({
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
       "src/**/*.integration.test.ts",
+      "supabase/functions/_shared/square-webhook.test.ts",
       "supabase/functions/_shared/proposal-anchor.test.ts",
       "supabase/functions/_shared/rhoze-claim-request.test.ts",
     ],

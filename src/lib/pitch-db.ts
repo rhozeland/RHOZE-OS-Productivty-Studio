@@ -1042,6 +1042,35 @@ function curatedMedia(pitchId: string): PitchMediaItem[] {
   return houseMedia(pitchId);
 }
 
+function mediaKind(value: unknown): "video" | "image" {
+  if (value === "video") return "video";
+  return "image";
+}
+
+function savedMedia(data: Record<string, unknown>[]): PitchMediaItem[] {
+  return data.map((row) => ({
+    id: String(row.id),
+    kind: mediaKind(row.kind),
+    url: String(row.url),
+    caption: String(row.caption ?? ""),
+    sort: Number(row.sort) || 0,
+  }));
+}
+
+function withHouseFilms(pitchId: string, saved: PitchMediaItem[]): PitchMediaItem[] {
+  const known = pitchId === COZAL_PITCH_ID ? COZAL_MEDIA : houseMedia(pitchId);
+  const urls = new Set(saved.map((item) => item.url));
+  const films = known.filter((item) => item.kind === "video" && !urls.has(item.url));
+  return [...films, ...saved];
+}
+
+function mediaOnError(pitchId: string): PitchMediaItem[] {
+  const filmed = houseMedia(pitchId);
+  if (filmed.length) return filmed;
+  if (pitchId === COZAL_PITCH_ID) return COZAL_MEDIA;
+  return [];
+}
+
 export async function listPitchMedia(pitchId: string): Promise<PitchMediaItem[]> {
   try {
     const data = await rows(
@@ -1051,21 +1080,9 @@ export async function listPitchMedia(pitchId: string): Promise<PitchMediaItem[]>
     const curated = curatedMedia(pitchId);
     if (curated.length) return curated;
     if (data.length === 0) return curated;
-    const saved = data.map((row) => ({
-      id: String(row.id),
-      kind: (row.kind === "video" ? "video" : "image") as "video" | "image",
-      url: String(row.url),
-      caption: String(row.caption ?? ""),
-      sort: Number(row.sort) || 0,
-    }));
-    const known = pitchId === COZAL_PITCH_ID ? COZAL_MEDIA : houseMedia(pitchId);
-    const urls = new Set(saved.map((item) => item.url));
-    const films = known.filter((item) => item.kind === "video" && !urls.has(item.url));
-    return [...films, ...saved];
+    return withHouseFilms(pitchId, savedMedia(data));
   } catch {
-    const filmed = houseMedia(pitchId);
-    if (filmed.length) return filmed;
-    return pitchId === COZAL_PITCH_ID ? COZAL_MEDIA : [];
+    return mediaOnError(pitchId);
   }
 }
 

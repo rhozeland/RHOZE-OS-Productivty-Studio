@@ -1,0 +1,200 @@
+{
+  "slug": "solstalgia-mall",
+  "title": "Solstalgia Mall",
+  "goal_cad": 25000,
+  "deadline": "2027-06-01",
+  "tagline": "A playable horror game set in a mall that never reopened, and the content engine around it.",
+  "overview": "Solstalgia Mall is a liminal horror game set in a 1990s and 2000s department-store mall that never quite reopened. It is playable now on desktop at solstalgia.online. Players sign in with a Shopper Club card, walk in through the revolving doors and explore the shops, talk to the robots and regulars, run quests and take photos in photo mode, until the power fails.\n\nThe name comes from solastalgia, the term coined by Glenn Albrecht for grief over a home that changed while you still live in it. The idea is simple: everyone has a dead mall, so the setting is personal before the first scare.\n\nIt is also built to be marketed while it is played. Streamers, testers and guests play, their reactions are recorded, the best 10 to 30 seconds become clips, and the clips bring in new players. Funding pays for weekly updates, launch-week streams, guest artists in the mall and a real-world activation event. It is a Rhozeland in-house production, made in Toronto.",
+  "fans": {
+    "story": "This is not a concept. You can play it today. Backers pay for the weekly updates that add a new shop, quest, character or scare, and for the launch livestream where the team plays the build live and records voice acting that ships in the game.",
+    "rewards": [
+      {
+        "name": "Shopper Club",
+        "amount_cad": 25,
+        "what_you_get": "Your name on the supporters list and early notes on each weekly update."
+      },
+      {
+        "name": "Regular",
+        "amount_cad": 100,
+        "what_you_get": "Everything in Shopper Club, plus first access to merch drops such as the Shopper Club card, STORE CLOSING tee and directory poster."
+      },
+      {
+        "name": "Mall Manager",
+        "amount_cad": 500,
+        "what_you_get": "Everything in Regular, plus a credit in the game's supporters wall and a seat in a public test session."
+      }
+    ],
+    "reward_note": "Reward tiers are editable defaults set by the owner. Merch items come from the roadmap book.",
+    "refund_note": "If the goal is not reached by the deadline, backers are refunded. Payments go through Square and you get a receipt."
+  },
+  "brands": {
+    "audience": "Fans of liminal, analog and retro horror, a visual language already popular online, plus streamers and clip creators who play horror games. Audience numbers and demographics have not been published yet, so none are claimed.",
+    "reach": [],
+    "reach_note": "No player or audience counts are published yet. The launch livestream plan and weekly clip packs are how reach will be built and reported.",
+    "deliverables": [
+      "An in-game poster, shop sign or directory listing for your brand",
+      "A guest shop or character inside the mall",
+      "A sponsored weekly update, with a hero reel and a clip pack",
+      "A brand moment in the launch or weekly livestreams",
+      "Presence at the real-world activation event",
+      "Co-branded merch drop"
+    ],
+    "packages": [
+      {
+        "name": "In-game placement",
+        "price_cad": null,
+        "includes": "Poster, sign or directory listing inside the mall, shown in clips and updates. Custom quote."
+      },
+      {
+        "name": "Guest shop or character",
+        "price_cad": null,
+        "includes": "A shopkeeper, voice or shop for your brand or artist, with a launch week of clips. Custom quote."
+      },
+      {
+        "name": "Activation partner",
+        "price_cad": null,
+        "includes": "Partner on the real-world activation event and merch line. Custom quote."
+      }
+    ],
+    "timeline": "Funding closes June 1, 2027. The roadmap sets dates for each phase as the previous phase lands: launch livestream, month one of weekly updates, multiplayer and guests, then the activation event, merch and seasons.",
+    "past_brand_work": [
+      {
+        "client": "eBay Live (via VIBRANT)",
+        "what": "Coverage of the eBay Live pack break at the Toronto Sports Card Expo, November 2026: a 60-second vertical recap and 82 edited photos. The activation drew 128 new accounts, 1,000+ surveys, 1,030 mystery bags, 5,000+ engagements and 8,000+ impressions.",
+        "case_slug": "ebay-live",
+        "link": null
+      },
+      {
+        "client": "Drambuie, Cafe Drambuie pop-up (via VIBRANT)",
+        "what": "Capture of a two-day shaken espresso pop-up on October 7 and 8, 2026: a 30-second vertical reel in four music versions, three short cuts and 60 edited photos.",
+        "case_slug": "cafe-drambuie",
+        "link": null
+      },
+      {
+        "client": "Runner's Club",
+        "what": "Toronto apparel brand. Campaign work every year from 2023 to 2026: concept videos, content days, stock and product photography, event coverage, posters and expo design.",
+        "case_slug": "runners-club",
+        "link": null
+      }
+    ],
+    "media_kit_points": [
+      "Game overview and screenshots from the playable build",
+      "Gameplay and trailer clips, vertical and 16:9",
+      "Roadmap book",
+      "Placement and guest options",
+      "Contact: support@rhozeland.com"
+    ],
+    "packages_note": "Packages are scoped per brand and quoted on request."
+  },
+  "investors": {
+    "opportunity": "A working browser game with a built-in content engine. The product exists and can be demoed in a browser. Each weekly update produces a stream, a reel and a clip pack, so growth is tied to output the team already knows how to make.",
+    "business_model": [
+      "Brand placements, guest shops and sponsored updates inside the mall",
+      "A real-world activation event",
+      "Merch sold as mall stock: Shopper Club cards, STORE CLOSING tees, directory posters, pins and patches",
+      "Guest drops with artists and creators, launched with their audiences",
+      "Revenue participation for backers in net income from these lines, on terms set by the owner"
+    ],
+    "traction": [
+      {
+        "stat": "Playable now on desktop at solstalgia.online",
+        "source": "Solstalgia Mall roadmap book (October 2026)"
+      },
+      {
+        "stat": "Seven-plus shops, talkable robots, regulars with dialogue, quests, photo mode, elevator, security office and parking garage built",
+        "source": "Solstalgia Mall roadmap book (October 2026)"
+      },
+      {
+        "stat": "Promoted a real Halloween event at The Drake Underground in Toronto",
+        "source": "Solstalgia Mall roadmap book (October 2026)"
+      },
+      {
+        "stat": "Launch livestream planned: 2 to 3 hours, 4 segments, produced by Rhozeland",
+        "source": "Solstalgia livestream plan (Drive)"
+      },
+      {
+        "stat": "Letter of Intent on file for a digital design experience at Dying.exhibit 2027",
+        "source": "Letter of Intent, Solstalgia Mall (Drive)"
+      }
+    ],
+    "use_of_funds": [],
+    "use_of_funds_note": "To be set by owner. The roadmap book has no budget breakdown.",
+    "milestones": [
+      {
+        "when": "Pre-launch",
+        "what": "Lock the name and artwork, publish the roadmap book in game and online, build the launch list with teaser reels."
+      },
+      {
+        "when": "Launch day",
+        "what": "Kickoff livestream: live play of the early build, user testing on stream and a voice booth session that ships in the game."
+      },
+      {
+        "when": "Month 1",
+        "what": "Weekly updates, one headline project per week: a new place, a story, a scare, then a seasonal redress."
+      },
+      {
+        "when": "After month 1",
+        "what": "Multiplayer, with artists and creators appearing in the mall as characters, shopkeepers or performers."
+      },
+      {
+        "when": "Later",
+        "what": "Real-world activation event, merch line and seasonal takeovers."
+      }
+    ],
+    "milestones_note": "The roadmap sets dates per phase as the previous phase lands. No calendar dates are published yet.",
+    "team": [
+      {
+        "name": "Michael L\u00e9",
+        "role": "Founder and Director, Rhozeland",
+        "bio": "Grew a backyard shed into a Toronto content house. Leads sales and product, and directs and edits much of Rhozeland's video work."
+      },
+      {
+        "name": "Ezra",
+        "role": "Game developer",
+        "bio": "Builds the game."
+      },
+      {
+        "name": "MARV (Marvin Ceron)",
+        "role": "Producer, artist development",
+        "bio": "Writes, produces and mixes music in-house. Audio engineer on Cozal's Sefra and Holy Water."
+      }
+    ],
+    "risks": [
+      "No audience or player numbers are published yet, so demand is unproven.",
+      "The game is desktop-only today and depends on streamers and clips for discovery. Horror game launches are crowded and attention is hard to hold.",
+      "A small team has to ship weekly updates and run events at the same time, which could slow either."
+    ],
+    "terms_note": "Editable by the owner. Revenue participation for this project, with caps and the share set by the owner. A signed agreement and eligibility check are required before an investment is accepted."
+  },
+  "faq": [
+    {
+      "q": "Can I play it?",
+      "a": "Yes. It runs on desktop at solstalgia.online. Sign in with a Shopper Club card and walk in."
+    },
+    {
+      "q": "What does my backing pay for?",
+      "a": "Weekly updates, the launch livestream, guest artists in the mall and the activation event and merch."
+    },
+    {
+      "q": "Who is making it?",
+      "a": "Rhozeland, a Toronto content house, as an in-house production, led by Michael L\u00e9 with Ezra on game development and MARV producing."
+    },
+    {
+      "q": "What if the goal is missed?",
+      "a": "You are refunded. Nobody is charged if the round does not reach $25,000 CAD by June 1, 2027."
+    },
+    {
+      "q": "How can a brand or artist appear in the mall?",
+      "a": "Through an in-game poster, a guest shop or voice, or the activation event. Open the Brands tab for options."
+    }
+  ],
+  "sources": [
+    "Solstalgia Mall Roadmap Book, pitch edition (October 2026)",
+    "Solstalgia livestream plan (Drive)",
+    "Letter of Intent, Solstalgia Mall (Drive)",
+    "rhozeland.com case studies: Solstalgia Mall, eBay Live, Cafe Drambuie, Runner's Club"
+  ],
+  "entity": "Rhozeland Manifesto Design Inc., Toronto",
+  "contact": "support@rhozeland.com",
+  "currency": "CAD"
+}

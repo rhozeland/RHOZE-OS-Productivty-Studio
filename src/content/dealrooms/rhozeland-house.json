@@ -1,0 +1,264 @@
+{
+  "slug": "rhozeland-house",
+  "title": "Rhozeland House",
+  "goal_cad": 40000,
+  "deadline": "2027-09-01",
+  "tagline": "Back the Toronto content house behind the work, and the platform that lets more people make it.",
+  "overview": "Rhozeland is a Toronto content house. It makes video and content of every kind: brand campaigns, events, podcasts, music and social. It grew from a backyard shed into a team that has worked with 42 paying clients across 2025 and 2026, and 19 of them have come back.\n\nThe next step is to let artists and brands build teams and back each other's work on one platform. rhozeland.com is where a project starts, a team forms and roles open up. RhozeOS is where backers follow a project and everyone on it gets paid by their split. Arizona State University developer cohorts are building both, with a Designlab cohort on the UX.\n\nThis round brings in early supporters and investors for that next step. It sits inside Rhozeland's broader $350,000 pre-seed raise.",
+  "fans": {
+    "story": "Back the people who make the work. Founding supporters help finish the platform and keep the community events going, like the panels and performances at Week @ Rhozeland.",
+    "rewards": [
+      {
+        "name": "Supporter",
+        "amount_cad": 50,
+        "what_you_get": "Your name on the founding supporters list on rhozeland.com."
+      },
+      {
+        "name": "Insider",
+        "amount_cad": 250,
+        "what_you_get": "Everything in Supporter, plus early access to the platform and invitations to community events."
+      },
+      {
+        "name": "Founding Backer",
+        "amount_cad": 1000,
+        "what_you_get": "Everything in Insider, plus a credit on a Rhozeland project and a one-on-one session with the founder."
+      }
+    ],
+    "reward_note": "Reward tiers are editable defaults set by the owner.",
+    "refund_note": "If the goal is not reached by the deadline, backers are refunded. Payments go through Square and you get a receipt."
+  },
+  "brands": {
+    "audience": "Independent artists, small and mid-sized Toronto brands and event organizers who need content and a team to make it. Rhozeland's repeat clients include apparel, travel, food and activation brands.",
+    "reach": [
+      {
+        "stat": "Just Call Me (Ess B) has 168,560 YouTube views",
+        "source": "Public YouTube view count"
+      },
+      {
+        "stat": "We The Ones (MONEE FINGAZ x 1CUZZMN) has 167,272 YouTube views",
+        "source": "Public YouTube view count"
+      },
+      {
+        "stat": "Sefra (Cozal) has 101,029 YouTube views",
+        "source": "Public YouTube view count"
+      },
+      {
+        "stat": "Holy Water (Cozal) has 60,087 YouTube views",
+        "source": "Public YouTube view count"
+      },
+      {
+        "stat": "eBay Live activation: 128 new accounts, 1,000+ surveys, 1,030 mystery bags, 5,000+ engagements, 8,000+ impressions",
+        "source": "rhozeland.com case study: eBay Live (made with VIBRANT)"
+      }
+    ],
+    "deliverables": [
+      "Brand campaign video and photo sets",
+      "Event coverage with same-week recap edits",
+      "Short-form vertical content packs",
+      "Podcast and live stream production",
+      "Music and creative production"
+    ],
+    "packages": [
+      {
+        "name": "Content day",
+        "price_cad": null,
+        "includes": "A scoped shoot with edited video and photos. Custom quote."
+      },
+      {
+        "name": "Campaign",
+        "price_cad": null,
+        "includes": "Concept, shoot, edit and cut-downs across formats. Custom quote."
+      },
+      {
+        "name": "Ongoing partner",
+        "price_cad": null,
+        "includes": "A repeat content plan across the year, as Runner's Club and Palapa Tours have done. Custom quote."
+      }
+    ],
+    "timeline": "Every project is custom-quoted by scope and complexity. Deposits are taken upfront through Square.",
+    "past_brand_work": [
+      {
+        "client": "eBay Live (via VIBRANT)",
+        "what": "Coverage of the eBay Live pack break at the Toronto Sports Card Expo, November 2026: a 60-second vertical recap and 82 edited photos. The activation drew 128 new accounts, 1,000+ surveys, 1,030 mystery bags, 5,000+ engagements and 8,000+ impressions.",
+        "case_slug": "ebay-live",
+        "link": null
+      },
+      {
+        "client": "Drambuie, Cafe Drambuie pop-up (via VIBRANT)",
+        "what": "Capture of a two-day shaken espresso pop-up on October 7 and 8, 2026: a 30-second vertical reel in four music versions, three short cuts and 60 edited photos.",
+        "case_slug": "cafe-drambuie",
+        "link": null
+      },
+      {
+        "client": "Runner's Club",
+        "what": "Toronto apparel brand. Campaign work every year from 2023 to 2026: concept videos, content days, stock and product photography, event coverage, posters and expo design.",
+        "case_slug": "runners-club",
+        "link": null
+      },
+      {
+        "client": "Palapa Tours",
+        "what": "Toronto harbour tiki-boat cruises. Three seasons (2024 to 2026) of content days, drone footage, vertical reels, a website film and onboard screen and dockside designs.",
+        "case_slug": "palapa-tours",
+        "link": null
+      },
+      {
+        "client": "Toronto Wholesale Meats",
+        "what": "A content day at the shop in August 2026: the butcher at work, a storefront film and a grid of eight packshots.",
+        "case_slug": "toronto-wholesale-meats",
+        "link": null
+      }
+    ],
+    "media_kit_points": [
+      "Rhozeland overview and the film The people behind it",
+      "Case studies with finals",
+      "Capabilities: event videography, brand content, BTS, music and creative production",
+      "How a project is scoped and quoted",
+      "Contact: support@rhozeland.com"
+    ],
+    "packages_note": "Packages are scoped per brand and quoted on request."
+  },
+  "investors": {
+    "opportunity": "A content house with six-figure revenue in 2025, repeat clients and a platform in build. The content work funds and proves the platform, so the platform starts with real artists and brands, not strangers.",
+    "business_model": [
+      "Content house revenue: custom-quoted video and content projects",
+      "Platform fees on backed projects (planned, no platform revenue yet)",
+      "Retainers with repeat brand clients",
+      "A screened launch roster of 10 to 20 vetted creators for the first pilots"
+    ],
+    "traction": [
+      {
+        "stat": "Six-figure revenue in 2025, from content house work",
+        "source": "2025 company financials, shown only as six-figure"
+      },
+      {
+        "stat": "More than tripled 2025 revenue over 2024",
+        "source": "Company accounting records, December 2026"
+      },
+      {
+        "stat": "42 paying clients across 2025 and 2026, 19 of them repeat",
+        "source": "Square, December 2026"
+      },
+      {
+        "stat": "Repeat brand clients: Runner's Club (2023 to 2026) and Palapa Tours (2024 to 2026)",
+        "source": "rhozeland.com case studies"
+      },
+      {
+        "stat": "Just Call Me (Ess B) has 168,560 YouTube views",
+        "source": "Public YouTube view count"
+      },
+      {
+        "stat": "We The Ones (MONEE FINGAZ x 1CUZZMN) has 167,272 YouTube views",
+        "source": "Public YouTube view count"
+      },
+      {
+        "stat": "eBay Live activation: 128 new accounts, 1,000+ surveys, 1,030 mystery bags, 5,000+ engagements, 8,000+ impressions",
+        "source": "rhozeland.com case study: eBay Live (made with VIBRANT)"
+      },
+      {
+        "stat": "Platform built and demoable; pilots planned for Q1 2027",
+        "source": "Rhozeland investor brief, December 2026"
+      },
+      {
+        "stat": "Arizona State University developer cohorts and a Designlab design cohort building the platform",
+        "source": "Rhozeland investor brief, December 2026"
+      }
+    ],
+    "use_of_funds": [
+      {
+        "item": "Product and R&D: finish rhozeland.com and RhozeOS, security audit, legal review (60% of the $350,000 pre-seed)",
+        "amount_cad": 210000
+      },
+      {
+        "item": "Go-to-market: B2B sales to brands and agencies, launch creator roster, pilots, events (28%)",
+        "amount_cad": 98000
+      },
+      {
+        "item": "Scale and operations: tooling, compliance, working capital (12%)",
+        "amount_cad": 42000
+      }
+    ],
+    "use_of_funds_note": "Breakdown is for the full $350,000 pre-seed in the investor brief. How the $40,000 opening round is allocated is to be set by owner.",
+    "milestones": [
+      {
+        "when": "January 2027",
+        "what": "Developer cohorts resume January 12. Collaboration and backing flows finished. Proposed: data room live and 3 to 5 signed pilot letters of intent."
+      },
+      {
+        "when": "March 2027",
+        "what": "Proposed: security audit commissioned, legal review done, launch roster of 10 to 20 vetted creators confirmed."
+      },
+      {
+        "when": "June 2027",
+        "what": "Proposed: first paid pilot projects through the platform."
+      },
+      {
+        "when": "September 2027",
+        "what": "Proposed: launch decision made on audit results; platform revenue tracked separately from content revenue."
+      },
+      {
+        "when": "December 2027",
+        "what": "Proposed: content house revenue at or above the 2027 base plan."
+      }
+    ],
+    "milestones_note": "Only the January 12 cohort restart is a confirmed date. The rest are proposed targets for the owner to approve.",
+    "team": [
+      {
+        "name": "Michael L\u00e9",
+        "role": "Founder and Director, Rhozeland",
+        "bio": "Grew a backyard shed into a Toronto content house. Leads sales and product, and directs and edits much of Rhozeland's video work."
+      },
+      {
+        "name": "Marvin Ceron",
+        "role": "Artist Development",
+        "bio": "Writes, produces and mixes music in-house."
+      },
+      {
+        "name": "Vanshika Khanna",
+        "role": "Marketing and Outreach",
+        "bio": "Runs sessions, brand and outreach, and coordinates artist releases."
+      },
+      {
+        "name": "Madiha Jabbar",
+        "role": "UX and Design",
+        "bio": "Self-taught designer. Ships, and now mentors."
+      }
+    ],
+    "risks": [
+      "Revenue in 2026 is below 2025 after two large retainers ended, and a small number of clients make up most paid work.",
+      "The platform has no paying users or platform revenue yet, and launch depends on a paid security audit and legal review.",
+      "The company is young and founder-led, and the platform is built partly by student cohorts whose availability follows the school calendar."
+    ],
+    "terms_note": "Editable by the owner. A SAFE for Rhozeland, with the valuation cap set by the owner. A signed agreement and eligibility check are required before an investment is accepted."
+  },
+  "faq": [
+    {
+      "q": "What is Rhozeland?",
+      "a": "A Toronto content house that makes video and content of every kind, run by Rhozeland Manifesto Design Inc."
+    },
+    {
+      "q": "What is the platform?",
+      "a": "rhozeland.com is where projects start and teams form. RhozeOS is where backers follow projects and collaborators are paid by their split."
+    },
+    {
+      "q": "Is the platform live?",
+      "a": "It is built and demoable. Pilots are planned for Q1 2027, and launch follows a security audit and legal review."
+    },
+    {
+      "q": "What if the goal is missed?",
+      "a": "You are refunded. Nobody is charged if the round does not reach $40,000 CAD by September 1, 2027."
+    },
+    {
+      "q": "How do investors take part?",
+      "a": "Through the Investors tab: confirm eligibility, review and sign the agreement, then the owner countersigns."
+    }
+  ],
+  "sources": [
+    "Rhozeland investor brief (Google Slides, December 2026)",
+    "Investor data room audit and one-page memo (December 2026)",
+    "rhozeland.com case studies: eBay Live, Cafe Drambuie, Runner's Club, Palapa Tours, Toronto Wholesale Meats, Ess B, MONEE FINGAZ x 1CUZZMN",
+    "Public YouTube view counts"
+  ],
+  "entity": "Rhozeland Manifesto Design Inc., Toronto",
+  "contact": "support@rhozeland.com",
+  "currency": "CAD"
+}

@@ -507,6 +507,7 @@ function PitchFace({
             {/* A dark chip keeps the CAD goal readable and clear of the cover type. */}
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/80">Goal, CAD</p>
             <p className="font-display text-2xl tabular-nums leading-none">{formatCad(pitch.goal_cad)}</p>
+            <Link to={`/pitch/${pitch.slug || pitch.id}`} onClick={(event) => event.stopPropagation()} className="mt-1 block text-[11px] underline underline-offset-4">Open the deal room</Link>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/30">
               <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
             </div>

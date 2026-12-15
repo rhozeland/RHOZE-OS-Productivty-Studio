@@ -67,40 +67,55 @@ Deno.serve(async (req) => {
   return jsonResponse({ ok: true });
 });
 
-/** Emails the signed agreement after Square marks the pledge paid. Skips quietly if mail is not configured. */
-async function sendPledgeReceipt(db: ReturnType<typeof serviceClient>, orderId: string): Promise<void> {
-  const key = Deno.env.get("RESEND_API_KEY")?.trim();
-  if (!key) return;
+type ReceiptLetter = { email: string; title: string; body: string };
+
+function receiptBody(title: string, amount: unknown, version: unknown, accepted: unknown, agreement: string): string {
+  return [
+    `Thank you for backing ${title}.`,
+    ``,
+    `Amount: ${amount} CAD`,
+    `Agreement ${version}`,
+    `Accepted: ${accepted}`,
+    ``,
+    agreement,
+    ``,
+    `If the goal is not met, you are fully refunded.`,
+    `Rhozeland Manifesto Design Inc.  support@rhozeland.com`,
+  ].join("\n");
+}
+
+async function loadReceipt(db: ReturnType<typeof serviceClient>, orderId: string): Promise<ReceiptLetter | null> {
   const { data: pledge } = await db.from("pledges").select("id, amount_cad, agreement_version, agreement_accepted_at, pitch_id, backer_id").eq("square_order_id", orderId).maybeSingle();
-  if (!pledge?.backer_id) return;
+  if (!pledge?.backer_id) return null;
   const user = await db.auth.admin.getUserById(pledge.backer_id);
-  const email = user.data.user?.email?.trim();
-  if (!email) return;
+  const email = user.data.user?.email?.trim() ?? "";
+  if (!email) return null;
   const [{ data: version }, { data: pitch }] = await Promise.all([
     db.from("agreement_versions").select("body_md").eq("version", pledge.agreement_version).maybeSingle(),
     db.from("pitches").select("title").eq("id", pledge.pitch_id).maybeSingle(),
   ]);
   const title = pitch?.title || "a Rhozeland project";
-  const body = [
-    `Thank you for backing ${title}.`,
-    ``,
-    `Amount: ${pledge.amount_cad} CAD`,
-    `Agreement ${pledge.agreement_version}`,
-    `Accepted: ${pledge.agreement_accepted_at}`,
-    ``,
-    version?.body_md || "",
-    ``,
-    `If the goal is not met, you are fully refunded.`,
-    `Rhozeland Manifesto Design Inc.  support@rhozeland.com`,
-  ].join("\n");
+  return { email, title, body: receiptBody(title, pledge.amount_cad, pledge.agreement_version, pledge.agreement_accepted_at, version?.body_md || "") };
+}
+
+async function postReceipt(key: string, letter: ReceiptLetter): Promise<void> {
   await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       from: "Rhozeland <noreply@support.rhozeland.app>",
-      to: [email],
-      subject: `Your backing of ${title}`,
-      text: body,
+      to: [letter.email],
+      subject: `Your backing of ${letter.title}`,
+      text: letter.body,
     }),
   });
+}
+
+/** Emails the signed agreement after Square marks the pledge paid. Skips quietly if mail is not configured. */
+async function sendPledgeReceipt(db: ReturnType<typeof serviceClient>, orderId: string): Promise<void> {
+  const key = Deno.env.get("RESEND_API_KEY")?.trim() ?? "";
+  if (!key) return;
+  const letter = await loadReceipt(db, orderId);
+  if (!letter) return;
+  await postReceipt(key, letter);
 }

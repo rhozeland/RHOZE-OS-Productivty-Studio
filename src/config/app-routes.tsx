@@ -26,7 +26,7 @@ import DirectoryPage from "@/pages/DirectoryPage";
 import ProjectShowcasePage from "@/pages/ProjectShowcasePage";
 import PitchCardPage from "@/pages/PitchCardPage";
 import ProjectStudioPage from "@/pages/ProjectStudioPage";
-import PitchIntakePage from "@/pages/PitchIntakePage";
+import PitchGuidePage from "@/pages/PitchGuidePage";
 import PitchPage from "@/pages/PitchPage";
 import MyPledgesPage from "@/pages/MyPledgesPage";
 import TermsPage from "@/pages/TermsPage";
@@ -104,7 +104,7 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/projects/new", element: <Navigate to="/pitch/new" replace /> },
   { path: "/projects/:id", element: <ProjectDetailPage /> },
   // Rhozeland distribution. rhozeland.com sends a project_id to these two URLs.
-  { path: "/pitch/new", element: <PitchIntakePage /> },
+  { path: "/pitch/new", element: <PitchGuidePage /> },
   { path: "/pitch/pledges", element: <MyPledgesPage /> },
   { path: "/terms", element: <TermsPage /> },
   { path: "/agreements/backer", element: <BackerAgreementPage /> },

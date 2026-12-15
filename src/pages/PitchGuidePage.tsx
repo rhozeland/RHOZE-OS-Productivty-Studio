@@ -1,0 +1,250 @@
+/**
+ * Start a Pitch. One door at a time, saved in this browser until publish.
+ * A pitch needs a cover, a story, a goal, a deadline, and one proof link.
+ */
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/contexts/AuthContext";
+import { DealRoom } from "@/components/pitch/DealRoom";
+import { missingToPublish, type DealContent, type SourcedNumber } from "@/lib/deal-room";
+import { publishPitch, savePitchDraft } from "@/lib/pitch-db";
+import { supabase } from "@/integrations/supabase/client";
+import type { PitchRow } from "@/lib/pitch-db";
+
+const KEY = "rhozeos.pitch-guide.v1";
+const SOCIALS = ["instagram", "tiktok", "youtube", "x", "spotify", "website"] as const;
+
+type Social = {
+  platform: string;
+  url: string;
+  code: string;
+  verified: boolean;
+  selfReported: string;
+  followers: string;
+  checked: string;
+  reason: string;
+};
+
+type Guide = {
+  title: string;
+  tagline: string;
+  story: string;
+  goal: string;
+  deadline: string;
+  cover: string;
+  socials: Social[];
+  pastWork: { title: string; url: string }[];
+  rewards: { name: string; min_cad: string; description: string }[];
+};
+
+const blank = (): Guide => ({
+  title: "",
+  tagline: "",
+  story: "",
+  goal: "",
+  deadline: "",
+  cover: "",
+  socials: SOCIALS.map((platform) => ({ platform, url: "", code: `RHOZE-${Math.random().toString(36).slice(2, 8).toUpperCase()}`, verified: false, selfReported: "", followers: "", checked: "", reason: "" })),
+  pastWork: [{ title: "", url: "" }],
+  rewards: [{ name: "", min_cad: "", description: "" }],
+});
+
+function loadGuide(): Guide {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return blank();
+    return { ...blank(), ...JSON.parse(raw) };
+  } catch {
+    return blank();
+  }
+}
+
+const STEPS = ["Basics", "Story", "Socials", "Past work", "Rewards", "Preview"] as const;
+
+const PitchGuidePage = () => {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [step, setStep] = useState(0);
+  const [draft, setDraft] = useState<Guide>(loadGuide);
+  const [note, setNote] = useState("");
+  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(draft)); }, [draft]);
+  const missing = missingToPublish({
+    cover: draft.cover,
+    story: draft.story,
+    goal: draft.goal,
+    deadline: draft.deadline,
+    socials: draft.socials,
+    pastWork: draft.pastWork,
+  });
+
+  const verify = async (index: number) => {
+    const social = draft.socials[index];
+    const { data, error } = await supabase.functions.invoke("verify-social-proof", { body: { platform: social.platform, url: social.url, code: social.code } });
+    const next = [...draft.socials];
+    next[index] = {
+      ...social,
+      verified: !error && !!data?.verified,
+      checked: data?.checked || "",
+      followers: data?.followers ? String(data.followers) : social.followers,
+      reason: error ? "The check could not run. A number you type stays self-reported." : (data?.reason || ""),
+    };
+    setDraft({ ...draft, socials: next });
+  };
+
+  const publish = async () => {
+    if (missing.length || !user) {
+      setNote(missing.length ? missing.join(". ") : "Sign in to publish.");
+      return;
+    }
+    const id = await savePitchDraft(user.id, {
+      title: draft.title || "Untitled pitch",
+      summary: draft.tagline || draft.story.slice(0, 180),
+      cover: draft.cover,
+      goalCad: Number(draft.goal),
+      deadline: new Date(draft.deadline).toISOString(),
+      rewards: draft.rewards.filter((item) => item.name && Number(item.min_cad) > 0).map((item) => ({ name: item.name, min_cad: Number(item.min_cad), description: item.description, limit: null })),
+      tokenizeInterest: false,
+      milestones: [],
+    });
+    await publishPitch(id);
+    localStorage.removeItem(KEY);
+    navigate(`/pitch/${id}`);
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl pb-24 text-[#231F20]">
+      <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/40">Start a pitch · {step + 1} of {STEPS.length}</p>
+      <h1 className="mt-3 font-display text-5xl">{STEPS[step]}</h1>
+      <p className="mt-3 text-sm font-light text-[#231F20]/60">{missing.length ? `Still needed: ${missing.join(", ")}` : "Ready to publish."}</p>
+      <div className="mt-8">
+        {step === 0 && <Basics draft={draft} setDraft={setDraft} />}
+        {step === 1 && <Story draft={draft} setDraft={setDraft} />}
+        {step === 2 && <SocialStep draft={draft} setDraft={setDraft} onVerify={verify} />}
+        {step === 3 && <PastWork draft={draft} setDraft={setDraft} />}
+        {step === 4 && <Rewards draft={draft} setDraft={setDraft} />}
+        {step === 5 && <Preview draft={draft} />}
+      </div>
+      <div className="mt-10 flex gap-3">
+        {step > 0 && <Button type="button" variant="outline" className="rounded-full" onClick={() => setStep(step - 1)}>Back</Button>}
+        {step < STEPS.length - 1 && <Button type="button" className="rounded-full" onClick={() => setStep(step + 1)}>Continue</Button>}
+        {step === STEPS.length - 1 && <Button type="button" className="rounded-full" disabled={missing.length > 0} onClick={() => { void publish(); }}>Publish</Button>}
+      </div>
+      {note && <p className="mt-4 text-sm">{note}</p>}
+    </div>
+  );
+};
+
+function Basics({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => void }) {
+  return (
+    <div className="space-y-4">
+      <Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="Project title" className="rounded-2xl" />
+      <Input value={draft.tagline} onChange={(event) => setDraft({ ...draft, tagline: event.target.value })} placeholder="One line" className="rounded-2xl" />
+      <Input value={draft.goal} onChange={(event) => setDraft({ ...draft, goal: event.target.value })} placeholder="Goal in CAD" inputMode="decimal" className="rounded-2xl" />
+      <Input type="date" value={draft.deadline} onChange={(event) => setDraft({ ...draft, deadline: event.target.value })} className="rounded-2xl" />
+      <Input value={draft.cover} onChange={(event) => setDraft({ ...draft, cover: event.target.value })} placeholder="Cover image link" className="rounded-2xl" />
+    </div>
+  );
+}
+
+function Story({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => void }) {
+  return <Textarea value={draft.story} onChange={(event) => setDraft({ ...draft, story: event.target.value })} rows={8} placeholder="The story, in plain words" className="rounded-2xl" />;
+}
+
+function SocialStep({ draft, setDraft, onVerify }: { draft: Guide; setDraft: (next: Guide) => void; onVerify: (index: number) => void }) {
+  return (
+    <ul className="space-y-6">
+      {draft.socials.map((social, index) => (
+        <li key={social.platform} className="rounded-[24px] bg-white/80 p-4 ring-1 ring-[#231F20]/10">
+          <p className="text-sm font-medium capitalize">{social.platform}</p>
+          <p className="mt-1 text-xs text-[#231F20]/50">Put {social.code} in the public bio, then check.</p>
+          <Input value={social.url} onChange={(event) => updateSocial(draft, setDraft, index, { url: event.target.value })} placeholder="https://" className="mt-3 rounded-2xl" />
+          <Input value={social.selfReported} onChange={(event) => updateSocial(draft, setDraft, index, { selfReported: event.target.value })} placeholder="Follower or view count, self-reported" className="mt-2 rounded-2xl" />
+          <Button type="button" variant="outline" className="mt-3 rounded-full" onClick={() => onVerify(index)}>Check the code</Button>
+          {social.verified && <p className="mt-2 text-xs uppercase tracking-[0.14em]">Verified · checked {social.checked}</p>}
+          {social.reason && <p className="mt-2 text-xs font-light">{social.reason}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function updateSocial(draft: Guide, setDraft: (next: Guide) => void, index: number, patch: Partial<Social>) {
+  const socials = draft.socials.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item);
+  setDraft({ ...draft, socials });
+}
+
+function PastWork({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => void }) {
+  const row = draft.pastWork[0];
+  return (
+    <div className="space-y-3">
+      <Input value={row.title} onChange={(event) => setDraft({ ...draft, pastWork: [{ ...row, title: event.target.value }] })} placeholder="Title of past work" className="rounded-2xl" />
+      <Input value={row.url} onChange={(event) => setDraft({ ...draft, pastWork: [{ ...row, url: event.target.value }] })} placeholder="https:// link" className="rounded-2xl" />
+    </div>
+  );
+}
+
+function Rewards({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => void }) {
+  const row = draft.rewards[0];
+  return (
+    <div className="space-y-3">
+      <Input value={row.name} onChange={(event) => setDraft({ ...draft, rewards: [{ ...row, name: event.target.value }] })} placeholder="Reward name" className="rounded-2xl" />
+      <Input value={row.min_cad} onChange={(event) => setDraft({ ...draft, rewards: [{ ...row, min_cad: event.target.value }] })} placeholder="From, CAD" className="rounded-2xl" />
+      <Input value={row.description} onChange={(event) => setDraft({ ...draft, rewards: [{ ...row, description: event.target.value }] })} placeholder="What they get" className="rounded-2xl" />
+    </div>
+  );
+}
+
+function Preview({ draft }: { draft: Guide }) {
+  const pitch = useMemo(() => previewPitch(draft), [draft]);
+  const content = useMemo(() => previewContent(draft), [draft]);
+  return <DealRoom pitch={pitch} raised={0} canManage={false} onBack={() => undefined} contentOverride={content} mediaOverride={draft.cover ? [{ id: "cover", kind: "image", url: draft.cover, caption: "Cover", sort: 0, hero: true, fit: "cover" }] : []} />;
+}
+
+function previewPitch(draft: Guide): PitchRow {
+  return {
+    id: "preview",
+    creator_id: "",
+    slug: "preview",
+    title: draft.title || "Untitled pitch",
+    summary: draft.tagline,
+    cover: draft.cover,
+    goal_cad: Number(draft.goal) || 0,
+    deadline: draft.deadline ? new Date(draft.deadline).toISOString() : new Date().toISOString(),
+    rewards: draft.rewards.filter((item) => item.name).map((item) => ({ name: item.name, min_cad: Number(item.min_cad) || 0, description: item.description, limit: null })),
+    tokenize_interest: false,
+    status: "draft",
+    is_demo: false,
+    created_at: "",
+    published_at: null,
+    creator_name: null,
+    story: draft.story,
+  };
+}
+
+function previewContent(draft: Guide): DealContent {
+  const reach: SourcedNumber[] = draft.socials.flatMap((social) => {
+    if (!social.url && !social.selfReported) return [];
+    return [{
+      label: social.platform,
+      value: social.followers || social.selfReported,
+      source: social.platform,
+      asOf: social.checked,
+      verified: social.verified,
+      selfReported: !social.verified && !!social.selfReported,
+    }];
+  });
+  return {
+    tagline: draft.tagline,
+    overview: draft.story,
+    fans: { story: draft.story, rewards: previewPitch(draft).rewards, refund_note: "If the goal isn't met, you're fully refunded." },
+    brands: { audience: "", reach, deliverables: [], packages: [], timeline: "", past_brand_work: draft.pastWork.filter((item) => item.url).map((item) => ({ title: item.title || item.url, url: item.url })), media_kit_points: [] },
+    investors: { opportunity: draft.tagline, business_model: "", traction: reach, use_of_funds: [], milestones: [], team: [], risks: [], terms_note: "" },
+    faq: [{ q: "What if the goal is missed?", a: "Fan pledges are fully refunded." }],
+    sources: [],
+  };
+}
+
+export default PitchGuidePage;

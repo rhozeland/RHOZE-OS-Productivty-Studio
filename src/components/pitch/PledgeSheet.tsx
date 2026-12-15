@@ -240,14 +240,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
               <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Amount in CAD</span>
               <Input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="100" className="h-12 rounded-2xl text-lg tabular-nums" />
             </label>
-            {points.available && pointCap > 0 && (
-              <label className="flex items-start gap-3 rounded-2xl bg-muted px-4 py-3 text-sm">
-                <Checkbox checked={usePoints} onCheckedChange={(value) => setUsePoints(value === true)} className="mt-0.5" />
-                <span>
-                  Apply {pointCap} Rhoze points ({formatCad(pointCredit)}). You have {points.points}. One point is one cent, and points can cover at most half of this pledge. The card is charged {formatCad(cardCharge)}.
-                </span>
-              </label>
-            )}
+            {/* Apply points stays hidden until rhozeland.com answers. The CAD pledge does not wait on it. */}
             {tier && <p className="text-sm text-muted-foreground">Reward: {tier.name}. {tier.description}</p>}
             <div className="rounded-2xl bg-muted px-4 py-4">
               <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Agreement {agreement.data?.version}</p>
