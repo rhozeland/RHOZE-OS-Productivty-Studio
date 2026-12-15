@@ -5,7 +5,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { cadToSol, type SolCadQuote } from "@/lib/coingecko";
-import { COZAL_MEDIA, COZAL_PACKAGES, COZAL_PITCH_ID, COZAL_TRACK, HOUSE_MILESTONES, HOUSE_PITCHES, HOUSE_SESSION_PHOTO, RHOZELAND_PITCH_ID, type Audience, type PitchMediaItem, type PressItem, type TrackWork } from "@/lib/pitch-demos";
+import { COZAL_MEDIA, COZAL_PACKAGES, COZAL_PITCH_ID, FUS_PACKAGES, FUS_PITCH_ID, HOUSE_MILESTONES, HOUSE_PITCHES, HOUSE_SESSION_PHOTO, RHOZELAND_PITCH_ID, SERVER_PITCH_ID, SOLSTALGIA_PITCH_ID, houseCast, houseTrack, type Audience, type PitchMediaItem, type PressItem, type TrackWork } from "@/lib/pitch-demos";
 import { invokeEdge } from "@/lib/backer-api";
 import { AGREEMENT_V2, AGREEMENT_VERSION, type PitchStatus } from "@/lib/pitch-status";
 import { noteSavedPledge } from "@/lib/pitch-intake";
@@ -165,7 +165,9 @@ function withHouseSheet(pitch: PitchRow): PitchRow {
     deadline: sheet.deadline,
     rewards: sheet.rewards,
     story: sheet.story,
+    cultural_context: sheet.cultural_context,
     contribution: sheet.contribution,
+    tokenize_interest: sheet.tokenize_interest,
     creator_name: sheet.creator_name,
   };
 }
@@ -218,7 +220,10 @@ export async function listLivePitches(): Promise<PitchRow[]> {
     table("pitches").select(PITCH_COLUMNS).in("status", ["live", "funded", "missed"]).order("published_at", { ascending: false }).limit(60),
   );
   const names = await namesFor(data.map((row) => String(row.creator_id)));
-  return data.map((row) => pitchFrom(row, names));
+  const live = data.map((row) => pitchFrom(row, names));
+  const seen = new Set(live.map((pitch) => pitch.id));
+  const missing = HOUSE_PITCHES.filter((pitch) => !seen.has(pitch.id));
+  return [...missing, ...live];
 }
 
 const PITCH_REF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -439,6 +444,9 @@ export async function listMilestones(pitchId: string): Promise<MilestoneRow[]> {
   }));
   if (pitchId === COZAL_PITCH_ID && !mapped.some((item) => item.phase === "Booking and routing")) return house;
   if (pitchId === RHOZELAND_PITCH_ID && !mapped.some((item) => item.phase === "Production kit and crew")) return house;
+  if (pitchId === FUS_PITCH_ID && !mapped.some((item) => item.phase === "Season planning and booking")) return house;
+  if (pitchId === SOLSTALGIA_PITCH_ID && !mapped.some((item) => item.phase === "The playable mall")) return house;
+  if (pitchId === SERVER_PITCH_ID && !mapped.some((item) => item.phase === "Vector Festival 2025")) return house;
   return mapped.length ? mapped : house;
 }
 
@@ -695,8 +703,22 @@ function teammatePerson(member: { id: string; user_id: string | null; display_na
   };
 }
 
+function namedCast(pitchId: string): FlowPerson[] {
+  return houseCast(pitchId).map((person, index) => ({
+    key: `${pitchId}-${index}`,
+    userId: "",
+    name: person.name,
+    role: person.role,
+    bio: person.bio,
+    avatar: null,
+    href: null,
+  }));
+}
+
 /** Creator first, then teammates who are a different person. */
 export async function listFlowPeople(pitch: PitchRow): Promise<FlowPerson[]> {
+  const cast = namedCast(pitch.id);
+  if (cast.length > 0) return cast;
   const members = await listMembers(pitch.id);
   const ids = [...new Set([pitch.creator_id, ...members.map((member) => member.user_id).filter((id): id is string => !!id)])];
   const byId = await profilesFor(ids);
@@ -747,6 +769,17 @@ function textList(value: unknown): string[] {
 }
 
 /** Empty when the table is not there yet, so the Brand tab can say packages are coming. */
+function fusPackages(): SponsorPackage[] {
+  return FUS_PACKAGES.map((item, index) => ({
+    id: item.id,
+    pitch_id: FUS_PITCH_ID,
+    name: item.name,
+    amount_cad: item.amount_cad,
+    deliverables: item.deliverables,
+    sort_order: index,
+  }));
+}
+
 function cozalPackages(): SponsorPackage[] {
   return COZAL_PACKAGES.map((item, index) => ({
     id: item.id,
@@ -764,6 +797,7 @@ export async function listPackages(pitchId: string): Promise<SponsorPackage[]> {
       table("sponsorship_packages").select("id, pitch_id, name, amount_cad, deliverables, sort_order").eq("pitch_id", pitchId).order("sort_order"),
     );
     if (data.length === 0 && pitchId === COZAL_PITCH_ID) return cozalPackages();
+    if (data.length === 0 && pitchId === FUS_PITCH_ID) return fusPackages();
     return data.map((row) => ({
       id: String(row.id),
       pitch_id: String(row.pitch_id),
@@ -773,7 +807,9 @@ export async function listPackages(pitchId: string): Promise<SponsorPackage[]> {
       sort_order: Number(row.sort_order) || 0,
     }));
   } catch {
-    return pitchId === COZAL_PITCH_ID ? cozalPackages() : [];
+    if (pitchId === COZAL_PITCH_ID) return cozalPackages();
+    if (pitchId === FUS_PITCH_ID) return fusPackages();
+    return [];
   }
 }
 
@@ -960,9 +996,8 @@ function readAudience(value: unknown): Audience | null {
 }
 
 export async function loadPitchTrust(pitchId: string): Promise<PitchTrust> {
-  const fallback = pitchId === COZAL_PITCH_ID
-    ? { track: COZAL_TRACK, press: [] as PressItem[], audience: null }
-    : { track: [] as TrackWork[], press: [] as PressItem[], audience: null };
+  const known = houseTrack(pitchId);
+  const fallback = { track: known, press: [] as PressItem[], audience: null };
   try {
     const { data, error } = await table("pitches").select("track_record, press, audience").eq("id", pitchId).maybeSingle();
     if (error || !data) return fallback;
