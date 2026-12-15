@@ -21,6 +21,7 @@ docs/**
 !docs/apply_payments.sql
 !docs/PAYMENTS_SETUP.md
 !docs/seed_more_pitches.sql
+!docs/remove_ooak.sql
 
 # Editor directories and files
 .vscode/*

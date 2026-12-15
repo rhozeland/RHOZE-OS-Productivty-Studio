@@ -272,8 +272,8 @@
         "lastCandleDate": "2026-07-09 (no trades since)",
         "athPriceUsd": 0.00014779171,
         "athDate": "2025-08-14",
-        "athMarketCapUsdApprox": 147770,
-        "athNote": "Matches the ~$148K ATH previously stated on the site.",
+        "athMarketCapUsdApprox": null,
+        "athNote": "Peak figure removed from the public page.",
         "lifetimeVolumeUsd": {
           "graduatedPool": 192257.24,
           "bondingCurve": 43835.58
@@ -292,7 +292,7 @@
           "Temporal installation by Rhozeland founder Michael Lé: a website that only exists in absence; reconsiders our relationship with digital presence and loss.",
           "Vector Festival 2025 '404_not_found' (InterAccess, Toronto): festival Jul 10–20, 2025; Server Incognito also presented with LIFT, Jul 10–Aug 9, 2025.",
           "Livestream carried the project on Aug 14, 2025 (Drive recording: 'server incognito 1 livestream 2025-08-14'); promo video and 'Shocking Live Stream & Abstract Art!' cut exist in Drive.",
-          "Companion token launched Aug 14, 2025 at 3:34 PM ET and graduated to an open pool 16 minutes later; peaked near $148K market cap that day. Fair-launch plan ('Lore as Liquidity'): 10B planned supply in the Jul 2025 launch plan vs ~1B actual on-chain; 100% liquid at launch, no pre-sale/team allocation (plan doc, not on-chain verified).",
+          "Companion token launched Aug 14, 2025 at 3:34 PM ET and graduated to an open pool 16 minutes later. Fair-launch plan ('Lore as Liquidity'): 10B planned supply in the Jul 2025 launch plan vs ~1B actual on-chain; 100% liquid at launch, no pre-sale/team allocation (plan doc, not on-chain verified).",
           "Dormant since Jul 2026 (last trade).",
           "Project documentation and marketing docs live in Drive folder 'Server Incognito' (id 1trbt2N11fCpGlevoLokCdfNErZplwQ5o)."
         ],
@@ -358,51 +358,6 @@
         ],
         "note": "Thumbs referenced by the live site and rhoze-build-dec10; no local file copies found under rhoze-redesign. Spotify link not verified."
       }
-    },
-    {
-      "id": "ooak",
-      "name": "Ooak",
-      "kind": "artist_release_NOT_TOKENIZED",
-      "hasOnchainToken": false,
-      "verdict": "NO Solana mint, ticker, Zora or on-chain mint found for Ooak in any source searched. Not tokenized; show as released music + Rhozeland production credits only.",
-      "token": null,
-      "market": null,
-      "releases": [
-        {
-          "title": "Saint Flair West",
-          "type": "EP / album (8 songs, ~21 min)",
-          "released": "Dec 26, 2025 (Apple Music) — Dec 2025",
-          "appleMusic": "https://music.apple.com/lb/album/saint-flair-west/1864077002",
-          "page": "https://www.rhozeland.com/project/saint-flair-west-ooak",
-          "masterDrive": "Drive folder 'SAINT FLAIR WEST OFFICIAL MASTER' (96kHz, Dec 23, 2025)",
-          "copy": "Ooak's (VersatileFool) full-length hip-hop/rap project, featured in the Rhozeland portfolio. Mastered Dec 23, 2025, live audio captured Jan 14, 2026."
-        },
-        {
-          "title": "The Mask",
-          "type": "Music video",
-          "shoot": "Jan 16, 2026",
-          "page": "https://www.rhozeland.com/project/the-mask-ooak",
-          "copy": "Music video shot Jan 16, 2026; livestream Jan 13, 2026."
-        },
-        {
-          "title": "At The Shop",
-          "type": "Video",
-          "shoot": "Jun 13, 2026",
-          "copy": "Shoot Jun 13, 2026. Also Rhoze Podcast Ep. 6 featuring Ooak (Jun 2026)."
-        }
-      ],
-      "artist": {
-        "alias": "Ooak (VersatileFool)",
-        "relationship": "Studio collaborator since 2022; repeat client (7 invoices incl. 3-video package) — do not show invoice/pay details",
-        "spotifyArtistPage": "not verified (a Spotify track page for 'Lion Ting' exists)",
-        "appleMusicArtist": "https://music.apple.com/is/artist/ooak/1490381363"
-      },
-      "visuals": {
-        "thumbs": [
-          "/images/ooak-saint-flair-west-thumb.webp",
-          "/images/ooak-the-mask-thumb.webp"
-        ]
-      }
     }
   ],
   "flagsForParent": [
@@ -410,6 +365,6 @@
     "Existing site snapshot /workspace/rhoze-redesign/media/live_check still has visible 'Pump.fun' footer links (lines ~3499/3505) and a 'Pump.fun Hackathon Participant' badge and Indoléstic credits on the Server Incognito tile — scrub for RhozeOS.",
     "All three tokens have 24h volume $0 — do not render live-ticker 'sparkline' as if active; label as 'last trade <date>'.",
     "CoinGecko has no listing for any of the three (coingecko_coin_id null); only GeckoTerminal onchain pages exist. DexScreener returns no pairs.",
-    "Cozal and Ooak: confirm with Michael if there is a mint somewhere not in X/Drive/repos (e.g. a Zora coin); otherwise present as Rhozeland releases without a token."
+    "Cozal: confirm with Michael if there is a mint somewhere not in X/Drive/repos (e.g. a Zora coin); otherwise present as a Rhozeland release without a token."
   ]
 }

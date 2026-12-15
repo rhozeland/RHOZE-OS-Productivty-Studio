@@ -82,14 +82,6 @@ const ART: Record<string, ArtRow> = {
     gallery: COZAL_GALLERY,
     releases: [],
   },
-  ooak: {
-    oneLiner: "Saint Flair West, The Mask, and At The Shop. Produced with Rhozeland in Toronto.",
-    place: "Toronto",
-    image: "/projects/ooak/cover.jpg",
-    imageNote: "A frame for the pitch. The releases are Saint Flair West, The Mask, and At The Shop.",
-    gallery: [{ src: "/projects/ooak/cover.jpg", caption: "Session frame" }],
-    releases: [],
-  },
 };
 
 const COZAL_EXTRAS: ShowcaseRelease[] = [

@@ -120,6 +120,7 @@ export const HOUSE_PITCHES: PitchRow[] = [
     slug: "fus-freestyles-season-2",
     title: "FUS Freestyles: Season 2",
     summary: "A weekly livestream where Toronto rappers freestyle over the FUS instrumentals. Season 1 ran five weeks in 2025. This pitch is Season 2.",
+    // File lives at public/projects/fus/fus-still-01.jpg. The grid uses this same path.
     cover: "/projects/fus/fus-still-01.jpg",
     goal_cad: 5000,
     deadline: "2027-03-31T23:59:59Z",

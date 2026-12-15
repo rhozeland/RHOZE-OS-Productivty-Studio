@@ -215,12 +215,17 @@ export function pitchSlug(title: string): string {
   return `${base}-${suffix}`;
 }
 
+/** Ooak left RhozeOS. Hide it even when an old database row is still there. */
+function isOoakPitch(pitch: { slug: string; title: string }): boolean {
+  return /ooak/i.test(pitch.slug) || /ooak/i.test(pitch.title);
+}
+
 export async function listLivePitches(): Promise<PitchRow[]> {
   const data = await rows(
     table("pitches").select(PITCH_COLUMNS).in("status", ["live", "funded", "missed"]).order("published_at", { ascending: false }).limit(60),
   );
   const names = await namesFor(data.map((row) => String(row.creator_id)));
-  const live = data.map((row) => pitchFrom(row, names));
+  const live = data.map((row) => pitchFrom(row, names)).filter((pitch) => !isOoakPitch(pitch));
   const seen = new Set(live.map((pitch) => pitch.id));
   const missing = HOUSE_PITCHES.filter((pitch) => !seen.has(pitch.id));
   return [...missing, ...live];
@@ -230,12 +235,15 @@ const PITCH_REF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
 
 /** Square sends people back to /pitch/<slug>, so this accepts a slug or an id. */
 export async function getPitch(id: string): Promise<PitchRow | null> {
+  // A direct /pitch/ooak link should not bring the removed project back.
+  if (/ooak/i.test(id)) return null;
   const column = PITCH_REF.test(id) ? "id" : "slug";
   const { data, error } = await table("pitches").select(PITCH_COLUMNS).eq(column, id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
   const names = await namesFor([String(data.creator_id)]);
-  return pitchFrom(data, names);
+  const pitch = pitchFrom(data, names);
+  return isOoakPitch(pitch) ? null : pitch;
 }
 
 export async function listProgress(ids: string[]): Promise<Map<string, ProgressRow>> {

@@ -165,6 +165,8 @@ const AppLayout = () => {
   // The Backer desk, pitch card, and payout page must not tick the old credit streak.
   // That streak can write a reward and sits beside the admin approval queue.
   const onDistributionDesk = /^\/(backer|pitch|collab)(\/|$)/.test(location.pathname);
+  // Flow Mode sits flush under the header. No teal hairline on the Pitch tab.
+  const onPitch = location.pathname === "/pitch" || location.pathname.startsWith("/pitch/");
   useRewardStreak(!onDistributionDesk);
 
   // Redeem a pending referral code stored at signup. Runs once per session
@@ -356,7 +358,10 @@ const AppLayout = () => {
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
           <PaymentTestModeBanner />
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/90 backdrop-blur-sm px-4 md:px-6 gap-4">
+          <header className={cn(
+            "sticky top-0 z-30 flex h-14 items-center justify-between px-4 md:px-6 gap-4",
+            onPitch ? "border-b-0 bg-[#F4F6F7]" : "border-b border-border bg-background/90 backdrop-blur-sm",
+          )}>
             <div className="flex items-center gap-3 shrink-0">
               <SidebarTrigger className="h-11 w-11 shrink-0 md:h-8 md:w-8" />
               {/* Persistent top-nav links — visible on desktop for guests + signed-in.
@@ -512,13 +517,17 @@ const AppLayout = () => {
               )}
 
               {!user && (
-                <button
-                  type="button"
-                  onClick={() => navigate("/auth")}
-                  className="text-xs font-body text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5 cursor-pointer"
-                >
-                  Sign in
-                </button>
+                <>
+                  {/* Welcome opens from this click. It does not pop up on its own. */}
+                  <WaitlistWelcomeDialog />
+                  <button
+                    type="button"
+                    onClick={() => navigate("/auth")}
+                    className="text-xs font-body text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5 cursor-pointer"
+                  >
+                    Sign in
+                  </button>
+                </>
               )}
             </div>
           </header>
@@ -655,7 +664,6 @@ const AppLayout = () => {
       
       {/* v9.9: RoomsBottomNav retired — sidebar is the only primary nav. */}
       {user && <RoomsBottomNav /> && false}
-      <WaitlistWelcomeDialog />
       </CelebrationProvider>
     </SidebarProvider>
   );

@@ -14,7 +14,6 @@ const HALO: Record<string, [string, string]> = {
   "solstalgia-mall": ["#F24CAE", "#7CD5F0"],
   "server-incognito": ["#7CD5F0", "#F78D11"],
   cozal: ["#7CD5F0", "#F24CAE"],
-  ooak: ["#F78D11", "#FAE704"],
 };
 
 function halo(id: string) {
@@ -272,6 +271,7 @@ const OsHome = () => {
             </p>
           </div>
           <div className="grid gap-8 sm:grid-cols-2">
+            {/* Ooak is removed from the showcase list. This filter keeps a stray row off the home grid. */}
             {SHOWCASE_PROJECTS.filter((project) => project.id !== "ooak").map((project, index) => (
               <Plate key={project.id} project={project} index={index} />
             ))}
