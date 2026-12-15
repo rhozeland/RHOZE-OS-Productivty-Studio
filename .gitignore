@@ -17,6 +17,7 @@ docs/**
 !docs/seed_house_pitches.sql
 !docs/apply_flow_social.sql
 !docs/apply_backing_types.sql
+!docs/seed_rhozeland_phases.sql
 
 # Editor directories and files
 .vscode/*

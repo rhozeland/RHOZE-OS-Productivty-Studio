@@ -30,7 +30,7 @@ values
     'rhozeland-house',
     'Rhozeland',
     'The Toronto creative house. Part 1 lives at rhozeland.com. This pitch is the next season of the house.',
-    '/pitch-covers/rhoze.jpg',
+    '/projects/cozal/studio.jpg',
     40000,
     '2027-09-01T23:59:59Z',
     '[{"name":"House note","min_cad":50,"description":"A note from the season.","limit":100}]'::jsonb,

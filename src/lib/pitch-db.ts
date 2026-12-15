@@ -5,7 +5,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { cadToSol, type SolCadQuote } from "@/lib/coingecko";
-import { COZAL_PACKAGES, COZAL_PITCH_ID, HOUSE_MILESTONES, HOUSE_PITCHES } from "@/lib/pitch-demos";
+import { COZAL_PACKAGES, COZAL_PITCH_ID, HOUSE_MILESTONES, HOUSE_PITCHES, HOUSE_SESSION_PHOTO, RHOZELAND_PITCH_ID } from "@/lib/pitch-demos";
 import { AGREEMENT_VERSION, type PitchStatus } from "@/lib/pitch-status";
 import { noteSavedPledge } from "@/lib/pitch-intake";
 
@@ -169,8 +169,15 @@ function withHouseSheet(pitch: PitchRow): PitchRow {
   };
 }
 
+function presentCover(pitch: PitchRow): PitchRow {
+  if (pitch.id === RHOZELAND_PITCH_ID || pitch.slug === "rhozeland-house") {
+    return { ...pitch, cover: HOUSE_SESSION_PHOTO };
+  }
+  return pitch;
+}
+
 function pitchFrom(row: Record<string, unknown>, names: Map<string, string>): PitchRow {
-  return withHouseSheet({
+  return presentCover(withHouseSheet({
     id: String(row.id),
     creator_id: String(row.creator_id),
     slug: String(row.slug ?? ""),
@@ -189,7 +196,7 @@ function pitchFrom(row: Record<string, unknown>, names: Map<string, string>): Pi
     story: typeof row.story === "string" ? row.story : null,
     cultural_context: typeof row.cultural_context === "string" ? row.cultural_context : null,
     contribution: typeof row.contribution === "string" ? row.contribution : null,
-  });
+  }));
 }
 
 async function namesFor(ids: string[]): Promise<Map<string, string>> {
@@ -424,6 +431,7 @@ export async function listMilestones(pitchId: string): Promise<MilestoneRow[]> {
     sort_order: Number(row.sort_order) || 0,
   }));
   if (pitchId === COZAL_PITCH_ID && !mapped.some((item) => item.phase === "Booking and routing")) return house;
+  if (pitchId === RHOZELAND_PITCH_ID && !mapped.some((item) => item.phase === "Production kit and crew")) return house;
   return mapped.length ? mapped : house;
 }
 

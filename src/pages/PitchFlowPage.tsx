@@ -308,6 +308,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
         {pitches.isError && <p className="px-3 text-sm">Pitches could not load. Try again.</p>}
         {pitches.isSuccess && deck.length === 0 && <p className="px-3 text-sm">No pitches yet.</p>}
         {pitch && (
+          <div className="relative mx-auto h-full w-full max-w-[40rem] lg:max-w-[48rem]">
           <motion.article
             style={{ x, rotate }}
             drag={panel === "pitch"}
@@ -347,6 +348,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                 )}
                 {panel === "people" && (
                   <PeopleFace
+                    pitch={pitch}
                     people={people.data ?? []}
                     followed={followed.data}
                     counts={followers.data}
@@ -379,8 +381,6 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
               </div>
             </div>
 
-            <EdgeButtons onDeck={goDeck} onPanel={goPanel} />
-
             {panel === "pitch" && (
               <ActionRail
                 liked={!!mine.data?.has(pitch.id)}
@@ -396,6 +396,9 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
               />
             )}
           </motion.article>
+          {/* Arrows sit in the gutter, not on the picture or the title. */}
+          <EdgeButtons onDeck={goDeck} onPanel={goPanel} />
+          </div>
         )}
         {note && <p className="mt-2 text-center text-xs text-[#231F20]/70">{note}</p>}
       </div>
@@ -428,14 +431,13 @@ function EdgeButtons({
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
   return (
     <>
-      <GlassButton className="absolute left-3 top-1/2 z-20 hidden -translate-y-1/2 md:grid" label="Project" onClick={() => onPanel("left")} onPointerDown={stop}>
+      <GlassButton className="absolute left-1 top-1/2 z-20 hidden -translate-y-1/2 lg:grid" label="Project" onClick={() => onPanel("left")} onPointerDown={stop}>
         <ChevronLeft className="h-5 w-5" />
       </GlassButton>
-      <GlassButton className="absolute right-3 top-1/2 z-20 hidden -translate-y-1/2 md:grid" label="People" onClick={() => onPanel("right")} onPointerDown={stop}>
+      <GlassButton className="absolute right-16 top-1/2 z-20 hidden -translate-y-1/2 lg:grid" label="People" onClick={() => onPanel("right")} onPointerDown={stop}>
         <ChevronRight className="h-5 w-5" />
       </GlassButton>
-      {/* Up is next, matching a swipe up. Inset so the arrows clear the story text. */}
-      <div className="absolute bottom-24 right-3 z-20 hidden flex-col gap-2 md:flex">
+      <div className="absolute right-1 top-1/2 z-20 hidden -translate-y-1/2 flex-col gap-2 lg:flex">
         <GlassButton label="Next pitch" onClick={() => onDeck("next")} onPointerDown={stop}><ChevronUp className="h-5 w-5" /></GlassButton>
         <GlassButton label="Previous pitch" onClick={() => onDeck("previous")} onPointerDown={stop}><ChevronDown className="h-5 w-5" /></GlassButton>
       </div>
@@ -477,7 +479,7 @@ function PitchFace({
   return (
     <div className="relative h-full w-full" onClick={onCoverClick}>
       {pitch.cover ? (
-        <img src={pitch.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <BleedCover src={pitch.cover} fit={coverFit(pitch.cover)} />
       ) : (
         <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_42%),linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
       )}
@@ -602,10 +604,19 @@ function ProjectFace({
   onSwipe: (direction: "left" | "right") => void;
 }) {
   const swipe = useSideSwipe(onSwipe);
+  const pct = pitch.goal_cad > 0 ? Math.min(100, Math.round((raised / pitch.goal_cad) * 100)) : 0;
   return (
-    <div className="h-full bg-[radial-gradient(90%_50%_at_0%_0%,#F24CAE33,transparent_60%),radial-gradient(80%_50%_at_100%_100%,#7CD5F044,transparent_55%),linear-gradient(#F4F6F7,#F4F6F7)]">
-      <div data-panel-scroll className="h-full overflow-y-auto px-5 pb-8 pt-16 md:px-16" {...swipe}>
-        <div className="rounded-[24px] bg-white/70 p-5 shadow-sm ring-1 ring-white backdrop-blur-xl">
+    <div className="relative h-full overflow-hidden">
+      {pitch.cover && <img src={pitch.cover} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl" />}
+      <div className="absolute inset-0 bg-[#F4F6F7]/55" />
+      <div data-panel-scroll className="relative h-full overflow-y-auto px-4 pb-8 pt-16" {...swipe}>
+        <div className="overflow-hidden rounded-[24px] bg-white/75 shadow-sm ring-1 ring-white backdrop-blur-xl">
+          {pitch.cover && (
+            <div className="relative h-64 bg-[#F4F6F7]">
+              <BleedCover src={pitch.cover} fit={coverFit(pitch.cover)} />
+            </div>
+          )}
+          <div className="px-5 pb-5">
           {pitch.slug.toLowerCase().includes("cozal") && (
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Flagship</p>
           )}
@@ -626,6 +637,9 @@ function ProjectFace({
             <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Goal</h3>
             <p className="mt-2 font-display text-4xl tabular-nums">{formatCad(pitch.goal_cad)}</p>
             <p className="mt-1 text-sm tabular-nums text-[#231F20]/70">{formatCad(raised)} pledged</p>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#231F20]/10">
+              <div className="h-full rounded-full bg-[#F24CAE]" style={{ width: `${pct}%` }} />
+            </div>
           </section>
           <section className="mt-6">
             <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Phases</h3>
@@ -694,6 +708,7 @@ function ProjectFace({
               On-chain proof. <a className="underline underline-offset-4" href={proof} target="_blank" rel="noreferrer">Open the record</a>
             </p>
           )}
+          </div>
         </div>
       </div>
     </div>
@@ -701,8 +716,9 @@ function ProjectFace({
 }
 
 function PeopleFace({
-  people, followed, counts, onFollow, onSwipe,
+  pitch, people, followed, counts, onFollow, onSwipe,
 }: {
+  pitch: PitchRow;
   people: FlowPerson[];
   followed: Set<string> | undefined;
   counts: Map<string, number> | undefined;
@@ -710,18 +726,22 @@ function PeopleFace({
   onSwipe: (direction: "left" | "right") => void;
 }) {
   const swipe = useSideSwipe(onSwipe);
+  const line = pitch.summary.split(".")[0];
   return (
-    <div className="h-full bg-[radial-gradient(90%_50%_at_100%_0%,#7CD5F055,transparent_58%),radial-gradient(70%_40%_at_0%_100%,#FAE70444,transparent_55%),linear-gradient(#F4F6F7,#F4F6F7)]">
-      <div data-panel-scroll className="h-full overflow-y-auto px-5 pb-8 pt-16 md:px-16" {...swipe}>
+    <div className="relative h-full overflow-hidden">
+      {pitch.cover && <img src={pitch.cover} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl" />}
+      <div className="absolute inset-0 bg-white/25" />
+      <div data-panel-scroll className="relative h-full overflow-y-auto px-4 pb-8 pt-16" {...swipe}>
         <div className="space-y-3">
-          {people.length === 0 && <p className="rounded-[24px] bg-white/70 p-5 text-sm font-light ring-1 ring-white">No people listed yet.</p>}
-          {people.map((person) => {
+          {people.length === 0 && <p className="rounded-[24px] bg-white/75 p-5 text-sm font-light ring-1 ring-white">No people listed yet.</p>}
+          {people.map((person, index) => {
             const count = person.userId ? counts?.get(person.userId) ?? 0 : 0;
             const on = !!person.userId && !!followed?.has(person.userId);
+            const bio = person.bio || (index === 0 ? line : person.name === "Rhozeland" ? "The Toronto creative house." : "");
             return (
               <article key={person.key} className="rounded-[24px] bg-white/75 p-4 shadow-sm ring-1 ring-white backdrop-blur-xl">
                 <div className="flex items-start gap-3">
-                  <Avatar person={person} name={person.name} />
+                  <Avatar person={person} name={person.name} large />
                   <div className="min-w-0 flex-1">
                     {person.href ? (
                       <Link to={person.href} className="text-base font-medium underline-offset-4 hover:underline" onPointerDown={(event) => event.stopPropagation()}>{person.name}</Link>
@@ -729,7 +749,7 @@ function PeopleFace({
                       <p className="text-base font-medium">{person.name}</p>
                     )}
                     <p className="text-xs uppercase tracking-[0.14em] text-[#231F20]/50">{person.role}</p>
-                    {person.bio && <p className="mt-2 text-sm font-light leading-relaxed">{person.bio}</p>}
+                    {bio && <p className="mt-2 text-sm font-light leading-relaxed">{bio}</p>}
                     <div className="mt-3 flex items-center gap-3">
                       {person.userId && (
                         <button
@@ -741,27 +761,51 @@ function PeopleFace({
                           {on ? "Following" : "Follow"}
                         </button>
                       )}
-                      {count > 0 && <span className="text-xs tabular-nums text-[#231F20]/55">{count} followers</span>}
+                      <span className="text-xs tabular-nums text-[#231F20]/55">{count} followers</span>
                     </div>
                   </div>
                 </div>
               </article>
             );
           })}
+          <a href="https://www.rhozeland.com" className="block rounded-[24px] bg-white/75 p-4 shadow-sm ring-1 ring-white backdrop-blur-xl" onPointerDown={(event) => event.stopPropagation()}>
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Creative house</p>
+            <p className="mt-1 text-base font-medium">Made with Rhozeland</p>
+            <p className="mt-1 text-sm font-light text-[#231F20]/70">The portfolio lives at rhozeland.com</p>
+          </a>
         </div>
       </div>
     </div>
   );
 }
 
-function Avatar({ person, name }: { person: FlowPerson | undefined; name: string }) {
+function Avatar({ person, name, large = false }: { person: FlowPerson | undefined; name: string; large?: boolean }) {
+  const size = large ? "h-14 w-14 text-lg" : "h-9 w-9 text-sm";
   if (person?.avatar) {
-    return <img src={person.avatar} alt="" className="h-9 w-9 rounded-full object-cover" />;
+    return <img src={person.avatar} alt="" className={`${size} shrink-0 rounded-full object-cover ring-2 ring-white`} />;
+  }
+  const letters = name.split(/[^A-Za-z]+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase()).join("") || "R";
+  return (
+    <span className={`grid ${size} shrink-0 place-items-center rounded-full bg-[linear-gradient(145deg,#F24CAE,#7CD5F0)] font-medium text-[#231F20] ring-2 ring-white`}>
+      {letters}
+    </span>
+  );
+}
+
+/** Artwork with a baked-in title is shown whole, on a blurred fill, so the words are not sliced. */
+function coverFit(src: string): "cover" | "contain" {
+  return /holy-water|lisa\.jpg|angels-in-the-snow|greatest-gift/.test(src) ? "contain" : "cover";
+}
+
+function BleedCover({ src, fit }: { src: string; fit: "cover" | "contain" }) {
+  if (fit === "cover") {
+    return <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />;
   }
   return (
-    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F24CAE]/30 text-sm font-medium">
-      {name.slice(0, 1).toUpperCase()}
-    </span>
+    <>
+      <img src={src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl" />
+      <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain" />
+    </>
   );
 }
 
