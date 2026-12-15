@@ -40,7 +40,7 @@ const COZAL_GALLERY: ShowcaseStill[] = [
   { src: "/projects/cozal/angels-in-the-snow.jpg", caption: "Angels in the Snow" },
   { src: "/projects/cozal/holy-water.jpg", caption: "Holy Water" },
   { src: "/projects/cozal/greatest-gift.jpg", caption: "My Greatest Gift of Life" },
-  { src: "/projects/cozal/studio.jpg", caption: "Studio / JW Marriott" },
+  { src: "/projects/cozal/studio.jpg", caption: "Session / JW Marriott" },
 ];
 
 const SOLSTALGIA_GALLERY: ShowcaseStill[] = [
@@ -86,20 +86,20 @@ const ART: Record<string, ArtRow> = {
     oneLiner: "Saint Flair West, The Mask, and At The Shop. Produced with Rhozeland in Toronto.",
     place: "Toronto",
     image: "/projects/ooak/cover.jpg",
-    imageNote: "A studio frame for the pitch. The releases are Saint Flair West, The Mask, and At The Shop.",
-    gallery: [{ src: "/projects/ooak/cover.jpg", caption: "Studio frame" }],
+    imageNote: "A frame for the pitch. The releases are Saint Flair West, The Mask, and At The Shop.",
+    gallery: [{ src: "/projects/ooak/cover.jpg", caption: "Session frame" }],
     releases: [],
   },
 };
 
 const COZAL_EXTRAS: ShowcaseRelease[] = [
-  { title: "Lisa", detail: "Catalog visual from the Rhozeland studio archive.", image: "/projects/cozal/lisa.jpg" },
-  { title: "Angels in the Snow", detail: "Catalog visual from the Rhozeland studio archive.", image: "/projects/cozal/angels-in-the-snow.jpg" },
-  { title: "My Greatest Gift of Life", detail: "Catalog visual from the Rhozeland studio archive.", image: "/projects/cozal/greatest-gift.jpg" },
-  { title: "Studio / JW Marriott", detail: "Studio and JW Marriott work with Cozal in Toronto.", image: "/projects/cozal/studio.jpg" },
+  { title: "Lisa", detail: "Catalog visual from the Rhozeland creative house archive.", image: "/projects/cozal/lisa.jpg" },
+  { title: "Angels in the Snow", detail: "Catalog visual from the Rhozeland creative house archive.", image: "/projects/cozal/angels-in-the-snow.jpg" },
+  { title: "My Greatest Gift of Life", detail: "Catalog visual from the Rhozeland creative house archive.", image: "/projects/cozal/greatest-gift.jpg" },
+  { title: "JW Marriott session", detail: "JW Marriott work with Cozal in Toronto.", image: "/projects/cozal/studio.jpg" },
 ];
 
-const COZAL_ORDER = ["Lisa", "Angels in the Snow", "Holy Water", "Sefra", "My Greatest Gift of Life", "Studio / JW Marriott"];
+const COZAL_ORDER = ["Lisa", "Angels in the Snow", "Holy Water", "Sefra", "My Greatest Gift of Life", "JW Marriott session"];
 
 function lookup(id: string): ArtRow {
   return ART[id] ?? EMPTY_ART;

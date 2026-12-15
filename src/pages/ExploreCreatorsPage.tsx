@@ -76,7 +76,7 @@ const ExploreCreatorsPage = () => {
             <span className="font-body text-lg font-bold tracking-tight text-foreground">Rhozeland</span>
           </Link>
           <div className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
-            <Link to="/explore/studios" className="hover:text-foreground transition-colors">Studios</Link>
+            <Link to="/explore/studios" className="hover:text-foreground transition-colors">Spaces</Link>
             <Link to="/explore/creators" className="text-foreground font-medium">Creators</Link>
           </div>
           <div className="flex items-center gap-2">

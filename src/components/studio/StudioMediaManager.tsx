@@ -359,7 +359,7 @@ const StudioMediaManager = ({
               className="w-full h-full"
               allowFullScreen
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              title="Studio video"
+              title="Space video"
             />
           </div>
         )}

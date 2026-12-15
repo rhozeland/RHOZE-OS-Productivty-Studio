@@ -11,14 +11,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import BackerShell, { projectPalette } from "@/components/backer/BackerShell";
 import CoverCard from "@/components/CoverCard";
 import { useAuthGate } from "@/components/AuthGateDialog";
-import { BackerEmpty, BackerNotice, Block, isBusy, isFiniteNumber, plainError } from "@/components/backer/BackerStates";
+import { BackerEmpty, BackerNotice, Block, isBusy, plainError } from "@/components/backer/BackerStates";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { invokeEdge } from "@/lib/backer-api";
-import type { BackerQuote } from "@/lib/backer";
-import { formatCad, formatUsd } from "@/lib/backer-format";
+import { formatCad } from "@/lib/backer-format";
+import { CadSolLine } from "@/components/trust/LiveRate";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
 import { FollowPill, SelectPill } from "@/components/motion/Tactile";
 import { displayTitle, isBlockedPublicCopy, isStudioCoinCampaign } from "@/lib/public-showcase";
@@ -162,7 +161,7 @@ const ChipRow = ({ keys }: { keys: OpenToKey[] }) =>
     </div>
   );
 
-const ArtistCard = ({ pitch, usdPerCad, index }: { pitch: ArtistPitch; usdPerCad: number | null; index: number }) => {
+const ArtistCard = ({ pitch, index }: { pitch: ArtistPitch; index: number }) => {
   const { user } = useAuth();
   const { requireAuth } = useAuthGate();
   const [pledgeOpen, setPledgeOpen] = useState(false);
@@ -180,7 +179,7 @@ const ArtistCard = ({ pitch, usdPerCad, index }: { pitch: ArtistPitch; usdPerCad
           <div className="mt-4">
             <p className="rz-cover-meta">Goal</p>
             <p className="text-2xl tabular-nums">{formatCad(pitch.goalCad)}</p>
-            {usdPerCad != null && <p className="rz-cover-sub text-xs tabular-nums">About {formatUsd(pitch.goalCad * usdPerCad)} USD</p>}
+            <CadSolLine amountCad={pitch.goalCad} />
           </div>
         )}
         <div className="mt-3">
@@ -330,16 +329,6 @@ const PitchRoomPage = () => {
   const side: Side = wantsBrands && hasCalls ? "brands" : "artists";
   const hasGoals = (artists.data ?? []).some((pitch) => pitch.goalCad > 0);
 
-  // One quote covers every card: the CAD to USD rate is the same for all goals.
-  const rate = useQuery({
-    queryKey: ["pitch-room", "cad-usd"],
-    enabled: side === "artists" && hasGoals,
-    staleTime: 60_000,
-    retry: false,
-    queryFn: () => invokeEdge<BackerQuote>("coingecko-quote", { amount: 100, currency: "cad", mint: null }),
-  });
-  const usdPerCad = rate.data && isFiniteNumber(rate.data.amount_usd) && rate.data.amount_usd > 0 ? rate.data.amount_usd / 100 : null;
-
   const active = side === "artists" ? artists : brands;
   const items: { openTo: OpenToKey[] }[] = active.data ?? [];
   const available = OPEN_TO.filter((option) => items.some((item) => item.openTo.includes(option.key)));
@@ -381,7 +370,7 @@ const PitchRoomPage = () => {
   }
 
   return (
-    <BackerShell wide hasPrice={side === "artists" && usdPerCad != null && visibleArtists.some((p) => p.goalCad > 0)}>
+    <BackerShell wide hasPrice={side === "artists" && hasGoals && visibleArtists.some((p) => p.goalCad > 0)}>
       <PitchRoomIntro />
 
       {hasCalls && <div role="group" aria-label="Pitch Room side" className="rz-desk-nav mt-8 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5">
@@ -446,7 +435,7 @@ const PitchRoomPage = () => {
 
       {side === "artists" && visibleArtists.length > 0 && (
         <ul className="rz-room-grid mt-6">
-          {visibleArtists.map((pitch, index) => <ArtistCard key={pitch.id} pitch={pitch} usdPerCad={usdPerCad} index={index} />)}
+          {visibleArtists.map((pitch, index) => <ArtistCard key={pitch.id} pitch={pitch} index={index} />)}
         </ul>
       )}
       {side === "brands" && visibleBrands.length > 0 && (

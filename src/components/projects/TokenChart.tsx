@@ -1,11 +1,13 @@
 /**
- * Price chart for a tokenized project.
- * Live daily candles come from GeckoTerminal when the browser can reach them.
- * Otherwise the chart is the verified snapshot only: peak and latest price,
- * labeled with the last trade date. No invented 24h tape.
+ * Live price and liquidity for a tokenized project.
+ * Figures come from CoinGecko. If a read fails, the screen says so.
+ * Candles use the deepest pool returned with that read. No saved snapshot numbers.
  */
 import { useEffect, useState } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { LiquidityCheckBadge, formatTokenUsd } from "@/components/trust/LiveRate";
+import { useTokenProof } from "@/hooks/useCoinGecko";
+import { DATA_UNAVAILABLE, RATE_SOURCE_LABEL } from "@/lib/coingecko";
 import type { ShowcaseProject } from "@/lib/rhozeland-projects";
 import { usd } from "@/lib/rhozeland-projects";
 
@@ -31,50 +33,48 @@ async function loadCandles(pool: string): Promise<Point[] | null> {
     .reverse() as Point[];
 }
 
-function snapshot(project: ShowcaseProject): Point[] {
-  const points: Point[] = [];
-  if (project.peakMarketCapUsd && project.priceUsd && project.marketCapUsd) {
-    const peakPrice = project.priceUsd * (project.peakMarketCapUsd / project.marketCapUsd);
-    if (Number.isFinite(peakPrice) && peakPrice > 0) points.push({ label: "Peak", price: peakPrice });
-  }
-  if (project.priceUsd && project.priceUsd > 0) {
-    points.push({ label: project.lastTrade ? "Last trade" : "Latest", price: project.priceUsd });
-  }
-  return points;
-}
-
 export function TokenChart({ project }: { project: ShowcaseProject }) {
-  const [points, setPoints] = useState<Point[]>(() => snapshot(project));
-  const [live, setLive] = useState(false);
+  const proof = useTokenProof(project.hasToken ? project.mint : null);
+  const pool = proof.data?.pools[0]?.address ?? null;
+  const [points, setPoints] = useState<Point[]>([]);
 
   useEffect(() => {
-    if (!project.pool) return;
+    if (!pool) {
+      setPoints([]);
+      return;
+    }
     let cancel = false;
-    loadCandles(project.pool)
+    // Candles follow the deepest live pool, not a saved snapshot address.
+    loadCandles(pool)
       .then((candles) => {
-        if (cancel || !candles || candles.length < 2) return;
-        setPoints(candles);
-        setLive(true);
+        if (cancel) return;
+        setPoints(candles && candles.length >= 2 ? candles : []);
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (!cancel) setPoints([]);
+      });
     return () => {
       cancel = true;
     };
-  }, [project.pool]);
+  }, [pool]);
+
+  const price = proof.data?.priceUsd ?? null;
 
   return (
     <section className="rounded-3xl border border-border bg-white/80 p-4 sm:p-6" aria-label="Price chart">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
-            {live ? "Daily closes · GeckoTerminal" : "Verified snapshot"}
+            {points.length > 1 ? "Daily closes" : "Live price"}
           </p>
-          <p className="mt-1 text-2xl font-medium tabular-nums text-[#231F20]">{usd(project.priceUsd)}</p>
+          <p className="mt-1 text-2xl font-medium tabular-nums text-[#231F20]">
+            {proof.isPending ? "Checking CoinGecko." : formatTokenUsd(price)}
+          </p>
         </div>
-        <p className="text-sm text-muted-foreground">{project.graduated ? "Graduated Solana pool" : "Bonding curve"}</p>
+        <p className="text-sm text-muted-foreground">{project.graduated ? "Graduated Solana pool" : "Solana pool"}</p>
       </div>
       <div className="mt-4 h-52 w-full min-w-0">
-        {points.length > 0 ? (
+        {points.length > 1 ? (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
@@ -84,33 +84,39 @@ export function TokenChart({ project }: { project: ShowcaseProject }) {
             </AreaChart>
           </ResponsiveContainer>
         ) : (
-          <p className="text-sm text-muted-foreground">No price points in the verified snapshot.</p>
+          <p className="text-sm text-muted-foreground">{proof.isPending ? "Checking CoinGecko." : DATA_UNAVAILABLE}</p>
         )}
       </div>
-      {!live && project.lastTrade && (
-        <p className="mt-2 text-xs text-muted-foreground">Last trade {project.lastTrade}. 24h volume {usd(project.volume24hUsd)}.</p>
-      )}
+      <p className="mt-2 text-xs text-muted-foreground">{RATE_SOURCE_LABEL}</p>
     </section>
   );
 }
 
 export function TokenMetrics({ project }: { project: ShowcaseProject }) {
+  const proof = useTokenProof(project.hasToken ? project.mint : null);
+  const data = proof.data;
   const rows = [
-    ["Price", usd(project.priceUsd)],
-    ["Market cap", usd(project.marketCapUsd)],
-    ["Peak market cap", usd(project.peakMarketCapUsd)],
-    ["Holders", project.holders == null ? "-" : String(project.holders)],
-    ["Curve", project.curvePct == null ? "-" : `${project.curvePct}%`],
-    ["24h volume", usd(project.volume24hUsd)],
+    ["Price", proof.isPending ? "Checking CoinGecko." : formatTokenUsd(data?.priceUsd)],
+    ["Liquidity", proof.isPending ? "Checking CoinGecko." : formatTokenUsd(data?.reserveUsd)],
+    ["24h volume", proof.isPending ? "Checking CoinGecko." : formatTokenUsd(data?.volume24hUsd)],
+    ["Pools", proof.isPending ? "Checking CoinGecko." : data?.poolCount == null ? DATA_UNAVAILABLE : String(data.poolCount)],
   ];
   return (
-    <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {rows.map(([label, value]) => (
-        <div key={label} className="rounded-2xl bg-[#F4F6F7] px-3 py-3">
-          <dt className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{label}</dt>
-          <dd className="mt-1 text-sm font-medium tabular-nums text-[#231F20]">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="mt-4">
+      {proof.isPending ? (
+        <p className="text-sm text-muted-foreground">Checking CoinGecko.</p>
+      ) : (
+        <LiquidityCheckBadge status={data?.liquidity ?? null} />
+      )}
+      {data?.symbol && <p className="mt-3 text-sm text-[#231F20]">{data.symbol}</p>}
+      <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {rows.map(([label, value]) => (
+          <div key={label} className="rounded-2xl bg-[#F4F6F7] px-3 py-3">
+            <dt className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{label}</dt>
+            <dd className="mt-1 text-sm font-medium tabular-nums text-[#231F20]">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

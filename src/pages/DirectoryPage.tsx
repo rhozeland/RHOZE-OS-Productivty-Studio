@@ -53,7 +53,7 @@ const DirectoryPage = () => {
             <div className="mt-4 flex flex-wrap gap-2">
               {entry.href.startsWith("http") ? (
                 <a href={entry.href} className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
-                  Visit the studio
+                  Visit the creative house
                 </a>
               ) : (
                 <Link to={entry.href} className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">

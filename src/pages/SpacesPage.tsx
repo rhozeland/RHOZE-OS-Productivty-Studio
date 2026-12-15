@@ -117,7 +117,7 @@ const SpacesPage = () => {
         {user && mode === "physical" && (
           <Link to="/studios/apply">
             <Button variant="outline" className="rounded-full gap-1.5">
-              <Plus className="h-4 w-4" /> List Your Studio
+              <Plus className="h-4 w-4" /> List your space
             </Button>
           </Link>
         )}
@@ -165,7 +165,7 @@ const SpacesPage = () => {
         {mode === "physical" && studios && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-card border border-border px-3 py-1.5 text-muted-foreground">
             <Building2 className="h-3 w-3" />
-            <strong className="text-foreground">{studios.length}</strong> approved studios
+            <strong className="text-foreground">{studios.length}</strong> approved spaces
           </span>
         )}
         {mode === "digital" && rooms && (
@@ -192,7 +192,7 @@ const SpacesPage = () => {
               </p>
               <h2 className="font-display text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
                 <Star className="h-4 w-4 text-warm fill-warm" />
-                Featured studios
+                Featured spaces
               </h2>
             </div>
           </div>
@@ -254,10 +254,10 @@ const SpacesPage = () => {
             <div className="flex flex-col items-center justify-center py-20 text-center">
               <Building2 className="h-12 w-12 text-muted-foreground/40 mb-4" />
               <h3 className="font-display text-lg font-semibold text-foreground mb-1">
-                No studios found
+                No spaces found
               </h3>
               <p className="text-muted-foreground text-sm max-w-sm">
-                {search ? "Try a different search term." : "No studios listed yet — check back soon."}
+                {search ? "Try a different search term." : "No spaces listed yet. Check back soon."}
               </p>
             </div>
           )}

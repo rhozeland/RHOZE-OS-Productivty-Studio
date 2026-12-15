@@ -8,8 +8,8 @@ import { Link } from "react-router-dom";
 const FEATURES = [
   {
     icon: Building2,
-    title: "Studios",
-    description: "Book creative spaces — recording, photo, design studios — by the hour.",
+    title: "Spaces",
+    description: "Book recording, photo, and design rooms by the hour.",
     path: "/explore/studios",
     color: "hsl(280, 60%, 60%)",
   },

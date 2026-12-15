@@ -14,6 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { invokeEdge } from "@/lib/backer-api";
+import { formatCad, formatSol } from "@/lib/backer-format";
+import { DATA_UNAVAILABLE, RATE_SOURCE_LABEL, splitShare } from "@/lib/coingecko";
+import { useSolCadQuote } from "@/hooks/useCoinGecko";
 
 const db = supabase as unknown as {
   from: (table: string) => any;
@@ -41,7 +44,7 @@ const CollabDeskPage = () => {
     queryFn: async () => {
       const { data, error } = await db
         .from("projects")
-        .select("id, title, user_id, collab_platform_fee_bps, backer_tokenized, linked_token_mint, linked_token_ticker")
+        .select("id, title, user_id, pitch_ask_cad, collab_platform_fee_bps, backer_tokenized, linked_token_mint, linked_token_ticker")
         .eq("id", projectId)
         .maybeSingle();
       if (error) throw error;
@@ -169,14 +172,26 @@ const CollabDeskPage = () => {
   const holderGate = useMutation({
     mutationFn: () => invokeEdge<{ unlocked: boolean }>("holder-gate", { project_id: projectId, wallet }),
   });
+  const rate = useSolCadQuote();
   const project = projectQuery.data;
+  const goalCad = Number(project?.pitch_ask_cad);
+  const fee = Number(feeBps);
+  // Display only. The dry run still does not send a transfer.
+  const shareLabel = (percent: number) => {
+    if (!(goalCad > 0)) return null;
+    if (rate.isPending) return "Checking the live SOL rate.";
+    const share = splitShare(goalCad, Number.isFinite(fee) ? fee : 0, percent, rate.data?.solCad ?? null);
+    if (!share) return DATA_UNAVAILABLE;
+    const sol = share.sol != null ? formatSol(share.sol) : DATA_UNAVAILABLE;
+    return `${formatCad(share.cad)} · ${sol}`;
+  };
   if (!isProjectId(projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
   if (isBusy(projectQuery)) return <BackerShell><DeskSkeleton /></BackerShell>;
   if (projectQuery.error) return <BackerShell><BackerNotice message={plainError(projectQuery.error, "This project couldn’t load.")} onRetry={() => { void projectQuery.refetch(); }} retrying={projectQuery.isFetching} /></BackerShell>;
   if (!project) return <BackerShell><BackerNotFound /></BackerShell>;
 
   return (
-    <BackerShell hasPrice={(tiersQuery.data ?? []).some((tier: { price_sol: number }) => Number(tier.price_sol) > 0)}>
+    <BackerShell hasPrice={goalCad > 0 || (tiersQuery.data ?? []).some((tier: { price_sol: number }) => Number(tier.price_sol) > 0)}>
       <p className="rz-desk-meta">Collab · 03</p>
       <Link to={`/pitch/${projectId}`} className="text-sm text-muted-foreground underline">Pitch card</Link>
       <h1 className="mt-2 font-display text-4xl">Payouts</h1>
@@ -200,6 +215,10 @@ const CollabDeskPage = () => {
             <li key={member.id}>
               {member.display_name || "Collaborator"} · {member.role || "Contributor"}
               {member.suggested_split_percent != null && Number.isFinite(Number(member.suggested_split_percent)) ? ` · ${member.suggested_split_percent}%` : ""}
+              {member.suggested_split_percent != null ? (() => {
+                const money = shareLabel(Number(member.suggested_split_percent));
+                return money ? ` · ${money}` : "";
+              })() : ""}
             </li>
           ))}
           {rosterQuery.data?.length === 0 && <li><BackerEmpty message="No collaborators listed yet." actionLabel="View pitch" to={`/pitch/${projectId}`} /></li>}
@@ -240,12 +259,16 @@ const CollabDeskPage = () => {
               const member = rosterQuery.data?.find((row: { id: string }) => row.id === item.member_id);
               return <li key={item.member_id} className="flex items-center justify-between gap-4 py-3 text-sm">
                 <div><p className="font-medium">{member?.display_name || "Collaborator"}</p><p className="text-muted-foreground">{member?.role || "Contributor"}</p></div>
-                {Number.isFinite(Number(item.percent)) && <span className="shrink-0 tabular-nums">{Number(item.percent)}%</span>}
+                {Number.isFinite(Number(item.percent)) && <span className="shrink-0 text-right tabular-nums">{Number(item.percent)}%{(() => {
+                  const money = shareLabel(Number(item.percent));
+                  return money ? ` · ${money}` : "";
+                })()}</span>}
               </li>;
             })}
             {payout.data.instructions?.length === 0 && <li className="py-4 text-sm text-muted-foreground">No payout shares yet.</li>}
           </ul>
         )}
+        {goalCad > 0 && <p className="text-xs text-muted-foreground">{RATE_SOURCE_LABEL}</p>}
       </section>
 
       <section className="rz-desk-section backer-card mt-4 rounded-3xl border border-border/80 bg-card p-4 space-y-3">

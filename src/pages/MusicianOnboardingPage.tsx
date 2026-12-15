@@ -51,8 +51,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { useWallet } from "@solana/wallet-adapter-react";
-import StartProjectPicker from "@/components/project/StartProjectPicker";
-
 const GENRES = [
   "Hip Hop", "R&B", "Pop", "Electronic", "Afrobeats", "Jazz", "Rock",
   "Indie", "Latin", "Gospel", "Dancehall", "Classical", "Soul", "Trap", "House",
@@ -161,7 +159,6 @@ const MusicianOnboardingPage = () => {
 
   const [showSocials, setShowSocials] = useState(false);
   const [showWallets, setShowWallets] = useState(false);
-  const [showStartProject, setShowStartProject] = useState(false);
   const [finishing, setFinishing] = useState(false);
 
   // Persist draft on every change
@@ -748,17 +745,6 @@ const MusicianOnboardingPage = () => {
         </div>
       </div>
 
-      {/* Start a Project picker — opens after tapping the hero CTA */}
-      <StartProjectPicker
-        open={showStartProject}
-        onOpenChange={(open) => {
-          setShowStartProject(open);
-          if (!open) {
-            // Picker dismissed — drop the user into their studio.
-            navigate("/studio", { replace: true });
-          }
-        }}
-      />
     </div>
   );
 };

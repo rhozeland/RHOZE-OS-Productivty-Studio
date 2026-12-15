@@ -40,7 +40,7 @@ export const KIND_META: Record<
   { label: string; desc: string; Icon: LucideIcon }
 > = {
   hire: { label: "Hire Creators", desc: "Book talent · creator services", Icon: Users },
-  space: { label: "Spaces", desc: "Studios & venues hosted by creators", Icon: Building2 },
+  space: { label: "Spaces", desc: "Rooms and venues hosted by creators", Icon: Building2 },
   call: { label: "Open Calls", desc: "Gigs, jobs & briefs", Icon: Briefcase },
   event: { label: "Events", desc: "Upcoming shows & gatherings", Icon: CalendarDays },
 };

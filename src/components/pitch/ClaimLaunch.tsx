@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import { formatCad } from "@/lib/backer-format";
+import { CadSolLine } from "@/components/trust/LiveRate";
 import {
   loadRhozelandRecord,
   mergeHandoff,
@@ -52,7 +53,7 @@ const ClaimLaunch = ({ draft }: { draft: HandoffDraft }) => {
       </h1>
       <p className="relative mt-4 max-w-2xl text-base font-light leading-relaxed text-[#231F20]/75">
         Rhozeland sent this project across. Review the details, then open it in the Pitch Room.
-        Traditional backing and optional Solana proof live here. The studio portfolio stays on{" "}
+        Traditional backing and optional Solana proof live here. The creative house portfolio stays on{" "}
         <a href="https://www.rhozeland.com" className="underline decoration-[#F24CAE] underline-offset-4">rhozeland.com</a>.
       </p>
       <div className="relative mt-4">
@@ -85,6 +86,11 @@ const ClaimLaunch = ({ draft }: { draft: HandoffDraft }) => {
             <Row label="Creator" value={view.creator} />
             <Row label="Pitch" value={view.pitch} />
             <Row label="Goal" value={view.goalCad != null ? formatCad(view.goalCad) : null} />
+            {view.goalCad != null && view.goalCad > 0 && (
+              <div className="border-t border-[#231F20]/10 py-3">
+                <CadSolLine amountCad={view.goalCad} />
+              </div>
+            )}
             <Row label="Slug" value={view.slug} />
           </dl>
           <button

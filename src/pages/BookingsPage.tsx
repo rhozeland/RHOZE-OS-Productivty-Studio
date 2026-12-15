@@ -97,7 +97,7 @@ const BookingsPage = () => {
       const { error } = await supabase.from("bookings").insert({
         user_id: user!.id,
         service_id: selectedService || null,
-        title: service?.title || "Studio Booking",
+        title: service?.title || "Space booking",
         start_time: start.toISOString(),
         end_time: end.toISOString(),
         duration_hours: endH - startH,

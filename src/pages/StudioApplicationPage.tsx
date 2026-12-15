@@ -99,11 +99,11 @@ const StudioApplicationPage = () => {
           <CheckCircle className="h-16 w-16 text-primary mx-auto mb-4" />
           <h2 className="font-display text-2xl font-bold text-foreground mb-2">Application Received!</h2>
           <p className="text-muted-foreground mb-6">
-            We'll review your studio application and get back to you. Once approved, you'll be able to manage your listing and start accepting bookings.
+            We'll review your space application and get back to you. Once approved, you'll be able to manage your listing and start accepting bookings.
           </p>
           <Link to="/studios">
             <Button variant="outline" className="rounded-full">
-              <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to Studios
+              <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to spaces
             </Button>
           </Link>
         </motion.div>
@@ -114,7 +114,7 @@ const StudioApplicationPage = () => {
   return (
     <div className="max-w-2xl mx-auto space-y-6 pb-8">
       <Link to="/studios" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
-        <ArrowLeft className="h-4 w-4" /> Back to Studios
+        <ArrowLeft className="h-4 w-4" /> Back to spaces
       </Link>
 
       {/* Header */}
@@ -123,7 +123,7 @@ const StudioApplicationPage = () => {
           <Building2 className="h-6 w-6" />
         </div>
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">List Your Studio</h1>
+          <h1 className="font-display text-2xl font-bold text-foreground">List your space</h1>
           <p className="text-sm text-muted-foreground">It's easy to get started on Rhozeland</p>
         </div>
       </div>
@@ -164,7 +164,7 @@ const StudioApplicationPage = () => {
           {step === 0 && (
             <>
               <div>
-                <h2 className="text-lg font-semibold text-foreground mb-1">Add some photos of your studio</h2>
+                <h2 className="text-lg font-semibold text-foreground mb-1">Add some photos of your space</h2>
                 <p className="text-sm text-muted-foreground">
                   You'll need at least 1 photo to get started. You can add up to 12. Show off your space, equipment, and vibe.
                 </p>
@@ -227,15 +227,15 @@ const StudioApplicationPage = () => {
           {step === 1 && (
             <>
               <div>
-                <h2 className="text-lg font-semibold text-foreground mb-1">Tell guests about your studio</h2>
+                <h2 className="text-lg font-semibold text-foreground mb-1">Tell guests about your space</h2>
                 <p className="text-sm text-muted-foreground">
                   Share what makes your space special — the equipment, the vibe, and what creators can expect.
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label>Studio Name *</Label>
+                <Label>Space name *</Label>
                 <Input
-                  placeholder="e.g. Sunset Sound Studios"
+                  placeholder="e.g. Harbour Room"
                   value={form.studio_name}
                   onChange={(e) => setForm({ ...form, studio_name: e.target.value })}
                 />
@@ -258,7 +258,7 @@ const StudioApplicationPage = () => {
           {step === 2 && (
             <>
               <div>
-                <h2 className="text-lg font-semibold text-foreground mb-1">Where's your studio located?</h2>
+                <h2 className="text-lg font-semibold text-foreground mb-1">Where is your space located?</h2>
                 <p className="text-sm text-muted-foreground">
                   Help creators find you. Your exact address won't be shared until a booking is confirmed.
                 </p>

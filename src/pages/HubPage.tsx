@@ -28,7 +28,6 @@ import {
   Building2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import StreamComposer from "@/components/stream/StreamComposer";
 import HubFlowWidget from "@/components/hub/HubFlowWidget";
 import ConversationsMosaic, { type MosaicKindFilter } from "@/components/hub/ConversationsMosaic";
 
@@ -99,8 +98,7 @@ const HubPage = () => {
         </div>
       </header>
 
-      {/* ─── Composer (the new top-of-page Drop surface) ───────────────── */}
-      <StreamComposer defaultType="text" />
+      {/* Feed posting moved to /pitch/new. This page is no longer routed. */}
 
       {/* ─── Embedded Flow teaser (3-card widget into /flow) ───────────── */}
       <HubFlowWidget />

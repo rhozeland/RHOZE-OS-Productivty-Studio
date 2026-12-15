@@ -76,7 +76,7 @@ const ExploreStudiosPage = () => {
             <span className="font-body text-lg font-bold tracking-tight text-foreground">Rhozeland</span>
           </Link>
           <div className="hidden md:flex items-center gap-6 text-sm text-muted-foreground">
-            <Link to="/explore/studios" className="text-foreground font-medium">Studios</Link>
+            <Link to="/explore/studios" className="text-foreground font-medium">Spaces</Link>
             <Link to="/explore/creators" className="hover:text-foreground transition-colors">Creators</Link>
           </div>
           <div className="flex items-center gap-2">
@@ -137,8 +137,8 @@ const ExploreStudiosPage = () => {
         {!isLoading && filtered?.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Building2 className="h-12 w-12 text-muted-foreground/40 mb-4" />
-            <h3 className="font-display text-lg font-semibold text-foreground mb-1">No studios found</h3>
-            <p className="text-muted-foreground text-sm">Check back soon — new studios are added regularly.</p>
+            <h3 className="font-display text-lg font-semibold text-foreground mb-1">No spaces found</h3>
+            <p className="text-muted-foreground text-sm">Check back soon. New spaces are added regularly.</p>
           </div>
         )}
 
@@ -182,7 +182,7 @@ const ExploreStudiosPage = () => {
 
         {/* CTA */}
         <div className="text-center pt-8 pb-4">
-          <p className="text-muted-foreground mb-3">Want to list your studio on Rhozeland?</p>
+          <p className="text-muted-foreground mb-3">Want to list your space on Rhozeland?</p>
           <Link to="/auth">
             <Button className="rounded-full gap-2">Get Started <ArrowRight className="h-4 w-4" /></Button>
           </Link>

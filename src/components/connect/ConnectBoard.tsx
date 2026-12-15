@@ -69,7 +69,7 @@ const EMPTY_COPY: Record<BoardKind, { title: string; description: string }> = {
   call:     { title: "No open pitches yet", description: "Start a Pitch and it shows up for people to back." },
   listings: { title: "No open pitches yet", description: "Start a Pitch and it shows up for people to back." },
   event:    { title: "No upcoming events", description: "Be the first to host — Rhozeland surfaces your event the moment it's published." },
-  space:    { title: "No spaces yet", description: "Studios, venues, and shared rooms hosted by creators land here." },
+  space:    { title: "No spaces yet", description: "Rooms, venues, and shared rooms hosted by creators land here." },
 };
 
 

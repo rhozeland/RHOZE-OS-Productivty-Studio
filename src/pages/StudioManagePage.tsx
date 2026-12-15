@@ -124,7 +124,7 @@ const StudioManagePage = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["studio-manage", id] });
       queryClient.invalidateQueries({ queryKey: ["studio", id] });
-      toast.success("Studio updated!");
+      toast.success("Space updated.");
     },
     onError: (e: any) => toast.error(e.message),
   });
@@ -306,10 +306,10 @@ const StudioManagePage = () => {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <Building2 className="h-12 w-12 text-muted-foreground/40 mb-4" />
-        <h3 className="font-display text-lg font-semibold text-foreground mb-1">Studio not found or not yours</h3>
+        <h3 className="font-display text-lg font-semibold text-foreground mb-1">Space not found, or it is not yours</h3>
         <Link to="/studios" className="mt-4">
           <Button variant="outline" className="rounded-full">
-            <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to Studios
+            <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to spaces
           </Button>
         </Link>
       </div>
@@ -326,7 +326,7 @@ const StudioManagePage = () => {
             </Button>
           </Link>
           <div>
-            <h1 className="font-display text-2xl font-bold text-foreground">Manage Studio</h1>
+            <h1 className="font-display text-2xl font-bold text-foreground">Manage space</h1>
             <p className="text-sm text-muted-foreground">{studio.name}</p>
           </div>
         </div>
@@ -350,7 +350,7 @@ const StudioManagePage = () => {
           <div className="surface-card p-6 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Studio Name</Label>
+                <Label>Space name</Label>
                 <Input value={studioForm.name} onChange={(e) => updateField("name", e.target.value)} />
               </div>
               <div className="space-y-2">
@@ -388,7 +388,7 @@ const StudioManagePage = () => {
                 className="h-4 w-4 rounded border-border"
               />
               <label htmlFor="show-price" className="text-sm text-foreground cursor-pointer">
-                Show pricing publicly on studio listing
+                Show pricing publicly on the listing
               </label>
             </div>
 
@@ -408,7 +408,7 @@ const StudioManagePage = () => {
             </div>
 
             <div className="space-y-2">
-              <Label>Studio Rules</Label>
+              <Label>Rules</Label>
               <Textarea value={studioForm.rules} onChange={(e) => updateField("rules", e.target.value)} rows={3} placeholder="Any rules or guidelines guests should know about..." />
             </div>
 
@@ -449,7 +449,7 @@ const StudioManagePage = () => {
         <TabsContent value="hours" className="space-y-4 mt-4">
           <div className="surface-card p-6 space-y-4">
             <h3 className="font-display font-semibold text-foreground">Operating Hours</h3>
-            <p className="text-sm text-muted-foreground">Set when your studio is open for bookings.</p>
+            <p className="text-sm text-muted-foreground">Set when your space is open for bookings.</p>
 
             {availability && availability.length > 0 ? (
               <div className="space-y-3">
@@ -654,7 +654,7 @@ const StudioManagePage = () => {
                   {savingStaff ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
                   Send Invitation & Add
                 </Button>
-                <p className="text-xs text-muted-foreground text-center">They'll receive a message invitation to join your studio staff.</p>
+                <p className="text-xs text-muted-foreground text-center">They'll receive a message invitation to join your space staff.</p>
               </div>
             </DialogContent>
           </Dialog>

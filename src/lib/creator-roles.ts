@@ -146,7 +146,7 @@ export const SKILL_OPTIONS = [
   "Illustration", "Logo Design", "Branding", "Typography", "Layout",
   "Motion Graphics", "3D Modeling", "Animation", "Storyboarding",
   "Lighting", "Color Grading", "Editing", "Directing",
-  "Photo Retouching", "Studio Lighting", "Location Scouting",
+  "Photo Retouching", "Set lighting", "Location Scouting",
   "Pattern Making", "Sewing", "Styling",
   "Frontend", "Backend", "Smart Contracts", "AI Prompting",
   "Copywriting", "Storytelling", "Editing", "Strategy",

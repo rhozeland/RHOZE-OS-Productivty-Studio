@@ -1,11 +1,11 @@
 /**
- * One public page per studio project in RhozeOS.
- * Rhozeland itself is the studio, not a pitch.
+ * One public page per Rhozeland project in RhozeOS.
+ * Rhozeland is the Toronto creative house, not a pitch.
  */
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { TokenChart, TokenMetrics } from "@/components/projects/TokenChart";
-import { showcaseProject, usd } from "@/lib/rhozeland-projects";
+import { showcaseProject } from "@/lib/rhozeland-projects";
 
 const CopyMint = ({ mint }: { mint: string }) => (
   <button
@@ -22,13 +22,13 @@ const StudioNote = () => (
     <div className="rhoze-spectral pointer-events-none absolute inset-0" aria-hidden />
     <div className="relative max-w-2xl">
       <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">Part 1</p>
-      <h1 className="mt-2 text-4xl font-medium tracking-tight">Rhozeland is the studio.</h1>
+      <h1 className="mt-2 text-4xl font-medium tracking-tight">Rhozeland is a Toronto creative house.</h1>
       <p className="mt-3 text-base font-light leading-relaxed text-[#231F20]/75">
-        The portfolio and the studio live at rhozeland.com. RhozeOS is Part 2, the project OS for creators and brands in Toronto.
+        The portfolio and the creative house live at rhozeland.com. RhozeOS is Part 2, the project OS for creators and brands in Toronto.
         The loyalty coin is not a pitch on this board.
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
-        <a href="https://www.rhozeland.com" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">Visit the studio</a>
+        <a href="https://www.rhozeland.com" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">Visit the creative house</a>
         <Link to="/home" className="inline-flex min-h-11 items-center rounded-full bg-[#FAE704] px-4 text-sm font-medium text-[#231F20]">Back to RhozeOS</Link>
       </div>
     </div>
@@ -96,7 +96,7 @@ const ProjectShowcasePage = () => {
             <h2 className="text-lg font-medium">Optional Solana proof</h2>
             {project.hasToken ? (
               <p className="mt-2 text-sm font-light leading-relaxed text-[#231F20]/75">
-                A mainnet mint already exists. Market cap {usd(project.marketCapUsd)}. Peak {usd(project.peakMarketCapUsd)}. 24h volume {usd(project.volume24hUsd)}.
+                A mainnet mint is linked. Price, liquidity, and 24h volume below are read live.
                 Backing inside RhozeOS stays on DevNet, pre-audit.
               </p>
             ) : (

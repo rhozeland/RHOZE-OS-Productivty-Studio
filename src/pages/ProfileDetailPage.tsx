@@ -34,7 +34,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import ShareCardModal from "@/components/share/ShareCardModal";
 import ProfileProjectCard from "@/components/profile/ProfileProjectCard";
 import LaunchCoinFlowModal from "@/components/launchpad/LaunchCoinFlowModal";
-import StartProjectPicker from "@/components/project/StartProjectPicker";
 import FollowingDialog from "@/components/profile/FollowingDialog";
 import ProfileBentoCanvas from "@/components/profile/ProfileBentoCanvas";
 
@@ -54,7 +53,6 @@ const ProfileDetailPage = () => {
   const [boostOpen, setBoostOpen] = useState(false);
   const [shareCardOpen, setShareCardOpen] = useState(false);
   const [launchCoinOpen, setLaunchCoinOpen] = useState(false);
-  const [startProjectOpen, setStartProjectOpen] = useState(false);
   const [deleteProjectTarget, setDeleteProjectTarget] = useState<{ id: string; title: string } | null>(null);
   const [followingOpen, setFollowingOpen] = useState(false);
 
@@ -181,19 +179,6 @@ const ProfileDetailPage = () => {
         .eq("user_id", id!).eq("is_active", true)
         .order("created_at", { ascending: false }).limit(24);
       return data ?? [];
-    },
-    enabled: !!id,
-  });
-
-  // Announcements count — drives whether the Updates tab is shown to visitors
-  const { data: announcementsCount } = useQuery({
-    queryKey: ["profile-announcements-count", id],
-    queryFn: async () => {
-      const { count } = await supabase
-        .from("artist_announcements" as any)
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", id!);
-      return count ?? 0;
     },
     enabled: !!id,
   });
@@ -396,7 +381,6 @@ const ProfileDetailPage = () => {
 
   const hasReposts = (repostedPosts?.length ?? 0) > 0;
   const hasOpportunities = (opportunities?.length ?? 0) > 0;
-  const hasUpdates = isOwnProfile || (announcementsCount ?? 0) > 0;
   const TABS: { key: TabKey; label: string; Icon: any }[] = [
     { key: "works", label: "Works", Icon: ImageIcon },
     { key: "projects", label: "Projects", Icon: FolderKanban },
@@ -470,7 +454,6 @@ const ProfileDetailPage = () => {
         )}
         {isOwnProfile && <BoostProfileSheet open={boostOpen} onOpenChange={setBoostOpen} />}
         <LaunchCoinFlowModal open={launchCoinOpen} onOpenChange={setLaunchCoinOpen} project={null} />
-        <StartProjectPicker open={startProjectOpen} onOpenChange={setStartProjectOpen} />
         {isOwnProfile && id && (
           <FollowingDialog open={followingOpen} onOpenChange={setFollowingOpen} userId={id} />
         )}

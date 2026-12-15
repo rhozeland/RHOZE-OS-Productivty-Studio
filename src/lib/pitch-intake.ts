@@ -230,21 +230,47 @@ export function takePitchDraft(): PitchDraft | null {
   }
 }
 
-function readLocalPledges(): { projectId: string; amountCad: number }[] {
+export type LocalPledge = {
+  projectId: string;
+  amountCad: number;
+  /** CAD per SOL at the moment of the pledge. Null when CoinGecko did not answer. */
+  solCad: number | null;
+  quotedAt: string | null;
+};
+
+function readLocalPledges(): LocalPledge[] {
   if (typeof localStorage === "undefined") return [];
   try {
     const parsed = JSON.parse(localStorage.getItem(LOCAL_PLEDGE_KEY) || "[]") as unknown;
     if (!Array.isArray(parsed)) return [];
     return parsed
       .filter((row) => row && typeof row.projectId === "string" && Number(row.amountCad) > 0)
-      .map((row) => ({ projectId: row.projectId as string, amountCad: Number(row.amountCad) }));
+      .map((row) => {
+        const solCad = Number(row.solCad);
+        return {
+          projectId: row.projectId as string,
+          amountCad: Number(row.amountCad),
+          solCad: Number.isFinite(solCad) && solCad > 0 ? solCad : null,
+          quotedAt: typeof row.quotedAt === "string" ? row.quotedAt : null,
+        };
+      });
   } catch {
     return [];
   }
 }
 
-export function rememberLocalPledge(projectId: string, amountCad: number) {
-  const next = [...readLocalPledges(), { projectId, amountCad }];
+export function rememberLocalPledge(
+  projectId: string,
+  amountCad: number,
+  rate?: { solCad: number; quotedAt: string } | null,
+) {
+  // Keep the rate on this browser when the backings table will not take the row.
+  const next = [...readLocalPledges(), {
+    projectId,
+    amountCad,
+    solCad: rate && rate.solCad > 0 ? rate.solCad : null,
+    quotedAt: rate?.quotedAt ?? null,
+  }];
   try {
     localStorage.setItem(LOCAL_PLEDGE_KEY, JSON.stringify(next));
   } catch {

@@ -86,7 +86,7 @@ const AdminPage = () => {
             <Award className="h-3.5 w-3.5" /> Badges
           </TabsTrigger>
           <TabsTrigger value="studios" className="gap-1.5 text-xs shrink-0">
-            <Building2 className="h-3.5 w-3.5" /> Studios
+            <Building2 className="h-3.5 w-3.5" /> Spaces
           </TabsTrigger>
           <TabsTrigger value="ip" className="gap-1.5 text-xs shrink-0">
             <ShieldCheck className="h-3.5 w-3.5" /> IP Verifications
