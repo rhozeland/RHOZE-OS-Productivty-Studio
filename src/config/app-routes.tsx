@@ -25,6 +25,7 @@ import BackerDeskPage from "@/pages/BackerDeskPage";
 import DirectoryPage from "@/pages/DirectoryPage";
 import ProjectShowcasePage from "@/pages/ProjectShowcasePage";
 import PitchCardPage from "@/pages/PitchCardPage";
+import ProjectStudioPage from "@/pages/ProjectStudioPage";
 import PitchIntakePage from "@/pages/PitchIntakePage";
 import PitchPage from "@/pages/PitchPage";
 import MyPledgesPage from "@/pages/MyPledgesPage";
@@ -108,6 +109,7 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/refunds", element: <RefundsPage /> },
   // Pitch opens in Flow Mode. The grid is a view on the same page.
   { path: "/pitch", element: <PitchPage /> },
+  { path: "/pitch/:projectId/studio", element: <ProjectStudioPage /> },
   { path: "/pitch/:projectId", element: <PitchCardPage /> },
   { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },
   { path: "/launch-helper", element: <LaunchHelperPage /> },

@@ -892,12 +892,25 @@ export async function listSponsorRequests(pitchId: string): Promise<SponsorReque
   }
 }
 
+/** Rhoze points from rhozeland.com. Hidden when that call does not answer. */
+export async function loadPointsBalance(): Promise<{ available: boolean; points: number }> {
+  try {
+    const data = await invokeEdge<{ available?: boolean; points?: number }>("rhoze-points", {});
+    const points = Math.floor(Number(data?.points) || 0);
+    if (!data?.available || points < 0) return { available: false, points: 0 };
+    return { available: true, points };
+  } catch {
+    return { available: false, points: 0 };
+  }
+}
+
 /** Opens Square checkout. The card is charged there, and the pledge stays pending until the webhook. */
-export async function startSquareCheckout(input: { pitchId: string; amountCad: number; rewardTier: string | null }): Promise<string> {
+export async function startSquareCheckout(input: { pitchId: string; amountCad: number; rewardTier: string | null; points?: number }): Promise<string> {
   const data = await invokeEdge<{ url?: string }>("square-pledge-checkout", {
     pitchId: input.pitchId,
     amountCad: input.amountCad,
     rewardTier: input.rewardTier ?? "",
+    points: input.points ?? 0,
   });
   if (!data?.url) throw new Error("Checkout did not start.");
   return data.url;

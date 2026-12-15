@@ -22,6 +22,8 @@ docs/**
 !docs/PAYMENTS_SETUP.md
 !docs/seed_more_pitches.sql
 !docs/remove_ooak.sql
+!docs/apply_project_members.sql
+!docs/RHOZEOS_RHOZELAND_CONTRACT.md
 
 # Editor directories and files
 .vscode/*

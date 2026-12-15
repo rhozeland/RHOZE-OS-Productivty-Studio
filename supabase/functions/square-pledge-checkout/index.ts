@@ -4,6 +4,7 @@
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/edge-auth.ts";
 import { cadCents, squareLocation, squarePost } from "../_shared/square.ts";
+import { fetchPointsBalance, maxPointsForPledge, redeemPoints } from "../_shared/rhozeland-sign.ts";
 
 const AGREEMENT = "v2";
 
@@ -21,7 +22,6 @@ Deno.serve(async (req) => {
     const tier = typeof body?.rewardTier === "string" ? body.rewardTier.trim() : "";
     if (!/^[0-9a-f-]{36}$/i.test(pitchId)) return jsonResponse({ error: "Choose a pitch." }, 400);
 
-    const cents = cadCents(amountCad);
     const db = serviceClient();
     const { data: pitch, error: pitchError } = await db.from("pitches").select("id, slug, title, status").eq("id", pitchId).maybeSingle();
     if (pitchError || !pitch) return jsonResponse({ error: "This pitch could not be found." }, 404);
@@ -54,6 +54,23 @@ Deno.serve(async (req) => {
       return jsonResponse({ error: "The agreement could not be saved." }, 500);
     }
 
+    // Points are a Rhozeland credit. 1 point is 1 cent, and at most half the pledge.
+    let chargeCad = amountCad;
+    let pointsApplied = 0;
+    const asked = Math.floor(Number(body?.points) || 0);
+    if (asked > 0) {
+      const account = await db.auth.admin.getUserById(auth.userId);
+      const email = account.data.user?.email?.trim().toLowerCase() ?? "";
+      const balance = email ? await fetchPointsBalance(email) : { available: false, points: 0 };
+      const allowed = balance.available ? Math.min(asked, maxPointsForPledge(balance.points, amountCad)) : 0;
+      if (allowed > 0 && await redeemPoints({ email, points: allowed, pledgeId })) {
+        pointsApplied = allowed;
+        chargeCad = Math.round((amountCad - allowed / 100) * 100) / 100;
+        await db.from("pledges").update({ points_applied: pointsApplied, charged_cad: chargeCad }).eq("id", pledgeId);
+      }
+    }
+    const cents = cadCents(chargeCad);
+
     const origin = publicOrigin(req);
     const slug = pitch.slug || pitch.id;
     const name = `Back ${pitch.title}: ${tier || "Pledge"}`.slice(0, 512);
@@ -75,14 +92,14 @@ Deno.serve(async (req) => {
       },
     } });
     } catch (err) {
-      await db.from("pledges").update({ status: "cancelled" }).eq("id", pledgeId);
+      if (pointsApplied === 0) await db.from("pledges").update({ status: "cancelled" }).eq("id", pledgeId);
       throw err;
     }
     const link = created.payment_link as { id?: string; url?: string; order_id?: string } | undefined;
     const relatedOrder = (created.related_resources as { orders?: { id?: string }[] } | undefined)?.orders?.[0]?.id;
     const orderId = link?.order_id || relatedOrder;
     if (!link?.url || !orderId) {
-      await db.from("pledges").update({ status: "cancelled" }).eq("id", pledgeId);
+      if (pointsApplied === 0) await db.from("pledges").update({ status: "cancelled" }).eq("id", pledgeId);
       return jsonResponse({ error: "Square did not open a checkout." }, 502);
     }
     await db.from("pledges").update({

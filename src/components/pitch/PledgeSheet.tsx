@@ -3,7 +3,7 @@
  * Continue to secure payment opens Square. The pledge stays pending until Square confirms it.
  * DevNet stays a tiny link at the bottom. It does not charge a card.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
@@ -16,7 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSolCadQuote } from "@/hooks/useCoinGecko";
 import { formatCad } from "@/lib/backer-format";
 import { BackingSwitch, BrandBacking, InvestorBacking, type BackingMode } from "@/components/pitch/BackingModes";
-import { attachDevnetReceipt, loadAgreement, recordPledge, startSquareCheckout, type PledgeReceipt } from "@/lib/pitch-db";
+import { attachDevnetReceipt, loadAgreement, loadPointsBalance, recordPledge, startSquareCheckout, type PledgeReceipt } from "@/lib/pitch-db";
 import { assertDevnetOnly, pledgeTreasuryAddress, sendDevnetPledge, solLamports } from "@/lib/pitch-devnet";
 import { getSolanaConnectionConfig } from "@/lib/solana-config";
 import type { RewardTier } from "@/lib/pitch-db";
@@ -45,6 +45,8 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
   const [moreWays, setMoreWays] = useState(false);
   const [error, setError] = useState("");
   const [mode, setMode] = useState<BackingMode>("fan");
+  const [points, setPoints] = useState<{ available: boolean; points: number }>({ available: false, points: 0 });
+  const [usePoints, setUsePoints] = useState(false);
 
   const agreement = useQuery({
     queryKey: ["pitch-agreement"],
@@ -73,6 +75,17 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
     onOpenChange(next);
   };
 
+  useEffect(() => {
+    if (!open || !user) return;
+    let cancel = false;
+    loadPointsBalance().then((next) => { if (!cancel) setPoints(next); });
+    return () => { cancel = true; };
+  }, [open, user]);
+
+  const pointCap = points.available && amountOk ? Math.min(points.points, Math.floor(amountCad * 50)) : 0;
+  const pointCredit = usePoints ? pointCap / 100 : 0;
+  const cardCharge = Math.round((amountCad - pointCredit) * 100) / 100;
+
   const pay = async () => {
     setError("");
     if (!user) {
@@ -93,6 +106,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
         pitchId: projectId,
         amountCad,
         rewardTier: tier?.name ?? null,
+        points: usePoints ? pointCap : 0,
       });
       window.location.assign(url);
     } catch (err) {
@@ -211,6 +225,14 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
               <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Amount in CAD</span>
               <Input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="100" className="h-12 rounded-2xl text-lg tabular-nums" />
             </label>
+            {points.available && pointCap > 0 && (
+              <label className="flex items-start gap-3 rounded-2xl bg-muted px-4 py-3 text-sm">
+                <Checkbox checked={usePoints} onCheckedChange={(value) => setUsePoints(value === true)} className="mt-0.5" />
+                <span>
+                  Apply {pointCap} Rhoze points ({formatCad(pointCredit)}). You have {points.points}. One point is one cent, and points can cover at most half of this pledge. The card is charged {formatCad(cardCharge)}.
+                </span>
+              </label>
+            )}
             {tier && <p className="text-sm text-muted-foreground">Reward: {tier.name}. {tier.description}</p>}
             <div className="rounded-2xl bg-muted px-4 py-4">
               <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Agreement {agreement.data?.version}</p>
