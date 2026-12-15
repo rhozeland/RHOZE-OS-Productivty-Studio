@@ -1039,11 +1039,12 @@ export async function listPitchMedia(pitchId: string): Promise<PitchMediaItem[]>
     const data = await rows(
       table("pitch_media").select("id, kind, url, caption, sort").eq("pitch_id", pitchId).order("sort"),
     );
-    if (data.length === 0) {
-      const filmed = houseMedia(pitchId);
-      if (filmed.length) return filmed;
-      if (pitchId === COZAL_PITCH_ID) return COZAL_MEDIA;
+    // House pitches use the curated set, so an old database row cannot bring back a banned photo.
+    const curated = pitchId === COZAL_PITCH_ID ? COZAL_MEDIA : houseMedia(pitchId);
+    if (curated.length && [COZAL_PITCH_ID, SOLSTALGIA_PITCH_ID, SERVER_PITCH_ID, FUS_PITCH_ID, RHOZELAND_PITCH_ID].includes(pitchId)) {
+      return curated;
     }
+    if (data.length === 0) return curated;
     const saved = data.map((row) => ({
       id: String(row.id),
       kind: (row.kind === "video" ? "video" : "image") as "video" | "image",

@@ -43,12 +43,29 @@ Deno.serve(async (req) => {
     });
     if (insertError) return jsonResponse({ error: "The pledge could not be saved." }, 500);
 
-    const { error: acceptError } = await db.from("agreement_acceptances").insert({
+    const forwarded = req.headers.get("x-forwarded-for") ?? "";
+    const ip = forwarded.split(",")[0]?.trim() ?? "";
+    const ipHash = ip ? await sha256Hex(ip) : null;
+    const account = await db.auth.admin.getUserById(auth.userId);
+    const signerEmail = account.data.user?.email?.trim().toLowerCase() ?? "";
+    // ip_hash is optional until docs/apply_acceptance_hash.sql has been run.
+    let { error: acceptError } = await db.from("agreement_acceptances").insert({
       pledge_id: pledgeId,
       user_id: auth.userId,
       agreement_version: AGREEMENT,
       body_sha256: agreement.body_sha256,
+      ip_hash: ipHash,
+      signer_email: signerEmail || null,
     });
+    if (acceptError) {
+      const retry = await db.from("agreement_acceptances").insert({
+        pledge_id: pledgeId,
+        user_id: auth.userId,
+        agreement_version: AGREEMENT,
+        body_sha256: agreement.body_sha256,
+      });
+      acceptError = retry.error;
+    }
     if (acceptError) {
       await db.from("pledges").update({ status: "cancelled" }).eq("id", pledgeId);
       return jsonResponse({ error: "The agreement could not be saved." }, 500);
@@ -59,8 +76,7 @@ Deno.serve(async (req) => {
     let pointsApplied = 0;
     const asked = Math.floor(Number(body?.points) || 0);
     if (asked > 0) {
-      const account = await db.auth.admin.getUserById(auth.userId);
-      const email = account.data.user?.email?.trim().toLowerCase() ?? "";
+      const email = signerEmail;
       const balance = email ? await fetchPointsBalance(email) : { available: false, points: 0 };
       const allowed = balance.available ? Math.min(asked, maxPointsForPledge(balance.points, amountCad)) : 0;
       if (allowed > 0 && await redeemPoints({ email, points: allowed, pledgeId })) {
@@ -112,6 +128,11 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: err instanceof Error ? err.message : "Checkout did not start." }, 400);
   }
 });
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 function originAllowed(origin: string): boolean {
   if (/^https:\/\/[a-z0-9.-]+$/i.test(origin)) return true;

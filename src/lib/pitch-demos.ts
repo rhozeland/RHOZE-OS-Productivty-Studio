@@ -28,7 +28,19 @@ export type TrackWork = {
 
 export type PressItem = { title: string; outlet?: string; url?: string };
 export type Audience = { who?: string; where?: string };
-export type PitchMediaItem = { id: string; kind: "video" | "image"; url: string; caption: string; sort: number };
+export type PitchMediaItem = {
+  id: string;
+  kind: "video" | "image";
+  url: string;
+  caption: string;
+  sort: number;
+  /** Square covers keep their titles. Photos can fill the tile. */
+  fit?: "contain" | "cover";
+  poster?: string;
+  hero?: boolean;
+  /** Put the pitch title under the picture so it does not cover the art. */
+  stack?: boolean;
+};
 
 /** YouTube view counts supplied 15 Dec 2026. Links only where a public page is on file. */
 export const COZAL_TRACK: TrackWork[] = [
@@ -38,14 +50,17 @@ export const COZAL_TRACK: TrackWork[] = [
   { title: "Lisa", views: 21204, source: "YouTube", as_of: "2026-12-15" },
 ];
 
+/** Cozal only. No family photo, no cropped single art. The Sefra cover is the hero. */
 export const COZAL_MEDIA: PitchMediaItem[] = [
-  { id: "cozal-sefra-film", kind: "video", url: "/projects/cozal/sefra.mp4", caption: "Sefra", sort: 0 },
-  { id: "cozal-sefra-still", kind: "image", url: "/projects/cozal/sefra.jpg", caption: "Sefra", sort: 1 },
-  { id: "cozal-media-0", kind: "image", url: "/projects/cozal/holy-water.jpg", caption: "Holy Water, final", sort: 2 },
-  { id: "cozal-media-1", kind: "image", url: "/projects/cozal/lisa.jpg", caption: "Lisa, final", sort: 3 },
-  { id: "cozal-media-2", kind: "image", url: "/projects/cozal/angels-in-the-snow.jpg", caption: "Angels in the Snow, final", sort: 4 },
-  { id: "cozal-media-3", kind: "image", url: "/projects/cozal/greatest-gift.jpg", caption: "My Greatest Gift of Life, final", sort: 5 },
-  { id: "cozal-media-4", kind: "image", url: "/projects/cozal/studio.jpg", caption: "Behind the scenes", sort: 6 },
+  { id: "cozal-hero", kind: "image", url: "/projects/cozal/run/sefra-cover.jpg", caption: "Sefra", sort: 0, fit: "contain", hero: true, stack: true },
+  { id: "cozal-holy-art", kind: "image", url: "/projects/cozal/run/holy-water-art.jpg", caption: "Holy Water", sort: 1, fit: "contain" },
+  { id: "cozal-p4", kind: "image", url: "/projects/cozal/run/portrait-04.jpg", caption: "Cozal", sort: 2, fit: "contain" },
+  { id: "cozal-p1", kind: "image", url: "/projects/cozal/run/portrait-01.jpg", caption: "Cozal", sort: 3, fit: "contain" },
+  { id: "cozal-p3", kind: "image", url: "/projects/cozal/run/portrait-03.jpg", caption: "Cozal", sort: 4, fit: "contain" },
+  { id: "cozal-p5", kind: "image", url: "/projects/cozal/run/portrait-05.jpg", caption: "Cozal", sort: 5, fit: "contain" },
+  { id: "cozal-session", kind: "image", url: "/projects/cozal/run/studio-session.jpg", caption: "Studio session", sort: 6, fit: "contain" },
+  { id: "cozal-sefra-title", kind: "video", url: "/projects/cozal/run/loop-sefra-title.mp4", poster: "/projects/cozal/run/loop-sefra-title-poster.jpg", caption: "Sefra", sort: 7, fit: "contain" },
+  { id: "cozal-jw", kind: "video", url: "/projects/cozal/run/loop-jw-marriott-muskoka.mp4", poster: "/projects/cozal/run/loop-jw-marriott-muskoka-poster.jpg", caption: "JW Marriott", sort: 8, fit: "contain" },
 ];
 
 export const HOUSE_PITCHES: PitchRow[] = [
@@ -337,24 +352,48 @@ export function houseTrack(pitchId: string): TrackWork[] {
 export function houseMedia(pitchId: string): PitchMediaItem[] {
   if (pitchId === FUS_PITCH_ID) {
     return [
-      { id: "fus-loop-1", kind: "video", url: "/projects/fus/fus-loop-1.mp4", caption: "Freestyle livestream", sort: 0 },
-      { id: "fus-loop-2", kind: "video", url: "/projects/fus/fus-loop-2.mp4", caption: "Freestyle livestream", sort: 1 },
-      { id: "fus-loop-3", kind: "video", url: "/projects/fus/fus-loop-3.mp4", caption: "Freestyle livestream", sort: 2 },
-      ...stills("fus", "/projects/fus", 8, "FUS Freestyles"),
+      { id: "fus-hero", kind: "image", url: "/projects/fus/season2/episode-3.jpg", caption: "Episode 3", sort: 0, fit: "cover", hero: true },
+      { id: "fus-ep1", kind: "image", url: "/projects/fus/season2/episode-1.jpg", caption: "Episode 1", sort: 1, fit: "cover" },
+      { id: "fus-ep2", kind: "image", url: "/projects/fus/season2/episode-2.jpg", caption: "Episode 2", sort: 2, fit: "cover" },
+      { id: "fus-logo", kind: "image", url: "/projects/fus/season2/logo.png", caption: "FUS Freestyles", sort: 3, fit: "contain" },
+      { id: "fus-ep3", kind: "video", url: "/projects/fus/season2/loop-episode-3-highlight.mp4", poster: "/projects/fus/season2/loop-episode-3-highlight-poster.jpg", caption: "Episode 3 highlight", sort: 4, fit: "contain" },
     ];
   }
   if (pitchId === SOLSTALGIA_PITCH_ID) {
     return [
-      { id: "sol-loop-1", kind: "video", url: "/projects/solstalgia/solstalgia-loop-1.mp4", caption: "In the mall", sort: 0 },
-      { id: "sol-loop-2", kind: "video", url: "/projects/solstalgia/solstalgia-loop-2.mp4", caption: "In the mall", sort: 1 },
-      { id: "sol-loop-3", kind: "video", url: "/projects/solstalgia/solstalgia-loop-3-vertical.mp4", caption: "Playthrough", sort: 2 },
-      ...stills("solstalgia", "/projects/solstalgia", 8, "Solstalgia Mall"),
+      { id: "sol-hero", kind: "image", url: "/projects/solstalgia/play/ingame-000.jpg", caption: "Step inside", sort: 0, fit: "cover", hero: true, stack: true },
+      { id: "sol-play", kind: "video", url: "/projects/solstalgia/play/loop-gameplay-login.mp4", poster: "/projects/solstalgia/play/loop-gameplay-login-poster.jpg", caption: "Gameplay", sort: 1, fit: "cover" },
+      { id: "sol-night", kind: "video", url: "/projects/solstalgia/play/loop-mall-exterior-night.mp4", poster: "/projects/solstalgia/play/loop-mall-exterior-night-poster.jpg", caption: "The sign at night", sort: 2, fit: "cover" },
+      { id: "sol-003", kind: "image", url: "/projects/solstalgia/play/ingame-003.jpg", caption: "Rare and Arcane", sort: 3, fit: "cover" },
+      { id: "sol-004", kind: "image", url: "/projects/solstalgia/play/ingame-004.jpg", caption: "The conveyor", sort: 4, fit: "cover" },
+      { id: "sol-005", kind: "image", url: "/projects/solstalgia/play/ingame-005.jpg", caption: "Tech shop", sort: 5, fit: "cover" },
+      { id: "sol-008", kind: "image", url: "/projects/solstalgia/play/ingame-008.jpg", caption: "GREET-BOT", sort: 6, fit: "cover" },
+      { id: "sol-010", kind: "image", url: "/projects/solstalgia/play/ingame-010.jpg", caption: "Kickflip Skate Co.", sort: 7, fit: "cover" },
     ];
   }
   if (pitchId === SERVER_PITCH_ID) {
     return [
-      { id: "si-loop-1", kind: "video", url: "/projects/server-incognito/si-loop-1-installation-photos.mp4", caption: "Installation photos by Liam Mackenzie Photography", sort: 0 },
-      ...stills("si", "/projects/server-incognito", 6, "Liam Mackenzie Photography"),
+      { id: "si-hero", kind: "image", url: "/projects/server-incognito/festival/installation-p005.jpg", caption: "InterAccess window. Liam Mackenzie Photography", sort: 0, fit: "cover", hero: true },
+      { id: "si-009", kind: "image", url: "/projects/server-incognito/festival/installation-p009.jpg", caption: "Liam Mackenzie Photography", sort: 1, fit: "cover" },
+      { id: "si-024", kind: "image", url: "/projects/server-incognito/festival/installation-p024.jpg", caption: "Liam Mackenzie Photography", sort: 2, fit: "cover" },
+      { id: "si-010", kind: "image", url: "/projects/server-incognito/festival/installation-p010.jpg", caption: "Liam Mackenzie Photography", sort: 3, fit: "contain" },
+      { id: "si-021", kind: "image", url: "/projects/server-incognito/festival/installation-p021.jpg", caption: "Liam Mackenzie Photography", sort: 4, fit: "contain" },
+      { id: "si-film", kind: "video", url: "/projects/server-incognito/festival/loop-internet-art-experience.mp4", poster: "/projects/server-incognito/festival/loop-internet-art-experience-poster.jpg", caption: "An internet art experience", sort: 5, fit: "contain" },
+    ];
+  }
+  if (pitchId === RHOZELAND_PITCH_ID) {
+    const covers = ["cafe-drambuie", "ebay-live", "jsal-rising-phoenix", "palapa-tours", "house-of-horror-2026", "vibrant-media-night"];
+    return [
+      { id: "rz-hero", kind: "image", url: "/projects/rhozeland/house/cover-runners-club-16x9.jpg", caption: "Runners Club", sort: 0, fit: "cover", hero: true },
+      { id: "rz-film", kind: "video", url: "/projects/rhozeland/house/loop-runners-club-16x9.mp4", poster: "/projects/rhozeland/house/loop-runners-club-16x9-poster.jpg", caption: "Runners Club", sort: 1, fit: "cover" },
+      ...covers.map((name, index) => ({
+        id: `rz-${name}`,
+        kind: "image" as const,
+        url: `/projects/rhozeland/house/cover-${name}-16x9.jpg`,
+        caption: name.split("-").join(" "),
+        sort: index + 2,
+        fit: "cover" as const,
+      })),
     ];
   }
   return [];

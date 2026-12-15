@@ -52,8 +52,8 @@ export function PitchStory({
     },
   });
   const clips = (media.data ?? []).slice().sort((a, b) => a.sort - b.sort);
-  const film = clips.find((item) => item.kind === "video");
-  const still = clips.find((item) => item.kind === "image")?.url || pitch.cover;
+  const hero = clips.find((item) => item.hero) ?? clips.find((item) => item.kind === "image");
+  const gallery = clips.filter((item) => item.id !== hero?.id);
   const track = (trust.data?.track ?? []).filter((work) => work.views != null || work.impressions != null || work.detail);
   const press = trust.data?.press ?? [];
   const phases = milestones.data ?? [];
@@ -66,24 +66,35 @@ export function PitchStory({
   const [give, setGive] = useState<"fan" | "brand" | "investor">("fan");
 
   return (
-    <article className={`text-[#231F20] ${panel ? "" : "mx-auto max-w-3xl pb-24"}`}>
-      <header className="overflow-hidden rounded-[32px] bg-[#231F20] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.45)]">
-        <div className="relative aspect-[16/10] bg-[#231F20]">
-          {film ? (
-            <video src={film.url} poster={still ?? undefined} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover" />
-          ) : still ? (
-            <img src={still} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          ) : null}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-          <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10">
-            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/70">Rhozeland</p>
-            <h1 className="mt-3 max-w-xl font-display text-4xl font-medium leading-[0.95] tracking-[-0.03em] text-white sm:text-6xl">{pitch.title}</h1>
-            {pitch.summary && <p className="mt-4 max-w-lg text-sm font-light leading-relaxed text-white/80 sm:text-base">{pitch.summary}</p>}
-          </div>
+    <article className={`text-[#231F20] ${panel ? "" : "mx-auto max-w-5xl pb-28"}`}>
+      <header className="overflow-hidden rounded-[36px] bg-[#F4F6F7] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.35)]">
+        <div className={`relative bg-[#F4F6F7] ${hero?.fit === "contain" ? (panel ? "aspect-[4/5]" : "aspect-[4/3]") : panel ? "aspect-[16/10]" : "aspect-[16/9] min-h-[32rem]"}`}>
+          {hero && (
+            <img
+              src={hero.kind === "video" ? hero.poster || hero.url : hero.url}
+              alt=""
+              className={`absolute inset-0 h-full w-full ${hero.fit === "contain" ? "object-contain p-8 sm:p-14" : "object-cover"}`}
+            />
+          )}
+          {hero?.fit !== "contain" && !hero?.stack && <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />}
+          {hero?.fit !== "contain" && !hero?.stack && (
+            <div className="absolute inset-x-0 bottom-0 p-8 sm:p-14">
+              <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/70">Rhozeland</p>
+              <h1 className="mt-4 max-w-3xl font-display text-5xl font-medium leading-[0.92] tracking-[-0.035em] text-white sm:text-7xl">{pitch.title}</h1>
+              {pitch.summary && <p className="mt-5 max-w-xl text-base font-light leading-relaxed text-white/80 sm:text-lg">{pitch.summary}</p>}
+            </div>
+          )}
         </div>
+        {(hero?.fit === "contain" || hero?.stack) && (
+          <div className="px-8 pb-10 pt-2 sm:px-14 sm:pb-14">
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#231F20]/45">Rhozeland</p>
+            <h1 className="mt-4 max-w-3xl font-display text-5xl font-medium leading-[0.92] tracking-[-0.035em] text-[#231F20] sm:text-7xl">{pitch.title}</h1>
+            {pitch.summary && <p className="mt-5 max-w-xl text-base font-light leading-relaxed text-[#231F20]/70 sm:text-lg">{pitch.summary}</p>}
+          </div>
+        )}
       </header>
 
-      <div className="mt-6 flex flex-wrap items-end justify-between gap-6 rounded-[28px] bg-white/70 px-6 py-6 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl sm:px-8">
+      <div className="mt-10 flex flex-wrap items-end justify-between gap-8 rounded-[28px] bg-white/70 px-8 py-8 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl sm:px-10">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Goal</p>
           <p className="mt-2 font-display text-4xl tabular-nums tracking-tight sm:text-5xl">{formatCad(pitch.goal_cad)}</p>
@@ -101,17 +112,17 @@ export function PitchStory({
         </Section>
       )}
 
-      {clips.length > 0 && (
+      {gallery.length > 0 && (
         <Section kicker="Footage">
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {clips.map((item) => (
+          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            {gallery.map((item) => (
               <li key={item.id}>
-                <button type="button" onClick={() => setOpen(item)} className="block w-full overflow-hidden rounded-[20px] bg-[#231F20] text-left transition duration-500 hover:scale-[1.01]">
-                  {item.kind === "video" ? (
-                    <video src={item.url} poster={still ?? undefined} muted playsInline className="aspect-[4/5] w-full object-cover" />
-                  ) : (
-                    <img src={item.url} alt={item.caption} className="aspect-[4/5] w-full object-cover" />
-                  )}
+                <button type="button" onClick={() => setOpen(item)} className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-[22px] bg-[#F4F6F7] text-left transition duration-500 hover:scale-[1.015]">
+                  <img
+                    src={item.kind === "video" ? item.poster || item.url : item.url}
+                    alt={item.caption}
+                    className={`h-full w-full ${item.fit === "cover" ? "object-cover" : "object-contain p-3"}`}
+                  />
                 </button>
               </li>
             ))}
@@ -254,9 +265,9 @@ export function PitchStory({
             onClick={() => setOpen(null)}
           >
             {open.kind === "video" ? (
-              <video src={open.url} controls autoPlay className="max-h-[80vh] w-full max-w-4xl rounded-2xl object-contain" />
+              <video src={open.url} poster={open.poster} controls autoPlay className="max-h-[82vh] w-full max-w-5xl rounded-2xl bg-black object-contain" onClick={(event) => event.stopPropagation()} />
             ) : (
-              <img src={open.url} alt={open.caption} className="max-h-[80vh] w-full max-w-4xl rounded-2xl object-contain" />
+              <img src={open.url} alt={open.caption} className="max-h-[82vh] w-full max-w-5xl rounded-2xl object-contain" onClick={(event) => event.stopPropagation()} />
             )}
           </motion.button>
         )}
@@ -267,7 +278,7 @@ export function PitchStory({
 
 function Section({ kicker, children }: { kicker: string; children: React.ReactNode }) {
   return (
-    <section className="mt-8 rounded-[28px] bg-white/70 px-6 py-8 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl sm:px-8 sm:py-10">
+    <section className="mt-12 rounded-[32px] bg-white/70 px-8 py-10 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl sm:px-12 sm:py-14">
       <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/40">{kicker}</p>
       <div className="mt-6">{children}</div>
     </section>
