@@ -296,7 +296,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
 
   return (
     <main
-      className="relative -mx-4 -mt-4 flex h-[calc(100dvh-8.75rem)] flex-col overflow-hidden bg-[#F4F6F7] text-[#231F20] md:-mx-8 md:h-[calc(100dvh-4.5rem)]"
+      className="relative -mx-4 -mt-4 flex h-[calc(100dvh-8.75rem)] flex-col overflow-hidden bg-[#F4F6F7] text-[#231F20] md:-mx-8 md:-mt-8 md:h-[calc(100dvh-3.5rem)]"
       onWheel={onWheel}
       data-flow-panel={panel}
     >
@@ -330,6 +330,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                 {panel === "pitch" && (
                   <PitchFace
                     pitch={pitch}
+                    raised={raised}
                     creator={creator}
                     burst={burst}
                     onCoverClick={onCoverClick}
@@ -469,14 +470,16 @@ function GlassButton({
 }
 
 function PitchFace({
-  pitch, creator, burst, onCoverClick, onPeople,
+  pitch, raised, creator, burst, onCoverClick, onPeople,
 }: {
   pitch: PitchRow;
+  raised: number;
   creator: FlowPerson | undefined;
   burst: boolean;
   onCoverClick: () => void;
   onPeople: () => void;
 }) {
+  const pct = pitch.goal_cad > 0 ? Math.min(100, Math.round((raised / pitch.goal_cad) * 100)) : 0;
   return (
     <div className="relative h-full w-full" onClick={onCoverClick}>
       {pitch.cover ? (
@@ -494,9 +497,20 @@ function PitchFace({
         <Avatar person={creator} name={creator?.name || pitch.creator_name || "Rhozeland"} />
         <span className="truncate text-sm font-medium">{creator?.name || pitch.creator_name || "Rhozeland"}</span>
       </button>
-      <h1 className="absolute inset-x-5 bottom-24 font-display text-4xl font-medium leading-[0.95] tracking-tight text-white">
-        {pitch.title}
-      </h1>
+      <div className="absolute inset-x-5 bottom-24 text-white">
+        {pitch.goal_cad > 0 && (
+          <div className="mb-3 inline-block max-w-[10.5rem] rounded-2xl bg-[#231F20]/80 px-3 py-2 backdrop-blur-sm">
+            {/* A dark chip keeps the CAD goal readable and clear of the cover type. */}
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/80">Goal, CAD</p>
+            <p className="font-display text-2xl tabular-nums leading-none">{formatCad(pitch.goal_cad)}</p>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/30">
+              <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
+            </div>
+            <p className="mt-1 text-xs tabular-nums text-white/80">{formatCad(raised)} pledged</p>
+          </div>
+        )}
+        <h1 className="font-display text-4xl font-medium leading-[0.95] tracking-tight">{pitch.title}</h1>
+      </div>
       <AnimatePresence>
         {burst && (
           <motion.div
@@ -622,6 +636,17 @@ function ProjectFace({
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Flagship</p>
           )}
           <h2 className="mt-2 font-display text-3xl font-medium leading-tight">{pitch.title}</h2>
+          {pitch.goal_cad > 0 && (
+            <section className="mt-4">
+              <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Goal, CAD</h3>
+              <p className="mt-2 font-display text-4xl tabular-nums">{formatCad(pitch.goal_cad)}</p>
+              <p className="mt-1 text-sm tabular-nums text-[#231F20]/70">{formatCad(raised)} pledged</p>
+              <p className="mt-2 text-sm font-light text-[#231F20]/70">If the goal isn't met, you're fully refunded.</p>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#231F20]/10">
+                <div className="h-full rounded-full bg-[#F24CAE]" style={{ width: `${pct}%` }} />
+              </div>
+            </section>
+          )}
           {pitch.slug.toLowerCase().includes("cozal") && (
             <section className="mt-5">
               <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Marketing included</h3>
@@ -634,16 +659,6 @@ function ProjectFace({
             {pitch.cultural_context && <p className="mt-3 text-sm font-light leading-relaxed">{pitch.cultural_context}</p>}
             {pitch.contribution && !pitch.slug.toLowerCase().includes("cozal") && <p className="mt-3 text-sm font-light leading-relaxed">{pitch.contribution}</p>}
             <HouseProof pitchId={pitch.id} />
-          </section>
-          <section className="mt-6">
-            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Goal</h3>
-            <p className="mt-2 font-display text-4xl tabular-nums">{formatCad(pitch.goal_cad)}</p>
-            <p className="mt-1 text-sm tabular-nums text-[#231F20]/70">{formatCad(raised)} pledged</p>
-            {/* The number above counts paid pledges only. */}
-            <p className="mt-2 text-sm font-light text-[#231F20]/70">If the goal isn't met, you're fully refunded.</p>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#231F20]/10">
-              <div className="h-full rounded-full bg-[#F24CAE]" style={{ width: `${pct}%` }} />
-            </div>
           </section>
           <section className="mt-6">
             <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Phases</h3>

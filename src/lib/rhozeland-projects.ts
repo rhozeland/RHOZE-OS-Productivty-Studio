@@ -58,7 +58,7 @@ type RawProject = {
     marketCapUsd?: number;
     marketCapUsdOnchainSupply?: number;
     fdvUsd?: number;
-    athMarketCapUsdApprox?: number;
+    athMarketCapUsdApprox?: number | null;
     volume24hUsd?: number;
     lastCandleDate?: string;
     pool?: string;
@@ -77,7 +77,11 @@ function plain(value: string): string {
 }
 
 function clean(lines: string[] | undefined): string[] {
-  return (lines ?? []).map((line) => plain(line).replace(/\$SOLSTALGIA/gi, "the mint").replace(/\$RHOZE/gi, "the loyalty coin")).filter((line) => line && !HIDDEN.test(line));
+  return (lines ?? [])
+    .map((line) => plain(line).replace(/\$SOLSTALGIA/gi, "the mint").replace(/\$RHOZE/gi, "the loyalty coin"))
+    // Self-reported token peaks stay off the public page.
+    .map((line) => line.replace(/peaked near \$[\d.,]+\s*k market cap that day\.?\s*/i, ""))
+    .filter((line) => line && !HIDDEN.test(line) && !/\$148\s*k/i.test(line));
 }
 
 function moneyField(market: RawProject["market"]): number | null {
@@ -116,7 +120,8 @@ function toShowcase(project: RawProject): ShowcaseProject {
     pool: tokenized ? project.market?.pool ?? null : null,
     priceUsd: tokenized ? project.market?.priceUsd ?? null : null,
     marketCapUsd: tokenized ? moneyField(project.market) : null,
-    peakMarketCapUsd: tokenized ? project.market?.athMarketCapUsdApprox ?? null : null,
+    // Server Incognito's old peak was a self-reported token figure. Do not show it.
+    peakMarketCapUsd: tokenized && project.id !== "server-incognito" ? project.market?.athMarketCapUsdApprox ?? null : null,
     holders: tokenized ? project.token?.holders ?? null : null,
     curvePct: tokenized ? project.token?.graduationPct ?? null : null,
     graduated: tokenized ? project.token?.graduated !== false && (project.token?.graduationPct ?? 0) >= 100 : false,
@@ -135,7 +140,8 @@ const ALL_PROJECTS: ShowcaseProject[] = projects.map(toShowcase);
 /** The creative house loyalty coin. Part 1. Never a pitch card. */
 export const LOYALTY_COIN: ShowcaseProject | undefined = ALL_PROJECTS.find((project) => project.id === "rhoze");
 
-export const SHOWCASE_PROJECTS: ShowcaseProject[] = ALL_PROJECTS.filter((project) => project.id !== "rhoze");
+// Rhoze is the loyalty coin. Ooak is not a RhozeOS project, so it never gets a page.
+export const SHOWCASE_PROJECTS: ShowcaseProject[] = ALL_PROJECTS.filter((project) => project.id !== "rhoze" && project.id !== "ooak");
 
 export function showcaseProject(id: string | undefined): ShowcaseProject | undefined {
   return SHOWCASE_PROJECTS.find((project) => project.id === id);
@@ -155,7 +161,6 @@ export const DIRECTORY_ENTRIES = [
   { id: "solstalgia-mall", name: "Solstalgia Mall", category: "Brands", blurb: "A playable 90s mall in the browser, produced by Rhozeland.", href: "/project/solstalgia-mall" },
   { id: "server-incognito", name: "Server Incognito", category: "Brands", blurb: "A Rhozeland installation at Vector Festival 2025, Toronto.", href: "/project/server-incognito" },
   { id: "cozal", name: "Cozal", category: "Artists", blurb: "Corrado Salonia. Holy Water and Sefra, with Rhozeland.", href: "/project/cozal" },
-  { id: "ooak", name: "Ooak", category: "Artists", blurb: "Saint Flair West, The Mask, and At The Shop.", href: "/project/ooak" },
   { id: "michael-le", name: "Michael Lé", category: "Investors", blurb: "Rhozeland founder. Server Incognito is his installation.", href: "/project/server-incognito" },
 ] as const;
 

@@ -13,11 +13,8 @@ import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { useAuth } from "@/contexts/AuthContext";
-import { CadSolLine, formatRateTime } from "@/components/trust/LiveRate";
-import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import { useSolCadQuote } from "@/hooks/useCoinGecko";
-import { DATA_UNAVAILABLE, RATE_SOURCE_LABEL } from "@/lib/coingecko";
-import { formatCad, formatSol } from "@/lib/backer-format";
+import { formatCad } from "@/lib/backer-format";
 import { BackingSwitch, BrandBacking, InvestorBacking, type BackingMode } from "@/components/pitch/BackingModes";
 import { attachDevnetReceipt, loadAgreement, recordPledge, startSquareCheckout, type PledgeReceipt } from "@/lib/pitch-db";
 import { assertDevnetOnly, pledgeTreasuryAddress, sendDevnetPledge, solLamports } from "@/lib/pitch-devnet";
@@ -193,19 +190,11 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
             <div className="rounded-2xl bg-muted px-4 py-4 text-sm">
               <p className="font-display text-3xl tabular-nums">{formatCad(receipt.amountCad)}</p>
               <p className="mt-1 text-sm">Pledge recorded. No payment was taken.</p>
-              <p className="mt-2 text-xs tabular-nums text-muted-foreground">
-                {receipt.amountSol != null ? `About ${formatSol(receipt.amountSol)}` : DATA_UNAVAILABLE}
-                {" · "}
-                {receipt.solCad != null ? `${formatCad(receipt.solCad)} per SOL` : DATA_UNAVAILABLE}
-                {" · "}
-                {formatRateTime(receipt.quotedAt)}
-              </p>
+              {/* Fan backing stays in Canadian dollars. No SOL conversion on this sheet. */}
               <dl className="mt-3 space-y-1 text-xs tabular-nums text-muted-foreground">
                 <div className="flex justify-between gap-3"><dt>Agreement</dt><dd>{agreement.data?.version}</dd></div>
                 {receipt.txSignature && <div className="flex justify-between gap-3"><dt>Test transfer</dt><dd className="truncate">{receipt.txSignature.slice(0, 8)}</dd></div>}
               </dl>
-              <p className="mt-3 text-xs text-muted-foreground">{RATE_SOURCE_LABEL}</p>
-              <CoinGeckoCredit className="mt-2" />
               {devnetNote && <p className="mt-3 text-sm">{devnetNote}</p>}
             </div>
             <Button type="button" className="w-full rounded-full" onClick={() => close(false)}>Close</Button>
@@ -222,7 +211,6 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
               <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Amount in CAD</span>
               <Input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="100" className="h-12 rounded-2xl text-lg tabular-nums" />
             </label>
-            {amountOk && <CadSolLine amountCad={amountCad} />}
             {tier && <p className="text-sm text-muted-foreground">Reward: {tier.name}. {tier.description}</p>}
             <div className="rounded-2xl bg-muted px-4 py-4">
               <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Agreement {agreement.data?.version}</p>

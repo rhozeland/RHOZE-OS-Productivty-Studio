@@ -11,7 +11,6 @@ describe("public showcase", () => {
       "Solstalgia Mall",
       "Server Incognito",
       "Cozal",
-      "Ooak",
     ]);
     for (const campaign of RHOZELAND_CAMPAIGNS) {
       expect(campaign.title.includes("$")).toBe(false);
@@ -39,7 +38,7 @@ describe("public showcase", () => {
     expect(isBlockedPublicCopy("Rhozeland $RHOZE")).toBe(false);
     expect(isBlockedPublicCopy("Server Incognito")).toBe(false);
     expect(isBlockedPublicCopy("Cozal")).toBe(false);
-    expect(isBlockedPublicCopy("Ooak")).toBe(false);
+    expect(isBlockedPublicCopy("Ooak")).toBe(true);
     expect(isBlockedPublicCopy("Solstalgia Mall")).toBe(false);
   });
 

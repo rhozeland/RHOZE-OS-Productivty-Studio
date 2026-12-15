@@ -45,8 +45,9 @@ export function isStudioCoinCampaign(title: string): boolean {
 }
 
 /** Names that must never appear on a public Rhozeland surface. */
+// Ooak is not on RhozeOS. Hide the name if an old row still carries it.
 const BLOCKED_PUBLIC_COPY =
-  /summer daydream|night market|palapa|saunoa|indol[eé]stic|toronto academy|\bemc\b|steelo|annabelle|pump\.fun|\$indo|\bindo\b|creative studio|young\s*\$?\s*teelo/i;
+  /summer daydream|night market|palapa|saunoa|indol[eé]stic|toronto academy|\bemc\b|steelo|annabelle|pump\.fun|\$indo|\bindo\b|creative studio|young\s*\$?\s*teelo|\booak\b/i;
 
 export function isBlockedPublicCopy(value: string | null | undefined): boolean {
   return BLOCKED_PUBLIC_COPY.test(value ?? "");

@@ -11,6 +11,7 @@ const StudioCampaigns = () => (
       Projects made with Rhozeland, open for backing in Canadian dollars.
     </p>
     <ul className="rz-room-grid mt-5">
+      {/* Ooak is not a house campaign. Skip it if a stale row is still in the list. */}
       {RHOZELAND_CAMPAIGNS.filter((campaign) => campaign.id !== "ooak").map((campaign, index) => (
         <li key={campaign.id} id={campaign.id}>
           <CoverCard

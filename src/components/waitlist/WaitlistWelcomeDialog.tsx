@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Heart, Layers, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,6 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { spring } from "@/lib/motion";
 import {
-  hasSeenWaitlistWelcome,
   rememberWaitlistWelcome,
   saveWaitlist,
   type WaitStatus,
@@ -36,7 +35,7 @@ const FEATURES = [
   {
     icon: Layers,
     title: "Stay close to the process",
-    copy: "Follow updates, SmartBoards, and progress from idea to finished work.",
+    copy: "Follow updates and progress from idea to finished work.",
     color: "bg-brand-mint/20",
   },
 ];
@@ -50,14 +49,7 @@ const WaitlistWelcomeDialog = () => {
   const [note, setNote] = useState("");
   const [joinedEmail, setJoinedEmail] = useState("");
 
-  useEffect(() => {
-    if (loading || user) {
-      setOpen(false);
-      return;
-    }
-    if (!hasSeenWaitlistWelcome()) setOpen(true);
-  }, [loading, user]);
-
+  // The welcome stays closed until a guest clicks. It never covers Flow Mode on its own.
   const changeOpen = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) rememberWaitlistWelcome(status === "done" ? "joined" : "dismissed");
@@ -79,8 +71,18 @@ const WaitlistWelcomeDialog = () => {
 
   const busy = status === "busy";
 
+  if (loading || user) return null;
+
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="hidden text-xs font-body text-muted-foreground transition-colors hover:text-foreground md:inline px-2 py-1.5 cursor-pointer"
+      >
+        Join the list
+      </button>
+      <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent
         overlayClassName="bg-brand-ink/25 backdrop-blur-sm"
         className="surface-card max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[560px] gap-0 overflow-y-auto rounded-3xl border-glass-border bg-background/90 p-0 shadow-2xl [&>button]:right-5 [&>button]:top-5 [&>button]:flex [&>button]:h-9 [&>button]:w-9 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:bg-background/70 [&>button]:text-foreground [&>button]:opacity-80"
@@ -213,6 +215,7 @@ const WaitlistWelcomeDialog = () => {
         </div>
       </DialogContent>
     </Dialog>
+    </>
   );
 };
 
