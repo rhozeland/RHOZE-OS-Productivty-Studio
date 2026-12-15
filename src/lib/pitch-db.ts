@@ -5,7 +5,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { cadToSol, type SolCadQuote } from "@/lib/coingecko";
-import { COZAL_MEDIA, COZAL_PACKAGES, COZAL_PITCH_ID, FUS_PACKAGES, FUS_PITCH_ID, HOUSE_MILESTONES, HOUSE_PITCHES, HOUSE_SESSION_PHOTO, RHOZELAND_PITCH_ID, SERVER_PITCH_ID, SOLSTALGIA_PITCH_ID, houseCast, houseTrack, type Audience, type PitchMediaItem, type PressItem, type TrackWork } from "@/lib/pitch-demos";
+import { COZAL_MEDIA, COZAL_PACKAGES, COZAL_PITCH_ID, FUS_PACKAGES, FUS_PITCH_ID, HOUSE_MILESTONES, HOUSE_PITCHES, HOUSE_SESSION_PHOTO, RHOZELAND_PITCH_ID, SERVER_PITCH_ID, SOLSTALGIA_PITCH_ID, houseCast, houseMedia, housePress, houseTrack, type Audience, type PitchMediaItem, type PressItem, type TrackWork } from "@/lib/pitch-demos";
 import { invokeEdge } from "@/lib/backer-api";
 import { AGREEMENT_V2, AGREEMENT_VERSION, type PitchStatus } from "@/lib/pitch-status";
 import { noteSavedPledge } from "@/lib/pitch-intake";
@@ -1018,14 +1018,15 @@ function readAudience(value: unknown): Audience | null {
 
 export async function loadPitchTrust(pitchId: string): Promise<PitchTrust> {
   const known = houseTrack(pitchId);
-  const fallback = { track: known, press: [] as PressItem[], audience: null };
+  const fallback = { track: known, press: housePress(pitchId), audience: null as Audience | null };
   try {
     const { data, error } = await table("pitches").select("track_record, press, audience").eq("id", pitchId).maybeSingle();
     if (error || !data) return fallback;
     const track = readTrack(data.track_record);
+    const press = readPress(data.press);
     return {
       track: track.length ? track : fallback.track,
-      press: readPress(data.press),
+      press: press.length ? press : housePress(pitchId),
       audience: readAudience(data.audience),
     };
   } catch {
@@ -1033,21 +1034,55 @@ export async function loadPitchTrust(pitchId: string): Promise<PitchTrust> {
   }
 }
 
+const CURATED_PITCHES = new Set([COZAL_PITCH_ID, SOLSTALGIA_PITCH_ID, SERVER_PITCH_ID, FUS_PITCH_ID, RHOZELAND_PITCH_ID]);
+
+function curatedMedia(pitchId: string): PitchMediaItem[] {
+  if (!CURATED_PITCHES.has(pitchId)) return [];
+  if (pitchId === COZAL_PITCH_ID) return COZAL_MEDIA;
+  return houseMedia(pitchId);
+}
+
+function mediaKind(value: unknown): "video" | "image" {
+  if (value === "video") return "video";
+  return "image";
+}
+
+function savedMedia(data: Record<string, unknown>[]): PitchMediaItem[] {
+  return data.map((row) => ({
+    id: String(row.id),
+    kind: mediaKind(row.kind),
+    url: String(row.url),
+    caption: String(row.caption ?? ""),
+    sort: Number(row.sort) || 0,
+  }));
+}
+
+function withHouseFilms(pitchId: string, saved: PitchMediaItem[]): PitchMediaItem[] {
+  const known = pitchId === COZAL_PITCH_ID ? COZAL_MEDIA : houseMedia(pitchId);
+  const urls = new Set(saved.map((item) => item.url));
+  const films = known.filter((item) => item.kind === "video" && !urls.has(item.url));
+  return [...films, ...saved];
+}
+
+function mediaOnError(pitchId: string): PitchMediaItem[] {
+  const filmed = houseMedia(pitchId);
+  if (filmed.length) return filmed;
+  if (pitchId === COZAL_PITCH_ID) return COZAL_MEDIA;
+  return [];
+}
+
 export async function listPitchMedia(pitchId: string): Promise<PitchMediaItem[]> {
   try {
     const data = await rows(
       table("pitch_media").select("id, kind, url, caption, sort").eq("pitch_id", pitchId).order("sort"),
     );
-    if (data.length === 0 && pitchId === COZAL_PITCH_ID) return COZAL_MEDIA;
-    return data.map((row) => ({
-      id: String(row.id),
-      kind: row.kind === "video" ? "video" : "image",
-      url: String(row.url),
-      caption: String(row.caption ?? ""),
-      sort: Number(row.sort) || 0,
-    }));
+    // House pitches use the curated set, so an old database row cannot bring back a banned photo.
+    const curated = curatedMedia(pitchId);
+    if (curated.length) return curated;
+    if (data.length === 0) return curated;
+    return withHouseFilms(pitchId, savedMedia(data));
   } catch {
-    return pitchId === COZAL_PITCH_ID ? COZAL_MEDIA : [];
+    return mediaOnError(pitchId);
   }
 }
 

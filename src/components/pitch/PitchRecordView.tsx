@@ -39,6 +39,7 @@ import { payoutSplit } from "@/lib/pitch-milestones";
 import { canOpenStudio } from "@/lib/pitch-studio";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
+import { DealRoom } from "@/components/pitch/DealRoom";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
 import { PitchProgress } from "@/components/pitch/PitchFacts";
 import SupportPanel from "@/components/pitch/SupportPanel";
@@ -110,152 +111,13 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
   }));
 
   return (
-    <BackerShell wide>
-      {/* "Sample" is the customer word for a house demo pitch. */}
-      <p className="rz-desk-meta">{pitch.is_demo ? "Sample" : "Pitch"} · {daysLeftLabel(pitch.deadline)}</p>
-      <div className="mt-6 grid items-end gap-8 md:grid-cols-[1.2fr_0.8fr]">
-        <div>
-          <p className="text-sm font-light text-muted-foreground">{pitch.creator_name || "Rhozeland"}</p>
-          <h1 className="mt-3 max-w-xl font-display text-5xl font-medium leading-[0.95] tracking-[-0.04em] md:text-6xl">{pitch.title}</h1>
-          <p className="mt-5 max-w-md text-base font-light leading-relaxed text-muted-foreground">{pitch.summary}</p>
-        </div>
-        {pitch.cover && <img src={pitch.cover} alt="" className="aspect-[4/5] w-full rounded-[28px] object-cover md:aspect-[5/4]" />}
-      </div>
-      <section className="rz-desk-section mt-8">
-        <p className="font-display text-4xl tabular-nums">{formatCad(pitch.goal_cad)}</p>
-        <div className="mt-4"><PitchProgress raised={raised} goal={pitch.goal_cad} /></div>
-        <p className="mt-3 text-sm text-muted-foreground">If the goal isn't met, you're fully refunded.</p>
-        <PledgeReturnNote />
-        <div className="mt-6"><MilestoneBar milestones={phaseItems} /></div>
-        <div className="mt-6 flex flex-wrap gap-2">
-          {!own && <Button type="button" className="rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>}
-          <Button type="button" variant="outline" className="rounded-full" onClick={() => setSupportOpen(true)}>Support</Button>
-          {canManage && <ManagePitchLink pitchId={pitch.id} className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium text-[#231F20]/70 underline-offset-4 hover:underline" />}
-        </div>
-      </section>
-
-      <Tabs defaultValue="overview" className="mt-6">
-        <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="feed">Project Feed</TabsTrigger>
-          {own && <TabsTrigger value="backers">Backing</TabsTrigger>}
-        </TabsList>
-        <TabsContent value="overview" className="space-y-4 pt-4">
-          <PitchOverview pitch={pitch} members={memberRows} />
-          <section>
-            <h2 className="font-display text-2xl">Roadmap</h2>
-            <ul className="mt-2 space-y-2">
-              {milestoneRows.map((item) => (
-                <li key={item.id} className="rounded-2xl border px-4 py-3 text-sm">
-                  <p className="font-medium">{item.phase}: {item.title}</p>
-                  <p className="text-muted-foreground">{item.status}{item.target_date ? ` · ${item.target_date}` : ""}</p>
-                  {own && item.status !== "verified" && item.status !== "delivered" && (
-                    <Button type="button" size="sm" className="mt-2 rounded-full" onClick={() => deliver.mutate(item.id)}>Mark delivered</Button>
-                  )}
-                  {!own && item.status === "delivered" && (
-                    <form className="mt-2 space-y-2" onSubmit={(event) => { event.preventDefault(); verify.mutate(item.id); }}>
-                      <Input value={proof} onChange={(event) => setProof(event.target.value)} placeholder="Proof link" className="rounded-2xl" />
-                      <Button type="submit" size="sm" className="rounded-full">Verify</Button>
-                    </form>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section>
-            <h2 className="font-display text-2xl">Completion receipts</h2>
-            <ul className="mt-2 space-y-3">
-              {receiptRows.map((receipt) => {
-                const milestone = milestoneRows.find((item) => item.id === receipt.milestone_id);
-                const lines = payoutSplit(
-                  receipt.amount_cad,
-                  memberRows.map((member) => ({ name: member.display_name, role: member.role, splitPercent: member.split_percent })),
-                  receipt.cad_sol_rate,
-                );
-                return (
-                  <li key={receipt.id} className="rounded-[24px] bg-white/70 px-5 py-5 text-sm ring-1 ring-white">
-                    <p className="font-medium">{milestone?.title || "Milestone"} · {formatCad(receipt.amount_cad)}</p>
-                    <p className="text-muted-foreground">{receipt.proof}</p>
-                    <ul className="mt-2 space-y-1">
-                      {lines.map((line) => (
-                        <li key={line.name}>
-                          <span className="tabular-nums">{line.name}: {formatCad(line.cad)}</span>
-                          {line.sol != null && <span className="mt-0.5 block text-xs text-muted-foreground">{formatSol(line.sol)}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        </TabsContent>
-        <TabsContent value="feed" className="space-y-3 pt-4">
-          {own && (
-            <form className="space-y-2" onSubmit={(event) => { event.preventDefault(); if (updateBody.trim()) publishUpdate.mutate(); }}>
-              <Textarea value={updateBody} onChange={(event) => setUpdateBody(event.target.value)} placeholder="Post an update to backers" className="rounded-2xl" />
-              <Button type="submit" className="rounded-full" disabled={publishUpdate.isPending}>Post update</Button>
-              {publishUpdate.isError && <p className="text-sm text-destructive">{publishUpdate.error instanceof Error ? publishUpdate.error.message : "The update did not post."}</p>}
-            </form>
-          )}
-          {(updates.data ?? []).map((update) => (
-            <article key={update.id} className="rounded-2xl border px-4 py-3 text-sm">
-              <p>{update.body}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{new Date(update.created_at).toLocaleDateString("en-CA")}</p>
-            </article>
-          ))}
-          {(updates.data ?? []).length === 0 && <p className="text-sm text-muted-foreground">No updates yet.</p>}
-        </TabsContent>
-        {own && (
-          <TabsContent value="backers" className="pt-4">
-            <h2 className="font-display text-2xl">Pledges</h2>
-            <ul className="mt-2 space-y-2">
-              {(pledges.data ?? []).map((pledge) => (
-                <li key={pledge.id} className="flex justify-between rounded-2xl border px-4 py-3 text-sm tabular-nums">
-                  <span>{formatCad(pledge.amount_cad)} · {pledge.status}</span>
-                  <span className="text-muted-foreground">{pledge.reward_tier || "No tier"}</span>
-                </li>
-              ))}
-            </ul>
-            {pledges.data?.length === 0 && <p className="text-sm text-muted-foreground">No pledges yet.</p>}
-            <BackingLists pitchId={pitch.id} />
-          </TabsContent>
-        )}
-      </Tabs>
-
-      <PledgeSheet
-        open={pledgeOpen}
-        onOpenChange={setPledgeOpen}
-        projectId={pitch.id}
-        title={pitch.title}
-        tiers={pitch.rewards}
-        onRecorded={() => { void queryClient.invalidateQueries({ queryKey: ["pitch-raised", pitch.id] }); }}
-      />
-      <SupportPanel
-        open={supportOpen}
-        onOpenChange={setSupportOpen}
-        hasCoin={pitch.tokenize_interest}
-        wallet={connected ? walletPhase : "disconnected"}
-        holdsCoin={!!holder.data?.via_coin || !!holder.data?.unlocked}
-        following={!!following.data}
-        onFollow={() => {
-          if (!requireAuth("Sign in to follow this pitch.")) return;
-          void followPitch(user!.id, pitch.id).then(() => queryClient.invalidateQueries({ queryKey: ["pitch-follow", pitch.id] }));
-        }}
-        onBack={() => { setSupportOpen(false); setPledgeOpen(true); }}
-        onConnect={() => {
-          try {
-            setVisible(true);
-            setWalletPhase("connected");
-          } catch {
-            setWalletPhase("error");
-          }
-        }}
-        onSwitchWallet={() => setVisible(true)}
-      />
-    </BackerShell>
+    <div className="pb-8">
+      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={() => setPledgeOpen(true)} />
+      <PledgeSheet open={pledgeOpen} onOpenChange={setPledgeOpen} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
+    </div>
   );
 };
+
 
 function PitchOverview({ pitch, members }: { pitch: PitchRow; members: { id: string; display_name: string; role: string; split_percent: number }[] }) {
   return (

@@ -3,7 +3,7 @@
  * A new coin is not created here: the in-repo coin tools read a coin or save a mint.
  */
 import { useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPitch } from "@/lib/pitch-db";
 import { useCreatorTokenMetrics } from "@/hooks/useCreatorTokenMetrics";
 import { readPublicToken } from "@/lib/token-public";
+import { RaiseDesk } from "@/components/pitch/RaiseDesk";
+import { StudioMarket } from "@/components/pitch/StudioMarket";
+import { AllocationDesk } from "@/components/pitch/AllocationDesk";
+import { IncomeDesk } from "@/components/pitch/IncomeDesk";
 import { solscanTokenUrl } from "@/lib/solana-explorer";
 import {
   canOpenStudio,
@@ -34,6 +38,8 @@ type Member = { id: string; user_id: string | null; display_name: string; email:
 
 const ProjectStudioPage = () => {
   const { projectId = "" } = useParams();
+  const [search] = useSearchParams();
+  const demo = search.get("demo") === "1";
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -74,7 +80,9 @@ const ProjectStudioPage = () => {
   const row = pitch.data;
   const myRole = (members.data ?? []).find((member) => member.user_id && member.user_id === user?.id)?.role ?? null;
   const isCreator = !!user && user.id === row?.creator_id;
-  const canEdit = canOpenStudio(myRole, isCreator);
+  const canEdit = !demo && canOpenStudio(myRole, isCreator);
+  const localOwner = search.get("as") === "owner" && ["127.0.0.1", "localhost"].includes(window.location.hostname);
+  const ownerDesk = localOwner || (!demo && (isCreator || myRole === "owner"));
   const canInvite = isCreator || myRole === "owner" || myRole === "manager";
   const shareUrl = row ? pitchShareUrl(row.slug || row.id, window.location) : "";
   const announcement = row
@@ -151,7 +159,14 @@ const ProjectStudioPage = () => {
         </div>
       </header>
 
-      <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
+      {demo && <p className="text-sm font-light text-[#231F20]/60">Read-only preview for the walkthrough. Editing stays with the people who run the project.</p>}
+      <RaiseDesk pitchId={row.id} canEdit={canEdit} />
+      <AllocationDesk slug={row.slug} goal={row.goal_cad} pitchId={row.id} owner={ownerDesk} />
+      {ownerDesk && <IncomeDesk slug={row.slug} pitchId={row.id} />}
+      {ownerDesk && <QuestionInbox pitchId={row.id} />}
+      <StudioMarket slug={row.slug} />
+
+      {!demo && <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
         <h2 className="font-display text-2xl">Token</h2>
         {mintRow.data ? (
           <div className="mt-4">
@@ -179,7 +194,7 @@ const ProjectStudioPage = () => {
           <Button type="button" className="rounded-full" disabled={!canEdit} onClick={() => { void saveMint(); }}>Save token</Button>
         </div>
         {!user && <p className="mt-3 text-sm">Sign in as an owner, manager, or editor to save a token or invite someone.</p>}
-      </section>
+      </section>}
 
       <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
         <h2 className="font-display text-2xl">Share kit</h2>
@@ -230,5 +245,31 @@ const ProjectStudioPage = () => {
     </div>
   );
 };
+
+function QuestionInbox({ pitchId }: { pitchId: string }) {
+  const questions = useQuery({
+    queryKey: ["pitch-questions", pitchId],
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("pitch-question", { body: { action: "list", pitchId } });
+      if (error || !data?.questions) return [];
+      return data.questions as { id: string; asker_email: string; question: string; door: string }[];
+    },
+  });
+  const rows = questions.data ?? [];
+  return (
+    <section className="rounded-[28px] bg-white p-6 shadow-sm ring-1 ring-[#231F20]/10">
+      <h2 className="font-display text-2xl">Questions</h2>
+      {rows.length === 0 && <p className="mt-3 text-sm font-light text-[#231F20]/60">No questions yet.</p>}
+      <ul className="mt-4 space-y-3">
+        {rows.map((row) => (
+          <li key={row.id} className="rounded-2xl bg-[#F4F6F7] px-4 py-3 text-sm">
+            <p>{row.question}</p>
+            <p className="mt-1 text-xs text-[#231F20]/50">{row.asker_email} · {row.door}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 export default ProjectStudioPage;

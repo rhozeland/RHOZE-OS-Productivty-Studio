@@ -37,6 +37,8 @@ project_id = "puielauovddatgqvgxdy"
     verify_jwt = false
   [functions.token-dashboard]
     verify_jwt = false
+  [functions.studio-market]
+    verify_jwt = false
   [functions.distribution-handoff]
     verify_jwt = false
   [functions.import-rhozeland-pitch]
@@ -48,6 +50,8 @@ project_id = "puielauovddatgqvgxdy"
   [functions.square-pledge-checkout]
     verify_jwt = false
   [functions.square-webhook]
+    verify_jwt = false
+  [functions.pitch-question]
     verify_jwt = false
   [functions.square-refund-pitch]
     verify_jwt = false
