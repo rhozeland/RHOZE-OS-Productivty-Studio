@@ -153,16 +153,33 @@ export type PublishDraft = {
   fundsTotal?: number;
 };
 
+// A pasted picture or a temporary browser preview does not count as a saved cover.
+function coverMissing(cover: string): boolean {
+  const value = cover.trim();
+  if (!value) return true;
+  if (value.startsWith("data:")) return true;
+  if (value.startsWith("blob:")) return true;
+  return false;
+}
+
+function fundsMissing(total?: number): boolean {
+  if (total == null) return false;
+  return total !== 100;
+}
+
+function proofMissing(draft: PublishDraft): boolean {
+  if (draft.socials.some((item) => item.verified)) return false;
+  return !draft.pastWork.some((item) => item.url.trim());
+}
+
 /** A pitch can go public only with a cover, a story, a goal, a deadline, a full fund split, and one proof link. */
 export function missingToPublish(draft: PublishDraft): string[] {
   const missing: string[] = [];
-  const cover = draft.cover.trim();
-  if (!cover || cover.startsWith("data:") || cover.startsWith("blob:")) missing.push("A cover image");
+  if (coverMissing(draft.cover)) missing.push("A cover image");
   if (!draft.story.trim()) missing.push("A story");
   if (!(Number(draft.goal) > 0)) missing.push("A goal in CAD");
   if (!draft.deadline.trim()) missing.push("A deadline");
-  if (draft.fundsTotal != null && draft.fundsTotal !== 100) missing.push("A fund split that adds up to 100");
-  const proved = draft.socials.some((item) => item.verified) || draft.pastWork.some((item) => item.url.trim());
-  if (!proved) missing.push("A verified social or a past-work link");
+  if (fundsMissing(draft.fundsTotal)) missing.push("A fund split that adds up to 100");
+  if (proofMissing(draft)) missing.push("A verified social or a past-work link");
   return missing;
 }

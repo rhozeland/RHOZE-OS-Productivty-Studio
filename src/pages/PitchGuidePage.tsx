@@ -140,30 +140,19 @@ const PitchGuidePage = () => {
   };
 
   const publish = async () => {
-    const gaps = user ? missing : ["Sign in to publish.", ...missing];
+    const gaps = publishGaps(Boolean(user), missing);
     if (gaps.length) {
       setNote(`Still needed: ${gaps.join(", ")}.`);
       return;
     }
     let cover = draft.cover;
-    if (coverFile && user) {
-      try {
-        cover = await uploadCover(user.id, coverFile);
-      } catch (err) {
-        setNote(err instanceof Error ? err.message : "The cover did not upload.");
-        return;
-      }
+    try {
+      cover = await coverForPublish(user!.id, draft.cover, coverFile);
+    } catch (err) {
+      setNote(err instanceof Error ? err.message : "The cover did not upload.");
+      return;
     }
-    const id = await savePitchDraft(user!.id, {
-      title: draft.title || "Untitled pitch",
-      summary: draft.tagline || draft.story.slice(0, 180),
-      cover,
-      goalCad: Number(draft.goal),
-      deadline: new Date(draft.deadline).toISOString(),
-      rewards: draft.rewards.filter((item) => item.name && Number(item.min_cad) > 0).map((item) => ({ name: item.name, min_cad: Number(item.min_cad), description: item.description, limit: null })),
-      tokenizeInterest: false,
-      milestones: draft.milestones,
-    });
+    const id = await savePitchDraft(user!.id, pitchFromGuide(draft, cover));
     const saved = await mergePitchConfig(id, { income: draft.income, allocation: draft.funds });
     if (saved) {
       setNote(saved);
@@ -214,6 +203,36 @@ function Basics({ draft, setDraft, onCover }: { draft: Guide; setDraft: (next: G
       {draft.cover && <img src={draft.cover} alt="" className="aspect-video w-full rounded-2xl object-cover" />}
     </div>
   );
+}
+
+// Publish stops with a plain list when the person is signed out or a required piece is missing.
+function publishGaps(signedIn: boolean, missing: string[]): string[] {
+  if (signedIn) return missing;
+  return ["Sign in to publish.", ...missing];
+}
+
+async function coverForPublish(userId: string, cover: string, file: File | null): Promise<string> {
+  if (!file) return cover;
+  return uploadCover(userId, file);
+}
+
+function pitchFromGuide(draft: Guide, cover: string) {
+  return {
+    title: draft.title || "Untitled pitch",
+    summary: draft.tagline || draft.story.slice(0, 180),
+    cover,
+    goalCad: Number(draft.goal),
+    deadline: new Date(draft.deadline).toISOString(),
+    rewards: rewardsForPitch(draft.rewards),
+    tokenizeInterest: false,
+    milestones: draft.milestones,
+  };
+}
+
+function rewardsForPitch(rewards: Guide["rewards"]) {
+  return rewards
+    .filter((item) => item.name && Number(item.min_cad) > 0)
+    .map((item) => ({ name: item.name, min_cad: Number(item.min_cad), description: item.description, limit: null }));
 }
 
 async function uploadCover(userId: string, file: File): Promise<string> {
