@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import {
   LogIn,
   UserPlus,
+  Plus,
   Home,
   Flame,
   Gem,
@@ -189,6 +190,19 @@ const AppSidebar = () => {
       </Link>
 
       <SidebarContent className="px-2 pt-2 space-y-2">
+        <div className={cn("px-1", collapsed && "flex justify-center")}>
+          <Link
+            to="/pitch/new"
+            onClick={handleNavClick}
+            className={cn(
+              "flex items-center gap-2 rounded-xl bg-foreground px-3 py-2.5 text-sm font-medium text-background",
+              collapsed && "h-10 w-10 justify-center px-0",
+            )}
+          >
+            <Plus className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>Start a Pitch</span>}
+          </Link>
+        </div>
         {renderGroup(navItems)}
 
         {personalItems.length > 0 && renderGroup(personalItems)}

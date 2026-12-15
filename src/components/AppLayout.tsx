@@ -6,7 +6,6 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
 // NotificationBell retired v10.5 — notifications now live inside InboxDrawer tabs.
-import PostMenuButton from "@/components/PostMenuButton";
 import WalletButton from "@/components/WalletButton";
 
 import RoomsBottomNav from "@/components/RoomsBottomNav";
@@ -422,7 +421,9 @@ const AppLayout = () => {
               </button>
 
               <ThemeToggle />
-              {user && <PostMenuButton />}
+              <Link to="/pitch/new" className="inline-flex h-9 items-center rounded-full bg-foreground px-3 text-xs font-medium text-background">
+                Start a Pitch
+              </Link>
               {user && <NotificationsBell />}
               {user && <WalletButton />}
 

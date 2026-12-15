@@ -59,7 +59,7 @@ export default function MusicianOwnerCTAs({ userId, hasLiveCoin }: Props) {
   // State 1 — has coin → defer to existing coin card.
   if (hasLiveCoin) return null;
 
-  const openRoadmap = () => navigate("/studio?from=profile");
+  const openRoadmap = () => navigate("/pitch/new");
   const openCoinFlow = () => navigate("/settings#token");
 
   return (
@@ -98,7 +98,7 @@ export default function MusicianOwnerCTAs({ userId, hasLiveCoin }: Props) {
       >
         <span className="flex items-center gap-1.5 font-display text-base font-semibold">
           <Star className="h-4 w-4 fill-current" />
-          Start a Project
+          Start a Pitch
         </span>
         <span className="text-[11px] font-normal opacity-90">
           Build in public. Fans follow your roadmap. Earn your coin.

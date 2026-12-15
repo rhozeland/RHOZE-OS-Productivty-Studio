@@ -123,20 +123,14 @@ const StudioPage = () => {
   const queryClient = useQueryClient();
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const [startProjectOpen, setStartProjectOpen] = useState(
-    searchParams.get("start") === "1",
-  );
+  const [startProjectOpen, setStartProjectOpen] = useState(false);
 
-  // Open the Start-a-Project dialog when navigated with ?start=1
+  // Old "start a project" links now open the pitch intake.
   useEffect(() => {
     if (searchParams.get("start") === "1") {
-      setStartProjectOpen(true);
-      const next = new URLSearchParams(searchParams);
-      next.delete("start");
-      setSearchParams(next, { replace: true });
+      navigate("/pitch/new", { replace: true });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [navigate, searchParams]);
   const [coinSheetOpen, setCoinSheetOpen] = useState(
     searchParams.get("coin") === "1",
   );
@@ -756,25 +750,25 @@ const StudioPage = () => {
               </div>
               <button
                 type="button"
-                onClick={() => setStartProjectOpen(true)}
+                onClick={() => navigate("/pitch/new")}
                 className="mt-8 w-full py-3 border border-border text-xs tabular-nums uppercase tracking-wider text-foreground hover:bg-foreground hover:text-background transition-all"
               >
-                Start Blank
+                Start a Pitch
               </button>
             </div>
 
             {/* 4. Post to Flow */}
             <button
               type="button"
-              onClick={() => navigate("/flow?share=1")}
+              onClick={() => navigate("/pitch/new")}
               className="bg-card p-6 border-dashed border-2 border-border/50 flex flex-col items-center justify-center text-center group hover:border-emerald-500/50 hover:bg-muted/40 transition-all"
             >
               <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
                 <Rocket className="w-5 h-5 text-muted-foreground rotate-45" />
               </div>
-              <h3 className="text-sm font-medium text-foreground">Post a Work</h3>
+              <h3 className="text-sm font-medium text-foreground">Start a Pitch</h3>
               <p className="text-[11px] tabular-nums uppercase tracking-widest text-muted-foreground mt-1">
-                Audio · Video · Photo → Flow
+                Goal, deadline, and what backers get
               </p>
             </button>
           </motion.section>
@@ -785,7 +779,7 @@ const StudioPage = () => {
       {/* Brand-new user empty state */}
       {!hasAnyActivity && !isLoading && (
         <EmptyStudioCard
-          onStart={() => setStartProjectOpen(true)}
+          onStart={() => navigate("/pitch/new")}
           onDiscover={() => navigate("/discover")}
         />
       )}
@@ -811,7 +805,7 @@ const StudioPage = () => {
                 statsFor={projectStats}
                 supporterCounts={supporterCounts ?? {}}
                 milestonesDueThisWeek={milestonesDueThisWeek}
-                onStart={() => setStartProjectOpen(true)}
+                onStart={() => navigate("/pitch/new")}
               />
             ) : null;
 
@@ -1365,7 +1359,7 @@ function EmptyStudioCard({ onStart, onDiscover }: { onStart: () => void; onDisco
       </p>
       <div className="mt-5 flex flex-wrap gap-3 justify-center">
         <Button onClick={onStart} className="gap-2">
-          <Rocket className="h-4 w-4" /> Start a Project
+          <Rocket className="h-4 w-4" /> Start a Pitch
         </Button>
         <Button variant="outline" onClick={onDiscover} className="gap-2">
           <Compass className="h-4 w-4" /> Discover Artists
@@ -1458,7 +1452,7 @@ function BuildingSection({
               />
             </div>
           ) : (
-            <DashedAddCard onClick={onStart} label="+ Draft a new release" />
+            <DashedAddCard onClick={onStart} label="Start a Pitch" />
           )}
         </TabsContent>
         <TabsContent value="completed">
@@ -1681,8 +1675,8 @@ function FlowDropsSection({ userId, projects }: { userId: string; projects: Proj
           </p>
         </div>
         <Button asChild variant="outline" size="sm" className="rounded-full shrink-0">
-          <Link to="/settings#provenance">
-            <Plus className="h-3.5 w-3.5 mr-1" /> Post a work
+          <Link to="/pitch/new">
+            <Plus className="h-3.5 w-3.5 mr-1" /> Start a Pitch
           </Link>
         </Button>
       </div>
@@ -1721,7 +1715,7 @@ function BuildingEmpty({ onStart }: { onStart: () => void }) {
   );
 }
 
-function DashedAddCard({ onClick, label = "+ Start your first project" }: { onClick: () => void; label?: string }) {
+function DashedAddCard({ onClick, label = "Start a Pitch" }: { onClick: () => void; label?: string }) {
   return (
     <button
       type="button"

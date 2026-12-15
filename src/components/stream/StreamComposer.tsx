@@ -10,7 +10,6 @@
  * (events/spaces) and aren't appropriate for the public Feed surface.
  */
 import { useNavigate } from "react-router-dom";
-import { useAuthGate } from "@/components/AuthGateDialog";
 import { Headphones, Film, Image as ImageIcon, ArrowRight } from "lucide-react";
 
 type WorkKind = "music" | "video" | "photo";
@@ -30,12 +29,10 @@ interface Props {
 
 const StreamComposer = (_: Props = {}) => {
   const navigate = useNavigate();
-  const { requireAuth } = useAuthGate();
 
-  const handlePick = (kind: WorkKind) => {
-    if (!requireAuth("Sign up to post your work.")) return;
-    // v11 Pillar 7 — Share to Flow is the single upload surface. Vibe pre-selected.
-    navigate(`/flow?share=1&vibe=${kind}`);
+  const handlePick = (_kind: WorkKind) => {
+    // Feed posting now starts a pitch. Files are added on the intake page.
+    navigate("/pitch/new");
   };
 
 
@@ -46,7 +43,7 @@ const StreamComposer = (_: Props = {}) => {
     >
       <div className="flex items-baseline justify-between gap-3 mb-3">
         <h2 className="font-display text-sm font-semibold text-foreground">
-          Post a work
+          Start a Pitch
         </h2>
         <p className="text-[11px] text-muted-foreground hidden sm:block">
           Hashed in your browser · optional on-chain anchor
