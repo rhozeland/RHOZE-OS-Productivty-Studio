@@ -138,6 +138,25 @@ export type Database = {
         }
         Relationships: []
       }
+      app_secrets: {
+        Row: {
+          name: string
+          updated_at: string | null
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          name: string
+          updated_at?: string | null
+          value: string
+        }
+        Update: {
+          name?: string
+          updated_at?: string | null
+          value?: string
+        }
+        Relationships: []
+      }
       artist_announcements: {
         Row: {
           body: string
@@ -3704,6 +3723,69 @@ export type Database = {
           },
         ]
       }
+      pitch_investments: {
+        Row: {
+          acknowledgement_version: string
+          amount_cad: number | null
+          cap_cad: number | null
+          discount_percent: number | null
+          eligibility: string
+          id: string
+          instrument: string
+          path: string
+          pitch_id: string
+          signature_name: string
+          signed_at: string
+          signer_email: string
+          signer_name: string
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledgement_version: string
+          amount_cad?: number | null
+          cap_cad?: number | null
+          discount_percent?: number | null
+          eligibility: string
+          id?: string
+          instrument: string
+          path: string
+          pitch_id: string
+          signature_name: string
+          signed_at?: string
+          signer_email: string
+          signer_name: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          acknowledgement_version?: string
+          amount_cad?: number | null
+          cap_cad?: number | null
+          discount_percent?: number | null
+          eligibility?: string
+          id?: string
+          instrument?: string
+          path?: string
+          pitch_id?: string
+          signature_name?: string
+          signed_at?: string
+          signer_email?: string
+          signer_name?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pitch_investments_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pitch_likes: {
         Row: {
           created_at: string
@@ -3821,6 +3903,40 @@ export type Database = {
           },
         ]
       }
+      pitch_questions: {
+        Row: {
+          answer: string | null
+          asker_email: string
+          created_at: string
+          door: string
+          id: string
+          pitch_id: string
+          published: boolean
+          question: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          asker_email: string
+          created_at?: string
+          door?: string
+          id?: string
+          pitch_id: string
+          published?: boolean
+          question: string
+        }
+        Update: {
+          answer?: string | null
+          asker_email?: string
+          created_at?: string
+          door?: string
+          id?: string
+          pitch_id?: string
+          published?: boolean
+          question?: string
+        }
+        Relationships: []
+      }
       pitch_updates: {
         Row: {
           audience: string
@@ -3870,17 +3986,15 @@ export type Database = {
           investor_interest: boolean
           is_demo: boolean
           published_at: string | null
+          raise_config: NonNullable<Json>
           rewards: NonNullable<Json>
           slug: string
           status: string
           story: string | null
           summary: string
           title: string
-          tokenize_interest: boolean
-          /** Saved mint. Applied with the members SQL. Not a drizzle column. */
           token_mint: string | null
-          /** Lawyer-editable raise terms. Not a drizzle column. */
-          raise_config: Json
+          tokenize_interest: boolean
           updated_at: string
         }
         ComputedFields: never
@@ -3896,15 +4010,15 @@ export type Database = {
           investor_interest?: boolean
           is_demo?: boolean
           published_at?: string | null
+          raise_config?: NonNullable<Json>
           rewards?: NonNullable<Json>
           slug: string
           status?: string
           story?: string | null
           summary?: string
           title: string
-          tokenize_interest?: boolean
           token_mint?: string | null
-          raise_config?: Json
+          tokenize_interest?: boolean
           updated_at?: string
         }
         Update: {
@@ -3919,15 +4033,15 @@ export type Database = {
           investor_interest?: boolean
           is_demo?: boolean
           published_at?: string | null
+          raise_config?: NonNullable<Json>
           rewards?: NonNullable<Json>
           slug?: string
           status?: string
           story?: string | null
           summary?: string
           title?: string
-          tokenize_interest?: boolean
           token_mint?: string | null
-          raise_config?: Json
+          tokenize_interest?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -3992,10 +4106,12 @@ export type Database = {
           amount_cad: number
           backer_id: string
           cad_sol_rate: number | null
+          charged_cad: number | null
           cluster: string | null
           created_at: string
           id: string
           pitch_id: string
+          points_applied: number
           rate_at: string | null
           reward_tier: string | null
           square_checkout_id: string | null
@@ -4011,10 +4127,12 @@ export type Database = {
           amount_cad: number
           backer_id: string
           cad_sol_rate?: number | null
+          charged_cad?: number | null
           cluster?: string | null
           created_at?: string
           id?: string
           pitch_id: string
+          points_applied?: number
           rate_at?: string | null
           reward_tier?: string | null
           square_checkout_id?: string | null
@@ -4029,10 +4147,12 @@ export type Database = {
           amount_cad?: number
           backer_id?: string
           cad_sol_rate?: number | null
+          charged_cad?: number | null
           cluster?: string | null
           created_at?: string
           id?: string
           pitch_id?: string
+          points_applied?: number
           rate_at?: string | null
           reward_tier?: string | null
           square_checkout_id?: string | null
@@ -7650,10 +7770,12 @@ export type Database = {
         Args: { _receiver_id: string; _sender_id: string }
         Returns: boolean
       }
+      can_edit_pitch: { Args: { target: string }; Returns: boolean }
       can_manage_event: {
         Args: { _event_id: string; _user_id: string }
         Returns: boolean
       }
+      can_manage_pitch: { Args: { target: string }; Returns: boolean }
       can_manage_project: {
         Args: { _project_id: string; _user_id: string }
         Returns: boolean
