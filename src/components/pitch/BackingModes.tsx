@@ -10,14 +10,14 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { formatCad } from "@/lib/backer-format";
 import {
-  investorInterestOpen,
   listPackages,
   loadAgreementVersion,
-  saveInvestorInterest,
   saveSponsorshipRequest,
   type SponsorPackage,
 } from "@/lib/pitch-db";
-import { AMOUNT_RANGES, INVESTOR_INTEREST_COPY, SPONSORSHIP_AGREEMENT } from "@/lib/pitch-status";
+import { SPONSORSHIP_AGREEMENT } from "@/lib/pitch-status";
+
+export { InvestorBacking } from "@/components/pitch/InvestorBacking";
 
 export type BackingMode = "fan" | "brand" | "investor";
 
@@ -45,6 +45,13 @@ export function BackingSwitch({ mode, onChange }: { mode: BackingMode; onChange:
   );
 }
 
+function brandProblem(userId: string | null, company: string, email: string, agreed: boolean, ready: boolean): string {
+  if (!userId) return "Sign in to send a sponsorship request.";
+  if (!company.trim() || !email.includes("@")) return "Add the company name and a contact email.";
+  if (!agreed || !ready) return "Check I agree to send the request.";
+  return "";
+}
+
 export function BrandBacking({ pitchId, userId }: { pitchId: string; userId: string | null }) {
   const packages = useQuery({ queryKey: ["sponsor-packages", pitchId], queryFn: () => listPackages(pitchId), retry: false });
   const agreement = useQuery({
@@ -64,20 +71,9 @@ export function BrandBacking({ pitchId, userId }: { pitchId: string; userId: str
   const chosen = rows.find((item) => item.id === packageId) ?? rows[0];
 
   const submit = async () => {
-    setError("");
-    if (!userId) {
-      setError("Sign in to send a sponsorship request.");
-      return;
-    }
-    if (!chosen) return;
-    if (!company.trim() || !email.includes("@")) {
-      setError("Add the company name and a contact email.");
-      return;
-    }
-    if (!agreed || !agreement.data) {
-      setError("Check I agree to send the request.");
-      return;
-    }
+    const problem = brandProblem(userId, company, email, agreed, !!agreement.data);
+    setError(problem);
+    if (problem || !userId || !chosen || !agreement.data) return;
     setBusy(true);
     try {
       await saveSponsorshipRequest({
@@ -142,74 +138,6 @@ function PackageChoice({ item, on, onPick }: { item: SponsorPackage; on: boolean
         </ul>
       )}
     </button>
-  );
-}
-
-export function InvestorBacking({ pitchId, userId }: { pitchId: string; userId: string | null }) {
-  const open = useQuery({ queryKey: ["investor-open", pitchId], queryFn: () => investorInterestOpen(pitchId), retry: false });
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [range, setRange] = useState<string>(AMOUNT_RANGES[0]);
-  const [accredited, setAccredited] = useState("not_sure");
-  const [note, setNote] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState("");
-  const closed = open.data === false;
-
-  const submit = async () => {
-    setError("");
-    if (!userId) {
-      setError("Sign in to register interest.");
-      return;
-    }
-    if (!name.trim() || !email.includes("@")) {
-      setError("Add your name and email.");
-      return;
-    }
-    setBusy(true);
-    try {
-      await saveInvestorInterest({ pitchId, userId, name, email, amountRange: range, accredited, note });
-      setDone(true);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "That interest did not save.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (closed) return <p className="mt-6 text-sm font-light">This pitch is not taking investor interest.</p>;
-  if (done) return <p className="mt-6 text-sm" role="status">Interest registered. No money was taken.</p>;
-
-  return (
-    <form className="mt-6 space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <p className="text-sm font-light leading-relaxed">{INVESTOR_INTEREST_COPY}</p>
-      <Field label="Name" value={name} onChange={setName} />
-      <Field label="Email" value={email} onChange={setEmail} type="email" />
-      <label className="block space-y-2">
-        <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Amount range</span>
-        <select value={range} onChange={(event) => setRange(event.target.value)} className="h-12 w-full rounded-2xl border bg-background px-3 text-sm">
-          {AMOUNT_RANGES.map((item) => <option key={item}>{item}</option>)}
-        </select>
-      </label>
-      <div role="group" aria-label="Accredited" className="flex flex-wrap gap-2">
-        {[
-          ["yes", "Yes"],
-          ["no", "No"],
-          ["not_sure", "Not sure"],
-        ].map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={accredited === value} onClick={() => setAccredited(value)} className={`h-9 rounded-full px-3 text-sm ${accredited === value ? "bg-[#231F20] text-white" : "bg-muted"}`}>
-            {label}
-          </button>
-        ))}
-      </div>
-      <label className="block space-y-2">
-        <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Note</span>
-        <Textarea value={note} onChange={(event) => setNote(event.target.value)} rows={3} className="rounded-2xl" />
-      </label>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button type="submit" className="w-full rounded-full" disabled={busy}>{busy ? "Saving..." : "Register interest"}</Button>
-    </form>
   );
 }
 
