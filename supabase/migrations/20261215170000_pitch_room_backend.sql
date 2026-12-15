@@ -937,30 +937,13 @@ values
     '33333333-3333-4333-8333-333333333333',
     '00000000-0000-4000-8000-00000000d3a0',
     'cozal-catalog-demo',
-    'Cozal catalog',
-    'Holy Water and the catalog pictures, made with Rhozeland in Toronto.',
+    'Cozal',
+    'A live performance and tour run, with marketing included.',
     '/projects/cozal/holy-water.jpg',
     8000,
     '2027-03-01T23:59:59Z',
     '[
       {"name":"Catalog print","min_cad":50,"description":"A print from the catalog session.","limit":30}
-    ]'::jsonb,
-    false,
-    'live',
-    true,
-    now()
-  ),
-  (
-    '44444444-4444-4444-8444-444444444444',
-    '00000000-0000-4000-8000-00000000d3a0',
-    'ooak-session-demo',
-    'Ooak session',
-    'Saint Flair West, The Mask, and At The Shop, produced with Rhozeland in Toronto.',
-    '/projects/ooak/cover.jpg',
-    15000,
-    '2027-08-01T23:59:59Z',
-    '[
-      {"name":"Session frame","min_cad":75,"description":"A frame from the session.","limit":25}
     ]'::jsonb,
     false,
     'live',
@@ -984,11 +967,7 @@ from (
     ('33333333-3333-4333-8333-333333333333'::uuid, 'Pre-production', 'Catalog edit', '2027-01-10', 20, 'delivered', 0),
     ('33333333-3333-4333-8333-333333333333'::uuid, 'Production', 'Prints', '2027-02-01', 40, 'in_progress', 1),
     ('33333333-3333-4333-8333-333333333333'::uuid, 'Release', 'Catalog drop', '2027-02-20', 25, 'planned', 2),
-    ('33333333-3333-4333-8333-333333333333'::uuid, 'Distribution', 'House copies', '2027-03-01', 15, 'planned', 3),
-    ('44444444-4444-4444-8444-444444444444'::uuid, 'Pre-production', 'Session plan', '2027-02-01', 20, 'planned', 0),
-    ('44444444-4444-4444-8444-444444444444'::uuid, 'Production', 'Recording', '2027-04-01', 40, 'planned', 1),
-    ('44444444-4444-4444-8444-444444444444'::uuid, 'Release', 'First release', '2027-06-01', 25, 'planned', 2),
-    ('44444444-4444-4444-8444-444444444444'::uuid, 'Distribution', 'House release', '2027-08-01', 15, 'planned', 3)
+    ('33333333-3333-4333-8333-333333333333'::uuid, 'Distribution', 'House copies', '2027-03-01', 15, 'planned', 3)
 ) as seed(id, phase, title, target_date, percent_of_goal, status, sort_order)
 where not exists (
   select 1 from public.pitch_milestones m where m.pitch_id = seed.id

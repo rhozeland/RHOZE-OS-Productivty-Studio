@@ -156,7 +156,7 @@ const PitchCardPage = () => {
   return (
     <BackerShell hasPrice={hasGoal}>
       <p className="rz-desk-meta">Pitch · 01</p>
-      <h1 className="mt-2 font-display text-4xl">Pitch Room</h1>
+      <h1 className="mt-2 font-display text-4xl">Pitch</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         {title}
       </p>

@@ -18,6 +18,7 @@ import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import { useSolCadQuote } from "@/hooks/useCoinGecko";
 import { DATA_UNAVAILABLE, RATE_SOURCE_LABEL } from "@/lib/coingecko";
 import { formatCad, formatSol } from "@/lib/backer-format";
+import { BackingSwitch, BrandBacking, InvestorBacking, type BackingMode } from "@/components/pitch/BackingModes";
 import { attachDevnetReceipt, loadAgreement, recordPledge, type PledgeReceipt } from "@/lib/pitch-db";
 import { assertDevnetOnly, pledgeTreasuryAddress, sendDevnetPledge, solLamports } from "@/lib/pitch-devnet";
 import { getSolanaConnectionConfig } from "@/lib/solana-config";
@@ -46,6 +47,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
   const [devnetNote, setDevnetNote] = useState("");
   const [moreWays, setMoreWays] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState<BackingMode>("fan");
 
   const agreement = useQuery({
     queryKey: ["pitch-agreement"],
@@ -69,6 +71,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
       setReceipt(null);
       setDevnetNote("");
       setError("");
+      setMode("fan");
     }
     onOpenChange(next);
   };
@@ -148,8 +151,12 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
             Pledge toward {title || "this pitch"} in Canadian dollars. RhozeOS does not take a payment here.
           </SheetDescription>
         </SheetHeader>
+        {/* Fan is the pledge. Brand and Investor are separate and take no payment. */}
+        <BackingSwitch mode={mode} onChange={setMode} />
+        {mode === "brand" && <BrandBacking pitchId={projectId} userId={user?.id ?? null} />}
+        {mode === "investor" && <InvestorBacking pitchId={projectId} userId={user?.id ?? null} />}
 
-        {receipt ? (
+        {mode === "fan" && (receipt ? (
           <div className="mt-6 space-y-4" role="status">
             <div className="rounded-2xl bg-muted px-4 py-4 text-sm">
               <p className="font-display text-3xl tabular-nums">{formatCad(receipt.amountCad)}</p>
@@ -205,7 +212,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
             {moreWays && (
               <section className="rounded-[24px] bg-white/70 p-4">
                 <p className="text-xs font-light leading-relaxed text-muted-foreground">
-                  A test transfer on a practice network. The CAD pledge is the record. Mainnet stays off.
+                  Optional practice transfer. Your pledge in Canadian dollars is already saved.
                 </p>
                 <Button
                   type="button"
@@ -219,7 +226,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
               </section>
             )}
           </form>
-        )}
+        ))}
       </SheetContent>
     </Sheet>
   );

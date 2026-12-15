@@ -54,9 +54,8 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "messages", label: "Conversations", icon: MessageSquare, path: "/messages" },
   // Projects bare-root redirects into Conversations → Projects tab.
   { id: "projects", label: "Projects", icon: FolderKanban, path: "/projects" },
-  // Pitch Room — public two-sided board (artists pitching, brands calling).
-  // Sits beside Projects: a pitch is a project looking for backing.
-  { id: "pitch", label: "Pitch Room", icon: Presentation, path: "/pitch" },
+  // Pitch opens Flow Mode. The grid of pitches is a toggle on that same page.
+  { id: "pitch", label: "Pitch", icon: Presentation, path: "/pitch" },
   { id: "backer", label: "Directory", icon: Coins, path: "/directory", matchPaths: ["/backer"] },
   { id: "profile", label: "Profile", icon: User, path: "/profile" },
   // Legacy / utility entries

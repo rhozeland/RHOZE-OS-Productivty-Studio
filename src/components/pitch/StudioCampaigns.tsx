@@ -5,12 +5,13 @@ import { RHOZELAND_CAMPAIGNS } from "@/lib/public-showcase";
 
 const StudioCampaigns = () => (
   <section className="mt-8" aria-label="Creative house projects">
-    <h2 className="font-display text-2xl">From the creative house</h2>
+    <h2 className="font-display text-2xl">Open for backing</h2>
+    {/* Plain customer line. The old sentence was an internal design note. */}
     <p className="mt-2 max-w-2xl text-sm font-light leading-relaxed text-muted-foreground">
-      Projects made with Rhozeland, open here as pitches. Photography carries the card. On-chain proof is a link, not the headline. The creative house itself is not on this board.
+      Projects made with Rhozeland, open for backing in Canadian dollars.
     </p>
     <ul className="rz-room-grid mt-5">
-      {RHOZELAND_CAMPAIGNS.map((campaign, index) => (
+      {RHOZELAND_CAMPAIGNS.filter((campaign) => campaign.id !== "ooak").map((campaign, index) => (
         <li key={campaign.id} id={campaign.id}>
           <CoverCard
             id={campaign.id}
@@ -38,11 +39,10 @@ const PitchReady = ({ show }: { show: boolean }) => (
 
 export const PitchRoomIntro = () => (
   <>
-    <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">Part 2 of Rhozeland</p>
-    <h1 className="mt-2 font-display text-4xl">Pitch Room</h1>
+    <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">Open for backing</p>
+    <h1 className="mt-2 font-display text-4xl">Pitches</h1>
     <p className="mt-3 max-w-2xl text-base font-light leading-relaxed text-muted-foreground">
-      RhozeOS is the live project OS for creators and brands in Toronto and the GTA. Pitch an idea and raise backing in Canadian dollars.
-      The creative house and portfolio stay at <a href="https://www.rhozeland.com" className="underline underline-offset-4">rhozeland.com</a>.
+      Pitch an idea and raise backing in Canadian dollars. The portfolio is at <a href="https://www.rhozeland.com" className="underline underline-offset-4">rhozeland.com</a>.
     </p>
     <div className="mt-4">
       <Link to="/pitch/new" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm font-medium text-white">Start a Pitch</Link>

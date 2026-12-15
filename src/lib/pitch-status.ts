@@ -5,6 +5,17 @@
  */
 
 export const AGREEMENT_VERSION = "v1";
+export const SPONSORSHIP_AGREEMENT = "sponsorship v1";
+
+/** Shown on the Investor tab. Not a pledge and not a payment. */
+export const INVESTOR_INTEREST_COPY = "Investment terms for this project are being prepared with a lawyer. Register your interest and we'll share terms when they're ready. No money is taken here.";
+
+export const AMOUNT_RANGES = [
+  "Under 5000 CAD",
+  "5000 to 25000 CAD",
+  "25000 to 100000 CAD",
+  "Over 100000 CAD",
+] as const;
 
 export const AGREEMENT_V1 = `A pledge is a commitment, not a purchase.
 

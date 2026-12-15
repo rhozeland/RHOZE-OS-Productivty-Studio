@@ -1,17 +1,17 @@
 /**
- * Gesture map for the pitch Flow deck.
- * Up and down move through pitches. Left skips. Right saves.
+ * Gesture map for Flow Mode inside the Pitch tab.
+ * Up and down move through pitches. Left opens the project panel.
+ * Right opens the people panel. Like, save, and follow are buttons.
  */
 
 export type SwipeDirection = "up" | "down" | "left" | "right";
-export type PitchFlowAction = "next" | "previous" | "skip" | "save" | "pledge";
+export type FlowPanel = "project" | "pitch" | "people";
 
-export function actionForDirection(direction: SwipeDirection): PitchFlowAction {
-  if (direction === "up") return "next";
-  if (direction === "down") return "previous";
-  if (direction === "left") return "skip";
-  return "save";
-}
+const PANELS: FlowPanel[] = ["project", "pitch", "people"];
+
+export type KeyGesture =
+  | { kind: "deck"; action: "next" | "previous" }
+  | { kind: "panel"; direction: "left" | "right" };
 
 export function gestureFromDrag(
   offset: { x: number; y: number },
@@ -36,18 +36,23 @@ export function gestureFromWheel(
   return deltaY > 0 ? "up" : "down";
 }
 
-export function gestureFromKey(key: string): PitchFlowAction | null {
-  if (key === "ArrowUp") return "next";
-  if (key === "ArrowDown") return "previous";
-  if (key === "ArrowLeft") return "skip";
-  if (key === "ArrowRight") return "save";
-  if (key === "Enter") return "pledge";
+export function gestureFromKey(key: string): KeyGesture | null {
+  if (key === "ArrowUp") return { kind: "deck", action: "next" };
+  if (key === "ArrowDown") return { kind: "deck", action: "previous" };
+  if (key === "ArrowLeft") return { kind: "panel", direction: "left" };
+  if (key === "ArrowRight") return { kind: "panel", direction: "right" };
   return null;
 }
 
-export function indexAfter(index: number, length: number, action: PitchFlowAction): number {
+/** Left steps toward the project. Right steps toward the people. */
+export function stepPanel(current: FlowPanel, direction: "left" | "right"): FlowPanel {
+  const index = PANELS.indexOf(current);
+  const next = direction === "left" ? index - 1 : index + 1;
+  return PANELS[Math.max(0, Math.min(PANELS.length - 1, next))];
+}
+
+export function indexAfter(index: number, length: number, action: "next" | "previous"): number {
   if (length <= 0) return 0;
   if (action === "previous") return (index - 1 + length) % length;
-  if (action === "next" || action === "skip" || action === "save") return (index + 1) % length;
-  return index;
+  return (index + 1) % length;
 }

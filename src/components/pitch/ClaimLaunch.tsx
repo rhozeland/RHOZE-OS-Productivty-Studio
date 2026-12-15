@@ -18,7 +18,7 @@ import {
 const Row = ({ label, value }: { label: string; value: string | null }) => (
   <div className="border-t border-[#231F20]/10 py-3">
     <dt className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">{label}</dt>
-    <dd className="mt-1 text-base font-light leading-relaxed text-[#231F20]">{value || "Not included in the handoff"}</dd>
+    <dd className="mt-1 text-base font-light leading-relaxed text-[#231F20]">{value || "Not included"}</dd>
   </div>
 );
 
@@ -47,13 +47,13 @@ const ClaimLaunch = ({ draft }: { draft: HandoffDraft }) => {
     <article className="relative">
       <div aria-hidden className="pointer-events-none absolute -left-16 -top-10 h-48 w-48 rounded-full bg-[#F24CAE]/35 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -right-10 top-24 h-40 w-40 rounded-full bg-[#7CD5F0]/45 blur-3xl" />
-      <p className="relative text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/55">From rhozeland.com · Part 1 to Part 2</p>
+      <p className="relative text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/55">From rhozeland.com</p>
       <h1 className="relative mt-3 max-w-3xl text-4xl font-medium tracking-tight text-[#231F20] sm:text-5xl">
         Claim & launch your project in RhozeOS
       </h1>
       <p className="relative mt-4 max-w-2xl text-base font-light leading-relaxed text-[#231F20]/75">
-        Rhozeland sent this project across. Review the details, then open it in the Pitch Room.
-        The creative house portfolio stays on{" "}
+        Rhozeland sent this project over. Review the details, then open it in Pitch.
+        The portfolio stays at{" "}
         <a href="https://www.rhozeland.com" className="underline decoration-[#F24CAE] underline-offset-4">rhozeland.com</a>.
       </p>
 
@@ -66,7 +66,7 @@ const ClaimLaunch = ({ draft }: { draft: HandoffDraft }) => {
         ) : (
           <div className="relative overflow-hidden rounded-[1.7rem] rz-liquid p-8">
             <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_60%_at_100%_0%,#F24CAE55,transparent_60%),radial-gradient(70%_50%_at_0%_100%,#7CD5F066,transparent_60%)]" />
-            <p className="relative text-sm font-light text-[#231F20]/70">No cover came with the handoff. The project details are on the right.</p>
+            <p className="relative text-sm font-light text-[#231F20]/70">No cover yet. The project details are on the right.</p>
           </div>
         )}
 
@@ -99,11 +99,11 @@ const ClaimLaunch = ({ draft }: { draft: HandoffDraft }) => {
           </button>
           {held && (
             <p role="status" className="mt-3 text-sm font-light text-[#231F20]/75">
-              You're signed in. These details stay on this screen until rhozeland.com publishes the handoff.
+              You're signed in. These details stay on this screen until rhozeland.com publishes this project.
             </p>
           )}
           <Link to="/pitch" className="mt-4 inline-flex min-h-11 items-center text-sm font-medium text-[#231F20]/70">
-            Browse the Pitch Room <ArrowUpRight className="ml-1 h-4 w-4" />
+            Browse pitches <ArrowUpRight className="ml-1 h-4 w-4" />
           </Link>
         </div>
       </div>

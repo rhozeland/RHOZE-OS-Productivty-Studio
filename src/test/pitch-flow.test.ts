@@ -1,20 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
-  actionForDirection,
   gestureFromDrag,
   gestureFromKey,
   gestureFromWheel,
   indexAfter,
+  stepPanel,
 } from "@/lib/pitch-flow";
 
 describe("pitch flow gestures", () => {
-  it("maps swipes to next, previous, skip, and save", () => {
-    expect(actionForDirection("up")).toBe("next");
-    expect(actionForDirection("down")).toBe("previous");
-    expect(actionForDirection("left")).toBe("skip");
-    expect(actionForDirection("right")).toBe("save");
-  });
-
   it("reads a drag by the stronger axis", () => {
     expect(gestureFromDrag({ x: 10, y: -100 })).toBe("up");
     expect(gestureFromDrag({ x: 4, y: 90 })).toBe("down");
@@ -28,20 +21,27 @@ describe("pitch flow gestures", () => {
     expect(gestureFromWheel(0, -40)).toBe("down");
     expect(gestureFromWheel(50, 4)).toBe("right");
     expect(gestureFromWheel(-50, 2)).toBe("left");
-    expect(gestureFromKey("ArrowUp")).toBe("next");
-    expect(gestureFromKey("ArrowDown")).toBe("previous");
-    expect(gestureFromKey("ArrowLeft")).toBe("skip");
-    expect(gestureFromKey("ArrowRight")).toBe("save");
-    expect(gestureFromKey("Enter")).toBe("pledge");
+    expect(gestureFromKey("ArrowUp")).toEqual({ kind: "deck", action: "next" });
+    expect(gestureFromKey("ArrowDown")).toEqual({ kind: "deck", action: "previous" });
+    expect(gestureFromKey("ArrowLeft")).toEqual({ kind: "panel", direction: "left" });
+    expect(gestureFromKey("ArrowRight")).toEqual({ kind: "panel", direction: "right" });
+    expect(gestureFromKey("Enter")).toBeNull();
     expect(gestureFromKey("a")).toBeNull();
   });
 
-  it("advances on next, skip, and save, and wraps the deck", () => {
+  it("steps left to the project and right to the people", () => {
+    expect(stepPanel("pitch", "left")).toBe("project");
+    expect(stepPanel("pitch", "right")).toBe("people");
+    expect(stepPanel("project", "left")).toBe("project");
+    expect(stepPanel("people", "right")).toBe("people");
+    expect(stepPanel("project", "right")).toBe("pitch");
+    expect(stepPanel("people", "left")).toBe("pitch");
+  });
+
+  it("wraps the deck on next and previous", () => {
     expect(indexAfter(0, 3, "next")).toBe(1);
-    expect(indexAfter(0, 3, "skip")).toBe(1);
-    expect(indexAfter(2, 3, "save")).toBe(0);
+    expect(indexAfter(2, 3, "next")).toBe(0);
     expect(indexAfter(0, 3, "previous")).toBe(2);
-    expect(indexAfter(1, 3, "pledge")).toBe(1);
     expect(indexAfter(4, 0, "next")).toBe(0);
   });
 });

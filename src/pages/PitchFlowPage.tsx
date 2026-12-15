@@ -1,158 +1,464 @@
 /**
- * Flow is a full-height pitch deck on the light canvas.
- * The card slides up. A drag has weight: it tilts, then commits or springs back.
+ * Flow Mode: one card. Up and down change the pitch. Left is the project.
+ * Right is the people. Double tap likes. Crypto stays off this card.
  */
-import { useCallback, useEffect, useState, type ReactNode, type WheelEvent } from "react";
-import { Link } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState, type ReactNode, type WheelEvent } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
-import { ArrowDown, ArrowUp, Heart, X } from "lucide-react";
-import PledgeSheet from "@/components/pitch/PledgeSheet";
+import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Heart, Share2, UserRound } from "lucide-react";
+import { FlowViewToggle } from "@/components/pitch/FlowViewToggle";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
+import PledgeSheet from "@/components/pitch/PledgeSheet";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
-import { useAuthGate } from "@/components/AuthGateDialog";
 import { formatCad } from "@/lib/backer-format";
-import { listLivePitches, listMilestones, listProgress, listSavedIds, savePitch, type PitchRow } from "@/lib/pitch-db";
-import { gestureFromDrag, gestureFromKey, gestureFromWheel, indexAfter, type PitchFlowAction } from "@/lib/pitch-flow";
-import { topReward } from "@/lib/pitch-milestones";
-import { daysLeftLabel, progressPercent } from "@/lib/pitch-status";
 import { spring } from "@/lib/motion";
+import {
+  followerCounts,
+  likeCounts,
+  listFlowPeople,
+  listLivePitches,
+  listMilestones,
+  listMyFollowIds,
+  listMyLikeIds,
+  listProgress,
+  listReceipts,
+  listSavedIds,
+  listUpdates,
+  savePitch,
+  setFollow,
+  setPitchLike,
+  unsavePitch,
+  type FlowPerson,
+  type PitchRow,
+} from "@/lib/pitch-db";
+import {
+  gestureFromDrag,
+  gestureFromKey,
+  gestureFromWheel,
+  indexAfter,
+  stepPanel,
+  type FlowPanel,
+} from "@/lib/pitch-flow";
+import { showcaseProject } from "@/lib/rhozeland-projects";
 
-const PitchFlowPage = () => {
+const PANELS: { id: FlowPanel; label: string }[] = [
+  { id: "project", label: "Project" },
+  { id: "pitch", label: "Pitch" },
+  { id: "people", label: "People" },
+];
+
+const PHASE: Record<string, string> = {
+  planned: "Planned",
+  in_progress: "In progress",
+  delivered: "Delivered",
+  verified: "Verified",
+};
+
+const GATE_COPY = {
+  like: "Sign in to like this pitch.",
+  follow: "Sign in to follow.",
+  save: "Sign in to save this pitch.",
+};
+
+type Gate = keyof typeof GATE_COPY;
+type Slide = "left" | "right" | "up" | "down";
+
+const ENTER: Record<Slide, { x: number; y: number }> = {
+  left: { x: 72, y: 0 },
+  right: { x: -72, y: 0 },
+  up: { x: 0, y: 64 },
+  down: { x: 0, y: -64 },
+};
+
+const EXIT: Record<Slide, { x: number; y: number }> = {
+  left: { x: -72, y: 0 },
+  right: { x: 72, y: 0 },
+  up: { x: 0, y: -64 },
+  down: { x: 0, y: 64 },
+};
+
+function proofHref(slug: string): string | null {
+  const project = showcaseProject(slug.replace(/-demo$/, ""));
+  return project?.solscan || null;
+}
+
+const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
   const { user } = useAuth();
-  const { requireAuth } = useAuthGate();
+  const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
   const [index, setIndex] = useState(0);
+  const [panel, setPanel] = useState<FlowPanel>("pitch");
+  const [slide, setSlide] = useState<Slide>("up");
   const [pledgeOpen, setPledgeOpen] = useState(false);
+  const [gate, setGate] = useState<Gate | null>(null);
+  const [burst, setBurst] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [note, setNote] = useState("");
+  const lock = useRef(0);
+  const lastTap = useRef(0);
+  const jumped = useRef("");
   const x = useMotionValue(0);
-  const rotate = useTransform(x, [-220, 220], [-8, 8]);
+  const rotate = useTransform(x, [-180, 180], [-5, 5]);
+
   const pitches = useQuery({ queryKey: ["pitch-flow"], queryFn: listLivePitches, retry: false });
-  const deck = pitches.data ?? [];
-  const saved = useQuery({ queryKey: ["pitch-saved", user?.id], queryFn: listSavedIds, enabled: !!user });
+  // Cozal is the flagship tour, so it leads the deck.
+  const deck = [...(pitches.data ?? [])].sort((a, b) => Number(b.slug.toLowerCase().includes("cozal")) - Number(a.slug.toLowerCase().includes("cozal")));
   const pitch = deck.length ? deck[((index % deck.length) + deck.length) % deck.length] : null;
+  const ids = deck.map((item) => item.id).join(",");
+
   const progress = useQuery({
-    queryKey: ["pitch-flow-progress", deck.map((item) => item.id).join(",")],
-    enabled: !!pitches.data?.length,
+    queryKey: ["pitch-flow-progress", ids],
+    enabled: deck.length > 0,
     queryFn: () => listProgress(deck.map((item) => item.id)),
   });
   const milestones = useQuery({
     queryKey: ["pitch-flow-milestones", pitch?.id],
-    enabled: !!pitch && !!pitches.data?.length,
+    enabled: !!pitch,
     queryFn: () => listMilestones(pitch!.id),
   });
-  const phases = (milestones.data ?? []).map((item) => ({
-    phase: item.phase,
-    title: item.title,
-    status: item.status,
-    sortOrder: item.sort_order,
-  }));
+  const updates = useQuery({
+    queryKey: ["pitch-flow-updates", pitch?.id],
+    enabled: !!pitch,
+    queryFn: () => listUpdates(pitch!.id),
+  });
+  const receipts = useQuery({
+    queryKey: ["pitch-flow-receipts", pitch?.id],
+    enabled: !!pitch,
+    queryFn: () => listReceipts(pitch!.id),
+  });
+  const people = useQuery({
+    queryKey: ["pitch-flow-people", pitch?.id],
+    enabled: !!pitch,
+    queryFn: () => listFlowPeople(pitch!),
+  });
+  const likes = useQuery({
+    queryKey: ["pitch-like-counts", ids],
+    enabled: deck.length > 0,
+    queryFn: () => likeCounts(deck.map((item) => item.id)),
+  });
+  const mine = useQuery({
+    queryKey: ["pitch-my-likes", user?.id],
+    enabled: !!user,
+    queryFn: listMyLikeIds,
+  });
+  const saved = useQuery({
+    queryKey: ["pitch-saved", user?.id],
+    enabled: !!user,
+    queryFn: listSavedIds,
+  });
+  const followed = useQuery({
+    queryKey: ["pitch-my-follows", user?.id],
+    enabled: !!user,
+    queryFn: listMyFollowIds,
+  });
+  const personIds = (people.data ?? []).map((person) => person.userId).filter(Boolean).join(",");
+  const followers = useQuery({
+    queryKey: ["pitch-follower-counts", personIds],
+    enabled: personIds.length > 0,
+    queryFn: () => followerCounts(personIds.split(",")),
+  });
 
-  const act = useCallback((action: PitchFlowAction) => {
-    if (!pitch) return;
-    if (action === "pledge") {
-      setPledgeOpen(true);
-      return;
+  useEffect(() => {
+    const requested = new URLSearchParams(location.search).get("pitch");
+    if (!requested || !deck.length || jumped.current === requested) return;
+    const found = deck.findIndex((item) => item.id === requested);
+    if (found >= 0) {
+      jumped.current = requested;
+      setIndex(found);
+      setPanel("pitch");
     }
-    if (action === "save") {
-      if (!user) {
-        requireAuth("Sign in to save a pitch.");
-        return;
-      }
-      void savePitch(user.id, pitch.id).then(() => queryClient.invalidateQueries({ queryKey: ["pitch-saved"] }));
-    }
+  }, [deck, location.search]);
+
+  const goDeck = useCallback((action: "next" | "previous") => {
+    setSlide(action === "next" ? "up" : "down");
     setIndex((current) => indexAfter(current, deck.length, action));
-  }, [deck.length, pitch, queryClient, requireAuth, user]);
+  }, [deck.length]);
+
+  const goPanel = useCallback((direction: "left" | "right") => {
+    setSlide(direction);
+    setPanel((current) => stepPanel(current, direction));
+  }, []);
+
+  const act = useCallback((direction: "up" | "down" | "left" | "right") => {
+    const now = Date.now();
+    if (now - lock.current < 380) return;
+    lock.current = now;
+    if (direction === "up") goDeck("next");
+    else if (direction === "down") goDeck("previous");
+    else goPanel(direction);
+  }, [goDeck, goPanel]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (pledgeOpen || gate) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
-      const action = gestureFromKey(event.key);
-      if (!action) return;
+      const gesture = gestureFromKey(event.key);
+      if (!gesture) return;
       event.preventDefault();
-      act(action);
+      act(gesture.kind === "deck" ? (gesture.action === "next" ? "up" : "down") : gesture.direction);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [act]);
+  }, [act, gate, pledgeOpen]);
 
   const onWheel = (event: WheelEvent) => {
-    if (pledgeOpen) return;
+    if (pledgeOpen || gate) return;
+    const scrolling = (event.target as HTMLElement).closest("[data-panel-scroll]");
+    if (scrolling && Math.abs(event.deltaY) >= Math.abs(event.deltaX)) return;
     const direction = gestureFromWheel(event.deltaX, event.deltaY, 48);
-    if (!direction) return;
-    act(direction === "up" ? "next" : direction === "down" ? "previous" : direction === "left" ? "skip" : "save");
+    if (direction) act(direction);
   };
 
   const onDragEnd = (_event: unknown, info: PanInfo) => {
-    const direction = gestureFromDrag(info.offset, 90);
     x.set(0);
-    if (!direction) return;
-    act(direction === "up" ? "next" : direction === "down" ? "previous" : direction === "left" ? "skip" : "save");
+    const direction = gestureFromDrag(info.offset, 70);
+    if (direction) act(direction);
+  };
+
+  const requireUser = (reason: Gate) => {
+    if (user) return true;
+    setGate(reason);
+    return false;
+  };
+
+  const toggleLike = async (forceOn = false) => {
+    if (!pitch || !requireUser("like")) return;
+    const on = forceOn ? true : !mine.data?.has(pitch.id);
+    if (forceOn && mine.data?.has(pitch.id)) {
+      setBurst(true);
+      window.setTimeout(() => setBurst(false), 700);
+      return;
+    }
+    setNote("");
+    if (on) setBurst(true);
+    try {
+      await setPitchLike(user!.id, pitch.id, on);
+      await queryClient.invalidateQueries({ queryKey: ["pitch-my-likes"] });
+      await queryClient.invalidateQueries({ queryKey: ["pitch-like-counts"] });
+    } catch {
+      setNote("Couldn't save that like.");
+    } finally {
+      window.setTimeout(() => setBurst(false), 700);
+    }
+  };
+
+  const toggleSave = async () => {
+    if (!pitch || !requireUser("save")) return;
+    setNote("");
+    try {
+      if (saved.data?.has(pitch.id)) await unsavePitch(pitch.id);
+      else await savePitch(user!.id, pitch.id);
+      await queryClient.invalidateQueries({ queryKey: ["pitch-saved"] });
+    } catch {
+      setNote("Couldn't save this pitch.");
+    }
+  };
+
+  const toggleFollow = async (personId: string) => {
+    if (!personId || !requireUser("follow")) return;
+    setNote("");
+    try {
+      await setFollow(user!.id, personId, !followed.data?.has(personId));
+      await queryClient.invalidateQueries({ queryKey: ["pitch-my-follows"] });
+      await queryClient.invalidateQueries({ queryKey: ["pitch-follower-counts"] });
+    } catch {
+      setNote("Couldn't update that follow.");
+    }
+  };
+
+  const share = async () => {
+    if (!pitch) return;
+    const url = `${window.location.origin}/pitch/${pitch.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setNote(url);
+    }
+  };
+
+  const onCoverClick = () => {
+    const now = Date.now();
+    if (now - lastTap.current < 280) void toggleLike(true);
+    lastTap.current = now;
   };
 
   const raised = pitch ? progress.data?.get(pitch.id)?.total_pledged ?? 0 : 0;
+  const creator = people.data?.[0];
+  const here = `${location.pathname}${location.search}`;
 
   return (
     <main
       className="relative -mx-4 -mt-4 flex h-[calc(100dvh-8.75rem)] flex-col overflow-hidden bg-[#F4F6F7] text-[#231F20] md:-mx-8 md:h-[calc(100dvh-4.5rem)]"
       onWheel={onWheel}
+      data-flow-panel={panel}
     >
       <div className="pointer-events-none absolute -left-24 top-8 h-64 w-64 rounded-full bg-[#F24CAE]/20 blur-3xl" />
       <div className="pointer-events-none absolute -right-10 bottom-8 h-64 w-64 rounded-full bg-[#7CD5F0]/30 blur-3xl" />
-      <header className="relative flex shrink-0 items-center justify-between px-4 py-3 md:px-8">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/60">Flow</p>
-        <Link to="/pitch" aria-label="Pitch Room" className="text-[11px] font-medium uppercase tracking-[0.18em]">Room</Link>
+      <header className="relative shrink-0 px-4 py-3 md:px-8">
+        <FlowViewToggle view="flow" onChange={(next) => { if (next === "grid") onGrid(); }} />
       </header>
       <div className="relative min-h-0 flex-1 px-3 pb-3 md:px-6">
         {pitches.isError && <p className="px-3 text-sm">Pitches could not load. Try again.</p>}
         {pitches.isSuccess && deck.length === 0 && <p className="px-3 text-sm">No pitches yet.</p>}
-        <AnimatePresence mode="wait">
-          {pitch && (
-            <motion.article
-              key={pitch.id}
-              style={{ x, rotate }}
-              drag
-              dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
-              dragElastic={0.7}
-              onDragEnd={onDragEnd}
-              initial={{ opacity: 0, y: 48 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -80 }}
-              transition={spring}
-              className="relative mx-auto h-full max-w-[460px] cursor-grab overflow-hidden rounded-[28px] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.45)] ring-1 ring-white active:cursor-grabbing"
-            >
-              <PitchFace
-                pitch={pitch}
-                raised={raised}
-                phases={phases}
+        {pitch && (
+          <motion.article
+            style={{ x, rotate }}
+            drag={panel === "pitch"}
+            dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
+            dragElastic={0.35}
+            onDragEnd={onDragEnd}
+            className="relative mx-auto h-full max-w-[460px] cursor-grab overflow-hidden rounded-[28px] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.45)] ring-1 ring-white active:cursor-grabbing"
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              <motion.div
+                key={`${pitch.id}-${panel}`}
+                initial={{ ...ENTER[slide], opacity: 0 }}
+                animate={{ x: 0, y: 0, opacity: 1 }}
+                exit={{ ...EXIT[slide], opacity: 0 }}
+                transition={spring}
+                className="absolute inset-0"
+              >
+                {panel === "pitch" && (
+                  <PitchFace
+                    pitch={pitch}
+                    creator={creator}
+                    burst={burst}
+                    onCoverClick={onCoverClick}
+                    onPeople={() => { setSlide("right"); setPanel("people"); }}
+                  />
+                )}
+                {panel === "project" && (
+                  <ProjectFace
+                    pitch={pitch}
+                    raised={raised}
+                    phases={(milestones.data ?? []).map((item) => ({ phase: item.phase, title: item.title, status: item.status, sortOrder: item.sort_order, amountCad: item.amount_cad }))}
+                    updates={updates.data ?? []}
+                    receipts={receipts.data ?? []}
+                    proof={proofHref(pitch.slug)}
+                    onSwipe={goPanel}
+                  />
+                )}
+                {panel === "people" && (
+                  <PeopleFace
+                    people={people.data ?? []}
+                    followed={followed.data}
+                    counts={followers.data}
+                    onFollow={(id) => { void toggleFollow(id); }}
+                    onSwipe={goPanel}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center">
+              <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/75 px-3 py-2 shadow-sm ring-1 ring-white backdrop-blur-md" role="tablist" aria-label="Card panels">
+                {PANELS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={panel === item.id}
+                    aria-label={item.label}
+                    onPointerDown={(event) => event.stopPropagation()}
+                    onClick={() => { setSlide(item.id === "project" ? "left" : item.id === "people" ? "right" : "up"); setPanel(item.id); }}
+                    className="grid place-items-center"
+                  >
+                    <span className={`block rounded-full ${panel === item.id ? "h-2 w-2 bg-[#231F20]" : "h-1.5 w-1.5 bg-[#231F20]/30"}`} />
+                  </button>
+                ))}
+                <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#231F20]/70">
+                  {PANELS.find((item) => item.id === panel)?.label}
+                </span>
+              </div>
+            </div>
+
+            <EdgeButtons onDeck={goDeck} onPanel={goPanel} />
+
+            {panel === "pitch" && (
+              <ActionRail
+                liked={!!mine.data?.has(pitch.id)}
+                likeCount={likes.data?.get(pitch.id) ?? 0}
+                following={!!creator && !!followed.data?.has(creator.userId)}
                 saved={!!saved.data?.has(pitch.id)}
-                onPledge={() => act("pledge")}
-                onSave={() => act("save")}
-                onSkip={() => act("skip")}
-                onNext={() => act("next")}
-                onPrevious={() => act("previous")}
+                copied={copied}
+                onLike={() => { void toggleLike(false); }}
+                onFollow={() => { if (creator) void toggleFollow(creator.userId); }}
+                onSave={() => { void toggleSave(); }}
+                onShare={() => { void share(); }}
+                onPledge={() => setPledgeOpen(true)}
               />
-            </motion.article>
-          )}
-        </AnimatePresence>
+            )}
+          </motion.article>
+        )}
+        {note && <p className="mt-2 text-center text-xs text-[#231F20]/70">{note}</p>}
       </div>
+
       {pitch && (
         <PledgeSheet open={pledgeOpen} onOpenChange={setPledgeOpen} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
       )}
+      <Sheet open={!!gate} onOpenChange={(open) => { if (!open) setGate(null); }}>
+        <SheetContent side="bottom" className="mx-auto max-w-md rounded-t-3xl">
+          <SheetHeader>
+            <SheetTitle className="font-display text-2xl">{gate ? GATE_COPY[gate] : "Sign in"}</SheetTitle>
+            <SheetDescription>It's free, and you'll come back to this card.</SheetDescription>
+          </SheetHeader>
+          <Button type="button" className="mt-6 w-full rounded-full" onClick={() => navigate(`/auth?redirect=${encodeURIComponent(here)}`)}>
+            Sign in
+          </Button>
+        </SheetContent>
+      </Sheet>
     </main>
   );
 };
 
-function GlassIcon({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+function EdgeButtons({
+  onDeck,
+  onPanel,
+}: {
+  onDeck: (action: "next" | "previous") => void;
+  onPanel: (direction: "left" | "right") => void;
+}) {
+  const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
+  return (
+    <>
+      <GlassButton className="absolute left-3 top-1/2 z-20 hidden -translate-y-1/2 md:grid" label="Project" onClick={() => onPanel("left")} onPointerDown={stop}>
+        <ChevronLeft className="h-5 w-5" />
+      </GlassButton>
+      <GlassButton className="absolute right-3 top-1/2 z-20 hidden -translate-y-1/2 md:grid" label="People" onClick={() => onPanel("right")} onPointerDown={stop}>
+        <ChevronRight className="h-5 w-5" />
+      </GlassButton>
+      {/* Up is next, matching a swipe up. Inset so the arrows clear the story text. */}
+      <div className="absolute bottom-24 right-3 z-20 hidden flex-col gap-2 md:flex">
+        <GlassButton label="Next pitch" onClick={() => onDeck("next")} onPointerDown={stop}><ChevronUp className="h-5 w-5" /></GlassButton>
+        <GlassButton label="Previous pitch" onClick={() => onDeck("previous")} onPointerDown={stop}><ChevronDown className="h-5 w-5" /></GlassButton>
+      </div>
+    </>
+  );
+}
+
+function GlassButton({
+  label, onClick, onPointerDown, className = "", children,
+}: {
+  label: string;
+  onClick: () => void;
+  onPointerDown: (event: { stopPropagation: () => void }) => void;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
       aria-label={label}
-      onClick={(event) => {
-        event.stopPropagation();
-        onClick();
-      }}
-      className="grid h-12 w-12 place-items-center rounded-full bg-white/70 text-[#231F20] shadow-[0_10px_30px_-18px_rgba(35,31,32,0.55)] ring-1 ring-white backdrop-blur-md"
+      onPointerDown={onPointerDown}
+      onClick={(event) => { event.stopPropagation(); onClick(); }}
+      className={`grid h-11 w-11 place-items-center rounded-full bg-white/75 text-[#231F20] shadow-sm ring-1 ring-white backdrop-blur-md ${className}`}
     >
       {children}
     </button>
@@ -160,69 +466,302 @@ function GlassIcon({ label, onClick, children }: { label: string; onClick: () =>
 }
 
 function PitchFace({
-  pitch,
-  raised,
-  phases,
-  saved,
-  onPledge,
-  onSave,
-  onSkip,
-  onNext,
-  onPrevious,
+  pitch, creator, burst, onCoverClick, onPeople,
 }: {
   pitch: PitchRow;
-  raised: number;
-  phases: { phase: string; title: string; status: string; sortOrder: number }[];
-  saved: boolean;
-  onPledge: () => void;
-  onSave: () => void;
-  onSkip: () => void;
-  onNext: () => void;
-  onPrevious: () => void;
+  creator: FlowPerson | undefined;
+  burst: boolean;
+  onCoverClick: () => void;
+  onPeople: () => void;
 }) {
-  const reward = topReward(pitch.rewards.map((item) => ({ name: item.name, minCad: item.min_cad })));
-  const pct = progressPercent(raised, pitch.goal_cad);
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full" onClick={onCoverClick}>
       {pitch.cover ? (
         <img src={pitch.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_45%),linear-gradient(145deg,#F24CAE,#7CD5F0)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_42%),linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
       )}
-      <button type="button" className="absolute inset-0" aria-label={`Back ${pitch.title}`} onClick={onPledge} />
-      <div className="absolute inset-x-0 bottom-0 bg-white/72 px-4 pb-4 pt-5 backdrop-blur-xl">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">{pitch.creator_name || "Rhozeland"}</p>
-        <h1 className="mt-1 font-display text-[1.7rem] font-medium leading-[1.05] tracking-[-0.03em]">{pitch.title}</h1>
-        <div className="mt-3 h-[3px] overflow-hidden rounded-full bg-[#231F20]/10">
-          <div className="h-full rounded-full bg-[#F24CAE]" style={{ width: `${pct}%` }} />
-        </div>
-        <p className="mt-2 text-xs font-light tabular-nums text-[#231F20]/70">
-          {formatCad(raised)} of {formatCad(pitch.goal_cad)} · {daysLeftLabel(pitch.deadline)}
-        </p>
-        {reward && <p className="mt-1 text-xs font-light">Top reward · {reward}</p>}
-        <div className="mt-3"><MilestoneBar milestones={phases} /></div>
-        <div className="mt-4 flex items-center justify-between gap-2">
-          <div className="flex gap-2">
-            <GlassIcon label="Previous" onClick={onPrevious}><ArrowDown className="h-5 w-5" /></GlassIcon>
-            <GlassIcon label="Skip" onClick={onSkip}><X className="h-5 w-5" /></GlassIcon>
-            <GlassIcon label="Save pitch" onClick={onSave}>
-              <Heart className={`h-5 w-5 ${saved ? "fill-[#F24CAE] text-[#F24CAE]" : ""}`} />
-            </GlassIcon>
-            <GlassIcon label="Next" onClick={onNext}><ArrowUp className="h-5 w-5" /></GlassIcon>
-          </div>
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onPledge();
-            }}
-            className="h-12 shrink-0 rounded-full bg-[#231F20] px-5 text-sm font-medium text-white"
+      <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#231F20]/55 to-transparent" />
+      <button
+        type="button"
+        className="absolute left-4 top-16 z-10 flex max-w-[70%] items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 text-left shadow-sm ring-1 ring-white backdrop-blur-md"
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => { event.stopPropagation(); onPeople(); }}
+      >
+        <Avatar person={creator} name={creator?.name || pitch.creator_name || "Rhozeland"} />
+        <span className="truncate text-sm font-medium">{creator?.name || pitch.creator_name || "Rhozeland"}</span>
+      </button>
+      <h1 className="absolute inset-x-5 bottom-24 font-display text-4xl font-medium leading-[0.95] tracking-tight text-white">
+        {pitch.title}
+      </h1>
+      <AnimatePresence>
+        {burst && (
+          <motion.div
+            initial={{ scale: 0.5, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            exit={{ scale: 1.35, opacity: 0 }}
+            transition={spring}
+            className="pointer-events-none absolute inset-0 grid place-items-center"
           >
-            Back this
-          </button>
+            <Heart className="h-20 w-20 fill-[#F24CAE] text-[#F24CAE] drop-shadow" />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function ActionRail({
+  liked, likeCount, following, saved, copied, onLike, onFollow, onSave, onShare, onPledge,
+}: {
+  liked: boolean;
+  likeCount: number;
+  following: boolean;
+  saved: boolean;
+  copied: boolean;
+  onLike: () => void;
+  onFollow: () => void;
+  onSave: () => void;
+  onShare: () => void;
+  onPledge: () => void;
+}) {
+  const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
+  return (
+    <div className="absolute inset-x-3 bottom-3 z-20 flex items-center gap-2 rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-white backdrop-blur-xl">
+      <RailButton label={`Like, ${likeCount}`} onClick={onLike} onPointerDown={stop}>
+        <Heart className={`h-4 w-4 ${liked ? "fill-[#F24CAE] text-[#F24CAE]" : ""}`} />
+        <span className="tabular-nums">{likeCount}</span>
+      </RailButton>
+      <RailButton label={following ? "Following" : "Follow creator"} onClick={onFollow} onPointerDown={stop}>
+        <UserRound className={`h-4 w-4 ${following ? "text-[#F24CAE]" : ""}`} />
+      </RailButton>
+      <RailButton label={saved ? "Saved" : "Save"} onClick={onSave} onPointerDown={stop}>
+        <Bookmark className={`h-4 w-4 ${saved ? "fill-[#231F20]" : ""}`} />
+      </RailButton>
+      <RailButton label={copied ? "Link copied" : "Share"} onClick={onShare} onPointerDown={stop}>
+        <Share2 className="h-4 w-4" />
+      </RailButton>
+      <button
+        type="button"
+        onPointerDown={stop}
+        onClick={(event) => { event.stopPropagation(); onPledge(); }}
+        className="ml-auto h-11 shrink-0 rounded-full bg-[#231F20] px-4 text-sm font-medium text-white"
+      >
+        Back this
+      </button>
+    </div>
+  );
+}
+
+function RailButton({
+  label, onClick, onPointerDown, children,
+}: {
+  label: string;
+  onClick: () => void;
+  onPointerDown: (event: { stopPropagation: () => void }) => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onPointerDown={onPointerDown}
+      onClick={(event) => { event.stopPropagation(); onClick(); }}
+      className="inline-flex h-11 items-center gap-1 rounded-full px-2 text-sm text-[#231F20]"
+    >
+      {children}
+    </button>
+  );
+}
+
+function useSideSwipe(onSwipe: (direction: "left" | "right") => void) {
+  const start = useRef<{ x: number; y: number } | null>(null);
+  return {
+    onPointerDown: (event: { clientX: number; clientY: number; stopPropagation: () => void }) => {
+      event.stopPropagation();
+      start.current = { x: event.clientX, y: event.clientY };
+    },
+    onPointerUp: (event: { clientX: number; clientY: number }) => {
+      if (!start.current) return;
+      const direction = gestureFromDrag({ x: event.clientX - start.current.x, y: event.clientY - start.current.y }, 64);
+      start.current = null;
+      if (direction === "left" || direction === "right") onSwipe(direction);
+    },
+  };
+}
+
+function ProjectFace({
+  pitch, raised, phases, updates, receipts, proof, onSwipe,
+}: {
+  pitch: PitchRow;
+  raised: number;
+  phases: { phase: string; title: string; status: string; sortOrder: number; amountCad: number | null }[];
+  updates: { id: string; body: string; created_at: string }[];
+  receipts: { id: string; amount_cad: number; proof: string; milestone_id: string }[];
+  proof: string | null;
+  onSwipe: (direction: "left" | "right") => void;
+}) {
+  const swipe = useSideSwipe(onSwipe);
+  return (
+    <div className="h-full bg-[radial-gradient(90%_50%_at_0%_0%,#F24CAE33,transparent_60%),radial-gradient(80%_50%_at_100%_100%,#7CD5F044,transparent_55%),linear-gradient(#F4F6F7,#F4F6F7)]">
+      <div data-panel-scroll className="h-full overflow-y-auto px-5 pb-8 pt-16 md:px-16" {...swipe}>
+        <div className="rounded-[24px] bg-white/70 p-5 shadow-sm ring-1 ring-white backdrop-blur-xl">
+          {pitch.slug.toLowerCase().includes("cozal") && (
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Flagship</p>
+          )}
+          <h2 className="mt-2 font-display text-3xl font-medium leading-tight">{pitch.title}</h2>
+          {pitch.slug.toLowerCase().includes("cozal") && (
+            <section className="mt-5">
+              <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Marketing included</h3>
+              <p className="mt-2 text-sm font-light leading-relaxed">{pitch.contribution || "Marketing for the live run is included."}</p>
+            </section>
+          )}
+          <section className="mt-5">
+            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Story</h3>
+            <p className="mt-2 text-sm font-light leading-relaxed">{pitch.story || pitch.summary || "No story yet."}</p>
+            {pitch.cultural_context && <p className="mt-3 text-sm font-light leading-relaxed">{pitch.cultural_context}</p>}
+            {pitch.contribution && !pitch.slug.toLowerCase().includes("cozal") && <p className="mt-3 text-sm font-light leading-relaxed">{pitch.contribution}</p>}
+          </section>
+          <section className="mt-6">
+            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Goal</h3>
+            <p className="mt-2 font-display text-4xl tabular-nums">{formatCad(pitch.goal_cad)}</p>
+            <p className="mt-1 text-sm tabular-nums text-[#231F20]/70">{formatCad(raised)} pledged</p>
+          </section>
+          <section className="mt-6">
+            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Phases</h3>
+            {phases.length > 0 ? (
+              <>
+                <div className="mt-3"><MilestoneBar milestones={phases} /></div>
+                <ul className="mt-4 space-y-2">
+                  {phases.map((item) => (
+                    <li key={`${item.phase}-${item.title}`} className="flex items-baseline justify-between gap-3 text-sm">
+                      <span>
+                        <span className="font-medium">{item.phase}</span>
+                        <span className="mt-0.5 block font-light text-[#231F20]/70">{item.title}</span>
+                      </span>
+                      <span className="shrink-0 text-right text-xs text-[#231F20]/55">
+                        {item.amountCad != null && <span className="block tabular-nums">{formatCad(item.amountCad)}</span>}
+                        {PHASE[item.status] || item.status}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : <p className="mt-2 text-sm font-light">No phases yet.</p>}
+          </section>
+          <section className="mt-6">
+            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Rewards</h3>
+            {pitch.rewards.length === 0 && <p className="mt-2 text-sm font-light">No rewards listed.</p>}
+            <ul className="mt-2 space-y-2">
+              {pitch.rewards.map((reward) => (
+                <li key={reward.name} className="text-sm">
+                  <p className="font-medium">{reward.name}</p>
+                  <p className="font-light text-[#231F20]/70">From {formatCad(reward.min_cad)}. {reward.description}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="mt-6">
+            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Updates</h3>
+            {updates.length === 0 && <p className="mt-2 text-sm font-light">No updates yet.</p>}
+            <ul className="mt-2 space-y-3">
+              {updates.map((update) => (
+                <li key={update.id} className="text-sm">
+                  <p className="font-light leading-relaxed">{update.body}</p>
+                  <p className="mt-1 text-xs text-[#231F20]/50">{new Date(update.created_at).toLocaleDateString("en-CA")}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+          <section className="mt-6">
+            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Completion receipts</h3>
+            {receipts.length === 0 && <p className="mt-2 text-sm font-light">No receipts yet.</p>}
+            <ul className="mt-2 space-y-3">
+              {receipts.map((receipt) => (
+                <li key={receipt.id} className="text-sm">
+                  <p className="tabular-nums">{formatCad(receipt.amount_cad)}</p>
+                  {receipt.proof.startsWith("/") ? (
+                    <img src={receipt.proof} alt="" className="mt-2 aspect-[4/3] w-full rounded-2xl object-cover" />
+                  ) : (
+                    <p className="mt-1 font-light text-[#231F20]/70">{receipt.proof}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+          {proof && (
+            <p className="mt-6 text-xs font-light text-[#231F20]/55">
+              On-chain proof. <a className="underline underline-offset-4" href={proof} target="_blank" rel="noreferrer">Open the record</a>
+            </p>
+          )}
         </div>
       </div>
     </div>
+  );
+}
+
+function PeopleFace({
+  people, followed, counts, onFollow, onSwipe,
+}: {
+  people: FlowPerson[];
+  followed: Set<string> | undefined;
+  counts: Map<string, number> | undefined;
+  onFollow: (id: string) => void;
+  onSwipe: (direction: "left" | "right") => void;
+}) {
+  const swipe = useSideSwipe(onSwipe);
+  return (
+    <div className="h-full bg-[radial-gradient(90%_50%_at_100%_0%,#7CD5F055,transparent_58%),radial-gradient(70%_40%_at_0%_100%,#FAE70444,transparent_55%),linear-gradient(#F4F6F7,#F4F6F7)]">
+      <div data-panel-scroll className="h-full overflow-y-auto px-5 pb-8 pt-16 md:px-16" {...swipe}>
+        <div className="space-y-3">
+          {people.length === 0 && <p className="rounded-[24px] bg-white/70 p-5 text-sm font-light ring-1 ring-white">No people listed yet.</p>}
+          {people.map((person) => {
+            const count = person.userId ? counts?.get(person.userId) ?? 0 : 0;
+            const on = !!person.userId && !!followed?.has(person.userId);
+            return (
+              <article key={person.key} className="rounded-[24px] bg-white/75 p-4 shadow-sm ring-1 ring-white backdrop-blur-xl">
+                <div className="flex items-start gap-3">
+                  <Avatar person={person} name={person.name} />
+                  <div className="min-w-0 flex-1">
+                    {person.href ? (
+                      <Link to={person.href} className="text-base font-medium underline-offset-4 hover:underline" onPointerDown={(event) => event.stopPropagation()}>{person.name}</Link>
+                    ) : (
+                      <p className="text-base font-medium">{person.name}</p>
+                    )}
+                    <p className="text-xs uppercase tracking-[0.14em] text-[#231F20]/50">{person.role}</p>
+                    {person.bio && <p className="mt-2 text-sm font-light leading-relaxed">{person.bio}</p>}
+                    <div className="mt-3 flex items-center gap-3">
+                      {person.userId && (
+                        <button
+                          type="button"
+                          onPointerDown={(event) => event.stopPropagation()}
+                          onClick={(event) => { event.stopPropagation(); onFollow(person.userId); }}
+                          className="h-9 rounded-full bg-[#231F20] px-3 text-xs font-medium text-white"
+                        >
+                          {on ? "Following" : "Follow"}
+                        </button>
+                      )}
+                      {count > 0 && <span className="text-xs tabular-nums text-[#231F20]/55">{count} followers</span>}
+                    </div>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Avatar({ person, name }: { person: FlowPerson | undefined; name: string }) {
+  if (person?.avatar) {
+    return <img src={person.avatar} alt="" className="h-9 w-9 rounded-full object-cover" />;
+  }
+  return (
+    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F24CAE]/30 text-sm font-medium">
+      {name.slice(0, 1).toUpperCase()}
+    </span>
   );
 }
 

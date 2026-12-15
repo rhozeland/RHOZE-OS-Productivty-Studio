@@ -26,8 +26,7 @@ import DirectoryPage from "@/pages/DirectoryPage";
 import ProjectShowcasePage from "@/pages/ProjectShowcasePage";
 import PitchCardPage from "@/pages/PitchCardPage";
 import PitchIntakePage from "@/pages/PitchIntakePage";
-import PitchRoomPage from "@/pages/PitchRoomPage";
-import PitchFlowPage from "@/pages/PitchFlowPage";
+import PitchPage from "@/pages/PitchPage";
 import MyPledgesPage from "@/pages/MyPledgesPage";
 import SmartboardDetailPage from "@/pages/SmartboardDetailPage";
 import LaunchHelperPage from "@/pages/LaunchHelperPage";
@@ -99,7 +98,8 @@ export const APP_ROUTES: AppRoute[] = [
   // Rhozeland distribution. rhozeland.com sends a project_id to these two URLs.
   { path: "/pitch/new", element: <PitchIntakePage /> },
   { path: "/pitch/pledges", element: <MyPledgesPage /> },
-  { path: "/pitch", element: <PitchRoomPage /> },
+  // Pitch opens in Flow Mode. The grid is a view on the same page.
+  { path: "/pitch", element: <PitchPage /> },
   { path: "/pitch/:projectId", element: <PitchCardPage /> },
   { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },
   { path: "/launch-helper", element: <LaunchHelperPage /> },
@@ -119,8 +119,9 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/purchases", element: <Navigate to="/credits?tab=activity" replace /> },
   { path: "/rewards", element: <Navigate to="/credits?tab=how" replace /> },
   { path: "/swaps", element: <SwapHistoryPage /> },
-  { path: "/flow", element: <PitchFlowPage /> },
-  { path: "/flow/*", element: <Navigate to="/flow" replace /> },
+  // Old Flow links land in Flow Mode on the Pitch tab.
+  { path: "/flow", element: <Navigate to="/pitch" replace /> },
+  { path: "/flow/*", element: <Navigate to="/pitch" replace /> },
   { path: "/launchpad", element: <Navigate to="/discover" replace /> },
   { path: "/launchpad/:id", element: <Navigate to="/discover" replace /> },
   { path: "/coin/:slug", element: <Navigate to="/discover" replace /> },

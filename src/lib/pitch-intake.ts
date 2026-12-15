@@ -52,6 +52,9 @@ export interface PitchDraft {
   revenueSharePct: string;
   note: string;
   tokenizeLater: boolean;
+  rewardTiers: { name: string; minCad: string; description: string }[];
+  sponsorPackages: { name: string; amountCad: string; deliverables: string }[];
+  investorOpen: boolean;
 }
 
 const PREFILL_KEY = "pitchIntakePrefill";
@@ -214,6 +217,9 @@ export function takePitchDraft(): PitchDraft | null {
       revenueSharePct: typeof parsed.revenueSharePct === "string" ? parsed.revenueSharePct : "",
       note: typeof parsed.note === "string" ? parsed.note : "",
       tokenizeLater: !!parsed.tokenizeLater,
+      rewardTiers: Array.isArray(parsed.rewardTiers) ? parsed.rewardTiers : [],
+      sponsorPackages: Array.isArray(parsed.sponsorPackages) ? parsed.sponsorPackages : [],
+      investorOpen: !!parsed.investorOpen,
     };
   } catch {
     return null;

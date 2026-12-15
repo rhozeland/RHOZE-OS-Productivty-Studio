@@ -15,7 +15,7 @@ const BackerShell = ({ children, hasPrice = false, wide = false }: { children: R
   const { pathname } = useLocation();
   const palette = projectPalette(projectId || "rhozeland-backer");
   const tabs = [
-    { label: "Pitch Room", icon: Image, to: "/pitch", active: pathname === "/pitch" || pathname.startsWith("/pitch/") },
+    { label: "Pitch", icon: Image, to: "/pitch", active: pathname === "/pitch" || pathname.startsWith("/pitch/") },
     { label: "Back", icon: HeartHandshake, to: projectId ? `/backer/${projectId}` : "/backer", active: pathname.startsWith("/backer") },
     { label: "Collab", icon: UsersRound, to: projectId ? `/collab/${projectId}` : "", active: pathname.startsWith("/collab/") },
   ];

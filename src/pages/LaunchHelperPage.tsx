@@ -509,7 +509,7 @@ const LaunchHelperPage = () => {
             <p className="mt-2 text-sm text-muted-foreground">{SUBTITLE}</p>
             <div className="rz-desk-empty mt-6 rounded-3xl border border-border/80 bg-card/90 px-6 py-10 text-center">
               <p className="text-base text-muted-foreground">No public projects yet.</p>
-              <Button asChild className="mt-5"><Link to="/pitch">Open the Pitch Room</Link></Button>
+              <Button asChild className="mt-5"><Link to="/pitch">Open Pitch</Link></Button>
             </div>
           </div>
         </BackerShell>

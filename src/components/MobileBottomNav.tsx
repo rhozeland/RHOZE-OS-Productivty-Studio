@@ -1,14 +1,13 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Flame, Presentation, Gem } from "lucide-react";
+import { FolderKanban, Home, Presentation, Gem } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Same four destinations as the sidebar. SmartBoards stays inside a project.
+// Same destinations as the sidebar. Pitch opens Flow Mode. No separate Flow tab.
 const TABS = [
   { label: "Home", icon: Home, path: "/home" },
-  { label: "Flow", icon: Flame, path: "/flow" },
   { label: "Pitch", icon: Presentation, path: "/pitch" },
   { label: "Directory", icon: Gem, path: "/directory" },
-  { label: "Projects", icon: Flame, path: "/projects" },
+  { label: "Projects", icon: FolderKanban, path: "/projects" },
 ];
 
 const MobileBottomNav = () => {

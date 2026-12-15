@@ -6,6 +6,9 @@ import type { MemberRow, MilestoneRow, PitchRow, ReceiptRow } from "@/lib/pitch-
 
 const CREATOR = "00000000-0000-4000-8000-00000000d3a0";
 
+/** Stable id for the Cozal house pitch, in the database and in this fallback. */
+export const COZAL_PITCH_ID = "33333333-3333-4333-8333-333333333333";
+
 export const HOUSE_PITCHES: PitchRow[] = [
   {
     id: "11111111-1111-4111-8111-111111111111",
@@ -51,49 +54,69 @@ export const HOUSE_PITCHES: PitchRow[] = [
     contribution: "The house built the room and keeps the archive.",
   },
   {
-    id: "33333333-3333-4333-8333-333333333333",
+    id: COZAL_PITCH_ID,
     creator_id: CREATOR,
-    slug: "cozal-catalog-demo",
-    title: "Cozal catalog",
-    summary: "Holy Water and the catalog pictures, made with Rhozeland in Toronto.",
+    slug: "cozal-live-run",
+    title: "Cozal: Live Run",
+    summary: "Cozal is taking his music on the road. Back a run of live shows across Ontario, with the marketing and content to grow every stop.",
     cover: "/projects/cozal/holy-water.jpg",
-    goal_cad: 8000,
-    deadline: "2027-03-01T23:59:59Z",
-    rewards: [{ name: "Catalog print", min_cad: 50, description: "A print from the catalog session.", limit: 30 }],
+    goal_cad: 10000,
+    deadline: "2027-02-13T23:59:59Z",
+    rewards: [
+      { name: "Supporter", min_cad: 15, description: "Your name in the recap credits, and early access to the recap film.", limit: null },
+      { name: "Front row", min_cad: 35, description: "A presale ticket to a show, plus Supporter perks.", limit: null },
+      { name: "Collector", min_cad: 75, description: "Signed merch and exclusive live recordings, plus Front row perks.", limit: null },
+      { name: "Inner circle", min_cad: 150, description: "A meet and greet at a show, plus everything above.", limit: null },
+    ],
     tokenize_interest: false,
     status: "live",
     is_demo: true,
     created_at: "2026-12-01T00:00:00Z",
     published_at: "2026-12-01T00:00:00Z",
-    creator_name: "Rhozeland",
-  },
-  {
-    id: "44444444-4444-4444-8444-444444444444",
-    creator_id: CREATOR,
-    slug: "ooak-session-demo",
-    title: "Ooak session",
-    summary: "Saint Flair West, The Mask, and At The Shop, produced with Rhozeland in Toronto.",
-    cover: "/projects/ooak/cover.jpg",
-    goal_cad: 15000,
-    deadline: "2027-08-01T23:59:59Z",
-    rewards: [{ name: "Session frame", min_cad: 75, description: "A frame from the session.", limit: 25 }],
-    tokenize_interest: false,
-    status: "live",
-    is_demo: true,
-    created_at: "2026-12-01T00:00:00Z",
-    published_at: "2026-12-01T00:00:00Z",
-    creator_name: "Rhozeland",
+    creator_name: "Cozal, Toronto, made with Rhozeland",
+    story: "Cozal has built his catalog with Rhozeland: Lisa, Oba Oba, Angels In The Snow, Holy Water, Sefra and My Greatest Gift Of Life, with Sefra past 100,000 YouTube views. The next step is the stage. This run funds the shows and the marketing behind them, so every performance reaches new fans and comes back as content.",
+    contribution: "Marketing for the run is included.",
   },
 ];
 
-function phase(pitchId: string, order: number, name: string, title: string, date: string, percent: number, status: string): MilestoneRow {
+export const COZAL_PACKAGES: { id: string; name: string; amount_cad: number; deliverables: string[] }[] = [
+  {
+    id: "33333333-3333-4333-8333-000000000501",
+    name: "Show partner",
+    amount_cad: 500,
+    deliverables: ["Logo on stage visuals at one show", "Shoutout from stage", "3 tagged posts"],
+  },
+  {
+    id: "33333333-3333-4333-8333-000000000502",
+    name: "Content partner",
+    amount_cad: 1500,
+    deliverables: ["Product placed in tour content", "One branded short", "6 months usage rights", "Reach report"],
+  },
+  {
+    id: "33333333-3333-4333-8333-000000000503",
+    name: "Presenting partner",
+    amount_cad: 3000,
+    deliverables: ["Presented by on all tour content", "Banner at every show", "Three branded shorts", "Reach report"],
+  },
+];
+
+function phase(
+  pitchId: string,
+  order: number,
+  name: string,
+  title: string,
+  date: string | null,
+  percent: number,
+  status: string,
+  amount: number | null = null,
+): MilestoneRow {
   return {
     id: `${pitchId.slice(0, 8)}-phase-${order}`,
     pitch_id: pitchId,
     phase: name,
     title,
     target_date: date,
-    amount_cad: null,
+    amount_cad: amount,
     percent_of_goal: percent,
     status,
     sort_order: order,
@@ -105,6 +128,11 @@ export const HOUSE_MILESTONES: MilestoneRow[] = [
   phase(HOUSE_PITCHES[0].id, 1, "Production", "Playable floors", "2027-03-01", 45, "in_progress"),
   phase(HOUSE_PITCHES[0].id, 2, "Release", "Public build", "2027-05-01", 25, "planned"),
   phase(HOUSE_PITCHES[0].id, 3, "Distribution", "House screenings", "2027-06-01", 15, "planned"),
+  phase(COZAL_PITCH_ID, 0, "Booking and routing", "Lock venues and dates, plan the route.", null, 15, "planned", 1500),
+  phase(COZAL_PITCH_ID, 1, "Rehearsal and show production", "Band rehearsals, live arrangements, stage visuals.", null, 25, "planned", 2500),
+  phase(COZAL_PITCH_ID, 2, "Marketing rollout and content", "Tour trailer, short-form content, paid promo in each city.", null, 30, "planned", 3000),
+  phase(COZAL_PITCH_ID, 3, "The shows", "Travel, crew and gear for each stop.", null, 25, "planned", 2500),
+  phase(COZAL_PITCH_ID, 4, "Recap release", "A live recap film and live recordings for backers.", null, 5, "planned", 500),
 ];
 
 export const HOUSE_MEMBERS: MemberRow[] = HOUSE_PITCHES.map((pitch) => ({

@@ -21,9 +21,12 @@ import {
   isFollowing,
   listMembers,
   listMilestones,
+  listInvestorInterest,
   listPitchPledges,
   listReceipts,
+  listSponsorRequests,
   listUpdates,
+  setSponsorStatus,
   markMilestoneDelivered,
   postUpdate,
   verifyMilestone,
@@ -102,7 +105,8 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
 
   return (
     <BackerShell hasPrice wide>
-      <p className="rz-desk-meta">{pitch.is_demo ? "House demo" : "Pitch"} · {daysLeftLabel(pitch.deadline)}</p>
+      {/* "Sample" is the customer word for a house demo pitch. */}
+      <p className="rz-desk-meta">{pitch.is_demo ? "Sample" : "Pitch"} · {daysLeftLabel(pitch.deadline)}</p>
       <div className="mt-6 grid items-end gap-8 md:grid-cols-[1.2fr_0.8fr]">
         <div>
           <p className="text-sm font-light text-muted-foreground">{pitch.creator_name || "Rhozeland"}</p>
@@ -125,7 +129,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="feed">Project Feed</TabsTrigger>
-          {own && <TabsTrigger value="backers">Backers</TabsTrigger>}
+          {own && <TabsTrigger value="backers">Backing</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview" className="space-y-4 pt-4">
           {pitch.story && <section><h2 className="font-display text-2xl">Story</h2><p className="mt-2 text-sm">{pitch.story}</p></section>}
@@ -216,7 +220,8 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
         </TabsContent>
         {own && (
           <TabsContent value="backers" className="pt-4">
-            <ul className="space-y-2">
+            <h2 className="font-display text-2xl">Pledges</h2>
+            <ul className="mt-2 space-y-2">
               {(pledges.data ?? []).map((pledge) => (
                 <li key={pledge.id} className="flex justify-between rounded-2xl border px-4 py-3 text-sm tabular-nums">
                   <span>{formatCad(pledge.amount_cad)} · {pledge.status}</span>
@@ -225,6 +230,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
               ))}
             </ul>
             {pledges.data?.length === 0 && <p className="text-sm text-muted-foreground">No pledges yet.</p>}
+            <BackingLists pitchId={pitch.id} />
           </TabsContent>
         )}
       </Tabs>
@@ -262,5 +268,51 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
     </BackerShell>
   );
 };
+
+function BackingLists({ pitchId }: { pitchId: string }) {
+  const queryClient = useQueryClient();
+  const requests = useQuery({ queryKey: ["sponsor-requests", pitchId], queryFn: () => listSponsorRequests(pitchId) });
+  const interest = useQuery({ queryKey: ["investor-interest", pitchId], queryFn: () => listInvestorInterest(pitchId) });
+  const decide = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "accepted" | "declined" }) => setSponsorStatus(id, status),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["sponsor-requests", pitchId] }); },
+  });
+  return (
+    <div className="mt-6 space-y-6">
+      <section>
+        <h2 className="font-display text-2xl">Sponsorship requests</h2>
+        <ul className="mt-2 space-y-2">
+          {(requests.data ?? []).map((request) => (
+            <li key={request.id} className="rounded-2xl border px-4 py-3 text-sm">
+              <p className="font-medium">{request.company_name}</p>
+              <p className="text-muted-foreground">{request.contact_email} · {request.status}</p>
+              {request.note && <p className="mt-1 font-light">{request.note}</p>}
+              {request.status === "requested" && (
+                <div className="mt-2 flex gap-2">
+                  <Button type="button" className="rounded-full" onClick={() => decide.mutate({ id: request.id, status: "accepted" })}>Accept</Button>
+                  <Button type="button" variant="outline" className="rounded-full" onClick={() => decide.mutate({ id: request.id, status: "declined" })}>Decline</Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        {requests.data?.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No sponsorship requests yet.</p>}
+      </section>
+      <section>
+        <h2 className="font-display text-2xl">Investor interest</h2>
+        <ul className="mt-2 space-y-2">
+          {(interest.data ?? []).map((row) => (
+            <li key={row.id} className="rounded-2xl border px-4 py-3 text-sm">
+              <p className="font-medium">{row.name}</p>
+              <p className="text-muted-foreground">{row.email} · {row.amount_range} · {row.accredited === "not_sure" ? "Not sure" : row.accredited}</p>
+              {row.note && <p className="mt-1 font-light">{row.note}</p>}
+            </li>
+          ))}
+        </ul>
+        {interest.data?.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No investor interest yet.</p>}
+      </section>
+    </div>
+  );
+}
 
 export default PitchRecordView;
