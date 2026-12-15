@@ -126,6 +126,12 @@ if (import.meta.env.DEV) {
   }
 }
 
+/** Pitch sits flush under the header, so that tab has no teal hairline. */
+function headerSurface(pathname: string): string {
+  if (pathname === "/pitch" || pathname.startsWith("/pitch/")) return "border-b-0 bg-[#F4F6F7]";
+  return "border-b border-border bg-background/90 backdrop-blur-sm";
+}
+
 const AppLayout = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -165,8 +171,6 @@ const AppLayout = () => {
   // The Backer desk, pitch card, and payout page must not tick the old credit streak.
   // That streak can write a reward and sits beside the admin approval queue.
   const onDistributionDesk = /^\/(backer|pitch|collab)(\/|$)/.test(location.pathname);
-  // Flow Mode sits flush under the header. No teal hairline on the Pitch tab.
-  const onPitch = location.pathname === "/pitch" || location.pathname.startsWith("/pitch/");
   useRewardStreak(!onDistributionDesk);
 
   // Redeem a pending referral code stored at signup. Runs once per session
@@ -360,7 +364,7 @@ const AppLayout = () => {
           <PaymentTestModeBanner />
           <header className={cn(
             "sticky top-0 z-30 flex h-14 items-center justify-between px-4 md:px-6 gap-4",
-            onPitch ? "border-b-0 bg-[#F4F6F7]" : "border-b border-border bg-background/90 backdrop-blur-sm",
+            headerSurface(location.pathname),
           )}>
             <div className="flex items-center gap-3 shrink-0">
               <SidebarTrigger className="h-11 w-11 shrink-0 md:h-8 md:w-8" />
