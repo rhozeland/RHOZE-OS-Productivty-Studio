@@ -53,6 +53,22 @@ export function isBlockedPublicCopy(value: string | null | undefined): boolean {
   return BLOCKED_PUBLIC_COPY.test(value ?? "");
 }
 
+/** Public pitch lines. Part 1 and Part 2 stay off the page. The house is a content house. */
+export function publicHouseLine(value: string): string {
+  const kept = value
+    .split(/(?<=\.)\s+/)
+    .filter((sentence) => !/\bPart\s*[12]\b/i.test(sentence));
+  const stripped = kept.join(" ").replace(/\s+/g, " ").trim();
+  return stripped.replace(/the toronto creative house/gi, "Toronto content house");
+}
+
+/** A profile name that must not be printed. The project name stands in. */
+export function publicPersonName(name: string, fallback: string): string {
+  const clean = name.trim();
+  if (!clean || isBlockedPublicCopy(clean)) return fallback;
+  return clean;
+}
+
 /** Label for the follow pill. Following wins over a follow-back prompt. */
 export function followPillLabel(following: boolean, followsYou: boolean): string {
   if (following) return "Following";

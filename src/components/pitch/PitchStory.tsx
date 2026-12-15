@@ -339,8 +339,15 @@ function StoryLight({ item, onClose }: { item: PitchMediaItem | null; onClose: (
 
 function HeroFrame({ item }: { item: PitchMediaItem }) {
   const fit = item.fit === "contain" ? "object-contain p-8 sm:p-14" : "object-cover";
+  const poster = item.poster ?? "";
   if (item.kind === "video") {
-    return <video src={item.url} poster={item.poster} autoPlay muted loop playsInline className={`absolute inset-0 h-full w-full ${fit}`} />;
+    return (
+      <>
+        {/* The still is on screen before the video file arrives, so the card is never blank. */}
+        {poster ? <img src={poster} alt="" className={`absolute inset-0 h-full w-full ${fit}`} /> : null}
+        <video src={item.url} poster={poster || undefined} autoPlay muted loop playsInline className={`absolute inset-0 h-full w-full ${fit}`} />
+      </>
+    );
   }
   return <img src={item.url} alt="" className={`absolute inset-0 h-full w-full ${fit}`} />;
 }

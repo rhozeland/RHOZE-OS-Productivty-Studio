@@ -137,7 +137,7 @@ function toShowcase(project: RawProject): ShowcaseProject {
 
 const ALL_PROJECTS: ShowcaseProject[] = projects.map(toShowcase);
 
-/** The creative house loyalty coin. Part 1. Never a pitch card. */
+/** The content house loyalty coin. Never a pitch card. */
 export const LOYALTY_COIN: ShowcaseProject | undefined = ALL_PROJECTS.find((project) => project.id === "rhoze");
 
 // Rhoze is the loyalty coin. Ooak is not a RhozeOS project, so it never gets a page.
@@ -157,7 +157,7 @@ export function usd(value: number | null | undefined): string {
 
 /** Directory rows built only from the verified projects and their artists. */
 export const DIRECTORY_ENTRIES = [
-  { id: "rhozeland", name: "Rhozeland", category: "Businesses", blurb: "The Toronto creative house. Part 1, the portfolio, lives at rhozeland.com.", href: "https://www.rhozeland.com" },
+  { id: "rhozeland", name: "Rhozeland", category: "Businesses", blurb: "Toronto content house. The portfolio lives at rhozeland.com.", href: "https://www.rhozeland.com" },
   { id: "solstalgia-mall", name: "Solstalgia Mall", category: "Brands", blurb: "A playable 90s mall in the browser, produced by Rhozeland.", href: "/project/solstalgia-mall" },
   { id: "server-incognito", name: "Server Incognito", category: "Brands", blurb: "A Rhozeland installation at Vector Festival 2025, Toronto.", href: "/project/server-incognito" },
   { id: "cozal", name: "Cozal", category: "Artists", blurb: "Corrado Salonia. Holy Water and Sefra, with Rhozeland.", href: "/project/cozal" },

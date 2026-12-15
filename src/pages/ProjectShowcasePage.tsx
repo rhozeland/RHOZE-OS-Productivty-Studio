@@ -1,6 +1,6 @@
 /**
  * One public page per Rhozeland project in RhozeOS.
- * Rhozeland is the Toronto creative house, not a pitch.
+ * Rhozeland is the Toronto content house, not a pitch.
  */
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
@@ -11,10 +11,9 @@ const StudioNote = () => (
   <article className="rhoze-stage relative overflow-hidden rounded-[2rem] px-5 py-10 sm:px-8">
     <div className="rhoze-spectral pointer-events-none absolute inset-0" aria-hidden />
     <div className="relative max-w-2xl">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">Part 1</p>
-      <h1 className="mt-2 text-4xl font-medium tracking-tight">Rhozeland is a Toronto creative house.</h1>
+      <h1 className="mt-2 text-4xl font-medium tracking-tight">Rhozeland is a Toronto content house.</h1>
       <p className="mt-3 text-base font-light leading-relaxed text-[#231F20]/75">
-        The portfolio and the creative house live at rhozeland.com. RhozeOS is Part 2, the project OS for creators and brands in Toronto.
+        The portfolio lives at rhozeland.com. RhozeOS is the project OS for creators and brands in Toronto.
         The loyalty coin is not a pitch on this board.
       </p>
       <div className="mt-6 flex flex-wrap gap-2">

@@ -33,6 +33,20 @@ export function StudioMarket({ slug }: { slug: string }) {
   );
 }
 
+// The second figure is market cap. If CoinGecko leaves that empty, the number is FDV and the note says so.
+function marketCapValue(token?: StudioToken): number | null {
+  if (!token) return null;
+  if (token.marketCapUsd != null) return token.marketCapUsd;
+  return token.fdvUsd;
+}
+
+function marketCapNote(token?: StudioToken): string {
+  if (!token) return "";
+  if (token.marketCapUsd != null) return "";
+  if (token.fdvUsd == null) return "";
+  return "Market cap was not in this feed, so that figure is the FDV.";
+}
+
 function shown(pending: boolean, value: number | null): string {
   if (pending) return "Checking.";
   return money(value);
@@ -59,12 +73,13 @@ function TokenCard({ token, pending, title }: { token?: StudioToken; pending: bo
       <h2 className="mt-2 font-display text-3xl">{title}</h2>
       <p className="mt-3 font-display text-4xl tabular-nums">{shown(pending, token?.priceUsd ?? null)}</p>
       <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
-        <Stat label={token?.capIsFdv ? "FDV" : "Market cap"} value={shown(pending, token?.capIsFdv ? token.fdvUsd : token?.marketCapUsd ?? null)} />
         <Stat label="FDV" value={shown(pending, token?.fdvUsd ?? null)} />
+        <Stat label="Market cap" value={shown(pending, marketCapValue(token))} />
         <Stat label="24h volume" value={shown(pending, token?.volume24hUsd ?? null)} />
         <Stat label="Liquidity" value={shown(pending, token?.liquidityUsd ?? null)} />
         <Stat label="Holders" value={holderLine(pending, token?.holders)} />
       </dl>
+      {marketCapNote(token) ? <p className="mt-3 text-xs text-[#231F20]/50">{marketCapNote(token)}</p> : null}
       <div className="mt-6 flex gap-2">
         <button type="button" onClick={() => setWeek(false)} className={`rounded-full px-3 py-1 text-xs ${week ? "bg-[#F4F6F7]" : "bg-[#231F20] text-white"}`}>24h</button>
         <button type="button" onClick={() => setWeek(true)} className={`rounded-full px-3 py-1 text-xs ${week ? "bg-[#231F20] text-white" : "bg-[#F4F6F7]"}`}>7d</button>

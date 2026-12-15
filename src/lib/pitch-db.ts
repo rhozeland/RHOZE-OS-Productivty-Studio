@@ -9,6 +9,7 @@ import { COZAL_MEDIA, COZAL_PACKAGES, COZAL_PITCH_ID, FUS_PACKAGES, FUS_PITCH_ID
 import { invokeEdge } from "@/lib/backer-api";
 import { AGREEMENT_V2, AGREEMENT_VERSION, type PitchStatus } from "@/lib/pitch-status";
 import { noteSavedPledge } from "@/lib/pitch-intake";
+import { isBlockedPublicCopy, publicHouseLine } from "@/lib/public-showcase";
 
 type Query = {
   select: (columns: string) => Query;
@@ -173,10 +174,11 @@ function withHouseSheet(pitch: PitchRow): PitchRow {
 }
 
 function presentCover(pitch: PitchRow): PitchRow {
+  const summary = publicHouseLine(pitch.summary);
   if (pitch.id === RHOZELAND_PITCH_ID || pitch.slug === "rhozeland-house") {
-    return { ...pitch, cover: HOUSE_SESSION_PHOTO };
+    return { ...pitch, cover: HOUSE_SESSION_PHOTO, summary: summary || "Toronto content house." };
   }
-  return pitch;
+  return { ...pitch, summary };
 }
 
 function pitchFrom(row: Record<string, unknown>, names: Map<string, string>): PitchRow {
@@ -725,7 +727,7 @@ function namedCast(pitchId: string): FlowPerson[] {
 
 /** Creator first, then teammates who are a different person. */
 export async function listFlowPeople(pitch: PitchRow): Promise<FlowPerson[]> {
-  const cast = namedCast(pitch.id);
+  const cast = namedCast(pitch.id).filter((person) => !isBlockedPublicCopy(person.name));
   if (cast.length > 0) return cast;
   const members = await listMembers(pitch.id);
   const ids = [...new Set([pitch.creator_id, ...members.map((member) => member.user_id).filter((id): id is string => !!id)])];
@@ -738,7 +740,7 @@ export async function listFlowPeople(pitch: PitchRow): Promise<FlowPerson[]> {
     const profile = member.user_id ? byId.get(member.user_id) : undefined;
     people.push(teammatePerson(member, profile));
   }
-  return people;
+  return people.filter((person) => !isBlockedPublicCopy(person.name));
 }
 
 export type SponsorPackage = {
