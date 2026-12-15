@@ -39,7 +39,7 @@ const BackerShell = ({ children, hasPrice = false, wide = false }: { children: R
         <div className="rz-desk-body">{children}</div>
         <footer className="rz-desk-footer mt-8 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card/70 px-5 py-4 text-xs text-muted-foreground">
           <a href="https://rhozeland.com" className="transition-colors hover:text-foreground">Created with Rhozeland</a>
-          <LegalLinks />
+          <LegalLinks always />
           {hasPrice && <CoinGeckoCredit />}
         </footer>
       </div>
