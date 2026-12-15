@@ -24,6 +24,7 @@ docs/**
 !docs/remove_ooak.sql
 !docs/apply_project_members.sql
 !docs/RHOZEOS_RHOZELAND_CONTRACT.md
+!docs/apply_raise_config.sql
 
 # Editor directories and files
 .vscode/*

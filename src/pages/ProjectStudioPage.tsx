@@ -13,6 +13,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPitch } from "@/lib/pitch-db";
 import { useCreatorTokenMetrics } from "@/hooks/useCreatorTokenMetrics";
 import { readPublicToken } from "@/lib/token-public";
+import { RaiseDesk } from "@/components/pitch/RaiseDesk";
 import { solscanTokenUrl } from "@/lib/solana-explorer";
 import {
   canOpenStudio,
@@ -150,6 +151,8 @@ const ProjectStudioPage = () => {
           </p>
         </div>
       </header>
+
+      <RaiseDesk pitchId={row.id} canEdit={canEdit} />
 
       <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
         <h2 className="font-display text-2xl">Token</h2>

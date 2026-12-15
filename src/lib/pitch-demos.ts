@@ -39,11 +39,13 @@ export const COZAL_TRACK: TrackWork[] = [
 ];
 
 export const COZAL_MEDIA: PitchMediaItem[] = [
-  { id: "cozal-media-0", kind: "image", url: "/projects/cozal/holy-water.jpg", caption: "Holy Water, final", sort: 0 },
-  { id: "cozal-media-1", kind: "image", url: "/projects/cozal/lisa.jpg", caption: "Lisa, final", sort: 1 },
-  { id: "cozal-media-2", kind: "image", url: "/projects/cozal/angels-in-the-snow.jpg", caption: "Angels in the Snow, final", sort: 2 },
-  { id: "cozal-media-3", kind: "image", url: "/projects/cozal/greatest-gift.jpg", caption: "My Greatest Gift of Life, final", sort: 3 },
-  { id: "cozal-media-4", kind: "image", url: "/projects/cozal/studio.jpg", caption: "Behind the scenes", sort: 4 },
+  { id: "cozal-sefra-film", kind: "video", url: "/projects/cozal/sefra.mp4", caption: "Sefra", sort: 0 },
+  { id: "cozal-sefra-still", kind: "image", url: "/projects/cozal/sefra.jpg", caption: "Sefra", sort: 1 },
+  { id: "cozal-media-0", kind: "image", url: "/projects/cozal/holy-water.jpg", caption: "Holy Water, final", sort: 2 },
+  { id: "cozal-media-1", kind: "image", url: "/projects/cozal/lisa.jpg", caption: "Lisa, final", sort: 3 },
+  { id: "cozal-media-2", kind: "image", url: "/projects/cozal/angels-in-the-snow.jpg", caption: "Angels in the Snow, final", sort: 4 },
+  { id: "cozal-media-3", kind: "image", url: "/projects/cozal/greatest-gift.jpg", caption: "My Greatest Gift of Life, final", sort: 5 },
+  { id: "cozal-media-4", kind: "image", url: "/projects/cozal/studio.jpg", caption: "Behind the scenes", sort: 6 },
 ];
 
 export const HOUSE_PITCHES: PitchRow[] = [
@@ -310,11 +312,25 @@ function stills(prefix: string, folder: string, count: number, caption: string):
   });
 }
 
+/** House catalog counts supplied by the founder, 15 Dec 2026. Not Cozal songs. */
+const HOUSE_CATALOG: TrackWork[] = [
+  { title: "Just Call Me", views: 168560, source: "YouTube", as_of: "2026-12-15" },
+  { title: "We The Ones", views: 167272, source: "YouTube", as_of: "2026-12-15" },
+];
+
+export function housePress(pitchId: string): PressItem[] {
+  if (pitchId === SERVER_PITCH_ID) {
+    return [{ title: "Vector Festival 2025 at InterAccess", outlet: "Co-presented with LIFT" }];
+  }
+  return [];
+}
+
 export function houseTrack(pitchId: string): TrackWork[] {
   if (pitchId === FUS_PITCH_ID) return FUS_TRACK;
   if (pitchId === SOLSTALGIA_PITCH_ID) return SOL_TRACK;
   if (pitchId === SERVER_PITCH_ID) return SI_TRACK;
   if (pitchId === COZAL_PITCH_ID) return COZAL_TRACK;
+  if (pitchId === RHOZELAND_PITCH_ID) return HOUSE_CATALOG;
   return [];
 }
 

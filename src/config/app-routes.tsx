@@ -30,6 +30,8 @@ import PitchIntakePage from "@/pages/PitchIntakePage";
 import PitchPage from "@/pages/PitchPage";
 import MyPledgesPage from "@/pages/MyPledgesPage";
 import TermsPage from "@/pages/TermsPage";
+import BackerAgreementPage from "@/pages/BackerAgreementPage";
+import SponsorAgreementPage from "@/pages/SponsorAgreementPage";
 import PrivacyPage from "@/pages/PrivacyPage";
 import RefundsPage from "@/pages/RefundsPage";
 import FlowLegacyRedirect from "@/pages/FlowLegacyRedirect";
@@ -105,6 +107,8 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/pitch/new", element: <PitchIntakePage /> },
   { path: "/pitch/pledges", element: <MyPledgesPage /> },
   { path: "/terms", element: <TermsPage /> },
+  { path: "/agreements/backer", element: <BackerAgreementPage /> },
+  { path: "/agreements/sponsor", element: <SponsorAgreementPage /> },
   { path: "/privacy", element: <PrivacyPage /> },
   { path: "/refunds", element: <RefundsPage /> },
   // Pitch opens in Flow Mode. The grid is a view on the same page.

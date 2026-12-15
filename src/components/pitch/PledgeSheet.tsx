@@ -221,6 +221,21 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
               void pay();
             }}
           >
+            {tiers.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {tiers.map((item) => (
+                  <button
+                    key={item.name}
+                    type="button"
+                    onClick={() => setAmount(String(item.min_cad))}
+                    className={`rounded-full px-3 py-2 text-left text-sm ${amount === String(item.min_cad) ? "bg-[#231F20] text-white" : "bg-muted"}`}
+                  >
+                    <span className="block font-medium">{item.name}</span>
+                    <span className="block text-xs opacity-70">{formatCad(item.min_cad)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             <label className="block space-y-2">
               <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Amount in CAD</span>
               <Input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="100" className="h-12 rounded-2xl text-lg tabular-nums" />
@@ -236,7 +251,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
             {tier && <p className="text-sm text-muted-foreground">Reward: {tier.name}. {tier.description}</p>}
             <div className="rounded-2xl bg-muted px-4 py-4">
               <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Agreement {agreement.data?.version}</p>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
+              <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed">
                 {agreement.isPending ? "Loading the agreement." : agreement.data?.body || "The agreement could not load. Try again."}
               </p>
             </div>
@@ -244,7 +259,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
               <Checkbox checked={agreed} onCheckedChange={(value) => setAgreed(value === true)} className="mt-0.5" />
               <span>I agree</span>
             </label>
-            <p className="text-sm text-muted-foreground">If the goal isn't met, you're fully refunded.</p>
+            <p className="text-sm text-muted-foreground">If the goal isn't met, you're fully refunded. <a className="underline underline-offset-4" href="/agreements/backer">Read the agreement</a></p>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full rounded-full" disabled={busy || !amountOk || !agreed || !agreement.data}>
               {busy ? "Opening checkout..." : "Continue to secure payment"}

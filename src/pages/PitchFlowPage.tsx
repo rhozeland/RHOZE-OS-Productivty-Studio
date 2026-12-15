@@ -11,6 +11,7 @@ import { FlowViewToggle } from "@/components/pitch/FlowViewToggle";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import { HouseProof } from "@/components/pitch/HouseProof";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
+import { PitchStory } from "@/components/pitch/PitchStory";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -345,11 +346,8 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                   <ProjectFace
                     pitch={pitch}
                     raised={raised}
-                    phases={(milestones.data ?? []).map((item) => ({ phase: item.phase, title: item.title, status: item.status, sortOrder: item.sort_order, amountCad: item.amount_cad }))}
-                    updates={updates.data ?? []}
-                    receipts={receipts.data ?? []}
-                    proof={proofHref(pitch.slug)}
                     canManage={manageable.data?.has(pitch.id) ?? false}
+                    onPledge={() => setPledgeOpen(true)}
                     onSwipe={goPanel}
                   />
                 )}
@@ -614,133 +612,19 @@ function useSideSwipe(onSwipe: (direction: "left" | "right") => void) {
 }
 
 function ProjectFace({
-  pitch, raised, phases, updates, receipts, proof, canManage, onSwipe,
+  pitch, raised, canManage, onPledge, onSwipe,
 }: {
   pitch: PitchRow;
   raised: number;
-  phases: { phase: string; title: string; status: string; sortOrder: number; amountCad: number | null }[];
-  updates: { id: string; body: string; created_at: string }[];
-  receipts: { id: string; amount_cad: number; proof: string; milestone_id: string }[];
-  proof: string | null;
   canManage: boolean;
+  onPledge: () => void;
   onSwipe: (direction: "left" | "right") => void;
 }) {
   const swipe = useSideSwipe(onSwipe);
-  const pct = pitch.goal_cad > 0 ? Math.min(100, Math.round((raised / pitch.goal_cad) * 100)) : 0;
   return (
-    <div className="relative h-full overflow-hidden">
-      {pitch.cover && <img src={pitch.cover} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl" />}
-      <div className="absolute inset-0 bg-[#F4F6F7]/55" />
-      <div data-panel-scroll className="relative h-full overflow-y-auto px-4 pb-8 pt-16" {...swipe}>
-        <div className="overflow-hidden rounded-[24px] bg-white/75 shadow-sm ring-1 ring-white backdrop-blur-xl">
-          {pitch.cover && (
-            <div className="relative h-64 bg-[#F4F6F7]">
-              <BleedCover src={pitch.cover} fit={coverFit(pitch.cover)} />
-            </div>
-          )}
-          <div className="px-5 pb-5">
-          {pitch.slug.toLowerCase().includes("cozal") && (
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Flagship</p>
-          )}
-          <h2 className="mt-2 font-display text-3xl font-medium leading-tight">{pitch.title}</h2>
-          {pitch.goal_cad > 0 && (
-            <section className="mt-4">
-              <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Goal, CAD</h3>
-              <p className="mt-2 font-display text-4xl tabular-nums">{formatCad(pitch.goal_cad)}</p>
-              <p className="mt-1 text-sm tabular-nums text-[#231F20]/70">{formatCad(raised)} pledged</p>
-              <p className="mt-2 text-sm font-light text-[#231F20]/70">If the goal isn't met, you're fully refunded.</p>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#231F20]/10">
-                <div className="h-full rounded-full bg-[#F24CAE]" style={{ width: `${pct}%` }} />
-              </div>
-            </section>
-          )}
-          {pitch.slug.toLowerCase().includes("cozal") && (
-            <section className="mt-5">
-              <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Marketing included</h3>
-              <p className="mt-2 text-sm font-light leading-relaxed">{pitch.contribution || "Marketing for the live run is included."}</p>
-            </section>
-          )}
-          <section className="mt-5">
-            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Story</h3>
-            <p className="mt-2 text-sm font-light leading-relaxed">{pitch.story || pitch.summary || "No story yet."}</p>
-            {pitch.cultural_context && <p className="mt-3 text-sm font-light leading-relaxed">{pitch.cultural_context}</p>}
-            {pitch.contribution && !pitch.slug.toLowerCase().includes("cozal") && <p className="mt-3 text-sm font-light leading-relaxed">{pitch.contribution}</p>}
-            <HouseProof pitchId={pitch.id} />
-          </section>
-          <section className="mt-6">
-            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Phases</h3>
-            {phases.length > 0 ? (
-              <>
-                <div className="mt-3"><MilestoneBar milestones={phases} /></div>
-                <ul className="mt-4 space-y-2">
-                  {phases.map((item) => (
-                    <li key={`${item.phase}-${item.title}`} className="flex items-baseline justify-between gap-3 text-sm">
-                      <span>
-                        <span className="font-medium">{item.phase}</span>
-                        <span className="mt-0.5 block font-light text-[#231F20]/70">{item.title}</span>
-                      </span>
-                      <span className="shrink-0 text-right text-xs text-[#231F20]/55">
-                        {item.amountCad != null && <span className="block tabular-nums">{formatCad(item.amountCad)}</span>}
-                        {PHASE[item.status] || item.status}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            ) : <p className="mt-2 text-sm font-light">No phases yet.</p>}
-          </section>
-          <section className="mt-6">
-            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Rewards</h3>
-            {pitch.rewards.length === 0 && <p className="mt-2 text-sm font-light">No rewards listed.</p>}
-            <ul className="mt-2 space-y-2">
-              {pitch.rewards.map((reward) => (
-                <li key={reward.name} className="text-sm">
-                  <p className="font-medium">{reward.name}</p>
-                  <p className="font-light text-[#231F20]/70">From {formatCad(reward.min_cad)}. {reward.description}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="mt-6">
-            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Updates</h3>
-            {updates.length === 0 && <p className="mt-2 text-sm font-light">No updates yet.</p>}
-            <ul className="mt-2 space-y-3">
-              {updates.map((update) => (
-                <li key={update.id} className="text-sm">
-                  <p className="font-light leading-relaxed">{update.body}</p>
-                  <p className="mt-1 text-xs text-[#231F20]/50">{new Date(update.created_at).toLocaleDateString("en-CA")}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="mt-6">
-            <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Completion receipts</h3>
-            {receipts.length === 0 && <p className="mt-2 text-sm font-light">No receipts yet.</p>}
-            <ul className="mt-2 space-y-3">
-              {receipts.map((receipt) => (
-                <li key={receipt.id} className="text-sm">
-                  <p className="tabular-nums">{formatCad(receipt.amount_cad)}</p>
-                  {receipt.proof.startsWith("/") ? (
-                    <img src={receipt.proof} alt="" className="mt-2 aspect-[4/3] w-full rounded-2xl object-cover" />
-                  ) : (
-                    <p className="mt-1 font-light text-[#231F20]/70">{receipt.proof}</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-          {proof && (
-            <p className="mt-6 text-xs font-light text-[#231F20]/55">
-              On-chain proof. <a className="underline underline-offset-4" href={proof} target="_blank" rel="noreferrer">Open the record</a>
-            </p>
-          )}
-          {canManage && (
-            <p className="mt-6 text-xs font-light text-[#231F20]/55">
-              <ManagePitchLink pitchId={pitch.id} />
-            </p>
-          )}
-          </div>
-        </div>
+    <div className="relative h-full overflow-hidden bg-[#F4F6F7]">
+      <div data-panel-scroll className="relative h-full overflow-y-auto px-3 pb-10 pt-14" {...swipe}>
+        <PitchStory pitch={pitch} raised={raised} canManage={canManage} onBack={onPledge} panel />
       </div>
     </div>
   );

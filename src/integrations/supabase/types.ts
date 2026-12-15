@@ -3879,6 +3879,8 @@ export type Database = {
           tokenize_interest: boolean
           /** Saved mint. Applied with the members SQL. Not a drizzle column. */
           token_mint: string | null
+          /** Lawyer-editable raise terms. Not a drizzle column. */
+          raise_config: Json
           updated_at: string
         }
         ComputedFields: never
@@ -3902,6 +3904,7 @@ export type Database = {
           title: string
           tokenize_interest?: boolean
           token_mint?: string | null
+          raise_config?: Json
           updated_at?: string
         }
         Update: {
@@ -3924,6 +3927,7 @@ export type Database = {
           title?: string
           tokenize_interest?: boolean
           token_mint?: string | null
+          raise_config?: Json
           updated_at?: string
         }
         Relationships: []
