@@ -1,15 +1,38 @@
 /**
  * Square tells us when a card charge or refund finishes.
- * The signature uses SQUARE_WEBHOOK_SIGNATURE_KEY and the exact SQUARE_WEBHOOK_URL.
+ * The signature key comes from the function env when that is set.
+ * Otherwise it is read once from public.app_secrets and kept in memory.
+ * The signed string is the subscription notification URL plus this raw body.
  */
 import { jsonResponse } from "../_shared/cors.ts";
 import { serviceClient } from "../_shared/edge-auth.ts";
-import { squareWebhookOk } from "../_shared/square.ts";
+import { squareNotificationUrl, squareWebhookOk } from "../_shared/square.ts";
+
+const SECRET_NAME = "SQUARE_WEBHOOK_SIGNATURE_KEY";
+let cachedSignatureKey = "";
+
+async function signatureKey(db: ReturnType<typeof serviceClient>): Promise<string> {
+  const fromEnv = Deno.env.get(SECRET_NAME)?.trim() ?? "";
+  if (fromEnv) return fromEnv;
+  if (cachedSignatureKey) return cachedSignatureKey;
+  const { data } = await db.from("app_secrets").select("value").eq("name", SECRET_NAME).maybeSingle();
+  const value = typeof data?.value === "string" ? data.value.trim() : "";
+  if (value) cachedSignatureKey = value;
+  return value;
+}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
   const raw = await req.text();
-  const ok = await squareWebhookOk({ rawBody: raw, header: req.headers.get("x-square-hmacsha256-signature") });
+  const db = serviceClient();
+  const key = await signatureKey(db);
+  const url = await squareNotificationUrl();
+  const ok = await squareWebhookOk({
+    rawBody: raw,
+    header: req.headers.get("x-square-hmacsha256-signature"),
+    key,
+    url,
+  });
   if (!ok) return jsonResponse({ error: "Signature did not match." }, 401);
 
   let event: { type?: string; data?: { object?: Record<string, unknown> } };
@@ -19,7 +42,6 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Body was not JSON." }, 400);
   }
 
-  const db = serviceClient();
   const type = event.type ?? "";
   const object = event.data?.object ?? {};
 

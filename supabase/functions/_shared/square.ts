@@ -8,8 +8,9 @@ const SANDBOX = "https://connect.squareupsandbox.com";
 const DEFAULT_LOCATION = "DDWDTXBFW3T4R";
 
 type SquareCall = { path: string; body: unknown };
-type WebhookCheck = { rawBody: string; header: string | null };
+type WebhookCheck = { rawBody: string; header: string | null; key: string; url: string };
 type SignaturePair = { expected: string; header: string };
+type SubscriptionBody = { subscription?: { notification_url?: string } };
 type SquareErrorBody = { errors?: { detail?: string }[] };
 
 function envName(): string {
@@ -67,16 +68,49 @@ export function cadCents(amountCad: number): number {
   return cents;
 }
 
-function webhookKey(): string {
-  const raw = Deno.env.get("SQUARE_WEBHOOK_SIGNATURE_KEY");
-  if (!raw) return "";
-  return raw.trim();
-}
-
 function webhookUrl(): string {
   const raw = Deno.env.get("SQUARE_WEBHOOK_URL");
   if (!raw) return "";
   return raw.trim();
+}
+
+/** Production subscription whose signature key was rotated into app_secrets. */
+const PRODUCTION_SUBSCRIPTION = "wbhk_22d0af05dc02406185450f754f589f23";
+/** Where the deployed RhozeOS function listens, used only if Square cannot be read. */
+const DEPLOYED_WEBHOOK = "https://puielauovddatgqvgxdy.supabase.co/functions/v1/square-webhook";
+
+let cachedNotificationUrl = "";
+
+/**
+ * Square signs the notification URL plus the raw body.
+ * The first successful read of the subscription is kept in memory.
+ * If that read fails, the env URL is used, then the deployed function address.
+ */
+export async function squareNotificationUrl(): Promise<string> {
+  if (cachedNotificationUrl) return cachedNotificationUrl;
+  const live = await readSubscriptionNotificationUrl();
+  const fallback = webhookUrl() || (envName() === "sandbox" ? "" : DEPLOYED_WEBHOOK);
+  cachedNotificationUrl = live || fallback;
+  return cachedNotificationUrl;
+}
+
+async function readSubscriptionNotificationUrl(): Promise<string> {
+  if (envName() !== "production") return "";
+  try {
+    const response = await fetch(`${squareHost()}/v2/webhooks/subscriptions/${PRODUCTION_SUBSCRIPTION}`, {
+      headers: {
+        Authorization: `Bearer ${token()}`,
+        "Square-Version": VERSION,
+      },
+    });
+    if (!response.ok) return "";
+    const body = await response.json() as SubscriptionBody;
+    const url = body.subscription?.notification_url;
+    if (typeof url !== "string") return "";
+    return url.trim();
+  } catch {
+    return "";
+  }
 }
 
 function signaturesMatch(pair: SignaturePair): boolean {
@@ -92,10 +126,10 @@ function signedText(signed: ArrayBuffer): string {
   return btoa(String.fromCharCode(...new Uint8Array(signed)));
 }
 
-/** Square signs notification URL + raw body. */
+/** Square signs the subscription notification URL, then the raw body, with the signature key. */
 export async function squareWebhookOk(check: WebhookCheck): Promise<boolean> {
-  const key = webhookKey();
-  const url = webhookUrl();
+  const key = check.key.trim();
+  const url = check.url.trim();
   if (!key) return false;
   if (!url) return false;
   if (!check.header) return false;
