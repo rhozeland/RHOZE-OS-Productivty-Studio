@@ -35,11 +35,14 @@ Deno.serve(async (req) => {
         continue;
       }
       const cents = Math.round(Number(pledge.amount_cad) * 100);
-      await squarePost("/v2/refunds", {
-        idempotency_key: `refund-${pledge.id}`,
-        payment_id: pledge.square_payment_id,
-        amount_money: { amount: cents, currency: "CAD" },
-        reason: "Goal missed. Full refund.",
+      await squarePost({
+        path: "/v2/refunds",
+        body: {
+          idempotency_key: `refund-${pledge.id}`,
+          payment_id: pledge.square_payment_id,
+          amount_money: { amount: cents, currency: "CAD" },
+          reason: "Goal missed. Full refund.",
+        },
       });
       await db.from("pledges").update({ status: "refunded" }).eq("id", pledge.id);
       refunded += 1;

@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
 
     const cents = cadCents(Number(pack.amount_cad));
     const customerId = await customerFor(request.contact_email, request.company_name);
-    const order = await squarePost("/v2/orders", {
+    const order = await squarePost({ path: "/v2/orders", body: {
       idempotency_key: `order-${request.id}`,
       order: {
         location_id: squareLocation(),
@@ -42,13 +42,13 @@ Deno.serve(async (req) => {
           base_price_money: { amount: cents, currency: "CAD" },
         }],
       },
-    });
+    } });
     const orderId = (order.order as { id?: string } | undefined)?.id;
     if (!orderId) return jsonResponse({ error: "Square did not open an order." }, 502);
 
     // The full package is due up front, so the invoice due date is today.
     const dueDate = new Date().toISOString().slice(0, 10);
-    const draft = await squarePost("/v2/invoices", {
+    const draft = await squarePost({ path: "/v2/invoices", body: {
       idempotency_key: `invoice-${request.id}`,
       invoice: {
         location_id: squareLocation(),
@@ -60,13 +60,16 @@ Deno.serve(async (req) => {
         description: "The full package amount is due up front.",
         accepted_payment_methods: { card: true },
       },
-    });
+    } });
     const invoice = draft.invoice as { id?: string; version?: number } | undefined;
     if (!invoice?.id) return jsonResponse({ error: "Square did not create an invoice." }, 502);
 
-    await squarePost(`/v2/invoices/${invoice.id}/publish`, {
-      version: invoice.version ?? 0,
-      idempotency_key: `publish-${request.id}`,
+    await squarePost({
+      path: `/v2/invoices/${invoice.id}/publish`,
+      body: {
+        version: invoice.version ?? 0,
+        idempotency_key: `publish-${request.id}`,
+      },
     });
 
     await db.from("sponsorship_requests").update({
@@ -82,15 +85,19 @@ Deno.serve(async (req) => {
 });
 
 async function customerFor(email: string, company: string): Promise<string> {
-  const found = await squarePost("/v2/customers/search", {
-    query: { filter: { email_address: { exact: email } } },
+  const found = await squarePost({
+    path: "/v2/customers/search",
+    body: { query: { filter: { email_address: { exact: email } } } },
   });
   const existing = (found.customers as { id?: string }[] | undefined)?.[0]?.id;
   if (existing) return existing;
-  const created = await squarePost("/v2/customers", {
-    idempotency_key: crypto.randomUUID(),
-    email_address: email,
-    company_name: company.slice(0, 255),
+  const created = await squarePost({
+    path: "/v2/customers",
+    body: {
+      idempotency_key: crypto.randomUUID(),
+      email_address: email,
+      company_name: company.slice(0, 255),
+    },
   });
   const id = (created.customer as { id?: string } | undefined)?.id;
   if (!id) throw new Error("Square did not save the brand contact.");

@@ -1,11 +1,16 @@
 /**
  * Square calls from edge functions. The access token stays in the function env.
- * Each check is its own step so the file stays easy to follow.
+ * Callers pass one object, not a list of text arguments.
  */
 const VERSION = "2025-01-23";
 const PRODUCTION = "https://connect.squareup.com";
 const SANDBOX = "https://connect.squareupsandbox.com";
 const DEFAULT_LOCATION = "DDWDTXBFW3T4R";
+
+type SquareCall = { path: string; body: unknown };
+type WebhookCheck = { rawBody: string; header: string | null };
+type SignaturePair = { expected: string; header: string };
+type SquareErrorBody = { errors?: { detail?: string }[] };
 
 function envName(): string {
   const raw = Deno.env.get("SQUARE_ENVIRONMENT");
@@ -13,23 +18,15 @@ function envName(): string {
   return raw.toLowerCase();
 }
 
-function sandboxSelected(): boolean {
-  return envName() === "sandbox";
-}
-
 export function squareHost(): string {
-  if (sandboxSelected()) return SANDBOX;
+  if (envName() === "sandbox") return SANDBOX;
   return PRODUCTION;
 }
 
-function configuredLocation(): string {
-  const raw = Deno.env.get("SQUARE_LOCATION_ID");
-  if (!raw) return "";
-  return raw.trim();
-}
-
 export function squareLocation(): string {
-  const value = configuredLocation();
+  const raw = Deno.env.get("SQUARE_LOCATION_ID");
+  if (!raw) return DEFAULT_LOCATION;
+  const value = raw.trim();
   if (!value) return DEFAULT_LOCATION;
   return value;
 }
@@ -42,66 +39,66 @@ function token(): string {
   return value;
 }
 
-function failureDetail(payload: { errors?: { detail?: string }[] }): string {
+function failureDetail(payload: SquareErrorBody): string {
   const detail = payload.errors?.[0]?.detail;
   if (typeof detail !== "string") return "Square could not complete that request.";
   return detail;
 }
 
-export async function squarePost(path: string, body: unknown): Promise<Record<string, unknown>> {
-  const response = await fetch(`${squareHost()}${path}`, {
+export async function squarePost(call: SquareCall): Promise<Record<string, unknown>> {
+  const response = await fetch(`${squareHost()}${call.path}`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${token()}`,
       "Content-Type": "application/json",
       "Square-Version": VERSION,
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify(call.body),
   });
-  const payload = await response.json().catch(() => ({})) as { errors?: { detail?: string }[] };
+  const payload = await response.json().catch(() => ({})) as SquareErrorBody;
   if (response.ok) return payload as Record<string, unknown>;
   throw new Error(failureDetail(payload));
 }
 
-function centsOf(amountCad: number): number {
-  return Math.round(amountCad * 100);
-}
-
 export function cadCents(amountCad: number): number {
-  const cents = centsOf(amountCad);
+  const cents = Math.round(amountCad * 100);
   if (!Number.isFinite(cents)) throw new Error("Enter at least 1 CAD.");
   if (cents < 100) throw new Error("Enter at least 1 CAD.");
   return cents;
 }
 
-function secret(name: string): string {
-  const raw = Deno.env.get(name);
+function webhookKey(): string {
+  const raw = Deno.env.get("SQUARE_WEBHOOK_SIGNATURE_KEY");
   if (!raw) return "";
   return raw.trim();
 }
 
-function sameLength(expected: string, header: string): boolean {
-  return expected.length === header.length;
+function webhookUrl(): string {
+  const raw = Deno.env.get("SQUARE_WEBHOOK_URL");
+  if (!raw) return "";
+  return raw.trim();
 }
 
-function signaturesMatch(expected: string, header: string): boolean {
-  if (!sameLength(expected, header)) return false;
+function signaturesMatch(pair: SignaturePair): boolean {
+  if (pair.expected.length !== pair.header.length) return false;
   let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ header.charCodeAt(i);
+  for (let i = 0; i < pair.expected.length; i++) {
+    diff |= pair.expected.charCodeAt(i) ^ pair.header.charCodeAt(i);
+  }
   return diff === 0;
 }
 
-function signedBytes(signed: ArrayBuffer): string {
+function signedText(signed: ArrayBuffer): string {
   return btoa(String.fromCharCode(...new Uint8Array(signed)));
 }
 
 /** Square signs notification URL + raw body. */
-export async function squareWebhookOk(rawBody: string, header: string | null): Promise<boolean> {
-  const key = secret("SQUARE_WEBHOOK_SIGNATURE_KEY");
-  const url = secret("SQUARE_WEBHOOK_URL");
+export async function squareWebhookOk(check: WebhookCheck): Promise<boolean> {
+  const key = webhookKey();
+  const url = webhookUrl();
   if (!key) return false;
   if (!url) return false;
-  if (!header) return false;
+  if (!check.header) return false;
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(key),
@@ -109,6 +106,6 @@ export async function squareWebhookOk(rawBody: string, header: string | null): P
     false,
     ["sign"],
   );
-  const signed = await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(url + rawBody));
-  return signaturesMatch(signedBytes(signed), header);
+  const signed = await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(url + check.rawBody));
+  return signaturesMatch({ expected: signedText(signed), header: check.header });
 }

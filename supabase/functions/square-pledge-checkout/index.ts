@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
     const name = `Back ${pitch.title}: ${tier || "Pledge"}`.slice(0, 512);
     let created: Record<string, unknown>;
     try {
-      created = await squarePost("/v2/online-checkout/payment-links", {
+      created = await squarePost({ path: "/v2/online-checkout/payment-links", body: {
       idempotency_key: pledgeId,
       order: {
         location_id: squareLocation(),
@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
       checkout_options: {
         redirect_url: `${origin}/pitch/${slug}?pledged=1`,
       },
-    });
+    } });
     } catch (err) {
       await db.from("pledges").update({ status: "cancelled" }).eq("id", pledgeId);
       throw err;

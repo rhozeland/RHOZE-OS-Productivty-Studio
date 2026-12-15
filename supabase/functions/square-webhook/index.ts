@@ -9,7 +9,7 @@ import { squareWebhookOk } from "../_shared/square.ts";
 Deno.serve(async (req) => {
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, 405);
   const raw = await req.text();
-  const ok = await squareWebhookOk(raw, req.headers.get("x-square-hmacsha256-signature"));
+  const ok = await squareWebhookOk({ rawBody: raw, header: req.headers.get("x-square-hmacsha256-signature") });
   if (!ok) return jsonResponse({ error: "Signature did not match." }, 401);
 
   let event: { type?: string; data?: { object?: Record<string, unknown> } };
