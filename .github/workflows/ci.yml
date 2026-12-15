@@ -14,6 +14,8 @@ permissions:
 
 env:
     NODE_VERSION: "20"
+    # The production bundle is large. The default heap runs out during Vite.
+    NODE_OPTIONS: --max-old-space-size=8192
     # Vite inlines VITE_* vars at build time. Dummy values are fine for a CI build;
     # swap for real secrets only if your build actually needs them.
     # VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'http://localhost:54321' }}

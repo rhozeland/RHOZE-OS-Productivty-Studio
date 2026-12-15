@@ -1034,16 +1034,22 @@ export async function loadPitchTrust(pitchId: string): Promise<PitchTrust> {
   }
 }
 
+const CURATED_PITCHES = new Set([COZAL_PITCH_ID, SOLSTALGIA_PITCH_ID, SERVER_PITCH_ID, FUS_PITCH_ID, RHOZELAND_PITCH_ID]);
+
+function curatedMedia(pitchId: string): PitchMediaItem[] {
+  if (!CURATED_PITCHES.has(pitchId)) return [];
+  if (pitchId === COZAL_PITCH_ID) return COZAL_MEDIA;
+  return houseMedia(pitchId);
+}
+
 export async function listPitchMedia(pitchId: string): Promise<PitchMediaItem[]> {
   try {
     const data = await rows(
       table("pitch_media").select("id, kind, url, caption, sort").eq("pitch_id", pitchId).order("sort"),
     );
     // House pitches use the curated set, so an old database row cannot bring back a banned photo.
-    const curated = pitchId === COZAL_PITCH_ID ? COZAL_MEDIA : houseMedia(pitchId);
-    if (curated.length && [COZAL_PITCH_ID, SOLSTALGIA_PITCH_ID, SERVER_PITCH_ID, FUS_PITCH_ID, RHOZELAND_PITCH_ID].includes(pitchId)) {
-      return curated;
-    }
+    const curated = curatedMedia(pitchId);
+    if (curated.length) return curated;
     if (data.length === 0) return curated;
     const saved = data.map((row) => ({
       id: String(row.id),

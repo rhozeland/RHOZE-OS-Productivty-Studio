@@ -52,7 +52,7 @@ export const COZAL_TRACK: TrackWork[] = [
 
 /** Cozal only. No family photo, no cropped single art. The Sefra cover is the hero. */
 export const COZAL_MEDIA: PitchMediaItem[] = [
-  { id: "cozal-hero", kind: "image", url: "/projects/cozal/run/sefra-cover.jpg", caption: "Sefra", sort: 0, fit: "contain", hero: true, stack: true },
+  { id: "cozal-hero", kind: "video", url: "/projects/cozal/run/loop-holy-water-video.mp4", poster: "/projects/cozal/run/portrait-04.jpg", caption: "Holy Water", sort: 0, fit: "cover", hero: true, stack: true },
   { id: "cozal-holy-art", kind: "image", url: "/projects/cozal/run/holy-water-art.jpg", caption: "Holy Water", sort: 1, fit: "contain" },
   { id: "cozal-p4", kind: "image", url: "/projects/cozal/run/portrait-04.jpg", caption: "Cozal", sort: 2, fit: "contain" },
   { id: "cozal-p1", kind: "image", url: "/projects/cozal/run/portrait-01.jpg", caption: "Cozal", sort: 3, fit: "contain" },
@@ -103,7 +103,7 @@ export const HOUSE_PITCHES: PitchRow[] = [
     created_at: "2026-12-01T00:00:00Z",
     published_at: "2026-12-01T00:00:00Z",
     creator_name: "Michael Lé, made with Rhozeland",
-    story: "Server Incognito is a temporary digital installation by Michael Lé. It is a website that only exists when the connection is lost, asking visitors to sit with absence instead of a page that never goes dark. It was in the window gallery at InterAccess, Toronto, for Vector Festival 2025, Jul 10 to Aug 9, 2025, co-presented with LIFT. The press photos are by Liam Mackenzie Photography.",
+    story: "Server Incognito is a temporary digital installation by Michael Lé. It is a website that only exists when the connection is lost, asking visitors to sit with absence instead of a page that never goes dark. Vector Festival 2025, InterAccess, opened July 10, 2025. Co-presented with LIFT. The press photos are by Liam Mackenzie Photography.",
     cultural_context: "A Rhozeland post on X, Aug 15, 2025, reached 618 impressions.",
     contribution: "Rhozeland led concept, the website, the window installation, and the festival application.",
   },
@@ -223,7 +223,7 @@ export const HOUSE_MILESTONES: MilestoneRow[] = [
   phase(SOLSTALGIA_PITCH_ID, 1, "The playable mall", "Live in the browser at solstalgia.online.", "2027-03-01", 45, "delivered"),
   phase(SOLSTALGIA_PITCH_ID, 2, "Launch livestream", "Livestream 1 was Oct 31, 2026.", "2027-05-01", 25, "delivered"),
   phase(SOLSTALGIA_PITCH_ID, 3, "Venue interest", "See-Scape said yes to a collab idea on Nov 16, 2026.", "2027-06-01", 15, "planned"),
-  phase(SERVER_PITCH_ID, 0, "Vector Festival 2025", "Window gallery at InterAccess, Jul 10 to Aug 9, 2025.", "2025-07-10", 20, "delivered"),
+  phase(SERVER_PITCH_ID, 0, "Vector Festival 2025", "InterAccess, opened July 10, 2025. Co-presented with LIFT.", "2025-07-10", 20, "delivered"),
   phase(SERVER_PITCH_ID, 1, "Co-presented with LIFT", "Listed with LIFT on the festival bill.", "2025-07-10", 50, "delivered"),
   phase(SERVER_PITCH_ID, 2, "Installation photos", "Press photos by Liam Mackenzie Photography.", "2025-08-09", 20, "delivered"),
   phase(SERVER_PITCH_ID, 3, "Next run", "A second venue is still being planned.", "2027-04-15", 10, "planned"),
@@ -315,7 +315,7 @@ const SOL_TRACK: TrackWork[] = [
 ];
 
 const SI_TRACK: TrackWork[] = [
-  { title: "Vector Festival 2025", source: "InterAccess", as_of: "2025-08-09", detail: "Window gallery, Jul 10 to Aug 9, 2025. Co-presented with LIFT." },
+  { title: "Vector Festival 2025", source: "InterAccess", as_of: "2025-07-10", detail: "Vector Festival 2025, InterAccess, opened July 10, 2025. Co-presented with LIFT." },
   { title: "Press photos", source: "Liam Mackenzie Photography", as_of: "2025-08-09", detail: "Installation photos by Liam Mackenzie Photography." },
   { title: "X post", source: "X", as_of: "2025-08-15", impressions: 618 },
 ];
@@ -361,7 +361,8 @@ export function houseMedia(pitchId: string): PitchMediaItem[] {
   }
   if (pitchId === SOLSTALGIA_PITCH_ID) {
     return [
-      { id: "sol-hero", kind: "image", url: "/projects/solstalgia/play/ingame-000.jpg", caption: "Step inside", sort: 0, fit: "cover", hero: true, stack: true },
+      { id: "sol-hero", kind: "video", url: "/projects/solstalgia/play/loop-mall-exterior-night.mp4", poster: "/projects/solstalgia/play/ingame-002.jpg", caption: "The mall at night", sort: 0, fit: "cover", hero: true, stack: true },
+      { id: "sol-still", kind: "image", url: "/projects/solstalgia/play/ingame-002.jpg", caption: "Inside the mall", sort: 1, fit: "cover" },
       { id: "sol-play", kind: "video", url: "/projects/solstalgia/play/loop-gameplay-login.mp4", poster: "/projects/solstalgia/play/loop-gameplay-login-poster.jpg", caption: "Gameplay", sort: 1, fit: "cover" },
       { id: "sol-night", kind: "video", url: "/projects/solstalgia/play/loop-mall-exterior-night.mp4", poster: "/projects/solstalgia/play/loop-mall-exterior-night-poster.jpg", caption: "The sign at night", sort: 2, fit: "cover" },
       { id: "sol-003", kind: "image", url: "/projects/solstalgia/play/ingame-003.jpg", caption: "Rare and Arcane", sort: 3, fit: "cover" },
@@ -384,7 +385,7 @@ export function houseMedia(pitchId: string): PitchMediaItem[] {
   if (pitchId === RHOZELAND_PITCH_ID) {
     const covers = ["cafe-drambuie", "ebay-live", "jsal-rising-phoenix", "palapa-tours", "house-of-horror-2026", "vibrant-media-night"];
     return [
-      { id: "rz-hero", kind: "image", url: "/projects/rhozeland/house/cover-runners-club-16x9.jpg", caption: "Runners Club", sort: 0, fit: "cover", hero: true },
+      { id: "rz-hero", kind: "image", url: "/projects/rhozeland/house/bts-runners-club-03.jpg", caption: "Behind the scenes, Runners Club", sort: 0, fit: "cover", hero: true },
       { id: "rz-film", kind: "video", url: "/projects/rhozeland/house/loop-runners-club-16x9.mp4", poster: "/projects/rhozeland/house/loop-runners-club-16x9-poster.jpg", caption: "Runners Club", sort: 1, fit: "cover" },
       ...covers.map((name, index) => ({
         id: `rz-${name}`,

@@ -69,13 +69,7 @@ export function PitchStory({
     <article className={`text-[#231F20] ${panel ? "" : "mx-auto max-w-5xl pb-28"}`}>
       <header className="overflow-hidden rounded-[36px] bg-[#F4F6F7] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.35)]">
         <div className={`relative bg-[#F4F6F7] ${hero?.fit === "contain" ? (panel ? "aspect-[4/5]" : "aspect-[4/3]") : panel ? "aspect-[16/10]" : "aspect-[16/9] min-h-[32rem]"}`}>
-          {hero && (
-            <img
-              src={hero.kind === "video" ? hero.poster || hero.url : hero.url}
-              alt=""
-              className={`absolute inset-0 h-full w-full ${hero.fit === "contain" ? "object-contain p-8 sm:p-14" : "object-cover"}`}
-            />
-          )}
+          {hero && <HeroFrame item={hero} />}
           {hero?.fit !== "contain" && !hero?.stack && <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />}
           {hero?.fit !== "contain" && !hero?.stack && (
             <div className="absolute inset-x-0 bottom-0 p-8 sm:p-14">
@@ -274,6 +268,14 @@ export function PitchStory({
       </AnimatePresence>
     </article>
   );
+}
+
+function HeroFrame({ item }: { item: PitchMediaItem }) {
+  const fit = item.fit === "contain" ? "object-contain p-8 sm:p-14" : "object-cover";
+  if (item.kind === "video") {
+    return <video src={item.url} poster={item.poster} autoPlay muted loop playsInline className={`absolute inset-0 h-full w-full ${fit}`} />;
+  }
+  return <img src={item.url} alt="" className={`absolute inset-0 h-full w-full ${fit}`} />;
 }
 
 function Section({ kicker, children }: { kicker: string; children: React.ReactNode }) {
