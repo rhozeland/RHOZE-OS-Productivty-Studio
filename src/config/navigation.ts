@@ -169,7 +169,7 @@ export interface NavAlias {
  *   - no duplicate `from` entries across NAV_ITEMS.matchPaths + EXTRA_ALIASES
  */
 export const EXTRA_ALIASES: NavAlias[] = [
-  // Flow and SmartBoards redirect from their own routes in app-routes.
+  // Flow and boards redirect from their own routes in app-routes.
   // A prefix alias would keep the suffix (/smartboards/:id -> /home/:id).
 ];
 

@@ -65,14 +65,14 @@ const SmartboardDetailPage = () => {
   //   1. router history state (set by callers like ProjectVision) — most reliable
   //      across SPA navigations and survives the back button.
   //   2. `?from=project:<id>` query param — fallback for direct links / shares.
-  //   3. global Smartboards index — final default.
+  //   3. the boards index is the final default.
   const navState = (location.state ?? null) as { backTo?: string; backLabel?: string } | null;
   const fromParam = searchParams.get("from") ?? "";
   const projectFromMatch = /^project:([0-9a-fA-F-]{8,})$/.exec(fromParam);
   const backHref =
     navState?.backTo ??
     (projectFromMatch ? `/projects/${projectFromMatch[1]}` : "/smartboards");
-  const backLabel = navState?.backLabel ?? (projectFromMatch ? "Back to project" : "Back to SmartBoards");
+  const backLabel = navState?.backLabel ?? (projectFromMatch ? "Back to project" : "Back to boards");
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [chatOpen, setChatOpen] = useState(false);
@@ -628,7 +628,7 @@ const SmartboardDetailPage = () => {
         {/* Multi-modal masonry grid */}
         <div className={chatOpen ? "lg:col-span-2" : ""}>
           {boardTags.length > 0 && (
-            <div className="mb-4 flex max-w-full gap-2 overflow-x-auto" role="group" aria-label="SmartBoard tags">
+            <div className="mb-4 flex max-w-full gap-2 overflow-x-auto" role="group" aria-label="Board tags">
               <SelectPill active={tag === "all"} layoutId="smartboard-tag" onClick={() => setTag("all")}>All</SelectPill>
               {boardTags.map((type) => (
                 <SelectPill key={type} active={tag === type} layoutId="smartboard-tag" onClick={() => setTag(type)} className="capitalize">
@@ -871,10 +871,10 @@ const SmartboardDetailPage = () => {
       </Dialog>
 
       {/* Floating tools: one black pill, bottom-center */}
-      <PillToolbar label="SmartBoard tools">
+      <PillToolbar label="Board tools">
         <PillTool
           icon={Plus} label="Add" text groupId="smartboard-tools"
-          onClick={() => { if (requireAuth("Sign in to add to this SmartBoard")) setAddOpen(true); }}
+          onClick={() => { if (requireAuth("Sign in to add to this board")) setAddOpen(true); }}
         />
         <PillTool
           icon={MessageSquare} label="Chat" text groupId="smartboard-tools"

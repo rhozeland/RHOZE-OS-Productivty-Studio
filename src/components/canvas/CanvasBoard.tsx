@@ -103,7 +103,7 @@ const CanvasBoard = ({
 
       <CanvasInspector
         targetId={inspected?.id ?? null}
-        label={inspected ? inspected.kind === "sticky" ? "Note" : inspected.kind === "moodboard" ? "SmartBoard" : inspected.kind : undefined}
+        label={inspected ? inspected.kind === "sticky" ? "Note" : inspected.kind === "moodboard" ? "Board" : inspected.kind : undefined}
         title={fields.title ? inspected?.payload[fields.title] ?? "" : undefined}
         text={fields.text ? inspected?.payload[fields.text] ?? "" : undefined}
         color={inspected ? inspected.payload.color ?? "" : undefined}

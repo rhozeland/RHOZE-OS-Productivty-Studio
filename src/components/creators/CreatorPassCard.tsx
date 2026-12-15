@@ -29,7 +29,7 @@ function prettifyMessagePreview(raw?: string | null): string {
   const s = raw.trim();
   if (s.startsWith("[FLOW:") || s.startsWith('{"type":"flow_share"')) return "Shared a Flow item";
   if (s.startsWith("[FILE:")) return "Sent a file";
-  if (s.startsWith("[SMARTBOARD:")) return "Shared a SmartBoard";
+  if (s.startsWith("[SMARTBOARD:")) return "Shared a board";
   if (s.startsWith("[PROFILE:")) return "Shared a profile";
   if (s.startsWith("[LISTING:")) return "Shared a listing";
   if (s.startsWith("[EVENT:")) return "Shared an event";

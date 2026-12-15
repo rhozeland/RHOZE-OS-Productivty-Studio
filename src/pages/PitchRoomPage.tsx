@@ -17,7 +17,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCad } from "@/lib/backer-format";
-import { CadSolLine } from "@/components/trust/LiveRate";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
 import { FollowPill, SelectPill } from "@/components/motion/Tactile";
 import { displayTitle, isBlockedPublicCopy } from "@/lib/public-showcase";
@@ -147,15 +146,15 @@ const ArtistCard = ({ pitch, index }: { pitch: ArtistPitch; index: number }) => 
   const own = !!user && user.id === pitch.creatorId;
 
   return (
-    <li>
+    <li className="flex min-w-0 flex-col">
       <CoverCard id={pitch.id} to={`/pitch/${pitch.id}`} cover={pitch.cover} label={`Open pitch: ${pitch.title}`} index={index}>
         <h2 className="text-2xl leading-tight">{displayTitle(pitch.title)}</h2>
         {pitch.creator && <p className="rz-cover-sub mt-1 text-sm">{pitch.creator}</p>}
         {pitch.goalCad > 0 && (
           <div className="mt-4">
+            {/* Goal stays in Canadian dollars. No rate conversion on the card. */}
             <p className="rz-cover-meta">Goal</p>
             <p className="text-2xl tabular-nums">{formatCad(pitch.goalCad)}</p>
-            <CadSolLine amountCad={pitch.goalCad} />
           </div>
         )}
         <div className="mt-3">
@@ -175,12 +174,13 @@ const ArtistCard = ({ pitch, index }: { pitch: ArtistPitch; index: number }) => 
           <FollowPill id={`pitch-${pitch.id}`} />
         </div>
       </CoverCard>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button type="button" className="rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>
+      {/* Buttons sit under the card, full width, so they do not float into the next row. */}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <Button type="button" className="w-full rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>
         <Button
           type="button"
           variant="outline"
-          className="rounded-full"
+          className="w-full rounded-full"
           disabled={!pitch.creatorId || own}
           onClick={() => {
             if (requireAuth("Sign in to message the creator.")) setMessageOpen(true);
@@ -302,7 +302,6 @@ const PitchRoomPage = () => {
   // The brand side only exists once there is a real open call to answer.
   const hasCalls = (brands.data?.length ?? 0) > 0;
   const side: Side = wantsBrands && hasCalls ? "brands" : "artists";
-  const hasGoals = (artists.data ?? []).some((pitch) => pitch.goalCad > 0);
 
   const active = side === "artists" ? artists : brands;
   const items: { openTo: OpenToKey[] }[] = active.data ?? [];
@@ -345,7 +344,7 @@ const PitchRoomPage = () => {
   }
 
   return (
-    <BackerShell wide hasPrice={side === "artists" && hasGoals && visibleArtists.some((p) => p.goalCad > 0)}>
+    <BackerShell wide>
       <PitchRoomIntro />
 
       {hasCalls && <div role="group" aria-label="Pitch Room side" className="rz-desk-nav mt-8 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5">

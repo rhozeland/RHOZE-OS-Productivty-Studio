@@ -106,7 +106,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
   }));
 
   return (
-    <BackerShell hasPrice wide>
+    <BackerShell wide>
       {/* "Sample" is the customer word for a house demo pitch. */}
       <p className="rz-desk-meta">{pitch.is_demo ? "Sample" : "Pitch"} · {daysLeftLabel(pitch.deadline)}</p>
       <div className="mt-6 grid items-end gap-8 md:grid-cols-[1.2fr_0.8fr]">

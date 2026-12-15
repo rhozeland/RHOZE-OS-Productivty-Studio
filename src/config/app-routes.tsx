@@ -134,7 +134,7 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/launchpad", element: <Navigate to="/discover" replace /> },
   { path: "/launchpad/:id", element: <Navigate to="/discover" replace /> },
   { path: "/coin/:slug", element: <Navigate to="/discover" replace /> },
-  // SmartBoards stay inside a project workspace. The index is not in main nav.
+  // Boards stay inside a project workspace. The index is not in main nav.
   { path: "/smartboards", element: <Navigate to="/home" replace /> },
   { path: "/smartboards/:id", element: <ProtectedRoute><SmartboardDetailPage /></ProtectedRoute> },
   { path: "/drop-rooms", element: <Navigate to="/projects" replace /> },
