@@ -7,10 +7,11 @@ import { STUDIO_TOKENS, loadStudioToken, money, type StudioToken } from "@/lib/s
 
 export function StudioMarket({ slug }: { slug: string }) {
   const mine = STUDIO_TOKENS.find((item) => item.slug === slug) ?? STUDIO_TOKENS[0];
-  const token = useQuery({ queryKey: ["studio-token", mine.mint], queryFn: () => loadStudioToken(mine) });
+  const token = useQuery({ queryKey: ["studio-token", mine.mint], queryFn: () => loadStudioToken(mine), retry: 4 });
   const all = useQuery({
     queryKey: ["studio-compare"],
     queryFn: () => Promise.all(STUDIO_TOKENS.map((item) => loadStudioToken(item))),
+    retry: 4,
   });
   return (
     <div className="space-y-6">
@@ -22,7 +23,7 @@ export function StudioMarket({ slug }: { slug: string }) {
             <article key={item.mint} className="rounded-2xl bg-[#F4F6F7] p-4">
               <p className="font-medium">{item.label}</p>
               <p className="mt-2 font-display text-2xl tabular-nums">{all.isPending ? "Checking." : money(item.priceUsd)}</p>
-              <p className="mt-1 text-xs text-[#231F20]/50">Market {money(item.marketCapUsd ?? item.fdvUsd)}</p>
+              <p className="mt-1 text-xs text-[#231F20]/50">{item.capIsFdv ? "FDV" : "Market"} {money(item.capIsFdv ? item.fdvUsd : item.marketCapUsd)}</p>
             </article>
           ))}
         </div>
@@ -39,7 +40,7 @@ function shown(pending: boolean, value: number | null): string {
 
 function holderLine(pending: boolean, holders: number | null | undefined): string {
   if (pending) return "Checking.";
-  if (holders == null) return "Not available";
+  if (holders == null) return "";
   return holders.toLocaleString("en-CA");
 }
 
@@ -58,7 +59,7 @@ function TokenCard({ token, pending, title }: { token?: StudioToken; pending: bo
       <h2 className="mt-2 font-display text-3xl">{title}</h2>
       <p className="mt-3 font-display text-4xl tabular-nums">{shown(pending, token?.priceUsd ?? null)}</p>
       <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
-        <Stat label="Market cap" value={shown(pending, token?.marketCapUsd ?? null)} />
+        <Stat label={token?.capIsFdv ? "FDV" : "Market cap"} value={shown(pending, token?.capIsFdv ? token.fdvUsd : token?.marketCapUsd ?? null)} />
         <Stat label="FDV" value={shown(pending, token?.fdvUsd ?? null)} />
         <Stat label="24h volume" value={shown(pending, token?.volume24hUsd ?? null)} />
         <Stat label="Liquidity" value={shown(pending, token?.liquidityUsd ?? null)} />

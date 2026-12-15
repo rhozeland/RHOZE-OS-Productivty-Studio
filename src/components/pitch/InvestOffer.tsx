@@ -98,6 +98,11 @@ function commitmentRow(input: {
   };
 }
 
+function isPriced(terms: RaiseConfig): boolean {
+  if (terms.capCad != null) return true;
+  return terms.discountPercent != null;
+}
+
 const TESTS: { id: AccreditedTest; label: string }[] = [
   { id: "income", label: "Income over $200,000" },
   { id: "spouse", label: "Income over $300,000 with a spouse" },
@@ -120,7 +125,7 @@ export function InvestOffer({ pitch, track, terms, onPassed }: { pitch: PitchRow
   const kind = instrumentForSlug(pitch.slug);
   const path = investPath({ accredited: choice === "accredited", ffba: choice === "ffba" });
   const words = path === "interest" ? terms.eligibilityNote : acknowledgement(path, instrumentLabel(kind));
-  const priced = terms.capCad != null || terms.discountPercent != null;
+  const priced = isPriced(terms);
 
   const submit = async () => {
     setError("");
@@ -170,6 +175,27 @@ export function InvestOffer({ pitch, track, terms, onPassed }: { pitch: PitchRow
   );
 }
 
+function TrackLines({ track }: { track: TrackWork[] }) {
+  if (track.length === 0) return null;
+  return (
+    <ul className="space-y-2 text-sm">
+      {track.map((work) => (
+        <li key={work.title} className="flex justify-between gap-4">
+          <span>{work.title}</span>
+          <span className="tabular-nums">{(work.views ?? work.impressions)?.toLocaleString("en-CA")}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PriceNote({ priced, terms }: { priced: boolean; terms: RaiseConfig }) {
+  if (!priced) return <p className="text-sm font-light">Cap and discount are not set. A signature here is a commitment only.</p>;
+  const cap = terms.capCad == null ? "" : `Cap ${terms.capCad.toLocaleString("en-CA")} CAD. `;
+  const discount = terms.discountPercent == null ? "" : `Discount ${terms.discountPercent}%.`;
+  return <p className="text-sm font-light">{cap}{discount}</p>;
+}
+
 function CommitmentForm(props: {
   track: TrackWork[];
   kind: ReturnType<typeof instrumentForSlug>;
@@ -198,25 +224,9 @@ function CommitmentForm(props: {
   const { track, kind, priced, terms, words, path, choice, setChoice, test, setTest, relationship, setRelationship, name, setName, email, setEmail, amount, setAmount, signed, setSigned, error, busy } = props;
   return (
     <form className="mt-8 space-y-5" onSubmit={(event) => { event.preventDefault(); props.onSubmit(); }}>
-      {track.length > 0 && (
-        <ul className="space-y-2 text-sm">
-          {track.map((work) => (
-            <li key={work.title} className="flex justify-between gap-4">
-              <span>{work.title}</span>
-              <span className="tabular-nums">{(work.views ?? work.impressions)?.toLocaleString("en-CA")}</span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <TrackLines track={track} />
       <p className="text-sm font-light leading-relaxed">{instrumentLabel(kind)}</p>
-      {priced ? (
-        <p className="text-sm font-light">
-          {terms.capCad != null ? `Cap ${terms.capCad.toLocaleString("en-CA")} CAD. ` : ""}
-          {terms.discountPercent != null ? `Discount ${terms.discountPercent}%.` : ""}
-        </p>
-      ) : (
-        <p className="text-sm font-light">Cap and discount are not set. A signature here is a commitment only.</p>
-      )}
+      <PriceNote priced={priced} terms={terms} />
       <div className="flex flex-wrap gap-2">
         {([
           ["accredited", "Accredited"],

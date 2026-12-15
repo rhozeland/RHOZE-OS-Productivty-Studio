@@ -11,6 +11,7 @@ import { BrandDoor, FanDoor, InvestorDoor, openMediaKit } from "@/components/pit
 import { formatCad } from "@/lib/backer-format";
 import { dealContentFor, doorFromQuery, type DealContent, type DealDoor } from "@/lib/deal-room";
 import { fileContent, type GatedDeal } from "@/lib/dealroom-file";
+import { IncomeBlock } from "@/components/pitch/IncomeBlock";
 import { listPitchMedia, type PitchRow } from "@/lib/pitch-db";
 import { daysLeftLabel, progressPercent } from "@/lib/pitch-status";
 import type { PitchMediaItem } from "@/lib/pitch-demos";
@@ -46,6 +47,7 @@ export function DealRoom({
       <PaidNote show={confirmed} />
       <DealHero pitch={pitch} hero={hero} tagline={picked.content.tagline} />
       <GoalBar pitch={pitch} raised={raised} canManage={canManage} onBack={onBack} />
+      {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
       <DoorTabs door={door} onChoose={(next) => setParams((prev) => nextDoorParams(prev, next), { replace: true })} />
       <DoorBody door={door} content={picked.content} gallery={gallery} pitch={pitch} gated={picked.gated} onOpen={setOpen} onBack={onBack} />
       <FaqList faq={picked.content.faq} />
@@ -61,7 +63,7 @@ function orderedClips(override: PitchMediaItem[] | undefined, data: PitchMediaIt
 
 function roomCopy(pitch: PitchRow, override: DealContent | undefined): { content: DealContent; gated?: GatedDeal } {
   if (override) return { content: override };
-  const loaded = fileContent(pitch.slug);
+  const loaded = fileContent({ slug: pitch.slug });
   if (!loaded) return { content: dealContentFor(pitch) };
   return { content: loaded.public, gated: loaded.gated };
 }

@@ -15,6 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import type { GatedDeal } from "@/lib/dealroom-file";
+import { IncomeBlock } from "@/components/pitch/IncomeBlock";
 
 const MAIL = "collab@rhozeland.com";
 
@@ -64,6 +65,7 @@ export function BrandDoor({ content, pitch, onKit }: { content: DealContent; pit
   const brands = content.brands;
   return (
     <div className="space-y-12">
+      <IncomeBlock pitchId={pitch.id} slug={pitch.slug} />
       {hasText(brands.audience) && <Block kicker="Audience"><p className="max-w-xl text-base font-light leading-relaxed">{brands.audience}</p></Block>}
       {brands.reach.length > 0 && <Block kicker="Reach"><NumberList items={brands.reach} /></Block>}
       {brands.deliverables.length > 0 && (
@@ -122,6 +124,7 @@ export function InvestorDoor({ content, pitch, gated }: { content: DealContent; 
   const funds = listed(door.use_of_funds, books?.funds);
   return (
     <div className="space-y-12">
+      <IncomeBlock pitchId={pitch.id} slug={pitch.slug} />
       <Prose kicker="Opportunity" text={door.opportunity} />
       <Prose kicker="How it works" text={door.business_model} />
       <TractionBlock items={traction} />

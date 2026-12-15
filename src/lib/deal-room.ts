@@ -81,6 +81,11 @@ function packagesFor(pitchId: string): DealPackage[] {
   }));
 }
 
+function orEmpty(value: string | null | undefined): string {
+  if (!value) return "";
+  return value;
+}
+
 function fundedMiles(pitchId: string) {
   return HOUSE_MILESTONES.filter((item) => item.pitch_id === pitchId).flatMap((item) => {
     if (!item.amount_cad) return [];
@@ -104,14 +109,14 @@ export function dealContentFor(pitch: PitchRow): DealContent {
   const past = pastWork(track);
   return {
     tagline: pitch.summary,
-    overview: pitch.story || "",
+    overview: orEmpty(pitch.story),
     fans: {
-      story: pitch.story || "",
+      story: orEmpty(pitch.story),
       rewards: pitch.rewards,
       refund_note: "If the goal isn't met, you're fully refunded.",
     },
     brands: {
-      audience: pitch.cultural_context || "",
+      audience: orEmpty(pitch.cultural_context),
       reach: track,
       deliverables: packagesFor(pitch.id).flatMap((item) => item.deliverables).slice(0, 6),
       packages: packagesFor(pitch.id),
@@ -121,7 +126,7 @@ export function dealContentFor(pitch: PitchRow): DealContent {
     },
     investors: {
       opportunity: pitch.summary,
-      business_model: pitch.contribution || "",
+      business_model: orEmpty(pitch.contribution),
       traction: track,
       use_of_funds: funds,
       milestones: miles.map((item) => ({ title: item.phase, detail: item.title })),

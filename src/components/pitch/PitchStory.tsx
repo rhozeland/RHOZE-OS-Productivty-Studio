@@ -16,6 +16,7 @@ import { daysLeftLabel } from "@/lib/pitch-status";
 import { DEFAULT_RAISE, parseRaiseConfig, type RaiseConfig } from "@/lib/raise-config";
 import { supabase } from "@/integrations/supabase/client";
 import { InvestOffer } from "@/components/pitch/InvestOffer";
+import { IncomeBlock } from "@/components/pitch/IncomeBlock";
 
 const MAIL = "collab@rhozeland.com";
 
@@ -44,6 +45,7 @@ export function PitchStory({
     <article className={storyFrame(panel)}>
       <StoryHero pitch={pitch} hero={hero} panel={!!panel} />
       <StoryGoal pitch={pitch} raised={raised} canManage={canManage} onBack={onBack} />
+      <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />
       <StoryCopy story={pitch.story} />
       <StoryGallery items={otherClips(clips, hero)} onOpen={setOpen} />
       <StoryProof track={proofTrack(trust.data)} press={trust.data?.press ?? []} />

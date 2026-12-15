@@ -13,6 +13,7 @@ import { missingToPublish, type DealContent, type SourcedNumber } from "@/lib/de
 import { publishPitch, savePitchDraft } from "@/lib/pitch-db";
 import { supabase } from "@/integrations/supabase/client";
 import type { PitchRow } from "@/lib/pitch-db";
+import { INCOME_TYPES, type IncomeStream } from "@/lib/income";
 
 function markVerified(error: unknown, data: { verified?: boolean } | null): boolean {
   if (error) return false;
@@ -53,6 +54,7 @@ type Guide = {
   socials: Social[];
   pastWork: { title: string; url: string }[];
   rewards: { name: string; min_cad: string; description: string }[];
+  income: IncomeStream[];
 };
 
 const blank = (): Guide => ({
@@ -65,19 +67,21 @@ const blank = (): Guide => ({
   socials: SOCIALS.map((platform) => ({ platform, url: "", code: `RHOZE-${Math.random().toString(36).slice(2, 8).toUpperCase()}`, verified: false, selfReported: "", followers: "", checked: "", reason: "" })),
   pastWork: [{ title: "", url: "" }],
   rewards: [{ name: "", min_cad: "", description: "" }],
+  income: [],
 });
 
 function loadGuide(): Guide {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return blank();
-    return { ...blank(), ...JSON.parse(raw) };
+    const parsed = JSON.parse(raw) as Partial<Guide>;
+    return { ...blank(), ...parsed, income: Array.isArray(parsed.income) ? parsed.income : [] };
   } catch {
     return blank();
   }
 }
 
-const STEPS = ["Basics", "Story", "Socials", "Past work", "Rewards", "Preview"] as const;
+const STEPS = ["Basics", "Story", "Socials", "Past work", "Rewards", "Income", "Preview"] as const;
 
 const PitchGuidePage = () => {
   const navigate = useNavigate();
@@ -134,7 +138,8 @@ const PitchGuidePage = () => {
         {step === 2 && <SocialStep draft={draft} setDraft={setDraft} onVerify={verify} />}
         {step === 3 && <PastWork draft={draft} setDraft={setDraft} />}
         {step === 4 && <Rewards draft={draft} setDraft={setDraft} />}
-        {step === 5 && <Preview draft={draft} />}
+        {step === 5 && <IncomeStep draft={draft} setDraft={setDraft} />}
+        {step === 6 && <Preview draft={draft} />}
       </div>
       <div className="mt-10 flex gap-3">
         {step > 0 && <Button type="button" variant="outline" className="rounded-full" onClick={() => setStep(step - 1)}>Back</Button>}
@@ -154,6 +159,32 @@ function Basics({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => 
       <Input value={draft.goal} onChange={(event) => setDraft({ ...draft, goal: event.target.value })} placeholder="Goal in CAD" inputMode="decimal" className="rounded-2xl" />
       <Input type="date" value={draft.deadline} onChange={(event) => setDraft({ ...draft, deadline: event.target.value })} className="rounded-2xl" />
       <Input value={draft.cover} onChange={(event) => setDraft({ ...draft, cover: event.target.value })} placeholder="Cover image link" className="rounded-2xl" />
+    </div>
+  );
+}
+
+function IncomeStep({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => void }) {
+  return (
+    <div className="space-y-4">
+      <p className="text-sm font-light text-[#231F20]/70">Pick a starting list. You can change every line. Leave numbers out unless you want them public.</p>
+      <div className="flex flex-wrap gap-2">
+        {INCOME_TYPES.map((type) => (
+          <button key={type.id} type="button" className="rounded-full bg-[#F4F6F7] px-3 py-2 text-sm" onClick={() => setDraft({ ...draft, income: type.streams.map((row) => ({ ...row })) })}>{type.label}</button>
+        ))}
+      </div>
+      <ul className="space-y-3">
+        {draft.income.map((row, index) => (
+          <li key={`${row.label}-${index}`} className="grid gap-2 rounded-2xl bg-white p-3 ring-1 ring-[#231F20]/10">
+            <Input value={row.label} onChange={(event) => setDraft({ ...draft, income: draft.income.map((item, i) => i === index ? { ...item, label: event.target.value } : item) })} className="rounded-2xl" />
+            <Input value={row.detail} onChange={(event) => setDraft({ ...draft, income: draft.income.map((item, i) => i === index ? { ...item, detail: event.target.value } : item) })} className="rounded-2xl" />
+            <select value={row.status} onChange={(event) => setDraft({ ...draft, income: draft.income.map((item, i) => i === index ? { ...item, status: event.target.value as IncomeStream["status"] } : item) })} className="h-10 rounded-2xl border border-input bg-background px-3 text-sm">
+              <option>Live</option>
+              <option>Testing</option>
+              <option>Planned</option>
+            </select>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

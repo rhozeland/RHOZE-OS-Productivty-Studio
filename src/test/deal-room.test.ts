@@ -29,18 +29,18 @@ describe("deal room doors", () => {
   });
 
   it("keeps the private house figures off the public door", () => {
-    const house = fileContent("rhozeland-house");
+    const house = fileContent({ slug: "rhozeland-house" });
     const blob = JSON.stringify(house?.public);
-    expect(isSecretLine("More than tripled 2025 revenue over 2024")).toBe(true);
+    expect(isSecretLine({ text: "More than tripled 2025 revenue over 2024" })).toBe(true);
     expect(blob).not.toContain("tripled");
     expect(blob).not.toContain("42 paying");
     expect(blob).not.toContain("210000");
     expect(house?.gated.funds).toHaveLength(3);
-    expect(scrubText("It grew. It sits inside Rhozeland's broader $350,000 pre-seed raise.")).not.toContain("350");
+    expect(scrubText({ text: "It grew. It sits inside Rhozeland's broader $350,000 pre-seed raise." })).not.toContain("350");
   });
 
   it("drops the Server Incognito livestream date and prints the window", () => {
-    const room = fileContent("server-incognito");
+    const room = fileContent({ slug: "server-incognito" });
     const blob = JSON.stringify(room?.public);
     expect(blob).toContain("July 10 to August 9, 2025");
     expect(blob.toLowerCase()).not.toContain("livestream recorded");

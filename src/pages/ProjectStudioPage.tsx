@@ -15,6 +15,8 @@ import { useCreatorTokenMetrics } from "@/hooks/useCreatorTokenMetrics";
 import { readPublicToken } from "@/lib/token-public";
 import { RaiseDesk } from "@/components/pitch/RaiseDesk";
 import { StudioMarket } from "@/components/pitch/StudioMarket";
+import { AllocationDesk } from "@/components/pitch/AllocationDesk";
+import { IncomeDesk } from "@/components/pitch/IncomeDesk";
 import { solscanTokenUrl } from "@/lib/solana-explorer";
 import {
   canOpenStudio,
@@ -79,6 +81,8 @@ const ProjectStudioPage = () => {
   const myRole = (members.data ?? []).find((member) => member.user_id && member.user_id === user?.id)?.role ?? null;
   const isCreator = !!user && user.id === row?.creator_id;
   const canEdit = !demo && canOpenStudio(myRole, isCreator);
+  const localOwner = search.get("as") === "owner" && ["127.0.0.1", "localhost"].includes(window.location.hostname);
+  const ownerDesk = localOwner || (!demo && (isCreator || myRole === "owner"));
   const canInvite = isCreator || myRole === "owner" || myRole === "manager";
   const shareUrl = row ? pitchShareUrl(row.slug || row.id, window.location) : "";
   const announcement = row
@@ -157,7 +161,9 @@ const ProjectStudioPage = () => {
 
       {demo && <p className="text-sm font-light text-[#231F20]/60">Read-only preview for the walkthrough. Editing stays with the people who run the project.</p>}
       <RaiseDesk pitchId={row.id} canEdit={canEdit} />
-      <Allocation slug={row.slug} goal={row.goal_cad} />
+      <AllocationDesk slug={row.slug} goal={row.goal_cad} pitchId={row.id} owner={ownerDesk} />
+      {ownerDesk && <IncomeDesk slug={row.slug} pitchId={row.id} />}
+      {ownerDesk && <QuestionInbox pitchId={row.id} />}
       <StudioMarket slug={row.slug} />
 
       {!demo && <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
@@ -240,26 +246,25 @@ const ProjectStudioPage = () => {
   );
 };
 
-const PLANS: Record<string, { label: string; parts: [string, number][] }> = {
-  "cozal-live-run": { label: "Music and live", parts: [["Events and venue", 35], ["Marketing and promotion", 30], ["Production", 25], ["Contingency", 10]] },
-  "solstalgia-mall": { label: "Game", parts: [["Equipment and tech", 45], ["Marketing and promotion", 25], ["Events and venue", 15], ["Production", 10], ["Contingency", 5]] },
-  "server-incognito": { label: "Art and installation", parts: [["Production", 40], ["Equipment and tech", 30], ["Marketing and promotion", 20], ["Contingency", 10]] },
-  "fus-freestyles-season-2": { label: "Series", parts: [["Production", 45], ["Talent and team", 25], ["Marketing and promotion", 20], ["Contingency", 10]] },
-  "rhozeland-house": { label: "Company", parts: [["Production", 40], ["Marketing and promotion", 30], ["Talent and team", 20], ["Contingency", 10]] },
-};
-
-function Allocation({ slug, goal }: { slug: string; goal: number }) {
-  const plan = PLANS[slug];
-  if (!plan) return null;
+function QuestionInbox({ pitchId }: { pitchId: string }) {
+  const questions = useQuery({
+    queryKey: ["pitch-questions", pitchId],
+    queryFn: async () => {
+      const { data, error } = await supabase.functions.invoke("pitch-question", { body: { action: "list", pitchId } });
+      if (error || !data?.questions) return [];
+      return data.questions as { id: string; asker_email: string; question: string; door: string }[];
+    },
+  });
+  const rows = questions.data ?? [];
   return (
     <section className="rounded-[28px] bg-white p-6 shadow-sm ring-1 ring-[#231F20]/10">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Planned allocation, set by the creator</p>
-      <h2 className="mt-2 font-display text-2xl">{plan.label}</h2>
+      <h2 className="font-display text-2xl">Questions</h2>
+      {rows.length === 0 && <p className="mt-3 text-sm font-light text-[#231F20]/60">No questions yet.</p>}
       <ul className="mt-4 space-y-3">
-        {plan.parts.map(([label, percent]) => (
-          <li key={label} className="flex items-baseline justify-between gap-4 text-sm">
-            <span>{label}</span>
-            <span className="tabular-nums">{percent}% · {new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(goal * percent / 100)}</span>
+        {rows.map((row) => (
+          <li key={row.id} className="rounded-2xl bg-[#F4F6F7] px-4 py-3 text-sm">
+            <p>{row.question}</p>
+            <p className="mt-1 text-xs text-[#231F20]/50">{row.asker_email} · {row.door}</p>
           </li>
         ))}
       </ul>
