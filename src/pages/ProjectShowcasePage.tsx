@@ -40,8 +40,8 @@ const ProjectShowcasePage = () => {
   }
 
   return (
-    <article className="rhoze-stage relative -mx-4 overflow-hidden px-4 py-6 text-[#231F20] md:-mx-8 md:px-8">
-      <div className="rhoze-spectral pointer-events-none absolute inset-0 opacity-70" aria-hidden />
+    <article className="relative -mx-4 -mt-4 overflow-hidden bg-[#F4F6F7] px-4 py-6 text-[#231F20] md:-mx-8 md:-mt-8 md:px-8">
+      {/* Flat light ground. The old wash left a teal strip under the app header. */}
       <div className="relative mx-auto max-w-5xl">
         <Link to="/home" className="inline-flex min-h-11 items-center gap-1 text-sm text-[#231F20]/70">
           <ArrowLeft className="h-4 w-4" /> RhozeOS
@@ -52,8 +52,7 @@ const ProjectShowcasePage = () => {
 
         {project.image && (
           <div className="relative mt-8">
-            <div aria-hidden className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] opacity-80 blur-2xl" style={{ background: "radial-gradient(circle at 20% 20%, #F24CAE, transparent 60%), radial-gradient(circle at 80% 80%, #7CD5F0, transparent 55%)" }} />
-            <img src={project.image} alt="" className="aspect-video w-full rounded-[1.7rem] object-cover shadow-[0_30px_80px_-40px_rgba(35,31,32,.7)]" />
+            <img src={project.image} alt="" className="aspect-video w-full rounded-[1.7rem] bg-[#F4F6F7] object-cover shadow-[0_30px_80px_-40px_rgba(35,31,32,.7)]" />
           </div>
         )}
         {project.imageNote && <p className="mt-3 max-w-2xl text-sm font-light text-[#231F20]/65">{project.imageNote}</p>}

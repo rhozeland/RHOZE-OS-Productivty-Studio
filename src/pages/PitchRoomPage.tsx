@@ -6,10 +6,9 @@
 import { motion } from "framer-motion";
 import { spring } from "@/lib/motion";
 import { useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import BackerShell, { projectPalette } from "@/components/backer/BackerShell";
-import CoverCard from "@/components/CoverCard";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import { BackerEmpty, BackerNotice, Block, isBusy, plainError } from "@/components/backer/BackerStates";
 import { Button } from "@/components/ui/button";
@@ -18,16 +17,15 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatCad } from "@/lib/backer-format";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
-import { FollowPill, SelectPill } from "@/components/motion/Tactile";
+import { SelectPill } from "@/components/motion/Tactile";
 import { displayTitle, isBlockedPublicCopy } from "@/lib/public-showcase";
-import { shownRaised, type PitchOffer } from "@/lib/pitch-intake";
+import { formatDeadline, progressPercent, shownRaised, type PitchOffer } from "@/lib/pitch-intake";
 import { closeDuePitches, listLivePitches, listProgress, type PitchRow } from "@/lib/pitch-db";
 import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
-import { BackerOffer, PitchProgress } from "@/components/pitch/PitchFacts";
 import QuickMessageDialog from "@/components/messages/QuickMessageDialog";
-import StudioCampaigns, { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
+import { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
 
 type Side = "artists" | "brands";
 
@@ -136,7 +134,16 @@ const ChipRow = ({ keys }: { keys: OpenToKey[] }) =>
     </div>
   );
 
-const ArtistCard = ({ pitch, index }: { pitch: ArtistPitch; index: number }) => {
+/** Cozal's card uses Holy Water or Sefra only, shown whole so the type in the art is not cut. */
+function cardArt(pitch: ArtistPitch): { src: string | null; contain: boolean } {
+  if (/cozal/i.test(pitch.title)) {
+    const src = pitch.cover && /holy-water|sefra/.test(pitch.cover) ? pitch.cover : "/projects/cozal/holy-water.jpg";
+    return { src, contain: true };
+  }
+  return { src: pitch.cover, contain: false };
+}
+
+const ArtistCard = ({ pitch }: { pitch: ArtistPitch }) => {
   const { user } = useAuth();
   const { requireAuth } = useAuthGate();
   const [pledgeOpen, setPledgeOpen] = useState(false);
@@ -144,51 +151,67 @@ const ArtistCard = ({ pitch, index }: { pitch: ArtistPitch; index: number }) => 
   const [rev, setRev] = useState(0);
   const raised = useMemo(() => shownRaised(pitch.id, pitch.raisedCad), [pitch.id, pitch.raisedCad, rev]);
   const own = !!user && user.id === pitch.creatorId;
+  const art = cardArt(pitch);
+  const pct = pitch.goalCad > 0 ? progressPercent(raised, pitch.goalCad) : 0;
+  const deadline = formatDeadline(pitch.offer.deadline);
+  const tiers = pitch.offer.rewards.slice(0, 2);
+  const line = (pitch.offer.note || "").replace(/\s+/g, " ").trim();
 
   return (
     <li className="flex min-w-0 flex-col">
-      <CoverCard id={pitch.id} to={`/pitch/${pitch.id}`} cover={pitch.cover} label={`Open pitch: ${pitch.title}`} index={index}>
-        <h2 className="text-2xl leading-tight">{displayTitle(pitch.title)}</h2>
-        {pitch.creator && <p className="rz-cover-sub mt-1 text-sm">{pitch.creator}</p>}
-        {pitch.goalCad > 0 && (
-          <div className="mt-4">
-            {/* Goal stays in Canadian dollars. No rate conversion on the card. */}
-            <p className="rz-cover-meta">Goal</p>
-            <p className="text-2xl tabular-nums">{formatCad(pitch.goalCad)}</p>
+      {/* One light card: photo on top, the facts underneath, actions inside. */}
+      <article className="flex h-full flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_18px_40px_-28px_rgba(35,31,32,0.45)] ring-1 ring-[#231F20]/10">
+        <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className="block">
+          <div className="aspect-[3/2] bg-[#F4F6F7]">
+            {art.src ? (
+              <img src={art.src} alt="" className={`h-full w-full ${art.contain ? "object-contain" : "object-cover"}`} />
+            ) : (
+              <div className="h-full w-full bg-[linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
+            )}
           </div>
-        )}
-        <div className="mt-3">
-          <BackerOffer offer={pitch.offer} light />
+        </Link>
+        <div className="flex flex-1 flex-col px-5 pb-5 pt-4 text-[#231F20]">
+          <h2 className="font-display text-2xl font-medium leading-tight">{displayTitle(pitch.title)}</h2>
+          {line && <p className="mt-2 line-clamp-1 text-sm text-[#231F20]/70">{line}</p>}
+          {pitch.goalCad > 0 && (
+            <div className="mt-4">
+              <p className="font-display text-3xl tabular-nums leading-none">{formatCad(pitch.goalCad)}</p>
+              <div
+                className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#231F20]/15"
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(pct)}
+                aria-label={`${formatCad(raised)} pledged of ${formatCad(pitch.goalCad)}`}
+              >
+                <div className="h-full rounded-full bg-[#231F20]" style={{ width: `${pct}%` }} />
+              </div>
+            </div>
+          )}
+          {deadline && <p className="mt-3 text-xs font-medium uppercase tracking-[0.14em] text-[#231F20]/55">{deadline}</p>}
+          {tiers.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {tiers.map((tier) => (
+                <span key={tier.key} className="rounded-full bg-[#F4F6F7] px-2.5 py-1 text-[11px] font-medium text-[#231F20]">{tier.label}</span>
+              ))}
+            </div>
+          )}
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <Button type="button" className="w-full rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full rounded-full"
+              disabled={!pitch.creatorId || own}
+              onClick={() => {
+                if (requireAuth("Sign in to message the creator.")) setMessageOpen(true);
+              }}
+            >
+              Message creator
+            </Button>
+          </div>
         </div>
-        {(pitch.openTo.length > 0 || pitch.tokenized) && (
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {pitch.openTo.map((key) => <span key={key} className="rz-cover-chip">{OPEN_TO.find((o) => o.key === key)?.label}</span>)}
-          </div>
-        )}
-        {pitch.goalCad > 0 && (
-          <div className="mt-3">
-            <PitchProgress raised={raised} goal={pitch.goalCad} />
-          </div>
-        )}
-        <div className="mt-3">
-          <FollowPill id={`pitch-${pitch.id}`} />
-        </div>
-      </CoverCard>
-      {/* Buttons sit under the card, full width, so they do not float into the next row. */}
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button type="button" className="w-full rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full rounded-full"
-          disabled={!pitch.creatorId || own}
-          onClick={() => {
-            if (requireAuth("Sign in to message the creator.")) setMessageOpen(true);
-          }}
-        >
-          Message creator
-        </Button>
-      </div>
+      </article>
       <PledgeSheet
         open={pledgeOpen}
         onOpenChange={setPledgeOpen}
@@ -405,11 +428,9 @@ const PitchRoomPage = () => {
         </div>
       )}
 
-      {side === "artists" && <StudioCampaigns />}
-
       {side === "artists" && visibleArtists.length > 0 && (
         <ul className="rz-room-grid mt-6">
-          {visibleArtists.map((pitch, index) => <ArtistCard key={pitch.id} pitch={pitch} index={index} />)}
+          {visibleArtists.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} />)}
         </ul>
       )}
       {side === "brands" && visibleBrands.length > 0 && (

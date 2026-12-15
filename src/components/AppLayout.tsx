@@ -128,7 +128,8 @@ if (import.meta.env.DEV) {
 
 /** Pitch sits flush under the header, so that tab has no teal hairline. */
 function headerSurface(pathname: string): string {
-  if (pathname === "/pitch" || pathname.startsWith("/pitch/")) return "border-b-0 bg-[#F4F6F7]";
+  // Pitch and project pages sit flush on the same light ground, with no teal hairline.
+  if (pathname === "/pitch" || pathname.startsWith("/pitch/") || pathname.startsWith("/project/")) return "border-b-0 bg-[#F4F6F7]";
   return "border-b border-border bg-background/90 backdrop-blur-sm";
 }
 
