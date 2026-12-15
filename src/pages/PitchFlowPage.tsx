@@ -8,12 +8,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Heart, Share2, UserRound } from "lucide-react";
 import { FlowViewToggle } from "@/components/pitch/FlowViewToggle";
+import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import { HouseProof } from "@/components/pitch/HouseProof";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
+import { useManageablePitches } from "@/hooks/useManageablePitches";
 import { formatCad } from "@/lib/backer-format";
 import { spring } from "@/lib/motion";
 import {
@@ -106,6 +108,8 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
   const rotate = useTransform(x, [-180, 180], [-5, 5]);
 
   const pitches = useQuery({ queryKey: ["pitch-flow"], queryFn: listLivePitches, retry: false });
+  // Manage stays hidden until we know this person runs the project.
+  const manageable = useManageablePitches();
   // Cozal is the flagship tour, so it leads the deck.
   const deck = [...(pitches.data ?? [])].sort((a, b) => Number(b.slug.toLowerCase().includes("cozal")) - Number(a.slug.toLowerCase().includes("cozal")));
   const pitch = deck.length ? deck[((index % deck.length) + deck.length) % deck.length] : null;
@@ -345,6 +349,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                     updates={updates.data ?? []}
                     receipts={receipts.data ?? []}
                     proof={proofHref(pitch.slug)}
+                    canManage={manageable.data?.has(pitch.id) ?? false}
                     onSwipe={goPanel}
                   />
                 )}
@@ -609,7 +614,7 @@ function useSideSwipe(onSwipe: (direction: "left" | "right") => void) {
 }
 
 function ProjectFace({
-  pitch, raised, phases, updates, receipts, proof, onSwipe,
+  pitch, raised, phases, updates, receipts, proof, canManage, onSwipe,
 }: {
   pitch: PitchRow;
   raised: number;
@@ -617,6 +622,7 @@ function ProjectFace({
   updates: { id: string; body: string; created_at: string }[];
   receipts: { id: string; amount_cad: number; proof: string; milestone_id: string }[];
   proof: string | null;
+  canManage: boolean;
   onSwipe: (direction: "left" | "right") => void;
 }) {
   const swipe = useSideSwipe(onSwipe);
@@ -728,9 +734,11 @@ function ProjectFace({
               On-chain proof. <a className="underline underline-offset-4" href={proof} target="_blank" rel="noreferrer">Open the record</a>
             </p>
           )}
-          <p className="mt-6 text-xs font-light text-[#231F20]/55">
-            <Link to={`/pitch/${pitch.id}/studio`} className="underline underline-offset-4">Project studio</Link>
-          </p>
+          {canManage && (
+            <p className="mt-6 text-xs font-light text-[#231F20]/55">
+              <ManagePitchLink pitchId={pitch.id} />
+            </p>
+          )}
           </div>
         </div>
       </div>
