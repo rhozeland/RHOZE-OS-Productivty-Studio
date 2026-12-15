@@ -44,7 +44,9 @@ describe("CoinGecko client", () => {
   });
 
   it("sends the demo key header only when a key is set", async () => {
-    const fetchImpl = vi.fn(async () => jsonResponse({ solana: { cad: 80, last_updated_at: 10 } }));
+    const fetchImpl = vi.fn(async (_url: string, _init?: RequestInit) =>
+      jsonResponse({ solana: { cad: 80, last_updated_at: 10 } }),
+    );
     await fetchSolCadQuote({ fetchImpl: fetchImpl as typeof fetch, apiKey: "demo-key" });
     const init = fetchImpl.mock.calls[0][1] as RequestInit;
     expect(new Headers(init.headers).get("x-cg-demo-api-key")).toBe("demo-key");
