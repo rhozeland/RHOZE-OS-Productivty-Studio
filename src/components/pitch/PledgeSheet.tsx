@@ -1,59 +1,81 @@
 /**
- * Back this opens a pledge sheet. The amount is CAD, the agreement is built
- * from what backers get, and the checkbox is required. No payment is taken.
+ * Back this opens a pledge sheet. The amount is CAD.
+ * I agree stores the agreement version, its hash, and the time, through record_pledge.
+ * A failed write is shown. Nothing is kept in browser storage.
+ * DevNet SOL is an optional test transfer after the pledge exists. Mainnet stays off.
  */
 import { useMemo, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { CadSolLine, formatRateTime } from "@/components/trust/LiveRate";
+import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import { useSolCadQuote } from "@/hooks/useCoinGecko";
 import { DATA_UNAVAILABLE, RATE_SOURCE_LABEL } from "@/lib/coingecko";
 import { formatCad, formatSol } from "@/lib/backer-format";
-import { agreementText, type PitchOffer } from "@/lib/pitch-intake";
-import { recordPledge, type PledgeReceipt } from "@/lib/pitch-pledges";
+import { attachDevnetReceipt, loadAgreement, recordPledge, type PledgeReceipt } from "@/lib/pitch-db";
+import { assertDevnetOnly, pledgeTreasuryAddress, sendDevnetPledge, solLamports } from "@/lib/pitch-devnet";
+import { getSolanaConnectionConfig } from "@/lib/solana-config";
+import type { RewardTier } from "@/lib/pitch-db";
 
 interface PledgeSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   projectId: string;
   title: string;
-  offer: PitchOffer;
+  offer?: { rewards: { label: string }[]; note?: string };
+  tiers?: RewardTier[];
   onRecorded?: () => void;
 }
 
-const PledgeSheet = ({ open, onOpenChange, projectId, title, offer, onRecorded }: PledgeSheetProps) => {
+const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecorded }: PledgeSheetProps) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const quote = useSolCadQuote();
+  const { publicKey, sendTransaction, connected } = useWallet();
+  const { setVisible } = useWalletModal();
   const [amount, setAmount] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState<PledgeReceipt | null>(null);
+  const [devnetNote, setDevnetNote] = useState("");
+  const [moreWays, setMoreWays] = useState(false);
   const [error, setError] = useState("");
+
+  const agreement = useQuery({
+    queryKey: ["pitch-agreement"],
+    queryFn: loadAgreement,
+    enabled: open,
+    retry: false,
+  });
 
   const amountCad = Number(amount.replace(/,/g, ""));
   const amountOk = Number.isFinite(amountCad) && amountCad > 0;
-  const summary = useMemo(
-    () => (amountOk ? agreementText(title, amountCad, offer) : "Enter an amount in CAD to see the agreement."),
-    [amountCad, amountOk, offer, title],
+  const tier = useMemo(
+    () => tiers.filter((item) => amountOk && amountCad >= item.min_cad).sort((a, b) => b.min_cad - a.min_cad)[0] ?? null,
+    [amountCad, amountOk, tiers],
   );
+  const devnetOn = getSolanaConnectionConfig().environment === "devnet";
 
   const close = (next: boolean) => {
     if (!next) {
       setAmount("");
       setAgreed(false);
       setReceipt(null);
+      setDevnetNote("");
       setError("");
     }
     onOpenChange(next);
   };
 
-  const submit = async () => {
+  const submit = async (withDevnet: boolean) => {
     setError("");
+    setDevnetNote("");
     if (!user) {
       setError("Sign in to record a pledge.");
       return;
@@ -66,14 +88,52 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, offer, onRecorded }
       setError("Check I agree to record the pledge.");
       return;
     }
+    if (!agreement.data) {
+      setError(agreement.error instanceof Error ? agreement.error.message : "The agreement could not load. Try again.");
+      return;
+    }
     setBusy(true);
     try {
-      // The receipt uses the rate on screen now, even if the table write is refused.
-      const recorded = await recordPledge(projectId, user.id, amountCad, quote.data ?? null);
+      const recorded = await recordPledge({
+        pitchId: projectId,
+        userId: user.id,
+        amountCad,
+        rewardTier: tier?.name ?? null,
+        agreementVersion: agreement.data.version,
+        rate: quote.data ?? null,
+      });
       setReceipt(recorded);
       onRecorded?.();
       await queryClient.invalidateQueries({ queryKey: ["pitch-raised", projectId] });
       await queryClient.invalidateQueries({ queryKey: ["pitch-room", "artists"] });
+      if (!withDevnet) return;
+      try {
+        assertDevnetOnly(getSolanaConnectionConfig().environment);
+      } catch (err) {
+        setDevnetNote(err instanceof Error ? err.message : "That test transfer is off.");
+        return;
+      }
+      if (!connected || !publicKey) {
+        setVisible(true);
+        setDevnetNote("Connect a wallet, then try the test transfer again. The CAD pledge is already saved.");
+        return;
+      }
+      const lamports = quote.data ? solLamports(amountCad, quote.data.solCad) : null;
+      if (!lamports) {
+        setDevnetNote("The live SOL rate is unavailable, so the test transfer was not sent. The CAD pledge is saved.");
+        return;
+      }
+      const sent = await sendDevnetPledge({
+        from: publicKey,
+        lamports,
+        sendTransaction,
+        treasury: pledgeTreasuryAddress(),
+      });
+      await attachDevnetReceipt(recorded.id, sent.signature);
+      setReceipt({ ...recorded, txSignature: sent.signature });
+      setDevnetNote("Test transfer confirmed. No payment was taken.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We couldn't save your pledge. Try again.");
     } finally {
       setBusy(false);
     }
@@ -92,50 +152,72 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, offer, onRecorded }
         {receipt ? (
           <div className="mt-6 space-y-4" role="status">
             <div className="rounded-2xl bg-muted px-4 py-4 text-sm">
-              <p>{receipt.mode === "saved" ? "Pledge recorded. No payment was taken." : "Pledge recorded (demo)"}</p>
-              <dl className="mt-3 space-y-1 tabular-nums">
-                <div className="flex justify-between gap-3"><dt>CAD amount</dt><dd>{formatCad(receipt.amountCad)}</dd></div>
-                <div className="flex justify-between gap-3"><dt>SOL equivalent</dt><dd>{receipt.amountSol != null ? formatSol(receipt.amountSol) : DATA_UNAVAILABLE}</dd></div>
-                <div className="flex justify-between gap-3"><dt>CAD per SOL</dt><dd>{receipt.solCad != null ? formatCad(receipt.solCad) : DATA_UNAVAILABLE}</dd></div>
-                <div className="flex justify-between gap-3"><dt>Rate time</dt><dd>{formatRateTime(receipt.quotedAt)}</dd></div>
+              <p className="font-display text-3xl tabular-nums">{formatCad(receipt.amountCad)}</p>
+              <p className="mt-1 text-sm">Pledge recorded. No payment was taken.</p>
+              <p className="mt-2 text-xs tabular-nums text-muted-foreground">
+                {receipt.amountSol != null ? `About ${formatSol(receipt.amountSol)}` : DATA_UNAVAILABLE}
+                {" · "}
+                {receipt.solCad != null ? `${formatCad(receipt.solCad)} per SOL` : DATA_UNAVAILABLE}
+                {" · "}
+                {formatRateTime(receipt.quotedAt)}
+              </p>
+              <dl className="mt-3 space-y-1 text-xs tabular-nums text-muted-foreground">
+                <div className="flex justify-between gap-3"><dt>Agreement</dt><dd>{agreement.data?.version}</dd></div>
+                {receipt.txSignature && <div className="flex justify-between gap-3"><dt>Test transfer</dt><dd className="truncate">{receipt.txSignature.slice(0, 8)}</dd></div>}
               </dl>
               <p className="mt-3 text-xs text-muted-foreground">{RATE_SOURCE_LABEL}</p>
+              <CoinGeckoCredit className="mt-2" />
+              {devnetNote && <p className="mt-3 text-sm">{devnetNote}</p>}
             </div>
-            <Button type="button" className="w-full rounded-full" onClick={() => close(false)}>
-              Close
-            </Button>
+            <Button type="button" className="w-full rounded-full" onClick={() => close(false)}>Close</Button>
           </div>
         ) : (
           <form
             className="mt-6 space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
-              void submit();
+              void submit(false);
             }}
           >
             <label className="block space-y-2">
               <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Amount in CAD</span>
-              <Input
-                inputMode="decimal"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                placeholder="100"
-                className="h-12 rounded-2xl text-lg tabular-nums"
-              />
+              <Input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="100" className="h-12 rounded-2xl text-lg tabular-nums" />
             </label>
             {amountOk && <CadSolLine amountCad={amountCad} />}
+            {tier && <p className="text-sm text-muted-foreground">Reward: {tier.name}. {tier.description}</p>}
             <div className="rounded-2xl bg-muted px-4 py-4">
-              <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Agreement</p>
-              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{summary}</p>
+              <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Agreement {agreement.data?.version}</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">
+                {agreement.isPending ? "Loading the agreement." : agreement.data?.body || "The agreement could not load. Try again."}
+              </p>
             </div>
             <label className="flex items-start gap-3 text-sm">
               <Checkbox checked={agreed} onCheckedChange={(value) => setAgreed(value === true)} className="mt-0.5" />
               <span>I agree</span>
             </label>
             {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full rounded-full" disabled={busy || !amountOk || !agreed}>
+            <Button type="submit" className="w-full rounded-full" disabled={busy || !amountOk || !agreed || !agreement.data}>
               {busy ? "Recording..." : "Record pledge"}
             </Button>
+            <button type="button" className="text-xs text-muted-foreground underline underline-offset-4" onClick={() => setMoreWays((open) => !open)}>
+              More ways to back
+            </button>
+            {moreWays && (
+              <section className="rounded-[24px] bg-white/70 p-4">
+                <p className="text-xs font-light leading-relaxed text-muted-foreground">
+                  A test transfer on a practice network. The CAD pledge is the record. Mainnet stays off.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-3 w-full rounded-full"
+                  disabled={busy || !amountOk || !agreed || !agreement.data || !devnetOn}
+                  onClick={() => { void submit(true); }}
+                >
+                  {connected ? "Send a test transfer" : "Connect a wallet"}
+                </Button>
+              </section>
+            )}
           </form>
         )}
       </SheetContent>

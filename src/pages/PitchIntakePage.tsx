@@ -1,19 +1,16 @@
 /**
  * Start a Pitch. One guided intake for every create button.
  * Publish writes a public project row the Pitch Room already lists.
- * Tokenize later only notes interest and shows the DevNet Pre-Audit badge.
+ * Tokenize later is a quiet note at the end. It does not create a token.
  */
 import { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import BackerShell from "@/components/backer/BackerShell";
-import { DevNetBadge } from "@/components/pitch/PitchFacts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase } from "@/integrations/supabase/client";
 import { uploadAndGetUrl } from "@/lib/storage-utils";
 import {
   PITCH_CATEGORIES,
@@ -27,6 +24,7 @@ import {
   takePitchPrefill,
   type PitchDraft,
 } from "@/lib/pitch-intake";
+import { publishPitch, savePitchDraft as saveServerDraft } from "@/lib/pitch-db";
 
 const STEPS = ["The pitch", "What it is", "The goal", "What backers get", "Files", "Review"] as const;
 
@@ -136,11 +134,6 @@ const PitchIntakePage = () => {
       if (!draft.deadline) return "Pick a deadline.";
       if (draft.deadline < todayIso()) return "Pick a deadline that is today or later.";
     }
-    if (step === 3 && draft.rewards.includes("revenue_share")) {
-      if (!Number.isFinite(shareNumber) || shareNumber <= 0 || shareNumber > 100) {
-        return "Enter a revenue share between 1 and 100.";
-      }
-    }
     return "";
   };
 
@@ -185,42 +178,25 @@ const PitchIntakePage = () => {
         tokenizeLater: draft.tokenizeLater,
         fileNames: names,
       });
-      let id = createdId.current;
-      if (!id) {
-        const { data, error: createError } = await (supabase.rpc as any)("create_project_with_owner", {
-          _title: draft.title.trim(),
-          _description: summary,
-          _vision: summary,
-          _scope_of_work: note || null,
-          _project_type: draft.category,
-          _status: "active",
-          _cover_color: "#F24CAE",
-          _cover_image_url: imageUrl || gradientCover(),
-        });
-        if (createError) throw createError;
-        const project = Array.isArray(data) ? data[0] : data;
-        id = project?.id as string | undefined;
-        if (!id) throw new Error("The pitch did not save.");
-        createdId.current = id;
-      }
-      const { error: updateError } = await supabase.from("projects").update({
+      const rewards = readPitchOffer(tags, note).rewards.map((reward) => ({
+        name: rewardLabel(reward),
+        min_cad: 1,
+        description: note || rewardLabel(reward),
+        limit: null,
+      }));
+      // A draft row first, then publish. Tokenize later only stores interest.
+      const id = await saveServerDraft(user.id, {
         title: draft.title.trim(),
-        description: summary,
-        vision: summary,
-        scope_of_work: note || null,
-        project_type: draft.category,
-        is_public: true,
-        pitch_ask_cad: goalNumber,
-        total_budget: goalNumber,
-        currency: "CAD",
-        categories: tags,
-        pitch_media_url: imageUrl,
-        cover_image_url: imageUrl || gradientCover(),
-        // Interest only. This does not create or attach a token.
-        tokenize_ready: draft.tokenizeLater,
-        backer_tokenized: false,
-      }).eq("id", id);
-      if (updateError) throw updateError;
+        summary,
+        cover: imageUrl || gradientCover(),
+        goalCad: goalNumber,
+        deadline: draft.deadline,
+        rewards,
+        tokenizeInterest: draft.tokenizeLater,
+        milestones: [],
+      }, createdId.current);
+      createdId.current = id;
+      await publishPitch(id);
       toast.success("Pitch published");
       navigate(`/pitch/${id}`);
     } catch (err) {
@@ -306,12 +282,6 @@ const PitchIntakePage = () => {
                 );
               })}
             </div>
-            {draft.rewards.includes("revenue_share") && (
-              <label className="block space-y-2">
-                <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Revenue share %</span>
-                <Input inputMode="decimal" value={draft.revenueSharePct} onChange={(event) => patch({ revenueSharePct: event.target.value })} className="h-12 rounded-2xl tabular-nums" placeholder="10" />
-              </label>
-            )}
             <label className="block space-y-2">
               <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Short note</span>
               <Textarea value={draft.note} onChange={(event) => patch({ note: event.target.value })} rows={3} className="rounded-2xl" placeholder="What backers should know" />
@@ -346,19 +316,6 @@ const PitchIntakePage = () => {
               </ul>
             )}
             {!user && <p className="text-xs text-muted-foreground">Sign in before you publish. Files stay on this page until you leave.</p>}
-            <div className="flex items-start justify-between gap-4 rounded-2xl border border-border px-4 py-4">
-              <div>
-                <p className="text-sm font-medium">Tokenize later</p>
-                <p className="mt-1 text-xs text-muted-foreground">This only notes interest. RhozeOS does not create a token.</p>
-              </div>
-              <Switch checked={draft.tokenizeLater} onCheckedChange={(value) => patch({ tokenizeLater: value })} aria-label="Tokenize later" />
-            </div>
-            {draft.tokenizeLater && (
-              <div className="space-y-2">
-                <DevNetBadge />
-                <p className="text-xs text-muted-foreground">Solana on this prototype is DevNet and has not been audited.</p>
-              </div>
-            )}
           </>
         )}
 
@@ -374,7 +331,14 @@ const PitchIntakePage = () => {
             </div>
             {draft.note && <p className="text-sm text-muted-foreground">{draft.note}</p>}
             {files.length > 0 && <p className="text-xs text-muted-foreground">Files: {files.map((file) => file.name).join(", ")}</p>}
-            {draft.tokenizeLater && <DevNetBadge />}
+            <label className="flex items-center gap-2 pt-2 text-xs font-light text-muted-foreground">
+              <input
+                type="checkbox"
+                checked={draft.tokenizeLater}
+                onChange={(event) => patch({ tokenizeLater: event.target.checked })}
+              />
+              Tokenize later. This only notes interest.
+            </label>
           </div>
         )}
 

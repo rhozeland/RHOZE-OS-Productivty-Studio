@@ -13,6 +13,8 @@ dist-ssr
 *.local
 supabase/.temp/
 docs/**
+!docs/ACCOUNTS_AND_HANDOFF.md
+!docs/seed_house_pitches.sql
 
 # Editor directories and files
 .vscode/*

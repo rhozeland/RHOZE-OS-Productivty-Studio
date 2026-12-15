@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import QuickMessageDialog from "@/components/messages/QuickMessageDialog";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
-import { BackerOffer, DevNetBadge, PitchProgress } from "@/components/pitch/PitchFacts";
+import { BackerOffer, PitchProgress } from "@/components/pitch/PitchFacts";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { formatCad } from "@/lib/backer-format";
@@ -23,6 +23,8 @@ import { readPitchOffer, shownRaised } from "@/lib/pitch-intake";
 import { loadRaisedByProject } from "@/lib/pitch-pledges";
 import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
+import PitchRecordView from "@/components/pitch/PitchRecordView";
+import { getPitch, listProgress } from "@/lib/pitch-db";
 
 /** Server Incognito and any INDO ticker stay off the card. */
 function showTicker(ticker: string | null | undefined): string {
@@ -41,6 +43,20 @@ const PitchCardPage = () => {
   const [messageOpen, setMessageOpen] = useState(false);
   const [rev, setRev] = useState(0);
   const handoffDraft = readRhozelandHandoff(search);
+
+  const recordQuery = useQuery({
+    queryKey: ["pitch-record", projectId],
+    enabled: isProjectId(projectId),
+    queryFn: async () => getPitch(projectId as string),
+  });
+  const recordRaised = useQuery({
+    queryKey: ["pitch-raised", projectId],
+    enabled: !!recordQuery.data,
+    queryFn: async () => {
+      const totals = await listProgress([projectId as string]);
+      return totals.get(projectId as string)?.total_pledged ?? 0;
+    },
+  });
 
   const projectQuery = useQuery({
     queryKey: ["pitch-card", projectId],
@@ -109,6 +125,20 @@ const PitchCardPage = () => {
   const title = project?.title || handoff?.title;
   const story = project?.description || handoff?.pitch;
 
+  // Wait for the pitches table. A missing projects row is not "not found" yet.
+  if (isProjectId(projectId) && recordQuery.isPending) {
+    return <BackerShell><PitchSkeleton /></BackerShell>;
+  }
+  if (recordQuery.data) {
+    return (
+      <PitchRecordView
+        pitch={recordQuery.data}
+        raised={recordRaised.data ?? 0}
+        openPledge={search.get("pledge") === "1"}
+      />
+    );
+  }
+
   if (handoffDraft) {
     return (
       <BackerShell wide>
@@ -162,7 +192,6 @@ const PitchCardPage = () => {
             </div>}
 
             <BackerOffer offer={offer} />
-            {offer.tokenizeLater && <DevNetBadge />}
 
             <BackerDetails>
               {mint ? <p className="break-all text-sm text-muted-foreground">Linked token{showTicker(project?.linked_token_ticker)}: {mint}</p> : <BackerEmpty message="You can back this project without a token." actionLabel={project ? "Back this project" : "Browse projects"} to={project ? `/backer/${project.id}` : "/discover"} />}

@@ -3,19 +3,9 @@
  * Rhozeland is the Toronto creative house, not a pitch.
  */
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { TokenChart, TokenMetrics } from "@/components/projects/TokenChart";
 import { showcaseProject } from "@/lib/rhozeland-projects";
-
-const CopyMint = ({ mint }: { mint: string }) => (
-  <button
-    type="button"
-    className="inline-flex min-h-11 items-center rounded-full border border-white/70 bg-white/60 px-4 text-sm backdrop-blur"
-    onClick={() => navigator.clipboard.writeText(mint)}
-  >
-    Copy mint
-  </button>
-);
 
 const StudioNote = () => (
   <article className="rhoze-stage relative overflow-hidden rounded-[2rem] px-5 py-10 sm:px-8">
@@ -59,9 +49,6 @@ const ProjectShowcasePage = () => {
         <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">{project.place}</p>
         <h1 className="mt-2 text-4xl font-medium tracking-tight sm:text-6xl">{project.name}</h1>
         <p className="mt-3 max-w-2xl text-base font-light leading-relaxed">{project.oneLiner}</p>
-        <div className="mt-4">
-          <span className="inline-flex min-h-11 items-center rounded-full bg-[#FAE704] px-4 text-xs font-medium">Solana · DevNet Pre-Audit</span>
-        </div>
 
         {project.image && (
           <div className="relative mt-8">
@@ -82,53 +69,30 @@ const ProjectShowcasePage = () => {
           </ul>
         )}
 
-        <div className="mt-8 grid gap-4 lg:grid-cols-2">
-          <section className="rounded-[1.6rem] rz-liquid p-5">
-            <h2 className="text-lg font-medium">Traditional backing</h2>
-            <p className="mt-2 text-sm font-light leading-relaxed text-[#231F20]/75">
-              Back the work in ordinary money. Open the pitch, read the goal, and support the project.
-            </p>
-            <Link to="/pitch" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
-              Open the pitch
-            </Link>
-          </section>
-          <section className="rounded-[1.6rem] rz-liquid p-5">
-            <h2 className="text-lg font-medium">Optional Solana proof</h2>
-            {project.hasToken ? (
-              <p className="mt-2 text-sm font-light leading-relaxed text-[#231F20]/75">
-                A mainnet mint is linked. Price, liquidity, and 24h volume below are read live.
-                Backing inside RhozeOS stays on DevNet, pre-audit.
-              </p>
-            ) : (
-              <p className="mt-2 text-sm font-light leading-relaxed text-[#231F20]/75">
-                No mint is published for this release. The pitch stands on its own.
-              </p>
-            )}
-            <div className="mt-4 flex flex-wrap gap-2">
-              {project.solscan && (
-                <a className="inline-flex min-h-11 items-center rounded-full bg-[#FAE704] px-4 text-sm font-medium" href={project.solscan} target="_blank" rel="noreferrer">
-                  Solscan <ArrowUpRight className="ml-1 h-4 w-4" />
-                </a>
-              )}
-              {project.gecko && (
-                <a className="inline-flex min-h-11 items-center rounded-full border border-[#231F20]/15 bg-white/50 px-4 text-sm" href={project.gecko} target="_blank" rel="noreferrer">
-                  GeckoTerminal <ArrowUpRight className="ml-1 h-4 w-4" />
-                </a>
-              )}
-            </div>
-          </section>
-        </div>
+        <section className="mt-8 rounded-[1.6rem] rz-liquid p-5">
+          <h2 className="text-lg font-medium">Back this work</h2>
+          <p className="mt-2 text-sm font-light leading-relaxed text-[#231F20]/75">
+            Open the pitch and read the goal in Canadian dollars.
+          </p>
+          <Link to="/pitch" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
+            Open the pitch
+          </Link>
+        </section>
 
         {project.hasToken && (
-          <div className="mt-6">
-            <h2 className="mb-3 text-lg font-medium">Mainnet snapshot</h2>
-            <TokenChart project={project} />
-            <TokenMetrics project={project} />
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              {project.mint && <CopyMint mint={project.mint} />}
+          <details className="mt-10 max-w-3xl">
+            <summary className="cursor-pointer text-xs text-[#231F20]/55">Proof</summary>
+            <p className="mt-3 text-xs font-light text-[#231F20]/60">On-chain proof</p>
+            <div className="mt-4">
+              <TokenChart project={project} />
+              <TokenMetrics project={project} />
             </div>
-            {project.mint && <p className="mt-3 break-all text-xs text-[#231F20]/60">{project.mint}</p>}
-          </div>
+            <div className="mt-3 flex flex-wrap gap-3 text-xs">
+              {project.solscan && <a className="underline" href={project.solscan} target="_blank" rel="noreferrer">Open the record</a>}
+              {project.gecko && <a className="underline" href={project.gecko} target="_blank" rel="noreferrer">Pool</a>}
+            </div>
+            {project.mint && <p className="mt-2 break-all text-[11px] text-[#231F20]/45">{project.mint}</p>}
+          </details>
         )}
 
         {project.releases.length > 0 && (

@@ -53,12 +53,9 @@ const ClaimLaunch = ({ draft }: { draft: HandoffDraft }) => {
       </h1>
       <p className="relative mt-4 max-w-2xl text-base font-light leading-relaxed text-[#231F20]/75">
         Rhozeland sent this project across. Review the details, then open it in the Pitch Room.
-        Traditional backing and optional Solana proof live here. The creative house portfolio stays on{" "}
+        The creative house portfolio stays on{" "}
         <a href="https://www.rhozeland.com" className="underline decoration-[#F24CAE] underline-offset-4">rhozeland.com</a>.
       </p>
-      <div className="relative mt-4">
-        <span className="inline-flex min-h-11 items-center rounded-full bg-[#FAE704] px-4 text-xs font-medium text-[#231F20]">Solana · DevNet Pre-Audit</span>
-      </div>
 
       <div className="relative mt-8 grid items-start gap-6 lg:grid-cols-[1.1fr_.9fr]">
         {view.cover ? (

@@ -20,9 +20,9 @@ import { formatCad } from "@/lib/backer-format";
 import { CadSolLine } from "@/components/trust/LiveRate";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
 import { FollowPill, SelectPill } from "@/components/motion/Tactile";
-import { displayTitle, isBlockedPublicCopy, isStudioCoinCampaign } from "@/lib/public-showcase";
-import { readPitchOffer, shownRaised, type PitchOffer } from "@/lib/pitch-intake";
-import { loadRaisedByProject } from "@/lib/pitch-pledges";
+import { displayTitle, isBlockedPublicCopy } from "@/lib/public-showcase";
+import { shownRaised, type PitchOffer } from "@/lib/pitch-intake";
+import { closeDuePitches, listLivePitches, listProgress, type PitchRow } from "@/lib/pitch-db";
 import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
@@ -63,59 +63,35 @@ async function profileNames(ids: string[]): Promise<Map<string, string>> {
   return new Map((data ?? []).map((p) => [p.user_id, p.display_name || p.username || ""]));
 }
 
+function offerFromPitch(pitch: PitchRow): PitchOffer {
+  return {
+    category: null,
+    categoryLabel: null,
+    deadline: pitch.deadline.slice(0, 10),
+    rewards: pitch.rewards.map((reward) => ({ key: reward.name, label: reward.name })),
+    note: pitch.summary,
+    tokenizeLater: pitch.tokenize_interest,
+    files: [],
+  };
+}
+
 async function loadArtistPitches(): Promise<ArtistPitch[]> {
-  const db = supabase as unknown as { from: (table: string) => any };
-  const [projects, handoffs] = await Promise.all([
-    supabase
-      .from("projects")
-      .select("id, user_id, title, description, categories, scope_of_work, pitch_ask_cad, pitch_media_url, cover_image_url, backer_tokenized, tokenize_ready, linked_token_mint, created_at")
-      .eq("is_public", true)
-      .gt("pitch_ask_cad", 0)
-      .order("created_at", { ascending: false })
-      .limit(60),
-    db
-      .from("distribution_handoffs")
-      .select("id, title, cover_url, creator_name, goal_cad, tokenized, coin_mint")
-      .eq("published", true)
-      .limit(60),
-  ]);
-  if (projects.error) throw projects.error;
-  if (handoffs.error) throw handoffs.error;
-  const names = await profileNames((projects.data ?? []).map((p) => p.user_id));
-  const fromProjects: ArtistPitch[] = (projects.data ?? []).map((p) => ({
-    id: p.id,
-    title: p.title,
-    cover: p.pitch_media_url || p.cover_image_url || null,
-    creator: names.get(p.user_id) || null,
-    creatorId: p.user_id,
-    goalCad: Number(p.pitch_ask_cad),
-    raisedCad: 0,
-    tokenized: !!p.backer_tokenized || !!p.linked_token_mint,
-    offer: readPitchOffer(p.categories, p.scope_of_work || p.description, { tokenizeLater: p.tokenize_ready }),
-    openTo: openToFor(p.categories, { hasGoal: true }),
+  // Flip due pitches before the room draws progress.
+  await closeDuePitches().catch(() => undefined);
+  const pitches = await listLivePitches();
+  const raised = await listProgress(pitches.map((pitch) => pitch.id));
+  return pitches.map((pitch) => ({
+    id: pitch.id,
+    title: pitch.title,
+    cover: pitch.cover,
+    creator: pitch.creator_name,
+    creatorId: pitch.is_demo ? null : pitch.creator_id,
+    goalCad: pitch.goal_cad,
+    raisedCad: raised.get(pitch.id)?.total_pledged ?? 0,
+    tokenized: pitch.tokenize_interest,
+    offer: offerFromPitch(pitch),
+    openTo: openToFor(null, { hasGoal: pitch.goal_cad > 0 }),
   }));
-  const seen = new Set(fromProjects.map((p) => p.id));
-  const fromHandoffs: ArtistPitch[] = ((handoffs.data ?? []) as any[])
-    .filter((h) => !seen.has(h.id))
-    .map((h) => {
-      const goal = Number(h.goal_cad);
-      const hasGoal = Number.isFinite(goal) && goal > 0;
-      return {
-        id: h.id,
-        title: h.title,
-        cover: h.cover_url || null,
-        creator: h.creator_name || null,
-        creatorId: null,
-        goalCad: hasGoal ? goal : 0,
-        raisedCad: 0,
-        tokenized: !!h.tokenized || !!h.coin_mint,
-        offer: readPitchOffer(null, h.pitch || null),
-        openTo: openToFor(null, { hasGoal }),
-      };
-    });
-  const pitches = [...fromProjects, ...fromHandoffs];
-  const raised = await loadRaisedByProject(pitches.map((pitch) => pitch.id));
-  return pitches.map((pitch) => ({ ...pitch, raisedCad: raised.get(pitch.id) ?? 0 }));
 }
 
 async function loadBrandCalls(): Promise<BrandCall[]> {
@@ -188,7 +164,6 @@ const ArtistCard = ({ pitch, index }: { pitch: ArtistPitch; index: number }) => 
         {(pitch.openTo.length > 0 || pitch.tokenized) && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {pitch.openTo.map((key) => <span key={key} className="rz-cover-chip">{OPEN_TO.find((o) => o.key === key)?.label}</span>)}
-            {pitch.tokenized && <span className="rz-cover-chip">Token optional</span>}
           </div>
         )}
         {pitch.goalCad > 0 && (
@@ -357,7 +332,7 @@ const PitchRoomPage = () => {
       return out;
     }, { replace: true });
 
-  const visibleArtists = (artists.data ?? []).filter(matches).filter((pitch) => !isBlockedPublicCopy(`${pitch.title} ${pitch.creator ?? ""}`) && !isStudioCoinCampaign(pitch.title));
+  const visibleArtists = (artists.data ?? []).filter(matches).filter((pitch) => !isBlockedPublicCopy(`${pitch.title} ${pitch.creator ?? ""}`));
   const visibleBrands = (brands.data ?? []).filter(matches).filter((call) => !isBlockedPublicCopy(`${call.title} ${call.brand} ${call.lookingFor ?? ""}`));
   const visibleCount = side === "artists" ? visibleArtists.length : visibleBrands.length;
 

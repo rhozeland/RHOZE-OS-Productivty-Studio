@@ -10,6 +10,7 @@ import {
   type LiquidityStatus,
   type SolCadQuote,
 } from "@/lib/coingecko";
+import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import { useSolCadQuote } from "@/hooks/useCoinGecko";
 
 export function formatRateTime(iso: string | null): string {
@@ -43,9 +44,12 @@ export function CadSolText({ amountCad, quote }: { amountCad: number; quote: Sol
     return <p className="text-xs text-muted-foreground">{DATA_UNAVAILABLE}. {RATE_SOURCE_LABEL}</p>;
   }
   return (
-    <p className="text-xs tabular-nums text-muted-foreground">
-      About {formatSol(sol)} at {formatCad(quote.solCad)} per SOL. {RATE_SOURCE_LABEL}
-    </p>
+    <div className="space-y-1">
+      <p className="text-xs tabular-nums text-muted-foreground">
+        About {formatSol(sol)} at {formatCad(quote.solCad)} per SOL. {RATE_SOURCE_LABEL}
+      </p>
+      <CoinGeckoCredit />
+    </div>
   );
 }
 
@@ -59,8 +63,9 @@ const BAND_LABEL: Record<LiquidityStatus, string> = {
 export function LiquidityCheckBadge({ status }: { status: LiquidityStatus | null | undefined }) {
   const label = status ? BAND_LABEL[status] : DATA_UNAVAILABLE;
   return (
-    <span className="inline-flex min-h-11 items-center rounded-full border border-[#231F20]/15 bg-white/70 px-4 text-xs font-medium text-[#231F20]">
+    <span className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[#231F20]/15 bg-white/70 px-4 text-xs font-medium text-[#231F20]">
       Liquidity check: {label}
+      <a href="https://www.coingecko.com/" target="_blank" rel="noreferrer" className="underline underline-offset-2">Data by CoinGecko</a>
     </span>
   );
 }

@@ -8,7 +8,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { spring } from "@/lib/motion";
 import { supabase } from "@/integrations/supabase/client";
-import { LOYALTY_COIN, SHOWCASE_PROJECTS, usd, type ShowcaseProject } from "@/lib/rhozeland-projects";
+import { SHOWCASE_PROJECTS, type ShowcaseProject } from "@/lib/rhozeland-projects";
 
 const HALO: Record<string, [string, string]> = {
   "solstalgia-mall": ["#F24CAE", "#7CD5F0"],
@@ -46,15 +46,11 @@ const Ways = [
   },
   {
     kicker: "03",
-    title: "Optional Solana proof",
-    copy: "A mint can be attached as proof. This prototype backs on Solana DevNet, and it has not been audited.",
+    title: "Stay with the work",
+    copy: "Updates, phases, and what backers receive live on the pitch. The page stays about the project.",
     wash: "radial-gradient(80% 80% at 50% 100%, #FAE70455, transparent 70%)",
   },
 ];
-
-function volume(project: ShowcaseProject) {
-  return project.volume24hUsd == null ? "24h volume not reported" : `24h volume ${usd(project.volume24hUsd)}`;
-}
 
 const Plate = ({ project, index }: { project: ShowcaseProject; index: number }) => {
   const reduce = useReducedMotion();
@@ -78,16 +74,6 @@ const Plate = ({ project, index }: { project: ShowcaseProject; index: number }) 
           <p className="mt-1 line-clamp-3 text-sm font-light leading-relaxed text-white/85">{project.oneLiner}</p>
         </div>
       </Link>
-      {project.solscan && (
-        <a
-          href={project.solscan}
-          target="_blank"
-          rel="noreferrer"
-          className="absolute left-4 top-4 z-10 inline-flex min-h-11 items-center rounded-full bg-white/90 px-3 text-[11px] font-medium text-[#231F20] shadow-[0_12px_30px_-18px_rgba(35,31,32,.8)] backdrop-blur"
-        >
-          On-chain · Solscan <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
-        </a>
-      )}
     </motion.article>
   );
 };
@@ -239,36 +225,8 @@ const WaitlistCard = ({
     </form>
 );
 
-const ProofRow = ({ project, label }: { project: ShowcaseProject; label: string }) => (
-  <div className="grid gap-3 border-t border-white/10 py-4 sm:grid-cols-[1.3fr_1fr_auto] sm:items-center">
-    <div>
-      <p className="text-base font-medium">{label}</p>
-      <p className="mt-1 text-xs font-light text-white/65">
-        {project.holders == null ? "Holders not reported" : `${project.holders} holders`}
-        {" · "}
-        {volume(project)}
-        {project.lastTrade ? ` · last trade ${project.lastTrade}` : ""}
-      </p>
-    </div>
-    <p className="text-sm font-light tabular-nums text-white/80">Market cap {usd(project.marketCapUsd)}</p>
-    <div className="flex flex-wrap gap-2">
-      {project.solscan && (
-        <a href={project.solscan} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-3 text-xs font-medium">
-          Solscan <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
-        </a>
-      )}
-      {project.gecko && (
-        <a href={project.gecko} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full bg-white/10 px-3 text-xs font-medium">
-          GeckoTerminal <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
-        </a>
-      )}
-    </div>
-  </div>
-);
-
 const OsHome = () => {
   const reduce = useReducedMotion();
-  const proofs = SHOWCASE_PROJECTS.filter((project) => project.hasToken);
 
   return (
     <div className="rhoze-stage relative overflow-hidden">
@@ -286,13 +244,12 @@ const OsHome = () => {
               The live project OS for Toronto.
             </h1>
             <p className="mt-5 max-w-xl text-base font-light leading-relaxed text-[#231F20]/80 sm:text-lg">
-              RhozeOS is where creators and brands in Toronto and the GTA pitch the work, raise traditional backing, and can attach optional Solana proof.
+              RhozeOS is where creators and brands in Toronto and the GTA pitch the work and raise backing in Canadian dollars.
               Part 1 is the creative house and the portfolio at{" "}
               <a href="https://www.rhozeland.com" className="underline decoration-[#F24CAE] decoration-2 underline-offset-4">rhozeland.com</a>.
               Rhozeland has been in this city for ten years. This build is an active prototype.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <span className="inline-flex min-h-11 items-center rounded-full bg-[#FAE704] px-4 text-xs font-medium text-[#231F20]">Solana · DevNet Pre-Audit</span>
               <Link to="/pitch/new" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm font-medium text-white">Start a Pitch</Link>
               <Link to="/pitch" className="inline-flex min-h-11 items-center rounded-full border border-[#231F20] px-4 text-sm font-medium text-[#231F20]">Open the Pitch Room</Link>
             </div>
@@ -331,7 +288,7 @@ const OsHome = () => {
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">In the prototype</p>
             <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Work from the creative house, open as pitches.</h2>
             <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/75">
-              Photography is the work. On-chain status is a small proof link, never the title. The creative house itself is not a pitch on this board.
+              Photography is the work. The creative house itself is not a pitch on this board.
             </p>
           </div>
           <div className="grid gap-8 sm:grid-cols-2">
@@ -341,22 +298,6 @@ const OsHome = () => {
           </div>
         </section>
 
-        <section className="relative mt-16 overflow-hidden rounded-[2rem] bg-[#231F20] px-5 py-6 text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,.12),-2px_0_0_0_rgba(242,76,174,.7),2px_0_0_0_rgba(124,213,240,.65),0_40px_90px_-40px_rgba(35,31,32,.7)] sm:px-8 sm:py-8" aria-label="Solana proof">
-          <div aria-hidden className="pointer-events-none absolute -left-10 top-0 h-40 w-40 rounded-full bg-[#F24CAE]/30 blur-3xl" />
-          <div aria-hidden className="pointer-events-none absolute -right-8 bottom-0 h-40 w-40 rounded-full bg-[#7CD5F0]/25 blur-3xl" />
-          <div className="relative">
-            <span className="inline-flex min-h-11 items-center rounded-full bg-[#FAE704] px-4 text-xs font-medium text-[#231F20]">Solana · DevNet Pre-Audit</span>
-            <h2 className="mt-4 max-w-2xl text-3xl font-medium tracking-tight">Proof you can open. No invented volume.</h2>
-            <p className="mt-3 max-w-2xl text-sm font-light leading-relaxed text-white/75">
-              Backing on this prototype runs on Solana DevNet and has not been audited. The mints below are public mainnet addresses.
-              24-hour volume is $0 where a source reported it. RhozeOS is not a coin launchpad. The creative house loyalty coin stays on Part 1. It is not a pitch here.
-            </p>
-            <div className="mt-6">
-              {proofs.map((project) => <ProofRow key={project.id} project={project} label={project.name} />)}
-              {LOYALTY_COIN && <ProofRow project={LOYALTY_COIN} label="Creative house loyalty coin" />}
-            </div>
-          </div>
-        </section>
       </div>
     </div>
   );

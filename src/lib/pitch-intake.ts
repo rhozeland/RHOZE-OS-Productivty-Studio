@@ -18,10 +18,10 @@ export const PITCH_CATEGORIES = [
 export type PitchCategory = (typeof PITCH_CATEGORIES)[number]["key"];
 
 export const PITCH_REWARDS = [
-  { key: "revenue_share", label: "Revenue share" },
   { key: "perks", label: "Perks" },
-  { key: "credit", label: "Credit" },
-  { key: "sponsorship", label: "Sponsorship spot" },
+  { key: "early_access", label: "Early access" },
+  { key: "products", label: "Products" },
+  { key: "credit", label: "Credits" },
 ] as const;
 
 export type PitchRewardKey = (typeof PITCH_REWARDS)[number]["key"];
@@ -56,7 +56,6 @@ export interface PitchDraft {
 
 const PREFILL_KEY = "pitchIntakePrefill";
 const DRAFT_KEY = "pitchIntakeDraft";
-const LOCAL_PLEDGE_KEY = "rhoze-demo-pledges";
 
 const sessionBoost: Record<string, number> = {};
 const lastServer: Record<string, number> = {};
@@ -72,11 +71,7 @@ export function encodePitchTags(input: {
   const tags = [input.category];
   if (input.deadline.trim()) tags.push(`deadline:${input.deadline.trim()}`);
   for (const key of input.rewards) {
-    if (key === "revenue_share" && input.revenueSharePct && input.revenueSharePct > 0) {
-      tags.push(`reward:revenue_share:${input.revenueSharePct}`);
-    } else if (PITCH_REWARDS.some((reward) => reward.key === key)) {
-      tags.push(`reward:${key}`);
-    }
+    if (PITCH_REWARDS.some((reward) => reward.key === key)) tags.push(`reward:${key}`);
   }
   if (input.tokenizeLater) tags.push("tokenize_later");
   for (const name of input.fileNames) {
@@ -110,12 +105,7 @@ export function readPitchOffer(
       const [key, pctRaw] = tag.slice("reward:".length).split(":");
       const known = PITCH_REWARDS.find((reward) => reward.key === key);
       if (!known) continue;
-      const pct = pctRaw != null && pctRaw !== "" ? Number(pctRaw) : undefined;
-      rewards.push({
-        key: known.key,
-        label: known.label,
-        pct: known.key === "revenue_share" && pct != null && Number.isFinite(pct) ? pct : undefined,
-      });
+      rewards.push({ key: known.key, label: known.label });
     }
   }
 
@@ -131,7 +121,6 @@ export function readPitchOffer(
 }
 
 export function rewardLabel(reward: PitchReward): string {
-  if (reward.key === "revenue_share" && reward.pct != null) return `${reward.pct}% revenue share`;
   return reward.label;
 }
 
@@ -164,7 +153,8 @@ export function agreementText(title: string, amountCad: number, offer: PitchOffe
     for (const reward of offer.rewards) lines.push(rewardLabel(reward));
     if (offer.note) lines.push(offer.note);
   }
-  lines.push("No payment is taken. This records your pledge on this prototype.");
+  lines.push("A pledge is a commitment, not a purchase. No payment is taken.");
+  lines.push("Nothing is owed unless the goal is met. Optional tokens are not investments.");
   return lines.join("\n");
 }
 
@@ -230,68 +220,14 @@ export function takePitchDraft(): PitchDraft | null {
   }
 }
 
-export type LocalPledge = {
-  projectId: string;
-  amountCad: number;
-  /** CAD per SOL at the moment of the pledge. Null when CoinGecko did not answer. */
-  solCad: number | null;
-  quotedAt: string | null;
-};
-
-function readLocalPledges(): LocalPledge[] {
-  if (typeof localStorage === "undefined") return [];
-  try {
-    const parsed = JSON.parse(localStorage.getItem(LOCAL_PLEDGE_KEY) || "[]") as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((row) => row && typeof row.projectId === "string" && Number(row.amountCad) > 0)
-      .map((row) => {
-        const solCad = Number(row.solCad);
-        return {
-          projectId: row.projectId as string,
-          amountCad: Number(row.amountCad),
-          solCad: Number.isFinite(solCad) && solCad > 0 ? solCad : null,
-          quotedAt: typeof row.quotedAt === "string" ? row.quotedAt : null,
-        };
-      });
-  } catch {
-    return [];
-  }
-}
-
-export function rememberLocalPledge(
-  projectId: string,
-  amountCad: number,
-  rate?: { solCad: number; quotedAt: string } | null,
-) {
-  // Keep the rate on this browser when the backings table will not take the row.
-  const next = [...readLocalPledges(), {
-    projectId,
-    amountCad,
-    solCad: rate && rate.solCad > 0 ? rate.solCad : null,
-    quotedAt: rate?.quotedAt ?? null,
-  }];
-  try {
-    localStorage.setItem(LOCAL_PLEDGE_KEY, JSON.stringify(next));
-  } catch {
-    /* The sheet still shows the demo confirmation. */
-  }
-}
-
-export function localRaised(projectId: string): number {
-  return readLocalPledges()
-    .filter((row) => row.projectId === projectId)
-    .reduce((sum, row) => sum + row.amountCad, 0);
-}
-
-/** A pledge that reached the backings table, so the bar can move before a refetch. */
+/** A pledge that reached the database, so the bar can move before a refetch. */
 export function noteSavedPledge(projectId: string, amountCad: number) {
   sessionBoost[projectId] = (sessionBoost[projectId] ?? 0) + amountCad;
 }
 
 /**
- * Server total plus any demo pledge this browser could not save,
- * without counting a saved pledge twice once the server total catches up.
+ * Server total plus a pledge saved in this visit, until the refetch catches up.
+ * A failed write is not stored in the browser.
  */
 export function shownRaised(projectId: string, server: number): number {
   const safeServer = Number.isFinite(server) ? server : 0;
@@ -301,15 +237,10 @@ export function shownRaised(projectId: string, server: number): number {
     sessionBoost[projectId] = 0;
   }
   lastServer[projectId] = safeServer;
-  return safeServer + localRaised(projectId) + (sessionBoost[projectId] ?? 0);
+  return safeServer + (sessionBoost[projectId] ?? 0);
 }
 
 export function resetPledgeMemory() {
   for (const key of Object.keys(sessionBoost)) delete sessionBoost[key];
   for (const key of Object.keys(lastServer)) delete lastServer[key];
-  try {
-    localStorage.removeItem(LOCAL_PLEDGE_KEY);
-  } catch {
-    /* Tests outside a browser skip storage. */
-  }
 }

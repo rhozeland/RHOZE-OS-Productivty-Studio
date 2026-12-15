@@ -5,7 +5,6 @@ import {
   noteSavedPledge,
   progressPercent,
   readPitchOffer,
-  rememberLocalPledge,
   resetPledgeMemory,
   rewardLabel,
   shownRaised,
@@ -20,8 +19,8 @@ describe("pitch intake", () => {
     const tags = encodePitchTags({
       category: "music",
       deadline: "2026-06-01",
-      rewards: ["revenue_share", "credit", "sponsorship"],
-      revenueSharePct: 12,
+      rewards: ["perks", "early_access", "credit"],
+      revenueSharePct: null,
       tokenizeLater: true,
       fileNames: ["demo.mp3"],
     });
@@ -31,7 +30,7 @@ describe("pitch intake", () => {
     expect(offer.deadline).toBe("2026-06-01");
     expect(offer.tokenizeLater).toBe(true);
     expect(offer.files).toEqual(["demo.mp3"]);
-    expect(offer.rewards.map(rewardLabel)).toEqual(["12% revenue share", "Credit", "Sponsorship spot"]);
+    expect(offer.rewards.map(rewardLabel)).toEqual(["Perks", "Early access", "Credits"]);
     expect(offer.note).toBe("A studio credit and a short note.");
   });
 
@@ -52,6 +51,7 @@ describe("pitch intake", () => {
     expect(text).toContain("Perks");
     expect(text).toContain("A poster.");
     expect(text).toContain("No payment is taken.");
+    expect(text).toContain("not a purchase");
     expect(text).not.toMatch(/—|–/);
     expect(text).not.toMatch(/Jason|Pump\.fun|Indoléstic|Steelo|\bEMC\b/);
   });
@@ -63,12 +63,12 @@ describe("pitch intake", () => {
     expect(progressPercent(10, 0)).toBe(0);
   });
 
-  it("shows a saved pledge once, then a demo pledge kept on this browser", () => {
+  it("shows a saved pledge once and does not keep a failed pledge in the browser", () => {
     expect(shownRaised("pitch-1", 0)).toBe(0);
     noteSavedPledge("pitch-1", 40);
     expect(shownRaised("pitch-1", 0)).toBe(40);
     expect(shownRaised("pitch-1", 40)).toBe(40);
-    rememberLocalPledge("pitch-2", 15);
-    expect(shownRaised("pitch-2", 0)).toBe(15);
+    localStorage.setItem("rhoze-demo-pledges", JSON.stringify([{ projectId: "pitch-2", amountCad: 15 }]));
+    expect(shownRaised("pitch-2", 0)).toBe(0);
   });
 });
