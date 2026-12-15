@@ -14,6 +14,21 @@ import { publishPitch, savePitchDraft } from "@/lib/pitch-db";
 import { supabase } from "@/integrations/supabase/client";
 import type { PitchRow } from "@/lib/pitch-db";
 
+function markVerified(error: unknown, data: { verified?: boolean } | null): boolean {
+  if (error) return false;
+  return data?.verified === true;
+}
+
+function checkReason(error: unknown, data: { reason?: string } | null): string {
+  if (error) return "The check could not run. A number you type stays self-reported.";
+  return data?.reason || "";
+}
+
+function checkedSocial(social: Social, error: unknown, data: { verified?: boolean; checked?: string; followers?: unknown; reason?: string } | null): Social {
+  const followers = data?.followers ? String(data.followers) : social.followers;
+  return { ...social, verified: markVerified(error, data), checked: data?.checked || "", followers, reason: checkReason(error, data) };
+}
+
 const KEY = "rhozeos.pitch-guide.v1";
 const SOCIALS = ["instagram", "tiktok", "youtube", "x", "spotify", "website"] as const;
 
@@ -84,13 +99,7 @@ const PitchGuidePage = () => {
     const social = draft.socials[index];
     const { data, error } = await supabase.functions.invoke("verify-social-proof", { body: { platform: social.platform, url: social.url, code: social.code } });
     const next = [...draft.socials];
-    next[index] = {
-      ...social,
-      verified: !error && !!data?.verified,
-      checked: data?.checked || "",
-      followers: data?.followers ? String(data.followers) : social.followers,
-      reason: error ? "The check could not run. A number you type stays self-reported." : (data?.reason || ""),
-    };
+    next[index] = checkedSocial(social, error, data);
     setDraft({ ...draft, socials: next });
   };
 

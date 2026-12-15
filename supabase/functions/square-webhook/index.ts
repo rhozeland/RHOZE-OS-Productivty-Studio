@@ -69,33 +69,47 @@ Deno.serve(async (req) => {
 
 type ReceiptLetter = { email: string; title: string; body: string };
 
-function receiptBody(title: string, amount: unknown, version: unknown, accepted: unknown, agreement: string): string {
+function receiptBody(letter: { title: string; amount: unknown; version: unknown; accepted: unknown; agreement: string }): string {
   return [
-    `Thank you for backing ${title}.`,
+    `Thank you for backing ${letter.title}.`,
     ``,
-    `Amount: ${amount} CAD`,
-    `Agreement ${version}`,
-    `Accepted: ${accepted}`,
+    `Amount: ${letter.amount} CAD`,
+    `Agreement ${letter.version}`,
+    `Accepted: ${letter.accepted}`,
     ``,
-    agreement,
+    letter.agreement,
     ``,
     `If the goal is not met, you are fully refunded.`,
     `Rhozeland Manifesto Design Inc.  support@rhozeland.com`,
   ].join("\n");
 }
 
+async function backerEmail(db: ReturnType<typeof serviceClient>, userId: string): Promise<string> {
+  const user = await db.auth.admin.getUserById(userId);
+  return user.data.user?.email?.trim() ?? "";
+}
+
+function namedTitle(title: string | null | undefined): string {
+  if (!title) return "a Rhozeland project";
+  return title;
+}
+
+function agreementText(body: string | null | undefined): string {
+  if (!body) return "";
+  return body;
+}
+
 async function loadReceipt(db: ReturnType<typeof serviceClient>, orderId: string): Promise<ReceiptLetter | null> {
   const { data: pledge } = await db.from("pledges").select("id, amount_cad, agreement_version, agreement_accepted_at, pitch_id, backer_id").eq("square_order_id", orderId).maybeSingle();
   if (!pledge?.backer_id) return null;
-  const user = await db.auth.admin.getUserById(pledge.backer_id);
-  const email = user.data.user?.email?.trim() ?? "";
+  const email = await backerEmail(db, pledge.backer_id);
   if (!email) return null;
   const [{ data: version }, { data: pitch }] = await Promise.all([
     db.from("agreement_versions").select("body_md").eq("version", pledge.agreement_version).maybeSingle(),
     db.from("pitches").select("title").eq("id", pledge.pitch_id).maybeSingle(),
   ]);
-  const title = pitch?.title || "a Rhozeland project";
-  return { email, title, body: receiptBody(title, pledge.amount_cad, pledge.agreement_version, pledge.agreement_accepted_at, version?.body_md || "") };
+  const title = namedTitle(pitch?.title);
+  return { email, title, body: receiptBody({ title, amount: pledge.amount_cad, version: pledge.agreement_version, accepted: pledge.agreement_accepted_at, agreement: agreementText(version?.body_md) }) };
 }
 
 async function postReceipt(key: string, letter: ReceiptLetter): Promise<void> {

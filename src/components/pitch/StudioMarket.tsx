@@ -7,10 +7,10 @@ import { STUDIO_TOKENS, loadStudioToken, money, type StudioToken } from "@/lib/s
 
 export function StudioMarket({ slug }: { slug: string }) {
   const mine = STUDIO_TOKENS.find((item) => item.slug === slug) ?? STUDIO_TOKENS[0];
-  const token = useQuery({ queryKey: ["studio-token", mine.mint], queryFn: () => loadStudioToken(mine.mint, mine.label) });
+  const token = useQuery({ queryKey: ["studio-token", mine.mint], queryFn: () => loadStudioToken(mine) });
   const all = useQuery({
     queryKey: ["studio-compare"],
-    queryFn: () => Promise.all(STUDIO_TOKENS.map((item) => loadStudioToken(item.mint, item.label))),
+    queryFn: () => Promise.all(STUDIO_TOKENS.map((item) => loadStudioToken(item))),
   });
   return (
     <div className="space-y-6">
@@ -32,20 +32,37 @@ export function StudioMarket({ slug }: { slug: string }) {
   );
 }
 
+function shown(pending: boolean, value: number | null): string {
+  if (pending) return "Checking.";
+  return money(value);
+}
+
+function holderLine(pending: boolean, holders: number | null | undefined): string {
+  if (pending) return "Checking.";
+  if (holders == null) return "Not available";
+  return holders.toLocaleString("en-CA");
+}
+
+function windowCandles(token: StudioToken | undefined, week: boolean) {
+  const candles = token?.candles ?? [];
+  if (week) return candles.slice(-168);
+  return candles.slice(-24);
+}
+
 function TokenCard({ token, pending, title }: { token?: StudioToken; pending: boolean; title: string }) {
   const [week, setWeek] = useState(false);
-  const line = (token?.candles ?? []).slice(week ? -168 : -24);
+  const line = windowCandles(token, week);
   return (
     <section className="rounded-[28px] bg-white p-6 shadow-sm ring-1 ring-[#231F20]/10">
       <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Token</p>
       <h2 className="mt-2 font-display text-3xl">{title}</h2>
-      <p className="mt-3 font-display text-4xl tabular-nums">{pending ? "Checking." : money(token?.priceUsd ?? null)}</p>
+      <p className="mt-3 font-display text-4xl tabular-nums">{shown(pending, token?.priceUsd ?? null)}</p>
       <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
-        <Stat label="Market cap" value={pending ? "Checking." : money(token?.marketCapUsd ?? null)} />
-        <Stat label="FDV" value={pending ? "Checking." : money(token?.fdvUsd ?? null)} />
-        <Stat label="24h volume" value={pending ? "Checking." : money(token?.volume24hUsd ?? null)} />
-        <Stat label="Liquidity" value={pending ? "Checking." : money(token?.liquidityUsd ?? null)} />
-        <Stat label="Holders" value={pending ? "Checking." : token?.holders == null ? "Not available" : token.holders.toLocaleString("en-CA")} />
+        <Stat label="Market cap" value={shown(pending, token?.marketCapUsd ?? null)} />
+        <Stat label="FDV" value={shown(pending, token?.fdvUsd ?? null)} />
+        <Stat label="24h volume" value={shown(pending, token?.volume24hUsd ?? null)} />
+        <Stat label="Liquidity" value={shown(pending, token?.liquidityUsd ?? null)} />
+        <Stat label="Holders" value={holderLine(pending, token?.holders)} />
       </dl>
       <div className="mt-6 flex gap-2">
         <button type="button" onClick={() => setWeek(false)} className={`rounded-full px-3 py-1 text-xs ${week ? "bg-[#F4F6F7]" : "bg-[#231F20] text-white"}`}>24h</button>

@@ -31,7 +31,7 @@ export function RaiseDesk({ pitchId, canEdit }: { pitchId: string; canEdit: bool
   };
 
   const publish = async () => {
-    const message = await publishUpdate(pitchId, user?.id, update);
+    const message = await publishUpdate({ pitchId, userId: user?.id, update });
     if (!message) return;
     if (message === "Update posted.") setUpdate("");
     setNote(message);
@@ -59,11 +59,11 @@ async function saveRaise(pitchId: string, draft: RaiseConfig): Promise<string> {
   return "Terms saved. The public page uses these words.";
 }
 
-async function publishUpdate(pitchId: string, userId: string | undefined, update: string): Promise<string> {
-  if (!userId) return "";
-  if (!update.trim()) return "";
+async function publishUpdate(input: { pitchId: string; userId: string | undefined; update: string }): Promise<string> {
+  if (!input.userId) return "";
+  if (!input.update.trim()) return "";
   try {
-    await postUpdate(pitchId, userId, update.trim());
+    await postUpdate(input.pitchId, input.userId, input.update.trim());
     return "Update posted.";
   } catch (err) {
     if (err instanceof Error) return err.message;

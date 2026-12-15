@@ -142,7 +142,62 @@ export function InvestOffer({ pitch, track, terms, onPassed }: { pitch: PitchRow
   if (done) return <p className="mt-6 text-sm font-light leading-relaxed" role="status">{done}</p>;
 
   return (
-    <form className="mt-8 space-y-5" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+    <CommitmentForm
+      track={track}
+      kind={kind}
+      priced={priced}
+      terms={terms}
+      words={words}
+      path={path}
+      choice={choice}
+      setChoice={setChoice}
+      test={test}
+      setTest={setTest}
+      relationship={relationship}
+      setRelationship={setRelationship}
+      name={name}
+      setName={setName}
+      email={email}
+      setEmail={setEmail}
+      amount={amount}
+      setAmount={setAmount}
+      signed={signed}
+      setSigned={setSigned}
+      error={error}
+      busy={busy}
+      onSubmit={() => { void submit(); }}
+    />
+  );
+}
+
+function CommitmentForm(props: {
+  track: TrackWork[];
+  kind: ReturnType<typeof instrumentForSlug>;
+  priced: boolean;
+  terms: RaiseConfig;
+  words: string;
+  path: string;
+  choice: "accredited" | "ffba" | "other";
+  setChoice: (value: "accredited" | "ffba" | "other") => void;
+  test: AccreditedTest;
+  setTest: (value: AccreditedTest) => void;
+  relationship: string;
+  setRelationship: (value: string) => void;
+  name: string;
+  setName: (value: string) => void;
+  email: string;
+  setEmail: (value: string) => void;
+  amount: string;
+  setAmount: (value: string) => void;
+  signed: string;
+  setSigned: (value: string) => void;
+  error: string;
+  busy: boolean;
+  onSubmit: () => void;
+}) {
+  const { track, kind, priced, terms, words, path, choice, setChoice, test, setTest, relationship, setRelationship, name, setName, email, setEmail, amount, setAmount, signed, setSigned, error, busy } = props;
+  return (
+    <form className="mt-8 space-y-5" onSubmit={(event) => { event.preventDefault(); props.onSubmit(); }}>
       {track.length > 0 && (
         <ul className="space-y-2 text-sm">
           {track.map((work) => (

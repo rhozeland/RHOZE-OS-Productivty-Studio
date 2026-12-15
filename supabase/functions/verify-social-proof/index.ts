@@ -41,19 +41,28 @@ async function pageHasCode(url: string, code: string): Promise<{ found: boolean;
   }
 }
 
+function blankStats(): { subscribers: number | null; views: number | null } {
+  return { subscribers: null, views: null };
+}
+
+function youtubeHandle(url: string): string {
+  return url.match(/youtube\.com\/@([\w.-]+)/i)?.[1] ?? "";
+}
+
+function channelStats(payload: { items?: { statistics?: { subscriberCount?: unknown; viewCount?: unknown } }[] }): { subscribers: number | null; views: number | null } {
+  const stats = payload?.items?.[0]?.statistics;
+  return { subscribers: numberOrNull(stats?.subscriberCount), views: numberOrNull(stats?.viewCount) };
+}
+
 async function youtubeStats(url: string): Promise<{ subscribers: number | null; views: number | null }> {
-  const key = Deno.env.get("YOUTUBE_API_KEY")?.trim();
-  const handle = url.match(/youtube\.com\/@([\w.-]+)/i)?.[1];
-  if (!key || !handle) return { subscribers: null, views: null };
+  const key = Deno.env.get("YOUTUBE_API_KEY")?.trim() ?? "";
+  const handle = youtubeHandle(url);
+  if (!key) return blankStats();
+  if (!handle) return blankStats();
   const endpoint = `https://www.googleapis.com/youtube/v3/channels?part=statistics&forHandle=${encodeURIComponent(handle)}&key=${key}`;
   const response = await fetch(endpoint);
-  if (!response.ok) return { subscribers: null, views: null };
-  const payload = await response.json();
-  const stats = payload?.items?.[0]?.statistics;
-  return {
-    subscribers: numberOrNull(stats?.subscriberCount),
-    views: numberOrNull(stats?.viewCount),
-  };
+  if (!response.ok) return blankStats();
+  return channelStats(await response.json());
 }
 
 function numberOrNull(value: unknown): number | null {

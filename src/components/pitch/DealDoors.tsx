@@ -118,40 +118,65 @@ export function InvestorDoor({ content, pitch, gated }: { content: DealContent; 
   const [passed, setPassed] = useState(false);
   const books = openBooks(!!user, passed, gated);
   const door = content.investors;
-  const traction = books ? [...door.traction, ...books.traction] : door.traction;
-  const funds = books ? [...door.use_of_funds, ...books.funds] : door.use_of_funds;
+  const traction = listed(door.traction, books?.traction);
+  const funds = listed(door.use_of_funds, books?.funds);
   return (
     <div className="space-y-12">
-      {hasText(door.opportunity) && <Block kicker="Opportunity"><p className="max-w-xl text-base font-light leading-relaxed">{door.opportunity}</p></Block>}
-      {hasText(door.business_model) && <Block kicker="How it works"><p className="max-w-xl text-base font-light leading-relaxed">{door.business_model}</p></Block>}
-      {traction.length > 0 && <Block kicker="Traction"><NumberList items={traction} /></Block>}
-      {funds.length > 0 && (
-        <Block kicker="Use of funds">
-          <ul className="space-y-3">{funds.map((item) => (
-            <li key={item.label} className="flex justify-between gap-4 border-t border-[#231F20]/10 pt-3 text-sm"><span>{item.label}</span><span className="tabular-nums">{formatCad(item.amount_cad)}</span></li>
-          ))}</ul>
-        </Block>
-      )}
-      {door.milestones.length > 0 && (
-        <Block kicker="Milestones">
-          <ul className="space-y-3">{door.milestones.map((item) => <li key={item.title}><p className="font-medium">{item.title}</p>{item.detail && <p className="text-sm font-light text-[#231F20]/70">{item.detail}</p>}</li>)}</ul>
-        </Block>
-      )}
-      {door.team.length > 0 && (
-        <Block kicker="Team">
-          <ul className="grid gap-6 sm:grid-cols-2">{door.team.map((person) => (
-            <li key={person.name}><p className="font-medium">{person.name}</p><p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-[#231F20]/45">{person.role}</p><p className="mt-2 text-sm font-light">{person.bio}</p></li>
-          ))}</ul>
-        </Block>
-      )}
-      {door.risks.length > 0 && <Block kicker="Risks"><ul className="space-y-2 text-sm font-light">{door.risks.map((line) => <li key={line}>{line}</li>)}</ul></Block>}
-      {hasText(door.terms_note) && <p className="text-sm font-light text-[#231F20]/70">{door.terms_note}</p>}
-      {pitch.slug !== "rhozeland-house" && <a className="inline-flex text-sm font-medium underline underline-offset-4" href={`/dealroom/${pitch.slug}/onepager.pdf`}>Download one-pager</a>}
+      <Prose kicker="Opportunity" text={door.opportunity} />
+      <Prose kicker="How it works" text={door.business_model} />
+      <TractionBlock items={traction} />
+      <FundBlock items={funds} />
+      <MilestoneBlock items={door.milestones} />
+      <TeamBlock people={door.team} />
+      <RiskBlock lines={door.risks} />
+      <Prose kicker="" text={door.terms_note} />
+      <OnePager slug={pitch.slug} />
       <a className="inline-flex text-sm font-medium underline underline-offset-4" href={`mailto:${MAIL}?subject=${encodeURIComponent(`Request the deck: ${pitch.title}`)}`}>Request the deck</a>
       <AskCreator pitchId={pitch.id} door="investors" />
       <InvestOffer pitch={pitch} track={[]} terms={DEFAULT_RAISE} onPassed={() => setPassed(true)} />
     </div>
   );
+}
+
+function listed<T>(base: T[], extra: T[] | undefined): T[] {
+  if (!extra) return base;
+  return [...base, ...extra];
+}
+
+function Prose({ kicker, text }: { kicker: string; text: string }) {
+  if (!hasText(text)) return null;
+  if (!kicker) return <p className="text-sm font-light text-[#231F20]/70">{text}</p>;
+  return <Block kicker={kicker}><p className="max-w-xl text-base font-light leading-relaxed">{text}</p></Block>;
+}
+
+function TractionBlock({ items }: { items: SourcedNumber[] }) {
+  if (items.length === 0) return null;
+  return <Block kicker="Traction"><NumberList items={items} /></Block>;
+}
+
+function FundBlock({ items }: { items: { label: string; amount_cad: number }[] }) {
+  if (items.length === 0) return null;
+  return <Block kicker="Use of funds"><ul className="space-y-3">{items.map((item) => <li key={item.label} className="flex justify-between gap-4 border-t border-[#231F20]/10 pt-3 text-sm"><span>{item.label}</span><span className="tabular-nums">{formatCad(item.amount_cad)}</span></li>)}</ul></Block>;
+}
+
+function MilestoneBlock({ items }: { items: { title: string; detail?: string }[] }) {
+  if (items.length === 0) return null;
+  return <Block kicker="Milestones"><ul className="space-y-3">{items.map((item) => <li key={item.title}><p className="font-medium">{item.title}</p>{item.detail && <p className="text-sm font-light text-[#231F20]/70">{item.detail}</p>}</li>)}</ul></Block>;
+}
+
+function TeamBlock({ people }: { people: { name: string; role: string; bio: string }[] }) {
+  if (people.length === 0) return null;
+  return <Block kicker="Team"><ul className="grid gap-6 sm:grid-cols-2">{people.map((person) => <li key={person.name}><p className="font-medium">{person.name}</p><p className="mt-1 text-[11px] uppercase tracking-[0.16em] text-[#231F20]/45">{person.role}</p><p className="mt-2 text-sm font-light">{person.bio}</p></li>)}</ul></Block>;
+}
+
+function RiskBlock({ lines }: { lines: string[] }) {
+  if (lines.length === 0) return null;
+  return <Block kicker="Risks"><ul className="space-y-2 text-sm font-light">{lines.map((line) => <li key={line}>{line}</li>)}</ul></Block>;
+}
+
+function OnePager({ slug }: { slug: string }) {
+  if (slug === "rhozeland-house") return null;
+  return <a className="inline-flex text-sm font-medium underline underline-offset-4" href={`/dealroom/${slug}/onepager.pdf`}>Download one-pager</a>;
 }
 
 function AskCreator({ pitchId, door }: { pitchId: string; door: string }) {

@@ -81,12 +81,27 @@ function packagesFor(pitchId: string): DealPackage[] {
   }));
 }
 
+function fundedMiles(pitchId: string) {
+  return HOUSE_MILESTONES.filter((item) => item.pitch_id === pitchId).flatMap((item) => {
+    if (!item.amount_cad) return [];
+    if (item.amount_cad <= 0) return [];
+    return [{ label: item.phase, amount_cad: item.amount_cad }];
+  });
+}
+
+function pastWork(track: SourcedNumber[]) {
+  return track.flatMap((item) => {
+    if (!item.caseStudy) return [];
+    return [{ title: item.label, url: item.caseStudy, detail: "Produced with Rhozeland" }];
+  });
+}
+
 /** Built only from the pitch row and the house facts. Nothing is guessed. */
 export function dealContentFor(pitch: PitchRow): DealContent {
   const track = houseTrack(pitch.id).map(sourced).filter((item): item is SourcedNumber => !!item);
   const miles = HOUSE_MILESTONES.filter((item) => item.pitch_id === pitch.id);
-  const funds = miles.flatMap((item) => item.amount_cad && item.amount_cad > 0 ? [{ label: item.phase, amount_cad: item.amount_cad }] : []);
-  const past = track.flatMap((item) => item.caseStudy ? [{ title: item.label, url: item.caseStudy, detail: "Produced with Rhozeland" }] : []);
+  const funds = fundedMiles(pitch.id);
+  const past = pastWork(track);
   return {
     tagline: pitch.summary,
     overview: pitch.story || "",
