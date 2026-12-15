@@ -9,8 +9,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
+import { CadSolLine, formatRateTime } from "@/components/trust/LiveRate";
+import { useSolCadQuote } from "@/hooks/useCoinGecko";
+import { DATA_UNAVAILABLE, RATE_SOURCE_LABEL } from "@/lib/coingecko";
+import { formatCad, formatSol } from "@/lib/backer-format";
 import { agreementText, type PitchOffer } from "@/lib/pitch-intake";
-import { recordPledge } from "@/lib/pitch-pledges";
+import { recordPledge, type PledgeReceipt } from "@/lib/pitch-pledges";
 
 interface PledgeSheetProps {
   open: boolean;
@@ -24,10 +28,11 @@ interface PledgeSheetProps {
 const PledgeSheet = ({ open, onOpenChange, projectId, title, offer, onRecorded }: PledgeSheetProps) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
+  const quote = useSolCadQuote();
   const [amount, setAmount] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<"saved" | "demo" | null>(null);
+  const [receipt, setReceipt] = useState<PledgeReceipt | null>(null);
   const [error, setError] = useState("");
 
   const amountCad = Number(amount.replace(/,/g, ""));
@@ -41,7 +46,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, offer, onRecorded }
     if (!next) {
       setAmount("");
       setAgreed(false);
-      setResult(null);
+      setReceipt(null);
       setError("");
     }
     onOpenChange(next);
@@ -63,8 +68,9 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, offer, onRecorded }
     }
     setBusy(true);
     try {
-      const mode = await recordPledge(projectId, user.id, amountCad);
-      setResult(mode);
+      // The receipt uses the rate on screen now, even if the table write is refused.
+      const recorded = await recordPledge(projectId, user.id, amountCad, quote.data ?? null);
+      setReceipt(recorded);
       onRecorded?.();
       await queryClient.invalidateQueries({ queryKey: ["pitch-raised", projectId] });
       await queryClient.invalidateQueries({ queryKey: ["pitch-room", "artists"] });
@@ -83,13 +89,18 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, offer, onRecorded }
           </SheetDescription>
         </SheetHeader>
 
-        {result ? (
+        {receipt ? (
           <div className="mt-6 space-y-4" role="status">
-            <p className="rounded-2xl bg-muted px-4 py-4 text-sm">
-              {result === "saved"
-                ? "Pledge recorded. No payment was taken."
-                : "Pledge recorded (demo)"}
-            </p>
+            <div className="rounded-2xl bg-muted px-4 py-4 text-sm">
+              <p>{receipt.mode === "saved" ? "Pledge recorded. No payment was taken." : "Pledge recorded (demo)"}</p>
+              <dl className="mt-3 space-y-1 tabular-nums">
+                <div className="flex justify-between gap-3"><dt>CAD amount</dt><dd>{formatCad(receipt.amountCad)}</dd></div>
+                <div className="flex justify-between gap-3"><dt>SOL equivalent</dt><dd>{receipt.amountSol != null ? formatSol(receipt.amountSol) : DATA_UNAVAILABLE}</dd></div>
+                <div className="flex justify-between gap-3"><dt>CAD per SOL</dt><dd>{receipt.solCad != null ? formatCad(receipt.solCad) : DATA_UNAVAILABLE}</dd></div>
+                <div className="flex justify-between gap-3"><dt>Rate time</dt><dd>{formatRateTime(receipt.quotedAt)}</dd></div>
+              </dl>
+              <p className="mt-3 text-xs text-muted-foreground">{RATE_SOURCE_LABEL}</p>
+            </div>
             <Button type="button" className="w-full rounded-full" onClick={() => close(false)}>
               Close
             </Button>
@@ -112,6 +123,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, offer, onRecorded }
                 className="h-12 rounded-2xl text-lg tabular-nums"
               />
             </label>
+            {amountOk && <CadSolLine amountCad={amountCad} />}
             <div className="rounded-2xl bg-muted px-4 py-4">
               <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Agreement</p>
               <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed">{summary}</p>

@@ -290,7 +290,7 @@ const WelcomeModal = () => {
                         role: "creator" as const,
                         Icon: Brush,
                         title: "Create",
-                        body: "Sell work, book studios, take on projects.",
+                        body: "Sell work, book spaces, take on projects.",
                         chip: "Lands in Connect",
                       },
                       {

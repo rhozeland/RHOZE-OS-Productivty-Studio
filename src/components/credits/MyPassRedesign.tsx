@@ -221,7 +221,7 @@ const HowItWorksSection = ({ onJumpToEarn }: { onJumpToEarn: () => void }) => {
       icon: Coins,
       title: "Spend",
       body:
-        "Use $RHOZE to book studio sessions, buy artist coins, or cash out to your Solana wallet.",
+        "Use $RHOZE to book spaces, buy artist coins, or cash out to your Solana wallet.",
     },
   ];
 
@@ -246,7 +246,7 @@ const HowItWorksSection = ({ onJumpToEarn }: { onJumpToEarn: () => void }) => {
               <div className="flex flex-wrap gap-1.5 mt-4">
                 <Link to="/discover?kind=space">
                   <Button size="sm" variant="outline" className="rounded-full text-xs h-7">
-                    Book a studio
+                    Book a space
                   </Button>
                 </Link>
                 <Link to="/discover">

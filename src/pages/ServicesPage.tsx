@@ -114,7 +114,7 @@ const ServicesPage = () => {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-3xl font-bold text-foreground tracking-tight">
-            Studio Services
+            Services
           </h1>
           <p className="text-muted-foreground mt-1 max-w-lg">
             We help creators, artists, and brands turn ideas into real growth with custom content, production, and strategic deliverables.
@@ -384,7 +384,7 @@ const ServicesPage = () => {
                   <div className="flex items-center gap-2 rounded-lg bg-muted/60 p-3">
                     <Clock className="h-4 w-4 text-muted-foreground shrink-0" />
                     <p className="text-xs text-muted-foreground">
-                      This session unlocks up to <strong className="text-foreground">{selectedService.duration_hours} hours</strong> of studio time. Drag on the calendar to claim your slot.
+                      This session unlocks up to <strong className="text-foreground">{selectedService.duration_hours} hours</strong> of booked time. Drag on the calendar to claim your slot.
                     </p>
                   </div>
 

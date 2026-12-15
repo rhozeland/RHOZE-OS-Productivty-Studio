@@ -309,7 +309,7 @@ const StudioServiceManager = ({ studioId }: StudioServiceManagerProps) => {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {editing ? "Edit Service" : "New Studio Service"}
+              {editing ? "Edit Service" : "New space service"}
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">

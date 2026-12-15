@@ -1,7 +1,7 @@
 /**
  * Pitch card for a project that arrived from rhozeland.com.
  * The link is /pitch/:projectId. The CAD goal is the number on the card.
- * CoinGecko turns that goal into USD and SOL. Backing happens on the desk.
+ * The public CoinGecko rate turns that goal into SOL. Backing happens on the desk.
  */
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -9,8 +9,8 @@ import { useQuery } from "@tanstack/react-query";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
 import BackerShell from "@/components/backer/BackerShell";
 import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
-import { BackerDetails, BackerEmpty, BackerNotice, BackerNotFound, PitchSkeleton, QuoteSkeleton, isBusy, isProjectId, plainError } from "@/components/backer/BackerStates";
-import QuotePanel, { QuoteRateLines } from "@/components/backer/QuotePanel";
+import { BackerDetails, BackerEmpty, BackerNotice, BackerNotFound, PitchSkeleton, isBusy, isProjectId, plainError } from "@/components/backer/BackerStates";
+import { CadSolLine } from "@/components/trust/LiveRate";
 import { Button } from "@/components/ui/button";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import QuickMessageDialog from "@/components/messages/QuickMessageDialog";
@@ -18,13 +18,19 @@ import PledgeSheet from "@/components/pitch/PledgeSheet";
 import { BackerOffer, DevNetBadge, PitchProgress } from "@/components/pitch/PitchFacts";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { invokeEdge } from "@/lib/backer-api";
-import type { BackerQuote } from "@/lib/backer";
 import { formatCad } from "@/lib/backer-format";
 import { readPitchOffer, shownRaised } from "@/lib/pitch-intake";
 import { loadRaisedByProject } from "@/lib/pitch-pledges";
 import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
+
+/** Server Incognito and any INDO ticker stay off the card. */
+function showTicker(ticker: string | null | undefined): string {
+  if (!ticker) return "";
+  const bare = ticker.replace(/^\$/, "");
+  if (/^indo$/i.test(bare)) return "";
+  return ` · $${bare}`;
+}
 
 const PitchCardPage = () => {
   const { projectId } = useParams();
@@ -98,19 +104,6 @@ const PitchCardPage = () => {
       : 0;
   const hasGoal = Number.isFinite(goal) && goal > 0;
 
-  const quoteQuery = useQuery({
-    queryKey: ["pitch-quote", projectId, goal],
-    enabled: hasGoal,
-    staleTime: 30_000,
-    retry: false,
-    queryFn: () =>
-      invokeEdge<BackerQuote>("coingecko-quote", {
-        amount: goal,
-        currency: "cad",
-        mint: project?.linked_token_mint || handoff?.coin_mint || null,
-      }),
-  });
-
   const media = project?.pitch_media_url || project?.cover_image_url || handoff?.cover_url;
   const mint = project?.linked_token_mint || handoff?.coin_mint;
   const title = project?.title || handoff?.title;
@@ -131,7 +124,7 @@ const PitchCardPage = () => {
   if (!project && !handoff) return <BackerShell><BackerNotFound /></BackerShell>;
 
   return (
-    <BackerShell hasPrice={hasGoal || !!quoteQuery.data}>
+    <BackerShell hasPrice={hasGoal}>
       <p className="rz-desk-meta">Pitch · 01</p>
       <h1 className="mt-2 font-display text-4xl">Pitch Room</h1>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -158,26 +151,21 @@ const PitchCardPage = () => {
               <p className="mt-1 text-3xl font-semibold tabular-nums">
                 {formatCad(goal)}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">CAD first. USD and SOL use the same live rates as the desk.</p>
+              <p className="mt-1 text-xs text-muted-foreground">CAD first. The SOL line uses the live CoinGecko rate.</p>
               <div className="mt-3">
                 <PitchProgress raised={raised} goal={goal} />
               </div>
-              {/* The goal conversion is a price, so the credit sits on the card. */}
+              <div className="mt-2">
+                <CadSolLine amountCad={goal} />
+              </div>
               <CoinGeckoCredit className="mt-2" />
             </div>}
 
             <BackerOffer offer={offer} />
             {offer.tokenizeLater && <DevNetBadge />}
 
-            {isBusy(quoteQuery) && <QuoteSkeleton />}
-            {quoteQuery.error && (
-              <BackerNotice message={plainError(quoteQuery.error, "Live prices couldn’t load.")} onRetry={() => { void quoteQuery.refetch(); }} retrying={quoteQuery.isFetching} />
-            )}
-            {!isBusy(quoteQuery) && !quoteQuery.error && quoteQuery.data && <QuotePanel quote={quoteQuery.data} />}
-
             <BackerDetails>
-              {quoteQuery.data && !quoteQuery.error && <div><QuoteRateLines quote={quoteQuery.data} /><CoinGeckoCredit className="mt-2" /></div>}
-              {mint ? <p className="break-all text-sm text-muted-foreground">Linked token{project?.linked_token_ticker ? ` · $${project.linked_token_ticker}` : ""}: {mint}</p> : <BackerEmpty message="You can back this project without a token." actionLabel={project ? "Back this project" : "Browse projects"} to={project ? `/backer/${project.id}` : "/discover"} />}
+              {mint ? <p className="break-all text-sm text-muted-foreground">Linked token{showTicker(project?.linked_token_ticker)}: {mint}</p> : <BackerEmpty message="You can back this project without a token." actionLabel={project ? "Back this project" : "Browse projects"} to={project ? `/backer/${project.id}` : "/discover"} />}
             </BackerDetails>
 
             <div className="flex flex-col gap-2 sm:flex-row">

@@ -329,7 +329,7 @@ const AuthPage = () => {
                   )}
                   <div className="space-y-1.5">
                     <Label htmlFor="email" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Email</Label>
-                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="hello@studio.com" required className="h-11 rounded-xl bg-secondary/30 border-border/50 focus:bg-background transition-colors" />
+                    <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="hello@email.com" required className="h-11 rounded-xl bg-secondary/30 border-border/50 focus:bg-background transition-colors" />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="password" className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Password</Label>

@@ -98,7 +98,7 @@ const StudioDetailPage = () => {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-center">
         <Building2 className="h-12 w-12 text-muted-foreground/40 mb-4" />
-        <h3 className="font-display text-lg font-semibold text-foreground mb-1">Studio not found</h3>
+        <h3 className="font-display text-lg font-semibold text-foreground mb-1">Space not found</h3>
         <Link to="/discover?kind=space" className="mt-4">
           <Button variant="outline" className="rounded-full">
             <ArrowLeft className="mr-1.5 h-4 w-4" /> Back to Discover
@@ -118,7 +118,7 @@ const StudioDetailPage = () => {
         {user && studio.owner_id === user.id && (
           <Link to={`/studios/${studio.id}/manage`}>
             <Button variant="outline" size="sm" className="rounded-full gap-1.5">
-              <Building2 className="h-3.5 w-3.5" /> Manage Studio
+              <Building2 className="h-3.5 w-3.5" /> Manage space
             </Button>
           </Link>
         )}
@@ -155,7 +155,7 @@ const StudioDetailPage = () => {
                 </span>
               )}
               <span className="flex items-center gap-1 capitalize">
-                <Building2 className="h-3.5 w-3.5" /> {studio.category} Studio
+                <Building2 className="h-3.5 w-3.5" /> {studio.category} space
               </span>
               {studio.max_guests && (
                 <span className="flex items-center gap-1">
@@ -266,7 +266,7 @@ const StudioDetailPage = () => {
                 )}
                 {videoUrl && (
                   <div className="aspect-video rounded-lg overflow-hidden bg-muted">
-                    <iframe src={videoUrl} className="w-full h-full" allowFullScreen title="Studio video" />
+                    <iframe src={videoUrl} className="w-full h-full" allowFullScreen title="Space video" />
                   </div>
                 )}
               </div>
@@ -276,7 +276,7 @@ const StudioDetailPage = () => {
           {/* Studio Hours */}
           {availability && availability.length > 0 && (
             <div>
-              <h2 className="font-display text-lg font-semibold text-foreground mb-3">Studio Hours</h2>
+              <h2 className="font-display text-lg font-semibold text-foreground mb-3">Hours</h2>
               <div className="grid grid-cols-1 gap-1.5">
                 {availability.map((slot) => (
                   <div key={slot.id} className="flex items-center justify-between text-sm py-1.5 px-3 rounded-lg bg-muted/30">
@@ -299,7 +299,7 @@ const StudioDetailPage = () => {
           {/* Rules */}
           {studio.rules && (
             <div>
-              <h2 className="font-display text-lg font-semibold text-foreground mb-2">Studio Rules</h2>
+              <h2 className="font-display text-lg font-semibold text-foreground mb-2">Rules</h2>
               <p className="text-sm text-muted-foreground whitespace-pre-line">{studio.rules}</p>
             </div>
           )}
@@ -332,7 +332,7 @@ const StudioDetailPage = () => {
             {user ? (
               <div className="space-y-3">
                 <Button className="w-full h-12 text-base rounded-full gap-2" onClick={() => setBookingOpen(true)}>
-                  <Calendar className="h-4 w-4" /> Book This Studio
+                  <Calendar className="h-4 w-4" /> Book this space
                 </Button>
                 <Button variant="outline" className="w-full rounded-full gap-2" onClick={() => setDmOpen(true)}>
                   <MessageSquare className="h-4 w-4" /> Message Host
@@ -346,7 +346,7 @@ const StudioDetailPage = () => {
                   </Button>
                 </Link>
                 <p className="text-xs text-center text-muted-foreground">
-                  Create a free account to book studios and hire talent.
+                  Create a free account to book spaces and hire talent.
                 </p>
               </div>
             )}

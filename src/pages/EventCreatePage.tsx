@@ -477,7 +477,7 @@ const EventCreatePage = () => {
                 id="venue"
                 value={venueName}
                 onChange={(e) => setVenueName(e.target.value)}
-                placeholder="Studio 33R"
+                placeholder="Harbour Room"
               />
             </div>
             <div className="space-y-1.5">

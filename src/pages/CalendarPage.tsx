@@ -352,7 +352,7 @@ const CalendarPage = () => {
       const { error } = await supabase.from("bookings").insert({
         user_id: user.id,
         service_id: selectedService || null,
-        title: service?.title || "Studio Booking",
+        title: service?.title || "Space booking",
         start_time: start.toISOString(),
         end_time: end.toISOString(),
         duration_hours: duration,
@@ -1149,7 +1149,7 @@ const CalendarPage = () => {
               {!eventType
                 ? "What would you like to do?"
                 : eventType === "studio"
-                ? "Book a Studio Session"
+                ? "Book a space"
                 : eventType === "project"
                 ? (editingEventId ? "Edit Project Session" : "Schedule Project Session")
                 : (editingEventId ? "Edit Reminder" : "Set a Reminder")}
@@ -1173,7 +1173,7 @@ const CalendarPage = () => {
           {!eventType && (
             <div className="grid gap-3">
               {[
-                { type: "studio" as EventType, icon: Building2, title: "Book a Studio", desc: "Browse studios and reserve a session", color: "bg-primary/10 text-primary" },
+                { type: "studio" as EventType, icon: Building2, title: "Book a space", desc: "Browse spaces and reserve a session", color: "bg-primary/10 text-primary" },
                 { type: "project" as EventType, icon: FolderKanban, title: "Project Session", desc: "Schedule time for a project", color: "bg-accent/10 text-accent-foreground" },
                 { type: "reminder" as EventType, icon: Bell, title: "Set a Reminder", desc: "Add a personal reminder to your calendar", color: "bg-muted text-muted-foreground" },
               ].map((opt) => (

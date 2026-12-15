@@ -61,7 +61,7 @@ const StudiosPage = () => {
         {user && (
           <Link to="/studios/apply">
             <Button variant="outline" className="rounded-full gap-1.5">
-              <Plus className="h-4 w-4" /> List Your Studio
+              <Plus className="h-4 w-4" /> List your space
             </Button>
           </Link>
         )}
@@ -71,7 +71,7 @@ const StudiosPage = () => {
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search studios by name, city, or vibe..."
+          placeholder="Search spaces by name, city, or vibe..."
           className="pl-10 h-11 rounded-full"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -91,16 +91,16 @@ const StudiosPage = () => {
       {!isLoading && filtered?.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <Building2 className="h-12 w-12 text-muted-foreground/40 mb-4" />
-          <h3 className="font-display text-lg font-semibold text-foreground mb-1">No studios found</h3>
+          <h3 className="font-display text-lg font-semibold text-foreground mb-1">No spaces found</h3>
           <p className="text-muted-foreground text-sm max-w-sm">
             {search
               ? "Try a different search term."
-              : "No studios are listed yet. Check back soon!"}
+              : "No spaces are listed yet. Check back soon!"}
           </p>
           {user && (
             <Link to="/studios/apply" className="mt-4">
               <Button variant="outline" className="rounded-full gap-1.5">
-                <Plus className="h-4 w-4" /> List Your Studio
+                <Plus className="h-4 w-4" /> List your space
               </Button>
             </Link>
           )}

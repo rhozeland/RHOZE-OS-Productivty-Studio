@@ -316,7 +316,7 @@ const ConversationsMosaic = ({
       kind === "event"
         ? { title: "No upcoming events", body: "Be the first to host — Rhozeland surfaces your event here the moment it's published." }
         : kind === "space"
-          ? { title: "No spaces listed yet", body: "Got a studio, gallery or venue? List it and creators will find it." }
+          ? { title: "No spaces listed yet", body: "Got a room, gallery, or venue? List it and creators will find it." }
           : kind === "drop"
             ? { title: "No drops yet", body: "Drop a work, link or note — anything you make lands here." }
             : null;

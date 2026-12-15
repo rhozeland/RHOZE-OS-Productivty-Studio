@@ -1255,7 +1255,7 @@ function StudioHeroBox({
             Workspace
           </p>
           <h1 className="font-display text-xl sm:text-2xl leading-tight tracking-tight drop-shadow-sm">
-            Studio
+            Workspace
           </h1>
         </div>
 
@@ -1355,7 +1355,7 @@ function EmptyStudioCard({ onStart, onDiscover }: { onStart: () => void; onDisco
       }}
     >
       <p className="font-display text-lg sm:text-xl font-semibold text-foreground max-w-md mx-auto">
-        Your Studio is empty — start building or back an artist to see your work here.
+        Your workspace is empty. Start a pitch or back an artist to see your work here.
       </p>
       <div className="mt-5 flex flex-wrap gap-3 justify-center">
         <Button onClick={onStart} className="gap-2">

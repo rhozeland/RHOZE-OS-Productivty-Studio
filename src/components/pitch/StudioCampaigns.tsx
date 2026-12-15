@@ -6,10 +6,10 @@ import { RHOZELAND_CAMPAIGNS } from "@/lib/public-showcase";
 const proofFor = (href: string | null) => (href ? { href, label: "On-chain · Solscan ↗" } : null);
 
 const StudioCampaigns = () => (
-  <section className="mt-8" aria-label="Studio projects">
-    <h2 className="font-display text-2xl">From the studio</h2>
+  <section className="mt-8" aria-label="Creative house projects">
+    <h2 className="font-display text-2xl">From the creative house</h2>
     <p className="mt-2 max-w-2xl text-sm font-light leading-relaxed text-muted-foreground">
-      Projects made with Rhozeland, open here as pitches. Photography carries the card. On-chain proof is a link, not the headline. The studio itself is not on this board.
+      Projects made with Rhozeland, open here as pitches. Photography carries the card. On-chain proof is a link, not the headline. The creative house itself is not on this board.
     </p>
     <ul className="rz-room-grid mt-5">
       {RHOZELAND_CAMPAIGNS.map((campaign, index) => (
@@ -45,7 +45,7 @@ export const PitchRoomIntro = () => (
     <h1 className="mt-2 font-display text-4xl">Pitch Room</h1>
     <p className="mt-3 max-w-2xl text-base font-light leading-relaxed text-muted-foreground">
       RhozeOS is the live project OS for creators and brands in Toronto and the GTA. Pitch an idea, raise traditional backing, and attach optional Solana proof.
-      This prototype is on DevNet, pre-audit. The studio and portfolio stay at <a href="https://www.rhozeland.com" className="underline underline-offset-4">rhozeland.com</a>.
+      This prototype is on DevNet, pre-audit. The creative house and portfolio stay at <a href="https://www.rhozeland.com" className="underline underline-offset-4">rhozeland.com</a>.
     </p>
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <span className="inline-flex min-h-11 items-center rounded-full bg-[#FAE704] px-4 text-xs font-medium text-[#231F20]">Solana · DevNet Pre-Audit</span>

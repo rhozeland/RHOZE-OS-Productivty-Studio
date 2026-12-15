@@ -535,7 +535,7 @@ const AppLayout = () => {
           only surface once the user has typed (>=2 chars). */}
       <CommandDialog open={searchOpen} onOpenChange={setSearchOpen} shouldFilter={false}>
         <CommandInput
-          placeholder="Search handles, $tickers, contract addresses, studios..."
+          placeholder="Search handles, $tickers, contract addresses, spaces..."
           value={searchQuery}
           onValueChange={setSearchQuery}
         />
@@ -573,7 +573,7 @@ const AppLayout = () => {
             })}
           </CommandGroup>
           {queryEnabled && studios && studios.length > 0 && (
-            <CommandGroup heading="Studios">
+            <CommandGroup heading="Spaces">
               {studios.map((s) => (
                 <CommandItem key={s.id} onSelect={() => goTo(`/studios/${s.id}`)}>
                   <Building2 className="mr-2 h-4 w-4 text-muted-foreground" />

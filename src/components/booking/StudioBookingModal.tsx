@@ -313,7 +313,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
           _user_id: user.id,
           _amount: -creditsPrice,
           _type: "usage",
-          _description: `Studio booking: ${studio.name} — ${selectedDuration}h`,
+          _description: `Space booking: ${studio.name}, ${selectedDuration}h`,
         });
         if (creditError) throw creditError;
       } else if (paymentMethod === "card") {
@@ -359,7 +359,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
       await supabase.from("calendar_events").insert({
         user_id: user.id,
         title: `🏛️ ${studio.name}`,
-        description: `Studio booking · ${selectedDuration}h · ${guestCount} guest(s)`,
+        description: `Space booking, ${selectedDuration}h, ${guestCount} guest(s)`,
         start_time: startTime.toISOString(),
         end_time: endTime.toISOString(),
         color: "#2dd4a8",
@@ -369,7 +369,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
       queryClient.invalidateQueries({ queryKey: ["calendar-events"] });
       queryClient.invalidateQueries({ queryKey: ["user-credits"] });
 
-      toast.success("Studio booked successfully!");
+      toast.success("Space booked.");
       if (pendingRhozeStorageKey) {
         localStorage.removeItem(pendingRhozeStorageKey);
       }
@@ -719,7 +719,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
             <div className="rounded-xl border border-border p-4 space-y-3 bg-muted/30">
               <h3 className="font-display font-semibold text-foreground">Booking Summary</h3>
               <div className="grid grid-cols-2 gap-2 text-sm">
-                <span className="text-muted-foreground">Studio</span>
+                <span className="text-muted-foreground">Space</span>
                 <span className="text-foreground font-medium">{studio.name}</span>
                 <span className="text-muted-foreground">Date</span>
                 <span className="text-foreground font-medium">
@@ -870,7 +870,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
               <PaySolAndVerify
                 solAmount={solPrice}
                 creditsToAdd={0}
-                description={`Studio: ${studio.name} — ${selectedDuration}h`}
+                description={`Space: ${studio.name}, ${selectedDuration}h`}
                 label={`Pay ~${solPrice} SOL`}
                 className="w-full"
                 onSuccess={() => handleConfirm()}
@@ -878,7 +878,7 @@ const StudioBookingModal = ({ open, onOpenChange, studio }: StudioBookingModalPr
             ) : (
               <PayWithRhozeButton
                 tokenAmount={rhozePrice}
-                description={`Studio: ${studio.name} — ${selectedDuration}h`}
+                description={`Space: ${studio.name}, ${selectedDuration}h`}
                 type="studio_booking"
                 intent="subscription"
                 label={pendingRhozeSignature

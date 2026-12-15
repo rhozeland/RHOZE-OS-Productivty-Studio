@@ -29,7 +29,7 @@ type TabKey = typeof TABS[number]["key"];
 const CIRCLES = [
   { name: "Producers", desc: "Music producers, beat makers, and sound designers", tier: "Spark", color: "hsl(280 60% 60%)", members: 0 },
   { name: "Visual Artists", desc: "Photographers, videographers, and graphic designers", tier: "Bloom", color: "hsl(175 70% 50%)", members: 0 },
-  { name: "Studio Owners", desc: "Exclusive circle for verified studio operators", tier: "Glow", color: "hsl(40 80% 50%)", members: 0 },
+  { name: "Space owners", desc: "A circle for people who host bookable rooms", tier: "Glow", color: "hsl(40 80% 50%)", members: 0 },
   { name: "Industry Connect", desc: "A&Rs, managers, and label reps networking space", tier: "Play", color: "hsl(350 60% 55%)", members: 0 },
 ];
 

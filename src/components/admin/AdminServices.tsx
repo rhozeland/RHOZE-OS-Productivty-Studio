@@ -186,7 +186,7 @@ const AdminServices = () => {
                     <SelectItem value="audio">Audio</SelectItem>
                     <SelectItem value="design">Design</SelectItem>
                     <SelectItem value="video">Video</SelectItem>
-                    <SelectItem value="studio">Studio</SelectItem>
+                    <SelectItem value="studio">Space</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

@@ -6,7 +6,7 @@ import {
 } from "./public-showcase";
 
 describe("public showcase", () => {
-  it("lists the studio projects without tickers or the studio coin", () => {
+  it("lists the creative house projects without tickers or the loyalty coin", () => {
     expect(RHOZELAND_CAMPAIGNS.map((campaign) => campaign.title)).toEqual([
       "Solstalgia Mall",
       "Server Incognito",

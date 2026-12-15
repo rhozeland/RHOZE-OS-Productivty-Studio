@@ -15,13 +15,13 @@ import { toast } from "@/hooks/use-toast";
 import { Save } from "lucide-react";
 
 const SETTING_LABELS: Record<string, string> = {
-  studio_name: "Studio Name",
+  studio_name: "Space name",
   credit_rate_usd: "Credit Rate (USD)",
   booking_lead_time_hours: "Min Booking Lead Time (hours)",
   max_booking_duration_hours: "Max Booking Duration (hours)",
-  studio_address: "Studio Address",
-  studio_phone: "Studio Phone",
-  studio_email: "Studio Email",
+  studio_address: "Space address",
+  studio_phone: "Space phone",
+  studio_email: "Space email",
 };
 
 const HOUR_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -150,7 +150,7 @@ const AdminSettings = () => {
 
       <Card className="bg-card">
         <CardHeader>
-          <CardTitle className="text-base">Studio Hours</CardTitle>
+          <CardTitle className="text-base">Hours</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2">
           {HOUR_DAYS.map((day) => (

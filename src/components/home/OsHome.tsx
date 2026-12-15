@@ -23,7 +23,8 @@ function halo(id: string) {
 }
 
 const PINS = [
-  { name: "Rhozeland", note: "Studio, Part 1", x: "47%", y: "58%", href: "https://www.rhozeland.com", external: true },
+  // Rhozeland is the Toronto creative house. The pin does not call it a studio.
+  { name: "Rhozeland", note: "Creative house, Part 1", x: "47%", y: "58%", href: "https://www.rhozeland.com", external: true },
   { name: "Server Incognito", note: "Vector Festival", x: "34%", y: "50%", href: "/project/server-incognito", external: false },
   { name: "Cozal", note: "Toronto", x: "56%", y: "46%", href: "/project/cozal", external: false },
   { name: "Ooak", note: "Toronto", x: "44%", y: "68%", href: "/project/ooak", external: false },
@@ -223,7 +224,7 @@ const WaitlistCard = ({
           value={email}
           disabled={locked}
           onChange={(event) => onEmail(event.target.value)}
-          placeholder="you@studio.com"
+          placeholder="you@email.com"
           className="h-12 flex-1 rounded-full border border-white/70 bg-white/70 px-4 text-sm text-[#231F20] outline-none placeholder:text-[#231F20]/40"
         />
         <button
@@ -286,7 +287,7 @@ const OsHome = () => {
             </h1>
             <p className="mt-5 max-w-xl text-base font-light leading-relaxed text-[#231F20]/80 sm:text-lg">
               RhozeOS is where creators and brands in Toronto and the GTA pitch the work, raise traditional backing, and can attach optional Solana proof.
-              Part 1 is the studio and the portfolio at{" "}
+              Part 1 is the creative house and the portfolio at{" "}
               <a href="https://www.rhozeland.com" className="underline decoration-[#F24CAE] decoration-2 underline-offset-4">rhozeland.com</a>.
               Rhozeland has been in this city for ten years. This build is an active prototype.
             </p>
@@ -328,9 +329,9 @@ const OsHome = () => {
         <section className="mt-16" aria-label="Projects in the prototype">
           <div className="mb-6 max-w-2xl">
             <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">In the prototype</p>
-            <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Work from the studio, open as pitches.</h2>
+            <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Work from the creative house, open as pitches.</h2>
             <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/75">
-              Photography is the work. On-chain status is a small proof link, never the title. The studio itself is not a pitch on this board.
+              Photography is the work. On-chain status is a small proof link, never the title. The creative house itself is not a pitch on this board.
             </p>
           </div>
           <div className="grid gap-8 sm:grid-cols-2">
@@ -348,11 +349,11 @@ const OsHome = () => {
             <h2 className="mt-4 max-w-2xl text-3xl font-medium tracking-tight">Proof you can open. No invented volume.</h2>
             <p className="mt-3 max-w-2xl text-sm font-light leading-relaxed text-white/75">
               Backing on this prototype runs on Solana DevNet and has not been audited. The mints below are public mainnet addresses.
-              24-hour volume is $0 where a source reported it. RhozeOS is not a coin launchpad. The studio loyalty coin stays on Part 1. It is not a pitch here.
+              24-hour volume is $0 where a source reported it. RhozeOS is not a coin launchpad. The creative house loyalty coin stays on Part 1. It is not a pitch here.
             </p>
             <div className="mt-6">
               {proofs.map((project) => <ProofRow key={project.id} project={project} label={project.name} />)}
-              {LOYALTY_COIN && <ProofRow project={LOYALTY_COIN} label="Studio loyalty coin" />}
+              {LOYALTY_COIN && <ProofRow project={LOYALTY_COIN} label="Creative house loyalty coin" />}
             </div>
           </div>
         </section>

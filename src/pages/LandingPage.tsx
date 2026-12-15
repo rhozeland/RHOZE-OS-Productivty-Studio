@@ -36,9 +36,9 @@ type PublicProject = {
 
 const FALLBACK: PublicProject[] = [
   { id: "f1", title: "Midnight Tape — Vol. II", vision: "Lo-fi project tracking from demo to vinyl pressing.", cover_color: "#ec4899", public_slug: null, cheer_count: 142 },
-  { id: "f2", title: "Sunroom Sessions", vision: "Living-room studio EP. 6 songs, one room, six weeks.", cover_color: "#F24CAE", public_slug: null, cheer_count: 88 },
+  { id: "f2", title: "Sunroom Sessions", vision: "Living-room EP. 6 songs, one room, six weeks.", cover_color: "#F24CAE", public_slug: null, cheer_count: 88 },
   { id: "f3", title: "Coast Loop", vision: "Field-recording electronica built on a road trip.", cover_color: "#14b8a6", public_slug: null, cheer_count: 211 },
-  { id: "f4", title: "Brass & Bytes", vision: "Live horns × modular synth. Studio coin launches at release.", cover_color: "#f59e0b", public_slug: null, cheer_count: 64 },
+  { id: "f4", title: "Brass & Bytes", vision: "Live horns and modular synth. A coin launches at release.", cover_color: "#f59e0b", public_slug: null, cheer_count: 64 },
   { id: "f5", title: "Garden State", vision: "Bedroom indie LP. Backers vote on the closing track.", cover_color: "#22c55e", public_slug: null, cheer_count: 305 },
   { id: "f6", title: "After Hours Radio", vision: "12-episode mixtape series with rotating producers.", cover_color: "#ef4444", public_slug: null, cheer_count: 47 },
 ];
@@ -90,7 +90,7 @@ const STEPS = [
     icon: Users,
     label: "Share",
     title: "Take fans behind the scenes",
-    body: "Post studio clips, voice notes, and updates. Subscribers and coin-holders unlock the private feed.",
+    body: "Post clips, voice notes, and updates. Subscribers and coin-holders unlock the private feed.",
   },
   {
     icon: Coins,
@@ -570,7 +570,7 @@ const LandingPage = () => {
               <span className="font-display text-base font-bold">Rhozeland</span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              The build-in-public studio for artists and the fans who back them.
+              The build-in-public creative house for artists and the fans who back them.
             </p>
             <div className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-muted-foreground pt-1">
               <Sparkles className="h-3 w-3" /> Made in Rhozeland

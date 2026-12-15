@@ -117,8 +117,8 @@ const AdminStudioApplications = () => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Studio Applications</CardTitle>
-        <CardDescription>Review and manage studio listing applications</CardDescription>
+        <CardTitle>Space applications</CardTitle>
+        <CardDescription>Review and manage space listing applications</CardDescription>
         <div className="flex gap-2 pt-2">
           {(["pending", "all", "approved", "rejected"] as const).map((f) => (
             <Button
@@ -144,7 +144,7 @@ const AdminStudioApplications = () => {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Studio Name</TableHead>
+                <TableHead>Space name</TableHead>
                 <TableHead>Applicant</TableHead>
                 <TableHead>Location</TableHead>
                 <TableHead>Status</TableHead>

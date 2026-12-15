@@ -33,7 +33,7 @@ export const hasGateAccess = () => {
 const timeline = [
   { year: "2016", title: "The origin", desc: "A circle of friends sharing music, art, and culture in Brooklyn basements." },
   { year: "2021", title: "The hub", desc: "A digital home connecting creators, projects, and the resources they needed to move." },
-  { year: "2023", title: "The studio", desc: "A physical space to record, produce, and collaborate — proof the community was real." },
+  { year: "2023", title: "The creative house", desc: "A physical space to record, produce, and collaborate. Proof the community was real." },
   { year: "2026", title: "Rhoze", desc: "Our first product built for musicians. A platform for the ones who got us here." },
 ];
 
@@ -79,7 +79,7 @@ const whitepaperSections = [
   },
   {
     title: "05 · The Roadmap",
-    body: "Q3 2026: private beta with 200 verified artists. Q4 2026: public waitlist opens, first live releases. Q1 2027: mobile app, native wallet, fiat on-ramp. Q2 2027: A&R program, artist-development studio, live events.",
+    body: "Q3 2026: private beta with 200 verified artists. Q4 2026: public waitlist opens, first live releases. Q1 2027: mobile app, native wallet, fiat on-ramp. Q2 2027: A&R program, artist development, live events.",
   },
 ];
 

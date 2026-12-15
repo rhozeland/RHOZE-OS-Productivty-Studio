@@ -142,7 +142,7 @@ export const REWARDS_CATALOG: RewardEntry[] = [
   {
     action: "book_space",
     label: "Book a Space",
-    description: "Reserve a studio or venue Space (any duration).",
+    description: "Reserve a room or venue space (any duration).",
     amount: "10 $RHOZE",
     category: "commerce",
     cap: "Per booking",
