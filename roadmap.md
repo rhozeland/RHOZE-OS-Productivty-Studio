@@ -1,3 +1,8 @@
+# First-visit waitlist welcome
+- [ ] Add a one-time, dismissible guest popup with simple RhozeOS feature explanations.
+- [ ] Reuse the existing waitlist signup and preserve a success/error state inline.
+- [ ] Verify first-visit, dismissal, signup, mobile layout, and existing tests.
+
 # Demo desk polish
 - [x] Finish loading, inline retries, empty/not-found states, quiet token details, and readable payouts on the three project pages.
 - [x] Apply the scoped RhozeOS visual language, stable project palette, pill navigation, and footer bridge.

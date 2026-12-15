@@ -7,7 +7,7 @@ import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 import { spring } from "@/lib/motion";
-import { supabase } from "@/integrations/supabase/client";
+import { saveWaitlist, type WaitStatus } from "@/lib/waitlist";
 import { SHOWCASE_PROJECTS, type ShowcaseProject } from "@/lib/rhozeland-projects";
 
 const HALO: Record<string, [string, string]> = {
@@ -137,30 +137,12 @@ const GtaMap = () => (
   </div>
 );
 
-type WaitStatus = "idle" | "busy" | "done" | "error";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const WAIT_NOTE = "You're on the list. We'll write when there's something new.";
 const WAIT_LABEL: Record<WaitStatus, string> = {
   idle: "Join the waitlist",
   busy: "Joining",
   done: "You're in",
   error: "Join the waitlist",
 };
-
-function duplicateWaitlist(error: { code?: string; message?: string } | null): boolean {
-  if (!error) return false;
-  if (error.code === "23505") return true;
-  return `${error.code ?? ""} ${error.message ?? ""}`.toLowerCase().includes("duplicate");
-}
-
-async function saveWaitlist(email: string): Promise<{ status: WaitStatus; note: string }> {
-  const clean = email.trim().toLowerCase();
-  if (!EMAIL_RE.test(clean)) return { status: "error", note: "Enter a valid email." };
-  const { error } = await supabase.from("waitlist").insert({ email: clean });
-  if (error && !duplicateWaitlist(error)) return { status: "error", note: "We couldn't add that email. Try again." };
-  return { status: "done", note: WAIT_NOTE };
-}
 
 const Waitlist = () => {
   const [email, setEmail] = useState("");

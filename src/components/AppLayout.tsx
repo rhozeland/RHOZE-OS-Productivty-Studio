@@ -52,6 +52,7 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { NAV_SHORTCUTS, formatChord, formatLeader } from "@/lib/nav-shortcuts";
 import { APP_ROUTE_PATHS } from "@/config/app-routes";
 import { CelebrationProvider } from "@/components/hud/CelebrationProvider";
+import WaitlistWelcomeDialog from "@/components/waitlist/WaitlistWelcomeDialog";
 
 // Creator-first ordering: Discover, Flow, Creators, Works/Offerings,
 // then Projects/Messages, then Events/Spaces (still searchable but
@@ -653,6 +654,7 @@ const AppLayout = () => {
       
       {/* v9.9: RoomsBottomNav retired — sidebar is the only primary nav. */}
       {user && <RoomsBottomNav /> && false}
+      <WaitlistWelcomeDialog />
       </CelebrationProvider>
     </SidebarProvider>
   );
