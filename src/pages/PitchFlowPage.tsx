@@ -487,7 +487,8 @@ function PitchFace({
       ) : (
         <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_42%),linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
       )}
-      <div className="absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-[#231F20]/55 to-transparent" />
+      {/* Soft dark fade so the title stays readable on a light cover. */}
+      <div className="absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-[#231F20]/90 via-[#231F20]/55 to-transparent" />
       <button
         type="button"
         className="absolute left-4 top-16 z-10 flex max-w-[70%] items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 text-left shadow-sm ring-1 ring-white backdrop-blur-md"
@@ -509,7 +510,7 @@ function PitchFace({
             <p className="mt-1 text-xs tabular-nums text-white/80">{formatCad(raised)} pledged</p>
           </div>
         )}
-        <h1 className="font-display text-4xl font-medium leading-[0.95] tracking-tight">{pitch.title}</h1>
+        <h1 className="font-display text-4xl font-medium leading-[0.95] tracking-tight drop-shadow-[0_2px_16px_rgba(35,31,32,0.9)]">{pitch.title}</h1>
       </div>
       <AnimatePresence>
         {burst && (
@@ -727,6 +728,9 @@ function ProjectFace({
               On-chain proof. <a className="underline underline-offset-4" href={proof} target="_blank" rel="noreferrer">Open the record</a>
             </p>
           )}
+          <p className="mt-6 text-xs font-light text-[#231F20]/55">
+            <Link to={`/pitch/${pitch.id}/studio`} className="underline underline-offset-4">Project studio</Link>
+          </p>
           </div>
         </div>
       </div>

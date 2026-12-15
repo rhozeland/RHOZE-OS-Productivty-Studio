@@ -53,3 +53,7 @@ project_id = "puielauovddatgqvgxdy"
     verify_jwt = false
   [functions.square-brand-invoice]
     verify_jwt = false
+  [functions.rhoze-points]
+    verify_jwt = false
+  [functions.continue-rhozeland]
+    verify_jwt = false

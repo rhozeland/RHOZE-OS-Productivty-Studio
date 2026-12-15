@@ -231,7 +231,7 @@ const PitchIntakePage = () => {
       await replacePackages(id, packages).catch(() => undefined);
       await setInvestorInterestFlag(id, draft.investorOpen).catch(() => undefined);
       toast.success("Pitch published");
-      navigate(`/pitch/${id}`);
+      navigate(draft.tokenizeLater ? `/pitch/${id}/studio` : `/pitch/${id}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "The pitch did not publish.";
       setError(message);
@@ -368,13 +368,18 @@ const PitchIntakePage = () => {
             </div>
             {draft.note && <p className="text-sm text-muted-foreground">{draft.note}</p>}
             {files.length > 0 && <p className="text-xs text-muted-foreground">Files: {files.map((file) => file.name).join(", ")}</p>}
-            <label className="flex items-center gap-2 pt-2 text-xs font-light text-muted-foreground">
+            {/* Off unless the creator turns it on. Backing stays in Canadian dollars. */}
+            <label className="flex items-start gap-3 rounded-2xl bg-muted/60 px-4 py-3 text-sm text-muted-foreground">
               <input
                 type="checkbox"
+                className="mt-1"
                 checked={draft.tokenizeLater}
                 onChange={(event) => patch({ tokenizeLater: event.target.checked })}
               />
-              Tokenize later. This only notes interest.
+              <span>
+                <span className="font-medium text-foreground">Tokenize this project</span>
+                <span className="mt-1 block text-xs font-light">Optional. After you publish, this opens a private studio for the project. Fans still back in Canadian dollars.</span>
+              </span>
             </label>
           </div>
         )}

@@ -12,6 +12,7 @@ export const LEGAL_LINKS = [
 
 /** The pitch desk already prints these links. The layout copy would be a second footer. */
 function pitchDeskHasFooter(pathname: string, search: string): boolean {
+  if (pathname.endsWith("/studio")) return false;
   if (pathname.startsWith("/pitch/")) return true;
   return pathname === "/pitch" && (search.includes("view=grid") || search.includes("from=rhozeland"));
 }

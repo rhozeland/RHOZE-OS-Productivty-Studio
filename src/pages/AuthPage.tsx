@@ -28,6 +28,7 @@ const AuthPage = () => {
   // you have to know a code exists to redeem one.
   const [showReferral, setShowReferral] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [rhozelandOffer, setRhozelandOffer] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // Where to send the user after a successful sign in (e.g. ?redirect=/studios/abc)
@@ -75,8 +76,8 @@ const AuthPage = () => {
         if (error) throw error;
 
         if (data.session) {
-          toast.success("Account created — let's set things up!");
-          navigate("/welcome", { replace: true });
+          toast.success("Account created. You can also continue to rhozeland.com.");
+          setRhozelandOffer(true);
           return;
         }
 
@@ -85,10 +86,23 @@ const AuthPage = () => {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success("Signed in.");
-        navigate(redirectTo, { replace: true });
+        setRhozelandOffer(true);
       }
     } catch (error: any) {
       toast.error(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const continueRhozeland = async () => {
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("continue-rhozeland");
+      if (error || !data?.url) throw new Error(error?.message || "The rhozeland.com link is not ready.");
+      window.location.assign(data.url as string);
+    } catch (error: any) {
+      toast.error(error.message || "Could not open rhozeland.com.");
     } finally {
       setLoading(false);
     }
@@ -113,7 +127,7 @@ const AuthPage = () => {
       }
 
       toast.success("Signed in with Google.");
-      navigate(redirectTo, { replace: true });
+      setRhozelandOffer(true);
     } catch (error: any) {
       toast.error(error.message || "Google sign-in failed");
     } finally {
@@ -224,6 +238,18 @@ const AuthPage = () => {
               {isSignUp ? "Free forever — takes 10 seconds" : "Sign in to continue"}
             </motion.p>
           </div>
+
+          {rhozelandOffer && (
+            <div className="mb-4 space-y-2 rounded-2xl border border-border bg-secondary/40 p-4 text-sm">
+              <p>You are signed in on RhozeOS. The same email can open rhozeland.com.</p>
+              <Button type="button" className="w-full rounded-full" disabled={loading} onClick={() => { void continueRhozeland(); }}>
+                Continue to rhozeland.com
+              </Button>
+              <Button type="button" variant="outline" className="w-full rounded-full" onClick={() => navigate(redirectTo, { replace: true })}>
+                Stay in RhozeOS
+              </Button>
+            </div>
+          )}
 
           {/* Referral code — signup only, HIDDEN by default to prevent abuse.
               Users only see this if they came in via ?ref=CODE or click the
