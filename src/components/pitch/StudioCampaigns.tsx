@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import CoverCard from "@/components/CoverCard";
 import { FollowPill } from "@/components/motion/Tactile";
 import { RHOZELAND_CAMPAIGNS } from "@/lib/public-showcase";
@@ -46,8 +47,9 @@ export const PitchRoomIntro = () => (
       RhozeOS is the live project OS for creators and brands in Toronto and the GTA. Pitch an idea, raise traditional backing, and attach optional Solana proof.
       This prototype is on DevNet, pre-audit. The studio and portfolio stay at <a href="https://www.rhozeland.com" className="underline underline-offset-4">rhozeland.com</a>.
     </p>
-    <div className="mt-4">
+    <div className="mt-4 flex flex-wrap items-center gap-3">
       <span className="inline-flex min-h-11 items-center rounded-full bg-[#FAE704] px-4 text-xs font-medium text-[#231F20]">Solana · DevNet Pre-Audit</span>
+      <Link to="/pitch/new" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm font-medium text-white">Start a Pitch</Link>
     </div>
   </>
 );

@@ -40,6 +40,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { stashPitchPrefill } from "@/lib/pitch-intake";
 import { EmptyState } from "@/components/ui/empty-state";
 import SaveButton from "@/components/saved/SaveButton";
 import {
@@ -65,8 +66,8 @@ const KIND_CHIP: Record<ConnectKind, { label: string; cls: string; Icon: typeof 
 const EMPTY_COPY: Record<BoardKind, { title: string; description: string }> = {
   all:      { title: "Nothing here yet", description: "Be the first to start a project — it shows up here for collaborators to join." },
   hire:     { title: "No creators available", description: "Verified creators show up here as they sign up." },
-  call:     { title: "No open projects yet", description: "Start a project from the button above and invite collaborators." },
-  listings: { title: "No open projects yet", description: "Start a project from the button above and invite collaborators." },
+  call:     { title: "No open pitches yet", description: "Start a Pitch and it shows up for people to back." },
+  listings: { title: "No open pitches yet", description: "Start a Pitch and it shows up for people to back." },
   event:    { title: "No upcoming events", description: "Be the first to host — Rhozeland surfaces your event the moment it's published." },
   space:    { title: "No spaces yet", description: "Studios, venues, and shared rooms hosted by creators land here." },
 };
@@ -141,13 +142,8 @@ const ConnectBoard = ({ kind, search = "" }: Props) => {
   );
 
   const handleStartProject = (r: ConnectRow) => {
-    if (!r.ownerId) return;
-    setProposalSeed({
-      counterpartyId: r.ownerId,
-      title: r.title,
-      summary: r.description ?? null,
-      listingId: r.kind === "call" ? r.id : undefined,
-    });
+    stashPitchPrefill({ title: r.title, summary: r.description ?? "" });
+    navigate("/pitch/new");
   };
   if (kind === "hire") return <DiscoverTable />;
 
@@ -303,7 +299,7 @@ const HeroPreview = ({
             onClick={() => onStartProject(row)}
             className="gap-1.5 w-full sm:w-auto justify-center"
           >
-            <Plus className="h-4 w-4" /> Start a project from this
+            <Plus className="h-4 w-4" /> Start a Pitch
           </Button>
           <div className="flex items-center gap-2 sm:contents">
             {row.ownerId && (

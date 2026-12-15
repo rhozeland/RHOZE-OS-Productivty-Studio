@@ -5,7 +5,7 @@
  */
 import { motion } from "framer-motion";
 import { spring } from "@/lib/motion";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import BackerShell, { projectPalette } from "@/components/backer/BackerShell";
@@ -20,10 +20,15 @@ import { invokeEdge } from "@/lib/backer-api";
 import type { BackerQuote } from "@/lib/backer";
 import { formatCad, formatUsd } from "@/lib/backer-format";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
-import { FollowPill, ProgressPill, SelectPill } from "@/components/motion/Tactile";
+import { FollowPill, SelectPill } from "@/components/motion/Tactile";
 import { displayTitle, isBlockedPublicCopy, isStudioCoinCampaign } from "@/lib/public-showcase";
+import { readPitchOffer, shownRaised, type PitchOffer } from "@/lib/pitch-intake";
+import { loadRaisedByProject } from "@/lib/pitch-pledges";
 import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
+import PledgeSheet from "@/components/pitch/PledgeSheet";
+import { BackerOffer, PitchProgress } from "@/components/pitch/PitchFacts";
+import QuickMessageDialog from "@/components/messages/QuickMessageDialog";
 import StudioCampaigns, { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
 
 type Side = "artists" | "brands";
@@ -33,8 +38,11 @@ interface ArtistPitch {
   title: string;
   cover: string | null;
   creator: string | null;
+  creatorId: string | null;
   goalCad: number;
+  raisedCad: number;
   tokenized: boolean;
+  offer: PitchOffer;
   openTo: OpenToKey[];
 }
 
@@ -61,7 +69,7 @@ async function loadArtistPitches(): Promise<ArtistPitch[]> {
   const [projects, handoffs] = await Promise.all([
     supabase
       .from("projects")
-      .select("id, user_id, title, categories, pitch_ask_cad, pitch_media_url, cover_image_url, backer_tokenized, linked_token_mint, created_at")
+      .select("id, user_id, title, description, categories, scope_of_work, pitch_ask_cad, pitch_media_url, cover_image_url, backer_tokenized, tokenize_ready, linked_token_mint, created_at")
       .eq("is_public", true)
       .gt("pitch_ask_cad", 0)
       .order("created_at", { ascending: false })
@@ -80,8 +88,11 @@ async function loadArtistPitches(): Promise<ArtistPitch[]> {
     title: p.title,
     cover: p.pitch_media_url || p.cover_image_url || null,
     creator: names.get(p.user_id) || null,
+    creatorId: p.user_id,
     goalCad: Number(p.pitch_ask_cad),
+    raisedCad: 0,
     tokenized: !!p.backer_tokenized || !!p.linked_token_mint,
+    offer: readPitchOffer(p.categories, p.scope_of_work || p.description, { tokenizeLater: p.tokenize_ready }),
     openTo: openToFor(p.categories, { hasGoal: true }),
   }));
   const seen = new Set(fromProjects.map((p) => p.id));
@@ -95,12 +106,17 @@ async function loadArtistPitches(): Promise<ArtistPitch[]> {
         title: h.title,
         cover: h.cover_url || null,
         creator: h.creator_name || null,
+        creatorId: null,
         goalCad: hasGoal ? goal : 0,
+        raisedCad: 0,
         tokenized: !!h.tokenized || !!h.coin_mint,
+        offer: readPitchOffer(null, h.pitch || null),
         openTo: openToFor(null, { hasGoal }),
       };
     });
-  return [...fromProjects, ...fromHandoffs];
+  const pitches = [...fromProjects, ...fromHandoffs];
+  const raised = await loadRaisedByProject(pitches.map((pitch) => pitch.id));
+  return pitches.map((pitch) => ({ ...pitch, raisedCad: raised.get(pitch.id) ?? 0 }));
 }
 
 async function loadBrandCalls(): Promise<BrandCall[]> {
@@ -146,35 +162,78 @@ const ChipRow = ({ keys }: { keys: OpenToKey[] }) =>
     </div>
   );
 
-const ArtistCard = ({ pitch, usdPerCad, index }: { pitch: ArtistPitch; usdPerCad: number | null; index: number }) => (
-  <li>
-    <CoverCard id={pitch.id} to={`/pitch/${pitch.id}`} cover={pitch.cover} label={`Open pitch: ${pitch.title}`} index={index}>
-      <h2 className="text-2xl leading-tight">{displayTitle(pitch.title)}</h2>
-      {pitch.creator && <p className="rz-cover-sub mt-1 text-sm">{pitch.creator}</p>}
-      {pitch.goalCad > 0 && (
-        <div className="mt-4">
-          <p className="rz-cover-meta">Goal</p>
-          <p className="text-2xl tabular-nums">{formatCad(pitch.goalCad)}</p>
-          {usdPerCad != null && <p className="rz-cover-sub text-xs tabular-nums">About {formatUsd(pitch.goalCad * usdPerCad)} USD</p>}
-        </div>
-      )}
-      {(pitch.openTo.length > 0 || pitch.tokenized) && (
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {pitch.openTo.map((key) => <span key={key} className="rz-cover-chip">{OPEN_TO.find((o) => o.key === key)?.label}</span>)}
-          {pitch.tokenized && <span className="rz-cover-chip">Token optional</span>}
-        </div>
-      )}
-      {pitch.goalCad > 0 && (
+const ArtistCard = ({ pitch, usdPerCad, index }: { pitch: ArtistPitch; usdPerCad: number | null; index: number }) => {
+  const { user } = useAuth();
+  const { requireAuth } = useAuthGate();
+  const [pledgeOpen, setPledgeOpen] = useState(false);
+  const [messageOpen, setMessageOpen] = useState(false);
+  const [rev, setRev] = useState(0);
+  const raised = useMemo(() => shownRaised(pitch.id, pitch.raisedCad), [pitch.id, pitch.raisedCad, rev]);
+  const own = !!user && user.id === pitch.creatorId;
+
+  return (
+    <li>
+      <CoverCard id={pitch.id} to={`/pitch/${pitch.id}`} cover={pitch.cover} label={`Open pitch: ${pitch.title}`} index={index}>
+        <h2 className="text-2xl leading-tight">{displayTitle(pitch.title)}</h2>
+        {pitch.creator && <p className="rz-cover-sub mt-1 text-sm">{pitch.creator}</p>}
+        {pitch.goalCad > 0 && (
+          <div className="mt-4">
+            <p className="rz-cover-meta">Goal</p>
+            <p className="text-2xl tabular-nums">{formatCad(pitch.goalCad)}</p>
+            {usdPerCad != null && <p className="rz-cover-sub text-xs tabular-nums">About {formatUsd(pitch.goalCad * usdPerCad)} USD</p>}
+          </div>
+        )}
         <div className="mt-3">
-          <ProgressPill value={0} label="Open" caption="No published raise total" />
+          <BackerOffer offer={pitch.offer} light />
         </div>
-      )}
-      <div className="mt-3">
-        <FollowPill id={`pitch-${pitch.id}`} />
+        {(pitch.openTo.length > 0 || pitch.tokenized) && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {pitch.openTo.map((key) => <span key={key} className="rz-cover-chip">{OPEN_TO.find((o) => o.key === key)?.label}</span>)}
+            {pitch.tokenized && <span className="rz-cover-chip">Token optional</span>}
+          </div>
+        )}
+        {pitch.goalCad > 0 && (
+          <div className="mt-3">
+            <PitchProgress raised={raised} goal={pitch.goalCad} />
+          </div>
+        )}
+        <div className="mt-3">
+          <FollowPill id={`pitch-${pitch.id}`} />
+        </div>
+      </CoverCard>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button type="button" className="rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>
+        <Button
+          type="button"
+          variant="outline"
+          className="rounded-full"
+          disabled={!pitch.creatorId || own}
+          onClick={() => {
+            if (requireAuth("Sign in to message the creator.")) setMessageOpen(true);
+          }}
+        >
+          Message creator
+        </Button>
       </div>
-    </CoverCard>
-  </li>
-);
+      <PledgeSheet
+        open={pledgeOpen}
+        onOpenChange={setPledgeOpen}
+        projectId={pitch.id}
+        title={pitch.title}
+        offer={pitch.offer}
+        onRecorded={() => setRev((value) => value + 1)}
+      />
+      {pitch.creatorId && (
+        <QuickMessageDialog
+          open={messageOpen}
+          onOpenChange={setMessageOpen}
+          recipientId={pitch.creatorId}
+          recipientName={pitch.creator || "Creator"}
+        />
+      )}
+    </li>
+  );
+};
 
 const BrandCard = ({ call }: { call: BrandCall }) => {
   const { user } = useAuth();
@@ -372,7 +431,7 @@ const PitchRoomPage = () => {
 
       {active.data && items.length === 0 && (
         side === "artists"
-          ? <BackerEmpty className="mt-6" message="No pitches yet." actionLabel="Pitch a project" to="/backer" />
+          ? <BackerEmpty className="mt-6" message="No pitches yet." actionLabel="Start a Pitch" to="/pitch/new" />
           : null
       )}
 

@@ -194,7 +194,7 @@ const ProfileBentoCanvas = ({ userId, isOwnProfile, displayName, onStartProject 
                 className="text-[10px] uppercase tracking-widest font-bold inline-flex items-center gap-1 hover:opacity-70 transition-opacity"
                 style={{ color: "var(--kb-accent)" }}
               >
-                New <Plus className="h-3 w-3" />
+                Start a Pitch <Plus className="h-3 w-3" />
               </button>
             )}
           </div>
@@ -268,7 +268,7 @@ const FeaturedTile = ({ project, token, isOwnProfile, displayName, onStart, onAt
               className="mt-5 inline-flex items-center gap-2 kb-display text-sm px-5 py-2.5 rounded-xl transition-transform hover:scale-[1.02]"
               style={{ background: "var(--kb-accent)", color: "#fff" }}
             >
-              <Rocket className="h-3.5 w-3.5" /> Spin up a release
+              <Rocket className="h-3.5 w-3.5" /> Start a Pitch
             </button>
           )}
         </div>

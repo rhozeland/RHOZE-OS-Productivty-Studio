@@ -3,7 +3,8 @@
  * The link is /pitch/:projectId. The CAD goal is the number on the card.
  * CoinGecko turns that goal into USD and SOL. Backing happens on the desk.
  */
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
 import BackerShell from "@/components/backer/BackerShell";
@@ -11,16 +12,28 @@ import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import { BackerDetails, BackerEmpty, BackerNotice, BackerNotFound, PitchSkeleton, QuoteSkeleton, isBusy, isProjectId, plainError } from "@/components/backer/BackerStates";
 import QuotePanel, { QuoteRateLines } from "@/components/backer/QuotePanel";
 import { Button } from "@/components/ui/button";
+import { useAuthGate } from "@/components/AuthGateDialog";
+import QuickMessageDialog from "@/components/messages/QuickMessageDialog";
+import PledgeSheet from "@/components/pitch/PledgeSheet";
+import { BackerOffer, DevNetBadge, PitchProgress } from "@/components/pitch/PitchFacts";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { invokeEdge } from "@/lib/backer-api";
 import type { BackerQuote } from "@/lib/backer";
 import { formatCad } from "@/lib/backer-format";
+import { readPitchOffer, shownRaised } from "@/lib/pitch-intake";
+import { loadRaisedByProject } from "@/lib/pitch-pledges";
 import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 
 const PitchCardPage = () => {
   const { projectId } = useParams();
   const [search] = useSearchParams();
+  const { user } = useAuth();
+  const { requireAuth } = useAuthGate();
+  const [pledgeOpen, setPledgeOpen] = useState(false);
+  const [messageOpen, setMessageOpen] = useState(false);
+  const [rev, setRev] = useState(0);
   const handoffDraft = readRhozelandHandoff(search);
 
   const projectQuery = useQuery({
@@ -30,7 +43,7 @@ const PitchCardPage = () => {
       if (!isProjectId(projectId)) return null;
       const { data, error } = await supabase
         .from("projects")
-        .select("id, title, description, pitch_ask_cad, pitch_media_url, cover_image_url, linked_token_mint, linked_token_ticker, backer_tokenized")
+        .select("id, user_id, title, description, categories, scope_of_work, pitch_ask_cad, pitch_media_url, cover_image_url, linked_token_mint, linked_token_ticker, backer_tokenized, tokenize_ready")
         .eq("id", projectId)
         .maybeSingle();
       if (error) throw error;
@@ -64,8 +77,20 @@ const PitchCardPage = () => {
     },
   });
 
+  const raisedQuery = useQuery({
+    queryKey: ["pitch-raised", projectId],
+    enabled: isProjectId(projectId),
+    queryFn: async () => {
+      const totals = await loadRaisedByProject([projectId as string]);
+      return totals.get(projectId as string) ?? 0;
+    },
+  });
+
   const project = projectQuery.data;
   const handoff = handoffQuery.data;
+  const offer = readPitchOffer(project?.categories, project?.scope_of_work || project?.description, { tokenizeLater: project?.tokenize_ready });
+  const raised = useMemo(() => shownRaised(projectId || "", raisedQuery.data ?? 0), [projectId, raisedQuery.data, rev]);
+  const own = !!user && user.id === project?.user_id;
   const goal = project?.pitch_ask_cad != null
     ? Number(project.pitch_ask_cad)
     : handoff?.goal_cad != null
@@ -134,9 +159,15 @@ const PitchCardPage = () => {
                 {formatCad(goal)}
               </p>
               <p className="mt-1 text-xs text-muted-foreground">CAD first. USD and SOL use the same live rates as the desk.</p>
+              <div className="mt-3">
+                <PitchProgress raised={raised} goal={goal} />
+              </div>
               {/* The goal conversion is a price, so the credit sits on the card. */}
               <CoinGeckoCredit className="mt-2" />
             </div>}
+
+            <BackerOffer offer={offer} />
+            {offer.tokenizeLater && <DevNetBadge />}
 
             {isBusy(quoteQuery) && <QuoteSkeleton />}
             {quoteQuery.error && (
@@ -149,21 +180,40 @@ const PitchCardPage = () => {
               {mint ? <p className="break-all text-sm text-muted-foreground">Linked token{project?.linked_token_ticker ? ` · $${project.linked_token_ticker}` : ""}: {mint}</p> : <BackerEmpty message="You can back this project without a token." actionLabel={project ? "Back this project" : "Browse projects"} to={project ? `/backer/${project.id}` : "/discover"} />}
             </BackerDetails>
 
-            <div>
-              <p className="rz-desk-meta">Two ways to back</p>
-              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-                <li className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground"><span className="font-medium text-foreground">Project backing</span> — supports this one project.</li>
-                <li className="rounded-2xl bg-muted px-4 py-3 text-sm text-muted-foreground"><span className="font-medium text-foreground">Artist backing</span> — supports the artist’s wider work.</li>
-              </ul>
-            </div>
-
-            {project && (
-              <Button asChild className="w-full">
-                <Link to={`/backer/${project.id}`}>Back this project</Link>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button type="button" className="flex-1 rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1 rounded-full"
+                disabled={!project?.user_id || own}
+                onClick={() => {
+                  if (requireAuth("Sign in to message the creator.")) setMessageOpen(true);
+                }}
+              >
+                Message creator
               </Button>
-            )}
+            </div>
           </div>
         </article>
+      )}
+      {isProjectId(projectId) && (
+        <PledgeSheet
+          open={pledgeOpen}
+          onOpenChange={setPledgeOpen}
+          projectId={projectId}
+          title={title || "this pitch"}
+          offer={offer}
+          onRecorded={() => setRev((value) => value + 1)}
+        />
+      )}
+      {project?.user_id && (
+        <QuickMessageDialog
+          open={messageOpen}
+          onOpenChange={setMessageOpen}
+          recipientId={project.user_id}
+          recipientName={handoff?.creator_name || "Creator"}
+        />
       )}
     </BackerShell>
   );

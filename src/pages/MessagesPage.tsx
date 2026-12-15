@@ -974,7 +974,7 @@ const AuthenticatedMessagesPage = ({ user }: { user: NonNullable<ReturnType<type
               <PostMenuButton
                 trigger={
                   <Button size="sm" variant="outline" className="rounded-full gap-1.5 h-8">
-                    <Plus className="h-3.5 w-3.5" /> New collab
+                    <Plus className="h-3.5 w-3.5" /> Start a Pitch
                   </Button>
                 }
               />

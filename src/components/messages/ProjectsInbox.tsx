@@ -105,6 +105,10 @@ const ProjectsInbox = ({ userId }: { userId: string }) => {
   const navigate = useNavigate();
   const selectedId = params.get("p");
   const showNew = params.get("new") === "1";
+  // Old create links now open the pitch intake.
+  useEffect(() => {
+    if (showNew) navigate("/pitch/new", { replace: true });
+  }, [showNew, navigate]);
   const [openProposalId, setOpenProposalId] = useState<string | null>(null);
   const { data: proposals } = useProposals();
 
@@ -229,14 +233,9 @@ const ProjectsInbox = ({ userId }: { userId: string }) => {
               variant="outline"
               size="sm"
               className="w-full rounded-full gap-1.5 text-xs"
-              onClick={() => {
-                const next = new URLSearchParams(params);
-                next.set("tab", "projects");
-                next.set("new", "1");
-                setParams(next, { replace: true });
-              }}
+              onClick={() => navigate("/pitch/new")}
             >
-              <Plus className="h-3.5 w-3.5" /> New project
+              <Plus className="h-3.5 w-3.5" /> Start a Pitch
             </Button>
           </div>
 
@@ -304,15 +303,11 @@ const ProjectsInbox = ({ userId }: { userId: string }) => {
               <div className="p-4">
                 <EmptyState
                   icon={FolderKanban}
-                  title="No projects yet"
-                  description="Spin one up to coordinate milestones, vault, and splits in a single thread."
+                  title="No pitches yet"
+                  description="Start a pitch to open the work in the Pitch Room."
                   cta={{
-                    label: "Start a project",
-                    onClick: () => {
-                      const next = new URLSearchParams(params);
-                      next.set("new", "1");
-                      setParams(next, { replace: true });
-                    },
+                    label: "Start a Pitch",
+                    to: "/pitch/new",
                   }}
                   size="sm"
                 />

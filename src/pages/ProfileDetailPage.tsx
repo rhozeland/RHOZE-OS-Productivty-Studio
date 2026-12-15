@@ -15,7 +15,6 @@ import {
   Calendar as CalendarIcon, FolderKanban, ExternalLink, Coins, Heart,
   Rocket, Inbox, Users, ArrowRight, Repeat2, HeartHandshake, Briefcase, Megaphone,
 } from "lucide-react";
-import AnnouncementsTab from "@/components/profile/AnnouncementsTab";
 import SupportingTab from "@/components/profile/SupportingTab";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -401,9 +400,6 @@ const ProfileDetailPage = () => {
   const TABS: { key: TabKey; label: string; Icon: any }[] = [
     { key: "works", label: "Works", Icon: ImageIcon },
     { key: "projects", label: "Projects", Icon: FolderKanban },
-    ...(hasUpdates
-      ? [{ key: "updates" as TabKey, label: "Updates", Icon: Megaphone }]
-      : []),
     ...(hasOpportunities
       ? [{ key: "opportunities" as TabKey, label: "Opportunities", Icon: Briefcase }]
       : []),
@@ -440,7 +436,7 @@ const ProfileDetailPage = () => {
           userId={id!}
           isOwnProfile={isOwnProfile}
           displayName={p.display_name || p.username || "Creator"}
-          onStartProject={() => setStartProjectOpen(true)}
+          onStartProject={() => navigate("/pitch/new")}
         />
 
         {/* Following link — owner only */}

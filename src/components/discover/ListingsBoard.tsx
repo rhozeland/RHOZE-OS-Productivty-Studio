@@ -10,6 +10,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { stashPitchPrefill } from "@/lib/pitch-intake";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -100,20 +101,11 @@ const ListingsBoard = () => {
   });
 
   const handleStartProject = (l: any) => {
-    try {
-      sessionStorage.setItem(
-        "newProjectPrefill",
-        JSON.stringify({
-          title: l.title,
-          listingId: l.id,
-          collaboratorId: l.user_id,
-          scope: l.description ?? null,
-          sourceKind: "call",
-          sourceId: l.id,
-        }),
-      );
-    } catch {}
-    navigate(`/messages?tab=projects&new=1&source=call`);
+    stashPitchPrefill({
+      title: l.title ?? "",
+      summary: typeof l.description === "string" ? l.description.split("\n")[0].slice(0, 140) : "",
+    });
+    navigate("/pitch/new");
   };
 
   return (
@@ -311,7 +303,7 @@ const ListingsBoard = () => {
 
                 <div className="border-t border-border/60 pt-4 flex flex-wrap gap-2">
                   <Button onClick={() => handleStartProject(selected)} className="gap-1.5">
-                    <Plus className="h-4 w-4" /> Start a project from this
+                    <Plus className="h-4 w-4" /> Start a Pitch
                   </Button>
                   <Button variant="outline" onClick={() => navigate(`/messages?with=${selected.user_id}&listing=${selected.id}`)} className="gap-1.5">
                     <MessageCircle className="h-4 w-4" /> Message

@@ -248,12 +248,11 @@ const MusicianOnboardingPage = () => {
         window.localStorage.removeItem(DRAFT_KEY);
       }
       if (after === "project") {
-        setShowStartProject(true);
-        setFinishing(false);
+        navigate("/pitch/new", { replace: true });
         return;
       }
       if (after === "post") {
-        navigate("/flow?share=1", { replace: true });
+        navigate("/pitch", { replace: true });
         return;
       }
       toast.success("You're on Rhozeland 🎉");
@@ -705,7 +704,7 @@ const MusicianOnboardingPage = () => {
                       Build in public
                     </div>
                     <h3 className="font-display text-2xl sm:text-3xl font-bold text-white leading-tight mb-2">
-                      Start a Project
+                      Start a Pitch
                     </h3>
                     <p className="text-sm text-white/90 leading-relaxed mb-5 max-w-sm">
                       Plan a release. Get backed by fans. Launch your coin.
@@ -715,7 +714,7 @@ const MusicianOnboardingPage = () => {
                       disabled={finishing}
                       className="rounded-xl h-11 w-full font-semibold gap-1.5 bg-white text-foreground hover:bg-white/90"
                     >
-                      Start a Project
+                      Start a Pitch
                       <ArrowRight className="w-4 h-4" />
                     </Button>
                   </div>
@@ -724,13 +723,13 @@ const MusicianOnboardingPage = () => {
                   <div className="rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-md p-5">
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 border border-border/60 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3">
                       <Upload className="w-3 h-3" />
-                      Share your work
+                      Pitch Room
                     </div>
-                    <h3 className="font-display text-xl font-bold text-foreground mb-1.5">
-                      Drop Some Content
+                      <h3 className="font-display text-xl font-bold text-foreground mb-1.5">
+                      Open the Pitch Room
                     </h3>
                     <p className="text-sm text-muted-foreground leading-relaxed mb-4">
-                      Share music, videos, or links to your feed.
+                      See pitches that are already looking for backing.
                     </p>
                     <Button
                       variant="outline"
@@ -739,7 +738,7 @@ const MusicianOnboardingPage = () => {
                       className="rounded-xl h-11 w-full font-semibold gap-1.5"
                     >
                       <Plus className="w-4 h-4" />
-                      Post Something
+                      Open the Pitch Room
                     </Button>
                   </div>
                 </div>

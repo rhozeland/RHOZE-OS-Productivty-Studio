@@ -20,13 +20,14 @@ import StudioApplicationPage from "@/pages/StudioApplicationPage";
 import StudioManagePage from "@/pages/StudioManagePage";
 import ServicesPage from "@/pages/ServicesPage";
 import StudioPage from "@/pages/StudioPage";
-import ProjectsPage from "@/pages/ProjectsPage";
 import ProjectDetailPage from "@/pages/ProjectDetailPage";
 import BackerDeskPage from "@/pages/BackerDeskPage";
 import DirectoryPage from "@/pages/DirectoryPage";
 import ProjectShowcasePage from "@/pages/ProjectShowcasePage";
 import PitchCardPage from "@/pages/PitchCardPage";
+import PitchIntakePage from "@/pages/PitchIntakePage";
 import PitchRoomPage from "@/pages/PitchRoomPage";
+import SmartboardDetailPage from "@/pages/SmartboardDetailPage";
 import LaunchHelperPage from "@/pages/LaunchHelperPage";
 import CollabDeskPage from "@/pages/CollabDeskPage";
 import ProjectCanvasPage from "@/pages/ProjectCanvasPage";
@@ -89,9 +90,12 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/projects", element: <Navigate to="/messages?tab=projects" replace /> },
   { path: "/my-projects", element: <StudioPage /> },
   { path: "/studio", element: <StudioPage /> },
-  { path: "/projects-legacy", element: <ProjectsPage /> },
+  // Old project create page now starts a pitch.
+  { path: "/projects-legacy", element: <Navigate to="/pitch/new" replace /> },
+  { path: "/projects/new", element: <Navigate to="/pitch/new" replace /> },
   { path: "/projects/:id", element: <ProjectDetailPage /> },
   // Rhozeland distribution. rhozeland.com sends a project_id to these two URLs.
+  { path: "/pitch/new", element: <PitchIntakePage /> },
   { path: "/pitch", element: <PitchRoomPage /> },
   { path: "/pitch/:projectId", element: <PitchCardPage /> },
   { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },
@@ -117,8 +121,9 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/launchpad", element: <Navigate to="/discover" replace /> },
   { path: "/launchpad/:id", element: <Navigate to="/discover" replace /> },
   { path: "/coin/:slug", element: <Navigate to="/discover" replace /> },
+  // SmartBoards stay inside a project workspace. The index is not in main nav.
   { path: "/smartboards", element: <Navigate to="/home" replace /> },
-  { path: "/smartboards/:id", element: <Navigate to="/home" replace /> },
+  { path: "/smartboards/:id", element: <ProtectedRoute><SmartboardDetailPage /></ProtectedRoute> },
   { path: "/drop-rooms", element: <Navigate to="/projects" replace /> },
   { path: "/drop-rooms/:id", element: <DropRoomDetailPage /> },
   { path: "/creators", element: <Navigate to="/discover" replace /> },

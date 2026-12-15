@@ -11,6 +11,7 @@
  * is the friction-light entry point Discover now funnels through.
  */
 import { useState } from "react";
+import { stashPitchPrefill } from "@/lib/pitch-intake";
 import { Link, useNavigate } from "react-router-dom";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,12 @@ const ListingLightbox = ({ open, onOpenChange, listing }: Props) => {
   if (!listing) return null;
 
   const handleStartProject = () => {
-    setProposalOpen(true);
+    stashPitchPrefill({
+      title: listing.title ?? "",
+      summary: typeof listing.description === "string" ? listing.description.split("\n")[0].slice(0, 140) : "",
+    });
+    onOpenChange(false);
+    navigate("/pitch/new");
   };
 
 
@@ -135,7 +141,7 @@ const ListingLightbox = ({ open, onOpenChange, listing }: Props) => {
         <div className="border-t border-border/60 p-4 grid grid-cols-1 sm:grid-cols-[1fr_auto_auto] gap-2 shrink-0">
           <Button onClick={handleStartProject} className="gap-1.5">
             <Plus className="h-4 w-4" />
-            Start a project from this
+            Start a Pitch
           </Button>
           <Button variant="outline" onClick={handleMessage} className="gap-1.5">
             <MessageCircle className="h-4 w-4" />

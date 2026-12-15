@@ -296,7 +296,10 @@ export default function SupportSheet({
                 {/* Start a project — leads straight into the roadmap workspace */}
                 <button
                   type="button"
-                  onClick={handleCommission}
+                  onClick={() => {
+                    onOpenChange(false);
+                    navigate("/pitch/new");
+                  }}
                   className="w-full text-left rounded-xl border border-foreground/20 bg-gradient-to-br from-foreground/5 to-primary/5 hover:border-foreground/40 p-5 transition-all"
                 >
                   <div className="flex items-start gap-3">
@@ -305,7 +308,7 @@ export default function SupportSheet({
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-base font-semibold text-foreground flex items-center justify-between">
-                        Start a project
+                        Start a Pitch
                         <ArrowRight className="h-4 w-4 text-muted-foreground" />
                       </p>
                       <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
