@@ -10,6 +10,7 @@ import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import { BrandDoor, FanDoor, InvestorDoor, openMediaKit } from "@/components/pitch/DealDoors";
 import { formatCad } from "@/lib/backer-format";
 import { dealContentFor, doorFromQuery, type DealContent, type DealDoor } from "@/lib/deal-room";
+import { loadPublishedFaq, mergeFaq } from "@/lib/pitch-faq";
 import { fileContent, type GatedDeal } from "@/lib/dealroom-file";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
 import { listPitchMedia, type PitchRow } from "@/lib/pitch-db";
@@ -39,6 +40,7 @@ export function DealRoom({
   const hero = clips.find((item) => item.hero) ?? clips[0];
   const gallery = clips.filter((item) => item.id !== hero?.id);
   const picked = roomCopy(pitch, contentOverride);
+  const published = useQuery({ queryKey: ["pitch-faq", pitch.id], queryFn: () => loadPublishedFaq(pitch.id) });
   const [open, setOpen] = useState<PitchMediaItem | null>(null);
   const confirmed = params.get("pledged") === "1";
 
@@ -50,7 +52,8 @@ export function DealRoom({
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
       <DoorTabs door={door} onChoose={(next) => setParams((prev) => nextDoorParams(prev, next), { replace: true })} />
       <DoorBody door={door} content={picked.content} gallery={gallery} pitch={pitch} gated={picked.gated} onOpen={setOpen} onBack={onBack} />
-      <FaqList faq={picked.content.faq} />
+      {/* Published answers from the owner sit under the questions already written for the room. */}
+      <FaqList faq={mergeFaq(picked.content.faq, published.data ?? [])} />
       <Light item={open} onClose={() => setOpen(null)} />
     </article>
   );

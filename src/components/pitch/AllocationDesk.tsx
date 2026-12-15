@@ -23,6 +23,13 @@ function presetRows(slug: string): Row[] {
   return plan.parts.map(([label, percent]) => ({ label, percent }));
 }
 
+// Visitors see the split. Only the owner is told whether it can be saved.
+function allocationTotal(total: number, owner: boolean): string {
+  if (!owner) return `Total ${total}%.`;
+  if (total === 100) return `Total ${total}%. Ready to save.`;
+  return `Total ${total}%. The total must equal 100.`;
+}
+
 function cad(goal: number, percent: number): string {
   return new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD", maximumFractionDigits: 0 }).format(goal * percent / 100);
 }
@@ -77,7 +84,7 @@ export function AllocationDesk({ slug, goal, pitchId, owner }: { slug: string; g
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-sm tabular-nums">Total {total}%. {total === 100 ? "Ready to save." : "The total must equal 100."}</p>
+      <p className="mt-4 text-sm tabular-nums">{allocationTotal(total, owner)}</p>
       {owner && (
         <div className="mt-4 flex flex-wrap gap-2">
           <Button type="button" variant="outline" className="rounded-full" onClick={() => setRows([...rows, { label: "New line", percent: 0 }])}>Add a line</Button>
