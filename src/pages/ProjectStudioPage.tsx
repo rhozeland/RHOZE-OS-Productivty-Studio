@@ -17,6 +17,7 @@ import { RaiseDesk } from "@/components/pitch/RaiseDesk";
 import { StudioMarket } from "@/components/pitch/StudioMarket";
 import { AllocationDesk } from "@/components/pitch/AllocationDesk";
 import { IncomeDesk } from "@/components/pitch/IncomeDesk";
+import { MilestoneDesk } from "@/components/pitch/MilestoneDesk";
 import { solscanTokenUrl } from "@/lib/solana-explorer";
 import {
   canOpenStudio,
@@ -163,6 +164,7 @@ const ProjectStudioPage = () => {
       <RaiseDesk pitchId={row.id} canEdit={canEdit} />
       <AllocationDesk slug={row.slug} goal={row.goal_cad} pitchId={row.id} owner={ownerDesk} />
       {ownerDesk && <IncomeDesk slug={row.slug} pitchId={row.id} />}
+      {ownerDesk && <MilestoneDesk pitchId={row.id} />}
       {ownerDesk && <QuestionInbox pitchId={row.id} />}
       <StudioMarket slug={row.slug} />
 

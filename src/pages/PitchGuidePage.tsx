@@ -55,6 +55,8 @@ type Guide = {
   pastWork: { title: string; url: string }[];
   rewards: { name: string; min_cad: string; description: string }[];
   income: IncomeStream[];
+  funds: { label: string; percent: number }[];
+  milestones: { phase: string; title: string; targetDate: string; amountCad: string; percent: string }[];
 };
 
 const blank = (): Guide => ({
@@ -68,6 +70,8 @@ const blank = (): Guide => ({
   pastWork: [{ title: "", url: "" }],
   rewards: [{ name: "", min_cad: "", description: "" }],
   income: [],
+  funds: [],
+  milestones: [],
 });
 
 function loadGuide(): Guide {
@@ -75,13 +79,35 @@ function loadGuide(): Guide {
     const raw = localStorage.getItem(KEY);
     if (!raw) return blank();
     const parsed = JSON.parse(raw) as Partial<Guide>;
-    return { ...blank(), ...parsed, income: Array.isArray(parsed.income) ? parsed.income : [] };
+    return {
+      ...blank(),
+      ...parsed,
+      income: Array.isArray(parsed.income) ? parsed.income : [],
+      funds: Array.isArray(parsed.funds) ? parsed.funds : [],
+      milestones: Array.isArray(parsed.milestones) ? parsed.milestones : [],
+    };
   } catch {
     return blank();
   }
 }
 
-const STEPS = ["Basics", "Story", "Socials", "Past work", "Rewards", "Income", "Preview"] as const;
+const STEPS = ["Basics", "Story", "Socials", "Past work", "Rewards", "Income", "Funds", "Milestones", "Preview"] as const;
+
+const FUND_STARTS: { id: string; label: string; parts: [string, number][] }[] = [
+  { id: "music", label: "Music and live", parts: [["Events and venue", 35], ["Marketing and promotion", 30], ["Production", 25], ["Contingency", 10]] },
+  { id: "series", label: "Series", parts: [["Production", 45], ["Talent and team", 25], ["Marketing and promotion", 20], ["Contingency", 10]] },
+  { id: "game", label: "Game", parts: [["Equipment and tech", 45], ["Marketing and promotion", 25], ["Events and venue", 15], ["Production", 10], ["Contingency", 5]] },
+  { id: "art", label: "Art", parts: [["Production", 40], ["Equipment and tech", 30], ["Marketing and promotion", 20], ["Contingency", 10]] },
+  { id: "company", label: "Company", parts: [["Production", 40], ["Marketing and promotion", 30], ["Talent and team", 20], ["Contingency", 10]] },
+];
+
+const MILE_STARTS: { id: string; label: string; rows: Guide["milestones"] }[] = [
+  { id: "music", label: "Music and live", rows: [{ phase: "Shows", title: "Book the rooms", targetDate: "", amountCad: "", percent: "" }] },
+  { id: "series", label: "Series", rows: [{ phase: "Season", title: "Lock the episodes", targetDate: "", amountCad: "", percent: "" }] },
+  { id: "game", label: "Game", rows: [{ phase: "Launch", title: "Ship the playable build", targetDate: "", amountCad: "", percent: "" }] },
+  { id: "art", label: "Art", rows: [{ phase: "Show", title: "Install the work", targetDate: "", amountCad: "", percent: "" }] },
+  { id: "company", label: "Company", rows: [{ phase: "Build", title: "Ship the next release", targetDate: "", amountCad: "", percent: "" }] },
+];
 
 const PitchGuidePage = () => {
   const navigate = useNavigate();
@@ -120,8 +146,9 @@ const PitchGuidePage = () => {
       deadline: new Date(draft.deadline).toISOString(),
       rewards: draft.rewards.filter((item) => item.name && Number(item.min_cad) > 0).map((item) => ({ name: item.name, min_cad: Number(item.min_cad), description: item.description, limit: null })),
       tokenizeInterest: false,
-      milestones: [],
+      milestones: draft.milestones,
     });
+    await supabase.from("pitches").update({ raise_config: { income: draft.income, allocation: draft.funds } as never }).eq("id", id);
     await publishPitch(id);
     localStorage.removeItem(KEY);
     navigate(`/pitch/${id}`);
@@ -139,7 +166,9 @@ const PitchGuidePage = () => {
         {step === 3 && <PastWork draft={draft} setDraft={setDraft} />}
         {step === 4 && <Rewards draft={draft} setDraft={setDraft} />}
         {step === 5 && <IncomeStep draft={draft} setDraft={setDraft} />}
-        {step === 6 && <Preview draft={draft} />}
+        {step === 6 && <FundsStep draft={draft} setDraft={setDraft} />}
+        {step === 7 && <MilestoneStep draft={draft} setDraft={setDraft} />}
+        {step === 8 && <Preview draft={draft} />}
       </div>
       <div className="mt-10 flex gap-3">
         {step > 0 && <Button type="button" variant="outline" className="rounded-full" onClick={() => setStep(step - 1)}>Back</Button>}
@@ -159,6 +188,64 @@ function Basics({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => 
       <Input value={draft.goal} onChange={(event) => setDraft({ ...draft, goal: event.target.value })} placeholder="Goal in CAD" inputMode="decimal" className="rounded-2xl" />
       <Input type="date" value={draft.deadline} onChange={(event) => setDraft({ ...draft, deadline: event.target.value })} className="rounded-2xl" />
       <Input value={draft.cover} onChange={(event) => setDraft({ ...draft, cover: event.target.value })} placeholder="Cover image link" className="rounded-2xl" />
+      <label className="block text-sm font-light">Or choose a cover from this computer
+        <input type="file" accept="image/*" className="mt-2 block text-sm" onChange={(event) => { const file = event.target.files?.[0]; if (file) void readCover(file).then((cover) => setDraft({ ...draft, cover })); }} />
+      </label>
+      {draft.cover && <img src={draft.cover} alt="" className="aspect-video w-full rounded-2xl object-cover" />}
+    </div>
+  );
+}
+
+function readCover(file: File): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+    reader.readAsDataURL(file);
+  });
+}
+
+function FundsStep({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => void }) {
+  const total = draft.funds.reduce((sum, row) => sum + (Number(row.percent) || 0), 0);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm font-light text-[#231F20]/70">Start from a preset. The percents need to add up to 100.</p>
+      <div className="flex flex-wrap gap-2">
+        {FUND_STARTS.map((type) => (
+          <button key={type.id} type="button" className="rounded-full bg-[#F4F6F7] px-3 py-2 text-sm" onClick={() => setDraft({ ...draft, funds: type.parts.map(([label, percent]) => ({ label, percent })) })}>{type.label}</button>
+        ))}
+      </div>
+      <ul className="space-y-3">
+        {draft.funds.map((row, index) => (
+          <li key={`${row.label}-${index}`} className="grid grid-cols-[1fr_5rem] gap-2">
+            <Input value={row.label} onChange={(event) => setDraft({ ...draft, funds: draft.funds.map((item, i) => i === index ? { ...item, label: event.target.value } : item) })} className="rounded-2xl" />
+            <Input inputMode="numeric" value={String(row.percent)} onChange={(event) => setDraft({ ...draft, funds: draft.funds.map((item, i) => i === index ? { ...item, percent: Number(event.target.value) || 0 } : item) })} className="rounded-2xl" />
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm tabular-nums">Total {total}%. {total === 100 ? "That adds up." : "It must equal 100."}</p>
+    </div>
+  );
+}
+
+function MilestoneStep({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => void }) {
+  return (
+    <div className="space-y-4">
+      <p className="text-sm font-light text-[#231F20]/70">Name the beats that unlock the money. A preset is only a start.</p>
+      <div className="flex flex-wrap gap-2">
+        {MILE_STARTS.map((type) => (
+          <button key={type.id} type="button" className="rounded-full bg-[#F4F6F7] px-3 py-2 text-sm" onClick={() => setDraft({ ...draft, milestones: type.rows.map((row) => ({ ...row })) })}>{type.label}</button>
+        ))}
+      </div>
+      <ul className="space-y-3">
+        {draft.milestones.map((row, index) => (
+          <li key={`${row.phase}-${index}`} className="grid gap-2 rounded-2xl bg-white p-3 ring-1 ring-[#231F20]/10">
+            <Input value={row.phase} onChange={(event) => setDraft({ ...draft, milestones: draft.milestones.map((item, i) => i === index ? { ...item, phase: event.target.value } : item) })} placeholder="Phase" className="rounded-2xl" />
+            <Input value={row.title} onChange={(event) => setDraft({ ...draft, milestones: draft.milestones.map((item, i) => i === index ? { ...item, title: event.target.value } : item) })} placeholder="What happens" className="rounded-2xl" />
+            <button type="button" className="text-left text-xs underline" onClick={() => setDraft({ ...draft, milestones: draft.milestones.filter((_, i) => i !== index) })}>Remove</button>
+          </li>
+        ))}
+      </ul>
+      <Button type="button" variant="outline" className="rounded-full" onClick={() => setDraft({ ...draft, milestones: [...draft.milestones, { phase: "Next", title: "", targetDate: "", amountCad: "", percent: "" }] })}>Add a milestone</Button>
     </div>
   );
 }
