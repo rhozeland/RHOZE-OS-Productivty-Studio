@@ -150,15 +150,18 @@ export type PublishDraft = {
   deadline: string;
   socials: { verified?: boolean }[];
   pastWork: { url: string }[];
+  fundsTotal?: number;
 };
 
-/** A pitch can go public only with a cover, a story, a goal, a deadline, and one proof link. */
+/** A pitch can go public only with a cover, a story, a goal, a deadline, a full fund split, and one proof link. */
 export function missingToPublish(draft: PublishDraft): string[] {
   const missing: string[] = [];
-  if (!draft.cover.trim()) missing.push("A cover image");
+  const cover = draft.cover.trim();
+  if (!cover || cover.startsWith("data:") || cover.startsWith("blob:")) missing.push("A cover image");
   if (!draft.story.trim()) missing.push("A story");
   if (!(Number(draft.goal) > 0)) missing.push("A goal in CAD");
   if (!draft.deadline.trim()) missing.push("A deadline");
+  if (draft.fundsTotal != null && draft.fundsTotal !== 100) missing.push("A fund split that adds up to 100");
   const proved = draft.socials.some((item) => item.verified) || draft.pastWork.some((item) => item.url.trim());
   if (!proved) missing.push("A verified social or a past-work link");
   return missing;

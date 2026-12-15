@@ -114,15 +114,21 @@ const PitchGuidePage = () => {
   const { user } = useAuth();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<Guide>(loadGuide);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
   const [note, setNote] = useState("");
-  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(draft)); }, [draft]);
+  useEffect(() => {
+    const cover = draft.cover.startsWith("data:") || draft.cover.startsWith("blob:") ? "" : draft.cover;
+    localStorage.setItem(KEY, JSON.stringify({ ...draft, cover }));
+  }, [draft]);
+  const fundTotal = draft.funds.reduce((sum, row) => sum + (Number(row.percent) || 0), 0);
   const missing = missingToPublish({
-    cover: draft.cover,
+    cover: coverFile ? "chosen" : draft.cover,
     story: draft.story,
     goal: draft.goal,
     deadline: draft.deadline,
     socials: draft.socials,
     pastWork: draft.pastWork,
+    fundsTotal: fundTotal,
   });
 
   const verify = async (index: number) => {
@@ -134,21 +140,35 @@ const PitchGuidePage = () => {
   };
 
   const publish = async () => {
-    if (missing.length || !user) {
-      setNote(missing.length ? missing.join(". ") : "Sign in to publish.");
+    const gaps = user ? missing : ["Sign in to publish.", ...missing];
+    if (gaps.length) {
+      setNote(`Still needed: ${gaps.join(", ")}.`);
       return;
     }
-    const id = await savePitchDraft(user.id, {
+    let cover = draft.cover;
+    if (coverFile && user) {
+      try {
+        cover = await uploadCover(user.id, coverFile);
+      } catch (err) {
+        setNote(err instanceof Error ? err.message : "The cover did not upload.");
+        return;
+      }
+    }
+    const id = await savePitchDraft(user!.id, {
       title: draft.title || "Untitled pitch",
       summary: draft.tagline || draft.story.slice(0, 180),
-      cover: draft.cover,
+      cover,
       goalCad: Number(draft.goal),
       deadline: new Date(draft.deadline).toISOString(),
       rewards: draft.rewards.filter((item) => item.name && Number(item.min_cad) > 0).map((item) => ({ name: item.name, min_cad: Number(item.min_cad), description: item.description, limit: null })),
       tokenizeInterest: false,
       milestones: draft.milestones,
     });
-    await supabase.from("pitches").update({ raise_config: { income: draft.income, allocation: draft.funds } as never }).eq("id", id);
+    const saved = await mergePitchConfig(id, { income: draft.income, allocation: draft.funds });
+    if (saved) {
+      setNote(saved);
+      return;
+    }
     await publishPitch(id);
     localStorage.removeItem(KEY);
     navigate(`/pitch/${id}`);
@@ -160,7 +180,7 @@ const PitchGuidePage = () => {
       <h1 className="mt-3 font-display text-5xl">{STEPS[step]}</h1>
       <p className="mt-3 text-sm font-light text-[#231F20]/60">{missing.length ? `Still needed: ${missing.join(", ")}` : "Ready to publish."}</p>
       <div className="mt-8">
-        {step === 0 && <Basics draft={draft} setDraft={setDraft} />}
+        {step === 0 && <Basics draft={draft} setDraft={setDraft} onCover={setCoverFile} />}
         {step === 1 && <Story draft={draft} setDraft={setDraft} />}
         {step === 2 && <SocialStep draft={draft} setDraft={setDraft} onVerify={verify} />}
         {step === 3 && <PastWork draft={draft} setDraft={setDraft} />}
@@ -180,7 +200,7 @@ const PitchGuidePage = () => {
   );
 };
 
-function Basics({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => void }) {
+function Basics({ draft, setDraft, onCover }: { draft: Guide; setDraft: (next: Guide) => void; onCover: (file: File) => void }) {
   return (
     <div className="space-y-4">
       <Input value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="Project title" className="rounded-2xl" />
@@ -189,19 +209,31 @@ function Basics({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => 
       <Input type="date" value={draft.deadline} onChange={(event) => setDraft({ ...draft, deadline: event.target.value })} className="rounded-2xl" />
       <Input value={draft.cover} onChange={(event) => setDraft({ ...draft, cover: event.target.value })} placeholder="Cover image link" className="rounded-2xl" />
       <label className="block text-sm font-light">Or choose a cover from this computer
-        <input type="file" accept="image/*" className="mt-2 block text-sm" onChange={(event) => { const file = event.target.files?.[0]; if (file) void readCover(file).then((cover) => setDraft({ ...draft, cover })); }} />
+        <input type="file" accept="image/*" className="mt-2 block text-sm" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; onCover(file); setDraft({ ...draft, cover: URL.createObjectURL(file) }); }} />
       </label>
       {draft.cover && <img src={draft.cover} alt="" className="aspect-video w-full rounded-2xl object-cover" />}
     </div>
   );
 }
 
-function readCover(file: File): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-    reader.readAsDataURL(file);
-  });
+async function uploadCover(userId: string, file: File): Promise<string> {
+  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${userId}/pitch-covers/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("flow-uploads").upload(path, file, { contentType: file.type || "image/jpeg" });
+  if (error) throw new Error(error.message);
+  const { data } = supabase.storage.from("flow-uploads").getPublicUrl(path);
+  if (!data.publicUrl) throw new Error("The cover uploaded, but it has no public link.");
+  return data.publicUrl;
+}
+
+async function mergePitchConfig(pitchId: string, patch: { income: IncomeStream[]; allocation: { label: string; percent: number }[] }): Promise<string> {
+  const { data, error: readError } = await supabase.from("pitches").select("raise_config").eq("id", pitchId).maybeSingle();
+  if (readError) return readError.message;
+  const current = data?.raise_config && typeof data.raise_config === "object" ? data.raise_config : {};
+  const { error } = await supabase.from("pitches").update({
+    raise_config: { ...(current as Record<string, unknown>), ...patch } as never,
+  }).eq("id", pitchId);
+  return error ? error.message : "";
 }
 
 function FundsStep({ draft, setDraft }: { draft: Guide; setDraft: (next: Guide) => void }) {

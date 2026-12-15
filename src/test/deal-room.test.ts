@@ -26,6 +26,15 @@ describe("deal room doors", () => {
       socials: [{ verified: false }],
       pastWork: [{ url: "https://rhozeland.com/project/sefra-cozal" }],
     })).toEqual([]);
+    expect(missingToPublish({
+      cover: "/cover.jpg",
+      story: "A real story",
+      goal: "5000",
+      deadline: "2027-06-01",
+      socials: [],
+      pastWork: [{ url: "https://example.com" }],
+      fundsTotal: 80,
+    })).toEqual(["A fund split that adds up to 100"]);
   });
 
   it("keeps the private house figures off the public door", () => {
