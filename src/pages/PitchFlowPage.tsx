@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Heart, Share2, UserRound } from "lucide-react";
 import { FlowViewToggle } from "@/components/pitch/FlowViewToggle";
+import { HouseProof } from "@/components/pitch/HouseProof";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
 import { Button } from "@/components/ui/button";
@@ -632,6 +633,7 @@ function ProjectFace({
             <p className="mt-2 text-sm font-light leading-relaxed">{pitch.story || pitch.summary || "No story yet."}</p>
             {pitch.cultural_context && <p className="mt-3 text-sm font-light leading-relaxed">{pitch.cultural_context}</p>}
             {pitch.contribution && !pitch.slug.toLowerCase().includes("cozal") && <p className="mt-3 text-sm font-light leading-relaxed">{pitch.contribution}</p>}
+            <HouseProof pitchId={pitch.id} />
           </section>
           <section className="mt-6">
             <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Goal</h3>
@@ -804,7 +806,7 @@ function PersonCopy({
       {bio ? <p className="mt-2 text-sm font-light leading-relaxed">{bio}</p> : null}
       <div className="mt-3 flex items-center gap-3">
         <FollowButton userId={person.userId} following={following} onFollow={onFollow} />
-        <span className="text-xs tabular-nums text-[#231F20]/55">{count} followers</span>
+        {person.userId ? <span className="text-xs tabular-nums text-[#231F20]/55">{count} followers</span> : null}
       </div>
     </div>
   );

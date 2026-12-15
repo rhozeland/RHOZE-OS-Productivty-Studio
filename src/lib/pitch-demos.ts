@@ -9,14 +9,19 @@ const CREATOR = "00000000-0000-4000-8000-00000000d3a0";
 /** Stable id for the Cozal house pitch, in the database and in this fallback. */
 export const COZAL_PITCH_ID = "33333333-3333-4333-8333-333333333333";
 export const RHOZELAND_PITCH_ID = "55555555-5555-4555-8555-555555555555";
+export const SOLSTALGIA_PITCH_ID = "11111111-1111-4111-8111-111111111111";
+export const SERVER_PITCH_ID = "22222222-2222-4222-8222-222222222222";
+export const FUS_PITCH_ID = "66666666-6666-4666-8666-666666666666";
 /** Session photo with no baked-in title. Replaces the glass orb on the house card. */
 export const HOUSE_SESSION_PHOTO = "/projects/cozal/studio.jpg";
 
 export type TrackWork = {
   title: string;
-  views: number;
   source: string;
   as_of: string;
+  views?: number;
+  impressions?: number;
+  detail?: string;
   url?: string;
   case_study?: string;
 };
@@ -43,12 +48,12 @@ export const COZAL_MEDIA: PitchMediaItem[] = [
 
 export const HOUSE_PITCHES: PitchRow[] = [
   {
-    id: "11111111-1111-4111-8111-111111111111",
+    id: SOLSTALGIA_PITCH_ID,
     creator_id: CREATOR,
-    slug: "solstalgia-mall-demo",
+    slug: "solstalgia-mall",
     title: "Solstalgia Mall",
-    summary: "A playable 90s mall in the browser, produced by Rhozeland in Toronto.",
-    cover: "/solstalgia/stills/keyart-mall-facade.webp",
+    summary: "A playable 1990s mall in the browser, made by Rhozeland in Toronto. Play it at solstalgia.online.",
+    cover: "/projects/solstalgia/poster.jpg",
     goal_cad: 25000,
     deadline: "2027-06-01T23:59:59Z",
     rewards: [
@@ -60,30 +65,30 @@ export const HOUSE_PITCHES: PitchRow[] = [
     is_demo: true,
     created_at: "2026-12-01T00:00:00Z",
     published_at: "2026-12-01T00:00:00Z",
-    creator_name: "Rhozeland",
-    story: "A mall you can walk. The lights, the food court, and the roof are already in the build.",
-    cultural_context: "A Toronto reading of a 90s mall, made to be played in a browser.",
-    contribution: "Rhozeland produced the world, the stills, and the release plan.",
+    creator_name: "Rhozeland, with Ezra and MARV",
+    story: "Solstalgia Mall is a playable liminal horror game: a 1990s department-store mall that never reopened. It runs in the browser at solstalgia.online. Rhozeland made it in Toronto with game dev Ezra. The launch livestream was Oct 31, 2026. A 14-page Roadmap Book was written in Oct 2026.",
+    cultural_context: "On X, @solstalgia_mall has 80 followers and 11,163 impressions across its posts, as of Dec 15, 2026. YouTube @SolstalgiaMall has 848 views.",
+    contribution: "Rhozeland led concept, the game with Ezra, trailers, and the launch livestream.",
   },
   {
-    id: "22222222-2222-4222-8222-222222222222",
+    id: SERVER_PITCH_ID,
     creator_id: CREATOR,
-    slug: "server-incognito-demo",
+    slug: "server-incognito",
     title: "Server Incognito",
-    summary: "An installation from the Rhozeland creative house at Vector Festival, Toronto.",
-    cover: "/projects/server-incognito/cover.jpg",
+    summary: "A temporary installation by Michael Lé at Vector Festival 2025, InterAccess, Toronto. Co-presented with LIFT.",
+    cover: "/projects/server-incognito/si-still-01.jpg",
     goal_cad: 12000,
     deadline: "2027-04-15T23:59:59Z",
     rewards: [{ name: "Room note", min_cad: 40, description: "A printed note from the installation.", limit: 80 }],
-    tokenize_interest: true,
+    tokenize_interest: false,
     status: "live",
     is_demo: true,
     created_at: "2026-12-01T00:00:00Z",
     published_at: "2026-12-01T00:00:00Z",
-    creator_name: "Rhozeland",
-    story: "A room that keeps its name to itself. The work is the installation, not a ticker.",
-    cultural_context: "Shown at Vector Festival in Toronto.",
-    contribution: "The house built the room and keeps the archive.",
+    creator_name: "Michael Lé, made with Rhozeland",
+    story: "Server Incognito is a temporary digital installation by Michael Lé. It is a website that only exists when the connection is lost, asking visitors to sit with absence instead of a page that never goes dark. It was in the window gallery at InterAccess, Toronto, for Vector Festival 2025, Jul 10 to Aug 9, 2025, co-presented with LIFT. The press photos are by Liam Mackenzie Photography.",
+    cultural_context: "A Rhozeland post on X, Aug 15, 2025, reached 618 impressions.",
+    contribution: "Rhozeland led concept, the website, the window installation, and the festival application.",
   },
   {
     id: COZAL_PITCH_ID,
@@ -108,6 +113,31 @@ export const HOUSE_PITCHES: PitchRow[] = [
     creator_name: "Cozal, Toronto, made with Rhozeland",
     story: "Cozal has built his catalog with Rhozeland: Lisa, Oba Oba, Angels In The Snow, Holy Water, Sefra and My Greatest Gift Of Life, with Sefra past 100,000 YouTube views. The next step is the stage. This run funds the shows and the marketing behind them, so every performance reaches new fans and comes back as content.",
     contribution: "Marketing for the run is included.",
+  },
+  {
+    id: FUS_PITCH_ID,
+    creator_id: CREATOR,
+    slug: "fus-freestyles-season-2",
+    title: "FUS Freestyles: Season 2",
+    summary: "A weekly livestream where Toronto rappers freestyle over the FUS instrumentals. Season 1 ran five weeks in 2025. This pitch is Season 2.",
+    cover: "/projects/fus/fus-still-01.jpg",
+    goal_cad: 5000,
+    deadline: "2027-03-31T23:59:59Z",
+    rewards: [
+      { name: "Supporter", min_cad: 10, description: "Your name with the season.", limit: null },
+      { name: "Front row", min_cad: 25, description: "A closer seat to the streams, plus Supporter.", limit: null },
+      { name: "Collector", min_cad: 60, description: "Signed merch from the season, plus Front row.", limit: null },
+      { name: "Inner circle", min_cad: 120, description: "An on-stream shoutout and signed merch, plus everything above.", limit: null },
+    ],
+    tokenize_interest: false,
+    status: "live",
+    is_demo: true,
+    created_at: "2026-12-15T00:00:00Z",
+    published_at: "2026-12-15T00:00:00Z",
+    creator_name: "Rhozeland, Straightdizzy, MARV",
+    story: "FUS is a Rhozeland music project: a 10-track instrumental hip-hop EP from Sep 2025, with Straightdizzy, Roosevelth and MARV, and FUS Freestyles, a weekly livestream cypher. Season 1 was five livestreams, Sep 7 to Oct 5, 2025. The EP launch post on X reached 1,688 impressions. Season 2 is the next run of the series.",
+    cultural_context: "Livestream view counts were not on file as of Dec 15, 2026. The number we have is the launch post: 1,688 impressions.",
+    contribution: "Rhozeland leads concept, the livestream, clipping, and the season plan.",
   },
 ];
 
@@ -155,11 +185,34 @@ function phase(
   };
 }
 
+export const FUS_PACKAGES: { id: string; name: string; amount_cad: number; deliverables: string[] }[] = [
+  {
+    id: "66666666-6666-4666-8666-000000000501",
+    name: "Episode partner",
+    amount_cad: 500,
+    deliverables: ["Logo in one episode's stream scenes", "Shoutout on that stream"],
+  },
+  {
+    id: "66666666-6666-4666-8666-000000000502",
+    name: "Season partner",
+    amount_cad: 1500,
+    deliverables: ["Logo across the season", "A clip pack from the episodes"],
+  },
+];
+
 export const HOUSE_MILESTONES: MilestoneRow[] = [
-  phase(HOUSE_PITCHES[0].id, 0, "Pre-production", "Mall plan", "2027-01-15", 15, "verified"),
-  phase(HOUSE_PITCHES[0].id, 1, "Production", "Playable floors", "2027-03-01", 45, "in_progress"),
-  phase(HOUSE_PITCHES[0].id, 2, "Release", "Public build", "2027-05-01", 25, "planned"),
-  phase(HOUSE_PITCHES[0].id, 3, "Distribution", "House screenings", "2027-06-01", 15, "planned"),
+  phase(SOLSTALGIA_PITCH_ID, 0, "Weekly updates", "Four streams, patch notes, and clip packs.", "2027-01-15", 15, "planned"),
+  phase(SOLSTALGIA_PITCH_ID, 1, "The playable mall", "Live in the browser at solstalgia.online.", "2027-03-01", 45, "delivered"),
+  phase(SOLSTALGIA_PITCH_ID, 2, "Launch livestream", "Livestream 1 was Oct 31, 2026.", "2027-05-01", 25, "delivered"),
+  phase(SOLSTALGIA_PITCH_ID, 3, "Venue interest", "See-Scape said yes to a collab idea on Nov 16, 2026.", "2027-06-01", 15, "planned"),
+  phase(SERVER_PITCH_ID, 0, "Vector Festival 2025", "Window gallery at InterAccess, Jul 10 to Aug 9, 2025.", "2025-07-10", 20, "delivered"),
+  phase(SERVER_PITCH_ID, 1, "Co-presented with LIFT", "Listed with LIFT on the festival bill.", "2025-07-10", 50, "delivered"),
+  phase(SERVER_PITCH_ID, 2, "Installation photos", "Press photos by Liam Mackenzie Photography.", "2025-08-09", 20, "delivered"),
+  phase(SERVER_PITCH_ID, 3, "Next run", "A second venue is still being planned.", "2027-04-15", 10, "planned"),
+  phase(FUS_PITCH_ID, 0, "Season planning and booking", "Lock the season plan and the artists.", null, 15, "planned", 750),
+  phase(FUS_PITCH_ID, 1, "Live production", "Six episodes, cameras and the stream.", null, 45, "planned", 2250),
+  phase(FUS_PITCH_ID, 2, "Clips and promotion", "Cutdowns and promotion from the episodes.", null, 30, "planned", 1500),
+  phase(FUS_PITCH_ID, 3, "EP release", "The season's recorded release.", null, 10, "planned", 500),
   phase(COZAL_PITCH_ID, 0, "Booking and routing", "Lock venues and dates, plan the route.", null, 15, "planned", 1500),
   phase(COZAL_PITCH_ID, 1, "Rehearsal and show production", "Band rehearsals, live arrangements, stage visuals.", null, 25, "planned", 2500),
   phase(COZAL_PITCH_ID, 2, "Marketing rollout and content", "Tour trailer, short-form content, paid promo in each city.", null, 30, "planned", 3000),
@@ -197,4 +250,100 @@ export const HOUSE_RECEIPTS: ReceiptRow[] = [
 
 export function housePitch(id: string | undefined): PitchRow | null {
   return HOUSE_PITCHES.find((pitch) => pitch.id === id) ?? null;
+}
+
+export type HouseCast = { name: string; role: string; bio: string };
+
+export const HOUSE_CAST: { pitchId: string; people: HouseCast[] }[] = [
+  {
+    pitchId: FUS_PITCH_ID,
+    people: [
+      { name: "Rhozeland", role: "Creative house", bio: "Concept, the livestream, and the EP." },
+      { name: "Straightdizzy", role: "Artist", bio: "On the FUS record and the freestyle series." },
+      { name: "MARV", role: "Producer", bio: "Producer, switcher and audio." },
+    ],
+  },
+  {
+    pitchId: SOLSTALGIA_PITCH_ID,
+    people: [
+      { name: "Michael Lé", role: "Founder and host", bio: "Founder of Rhozeland and host of the launch." },
+      { name: "Ezra", role: "Game dev", bio: "Built the playable mall." },
+      { name: "MARV", role: "Producer", bio: "Producer, switcher and audio." },
+    ],
+  },
+  {
+    pitchId: SERVER_PITCH_ID,
+    people: [
+      { name: "Michael Lé", role: "Artist", bio: "Artist and founder. Server Incognito is his installation." },
+      { name: "Rhozeland", role: "Creative house", bio: "Concept, production, and the festival run." },
+    ],
+  },
+];
+
+export function houseCast(pitchId: string): HouseCast[] {
+  return HOUSE_CAST.find((row) => row.pitchId === pitchId)?.people ?? [];
+}
+
+const FUS_TRACK: TrackWork[] = [
+  { title: "FUS Freestyles", source: "Season 1", as_of: "2025-10-05", detail: "5 weekly livestreams, Sep 7 to Oct 5, 2025." },
+  { title: "FUS EP", source: "SoundCloud", as_of: "2025-09-08", detail: "10 tracks, released Sep 2025." },
+  { title: "EP launch post", source: "X", as_of: "2025-09-08", impressions: 1688 },
+];
+
+const SOL_TRACK: TrackWork[] = [
+  { title: "Playable now", source: "solstalgia.online", as_of: "2026-12-15", detail: "Live in the browser. Launch livestream Oct 31, 2026." },
+  { title: "X @solstalgia_mall", source: "X", as_of: "2026-12-15", impressions: 11163, detail: "80 followers." },
+  { title: "YouTube @SolstalgiaMall", source: "YouTube", as_of: "2026-12-15", views: 848 },
+];
+
+const SI_TRACK: TrackWork[] = [
+  { title: "Vector Festival 2025", source: "InterAccess", as_of: "2025-08-09", detail: "Window gallery, Jul 10 to Aug 9, 2025. Co-presented with LIFT." },
+  { title: "Press photos", source: "Liam Mackenzie Photography", as_of: "2025-08-09", detail: "Installation photos by Liam Mackenzie Photography." },
+  { title: "X post", source: "X", as_of: "2025-08-15", impressions: 618 },
+];
+
+function stills(prefix: string, folder: string, count: number, caption: string): PitchMediaItem[] {
+  return Array.from({ length: count }, (_, index) => {
+    const n = String(index + 1).padStart(2, "0");
+    return { id: `${prefix}-still-${n}`, kind: "image" as const, url: `${folder}/${prefix}-still-${n}.jpg`, caption, sort: index + 1 };
+  });
+}
+
+export function houseTrack(pitchId: string): TrackWork[] {
+  if (pitchId === FUS_PITCH_ID) return FUS_TRACK;
+  if (pitchId === SOLSTALGIA_PITCH_ID) return SOL_TRACK;
+  if (pitchId === SERVER_PITCH_ID) return SI_TRACK;
+  if (pitchId === COZAL_PITCH_ID) return COZAL_TRACK;
+  return [];
+}
+
+export function houseMedia(pitchId: string): PitchMediaItem[] {
+  if (pitchId === FUS_PITCH_ID) {
+    return [
+      { id: "fus-loop-1", kind: "video", url: "/projects/fus/fus-loop-1.mp4", caption: "Freestyle livestream", sort: 0 },
+      { id: "fus-loop-2", kind: "video", url: "/projects/fus/fus-loop-2.mp4", caption: "Freestyle livestream", sort: 1 },
+      { id: "fus-loop-3", kind: "video", url: "/projects/fus/fus-loop-3.mp4", caption: "Freestyle livestream", sort: 2 },
+      ...stills("fus", "/projects/fus", 8, "FUS Freestyles"),
+    ];
+  }
+  if (pitchId === SOLSTALGIA_PITCH_ID) {
+    return [
+      { id: "sol-loop-1", kind: "video", url: "/projects/solstalgia/solstalgia-loop-1.mp4", caption: "In the mall", sort: 0 },
+      { id: "sol-loop-2", kind: "video", url: "/projects/solstalgia/solstalgia-loop-2.mp4", caption: "In the mall", sort: 1 },
+      { id: "sol-loop-3", kind: "video", url: "/projects/solstalgia/solstalgia-loop-3-vertical.mp4", caption: "Playthrough", sort: 2 },
+      ...stills("solstalgia", "/projects/solstalgia", 8, "Solstalgia Mall"),
+    ];
+  }
+  if (pitchId === SERVER_PITCH_ID) {
+    return [
+      { id: "si-loop-1", kind: "video", url: "/projects/server-incognito/si-loop-1-installation-photos.mp4", caption: "Installation photos by Liam Mackenzie Photography", sort: 0 },
+      ...stills("si", "/projects/server-incognito", 6, "Liam Mackenzie Photography"),
+    ];
+  }
+  return [];
+}
+
+export function housePlay(pitchId: string): string | null {
+  if (pitchId === SOLSTALGIA_PITCH_ID) return "https://solstalgia.online";
+  return null;
 }
