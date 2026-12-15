@@ -25,6 +25,8 @@ export interface CreatorTokenMetrics {
   topHolderPct: number | null;
   source: string;
   fetchedAt: number;
+  /** On-chain symbol, when the read returns one. Callers decide if it is safe to show. */
+  symbol: string | null;
 }
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
@@ -59,6 +61,7 @@ export const useCreatorTokenMetrics = (mint: string | null | undefined) => {
         topHolderPct: null,
         source: j.source ?? "—",
         fetchedAt: j.fetchedAt ?? Date.now(),
+        symbol: typeof j.symbol === "string" ? j.symbol : null,
       };
     },
   });

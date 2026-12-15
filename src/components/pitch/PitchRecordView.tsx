@@ -36,7 +36,9 @@ import {
 } from "@/lib/pitch-db";
 import { daysLeftLabel } from "@/lib/pitch-status";
 import { payoutSplit } from "@/lib/pitch-milestones";
+import { canOpenStudio } from "@/lib/pitch-studio";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
+import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
 import { PitchProgress } from "@/components/pitch/PitchFacts";
 import SupportPanel from "@/components/pitch/SupportPanel";
@@ -95,6 +97,8 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
 
   const milestoneRows = milestones.data ?? [];
   const memberRows = members.data ?? [];
+  const myRole = memberRows.find((member) => member.user_id && member.user_id === user?.id)?.role ?? null;
+  const canManage = canOpenStudio(myRole, own);
   const receiptRows = receipts.data ?? [];
   const phaseItems = milestoneRows.map((item) => ({
     phase: item.phase,
@@ -126,6 +130,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
         <div className="mt-6 flex flex-wrap gap-2">
           {!own && <Button type="button" className="rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>}
           <Button type="button" variant="outline" className="rounded-full" onClick={() => setSupportOpen(true)}>Support</Button>
+          {canManage && <ManagePitchLink pitchId={pitch.id} className="inline-flex h-10 items-center rounded-full px-4 text-sm font-medium text-[#231F20]/70 underline-offset-4 hover:underline" />}
         </div>
       </section>
 

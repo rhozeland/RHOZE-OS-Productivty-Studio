@@ -20,9 +20,11 @@ import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } 
 import { SelectPill } from "@/components/motion/Tactile";
 import { displayTitle, isBlockedPublicCopy } from "@/lib/public-showcase";
 import { formatDeadline, progressPercent, shownRaised, type PitchOffer } from "@/lib/pitch-intake";
+import { useManageablePitches } from "@/hooks/useManageablePitches";
 import { closeDuePitches, listLivePitches, listProgress, type PitchRow } from "@/lib/pitch-db";
 import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
+import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
 import QuickMessageDialog from "@/components/messages/QuickMessageDialog";
 import { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
@@ -143,7 +145,7 @@ function cardArt(pitch: ArtistPitch): { src: string | null; position: string } {
   return { src: pitch.cover, position: "object-cover" };
 }
 
-const ArtistCard = ({ pitch }: { pitch: ArtistPitch }) => {
+const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boolean }) => {
   const { user } = useAuth();
   const { requireAuth } = useAuthGate();
   const [pledgeOpen, setPledgeOpen] = useState(false);
@@ -210,6 +212,11 @@ const ArtistCard = ({ pitch }: { pitch: ArtistPitch }) => {
               Message creator
             </Button>
           </div>
+          {canManage && (
+            <div className="mt-3">
+              <ManagePitchLink pitchId={pitch.id} />
+            </div>
+          )}
         </div>
       </article>
       <PledgeSheet
@@ -354,6 +361,7 @@ const PitchRoomPage = () => {
       return out;
     }, { replace: true });
 
+  const manageable = useManageablePitches();
   const visibleArtists = (artists.data ?? []).filter(matches).filter((pitch) => !isBlockedPublicCopy(`${pitch.title} ${pitch.creator ?? ""}`));
   const visibleBrands = (brands.data ?? []).filter(matches).filter((call) => !isBlockedPublicCopy(`${call.title} ${call.brand} ${call.lookingFor ?? ""}`));
   const visibleCount = side === "artists" ? visibleArtists.length : visibleBrands.length;
@@ -430,7 +438,7 @@ const PitchRoomPage = () => {
 
       {side === "artists" && visibleArtists.length > 0 && (
         <ul className="rz-room-grid mt-6">
-          {visibleArtists.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} />)}
+          {visibleArtists.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} canManage={manageable.data?.has(pitch.id) ?? false} />)}
         </ul>
       )}
       {side === "brands" && visibleBrands.length > 0 && (

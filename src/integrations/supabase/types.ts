@@ -3877,6 +3877,8 @@ export type Database = {
           summary: string
           title: string
           tokenize_interest: boolean
+          /** Saved mint. Applied with the members SQL. Not a drizzle column. */
+          token_mint: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -3899,6 +3901,7 @@ export type Database = {
           summary?: string
           title: string
           tokenize_interest?: boolean
+          token_mint?: string | null
           updated_at?: string
         }
         Update: {
@@ -3920,6 +3923,7 @@ export type Database = {
           summary?: string
           title?: string
           tokenize_interest?: boolean
+          token_mint?: string | null
           updated_at?: string
         }
         Relationships: []
