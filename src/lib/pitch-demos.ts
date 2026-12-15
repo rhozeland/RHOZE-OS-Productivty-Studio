@@ -137,8 +137,8 @@ export const HOUSE_PITCHES: PitchRow[] = [
     slug: "fus-freestyles-season-2",
     title: "FUS Freestyles: Season 2",
     summary: "A weekly livestream where Toronto rappers freestyle over the FUS instrumentals. Season 1 ran five weeks in 2025. This pitch is Season 2.",
-    // File lives at public/projects/fus/fus-still-01.jpg. The grid uses this same path.
-    cover: "/projects/fus/fus-still-01.jpg",
+    // Sharp frame from fus-loop-2. The flow card and the grid use this same file.
+    cover: "/projects/fus/fus-card.jpg",
     goal_cad: 5000,
     deadline: "2027-03-31T23:59:59Z",
     rewards: [
@@ -352,7 +352,7 @@ export function houseTrack(pitchId: string): TrackWork[] {
 export function houseMedia(pitchId: string): PitchMediaItem[] {
   if (pitchId === FUS_PITCH_ID) {
     return [
-      { id: "fus-hero", kind: "image", url: "/projects/fus/season2/episode-3.jpg", caption: "Episode 3", sort: 0, fit: "cover", hero: true },
+      { id: "fus-hero", kind: "image", url: "/projects/fus/fus-card.jpg", caption: "FUS Freestyles", sort: 0, fit: "cover", hero: true },
       { id: "fus-ep1", kind: "image", url: "/projects/fus/season2/episode-1.jpg", caption: "Episode 1", sort: 1, fit: "cover" },
       { id: "fus-ep2", kind: "image", url: "/projects/fus/season2/episode-2.jpg", caption: "Episode 2", sort: 2, fit: "cover" },
       { id: "fus-logo", kind: "image", url: "/projects/fus/season2/logo.png", caption: "FUS Freestyles", sort: 3, fit: "contain" },

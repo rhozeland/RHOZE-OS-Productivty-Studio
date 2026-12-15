@@ -18,6 +18,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useAuth } from "@/contexts/AuthContext";
 import { useManageablePitches } from "@/hooks/useManageablePitches";
 import { formatCad } from "@/lib/backer-format";
+import { publicPersonName } from "@/lib/public-showcase";
 import { spring } from "@/lib/motion";
 import {
   followerCounts,
@@ -486,7 +487,9 @@ function PitchFace({
   return (
     <div className="relative h-full w-full" onClick={onCoverClick}>
       {pitch.cover ? (
-        <BleedCover src={pitch.cover} fit={coverFit(pitch.cover)} />
+        <div className="absolute inset-0 bg-[#231F20]">
+          <BleedCover src={pitch.cover} fit={coverFit(pitch.cover)} position={coverPosition(pitch.title)} />
+        </div>
       ) : (
         <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_42%),linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
       )}
@@ -498,8 +501,8 @@ function PitchFace({
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => { event.stopPropagation(); onPeople(); }}
       >
-        <Avatar person={creator} name={creator?.name || pitch.creator_name || "Rhozeland"} />
-        <span className="truncate text-sm font-medium">{creator?.name || pitch.creator_name || "Rhozeland"}</span>
+        <Avatar person={creator} name={chipName(creator, pitch)} />
+        <span className="truncate text-sm font-medium">{chipName(creator, pitch)}</span>
       </button>
       <div className="absolute inset-x-5 bottom-24 text-white">
         {pitch.goal_cad > 0 && (
@@ -654,7 +657,7 @@ function PeopleFace({
             <PersonCard key={person.key} person={person} index={index} line={line} counts={counts} followed={followed} onFollow={onFollow} />
           ))}
           <a href="https://www.rhozeland.com" className="block rounded-[24px] bg-white/75 p-4 shadow-sm ring-1 ring-white backdrop-blur-xl" onPointerDown={(event) => event.stopPropagation()}>
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Creative house</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Content house</p>
             <p className="mt-1 text-base font-medium">Made with Rhozeland</p>
             <p className="mt-1 text-sm font-light text-[#231F20]/70">The portfolio lives at rhozeland.com</p>
           </a>
@@ -687,7 +690,7 @@ function PersonCard({
 function personBio(person: FlowPerson, index: number, line: string): string {
   if (person.bio) return person.bio;
   if (index === 0) return line;
-  if (person.name === "Rhozeland") return "The Toronto creative house.";
+  if (person.name === "Rhozeland") return "Toronto content house.";
   return "";
 }
 
@@ -761,14 +764,25 @@ function Avatar({ person, name, large = false }: { person: FlowPerson | undefine
   );
 }
 
+function chipName(person: FlowPerson | undefined, pitch: PitchRow): string {
+  const fallback = /cozal/i.test(pitch.title) ? "Cozal" : "Rhozeland";
+  return publicPersonName(person?.name || pitch.creator_name || fallback, fallback);
+}
+
 /** Artwork with a baked-in title is shown whole, on a blurred fill, so the words are not sliced. */
 function coverFit(src: string): "cover" | "contain" {
   return /holy-water|lisa\.jpg|angels-in-the-snow|greatest-gift/.test(src) ? "contain" : "cover";
 }
 
-function BleedCover({ src, fit }: { src: string; fit: "cover" | "contain" }) {
+// The FUS face sits high in the wide frame. On the tall card, keep that face in the upper third.
+function coverPosition(title: string): string {
+  if (/fus/i.test(title)) return "object-[center_18%]";
+  return "object-center";
+}
+
+function BleedCover({ src, fit, position }: { src: string; fit: "cover" | "contain"; position: string }) {
   if (fit === "cover") {
-    return <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover" />;
+    return <img src={src} alt="" className={`absolute inset-0 h-full w-full object-cover ${position}`} />;
   }
   return (
     <>

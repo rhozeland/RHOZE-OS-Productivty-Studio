@@ -1,6 +1,6 @@
 /**
- * RhozeOS home, under the depth-dive. Part 2 of Rhozeland:
- * the live project OS for Toronto and the GTA.
+ * RhozeOS home, under the depth-dive.
+ * The live project OS for Toronto and the GTA.
  */
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -22,8 +22,8 @@ function halo(id: string) {
 }
 
 const PINS = [
-  // Rhozeland is the Toronto creative house. The pin does not call it a studio.
-  { name: "Rhozeland", note: "Creative house", x: "47%", y: "58%", href: "https://www.rhozeland.com", external: true },
+  // Rhozeland is the Toronto content house. The pin does not call it a studio.
+  { name: "Rhozeland", note: "Content house", x: "47%", y: "58%", href: "https://www.rhozeland.com", external: true },
   { name: "Server Incognito", note: "Vector Festival", x: "34%", y: "50%", href: "/project/server-incognito", external: false },
   { name: "Cozal", note: "Toronto", x: "56%", y: "46%", href: "/project/cozal", external: false },
   { name: "Solstalgia Mall", note: "Produced here", x: "63%", y: "62%", href: "/project/solstalgia-mall", external: false },

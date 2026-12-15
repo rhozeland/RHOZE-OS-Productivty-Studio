@@ -18,7 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatCad } from "@/lib/backer-format";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
 import { SelectPill } from "@/components/motion/Tactile";
-import { displayTitle, isBlockedPublicCopy } from "@/lib/public-showcase";
+import { displayTitle, isBlockedPublicCopy, publicHouseLine } from "@/lib/public-showcase";
 import { formatDeadline, progressPercent, shownRaised, type PitchOffer } from "@/lib/pitch-intake";
 import { useManageablePitches } from "@/hooks/useManageablePitches";
 import { closeDuePitches, listLivePitches, listProgress, type PitchRow } from "@/lib/pitch-db";
@@ -136,13 +136,16 @@ const ChipRow = ({ keys }: { keys: OpenToKey[] }) =>
     </div>
   );
 
-/** Cozal's card uses Holy Water or Sefra only. Cover fills the frame; the crop keeps the title in the art. */
+/** Cozal's card uses Holy Water or Sefra only. FUS keeps the face in the upper third of the frame. */
 function cardArt(pitch: ArtistPitch): { src: string | null; position: string } {
   if (/cozal/i.test(pitch.title)) {
     const src = pitch.cover && /holy-water|sefra/.test(pitch.cover) ? pitch.cover : "/projects/cozal/holy-water.jpg";
     return { src, position: "object-cover object-bottom" };
   }
-  return { src: pitch.cover, position: "object-cover" };
+  if (/fus/i.test(pitch.title)) {
+    return { src: pitch.cover || "/projects/fus/fus-card.jpg", position: "object-cover object-[center_18%]" };
+  }
+  return { src: pitch.cover, position: "object-cover object-center" };
 }
 
 const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boolean }) => {
@@ -157,7 +160,7 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
   const pct = pitch.goalCad > 0 ? progressPercent(raised, pitch.goalCad) : 0;
   const deadline = formatDeadline(pitch.offer.deadline);
   const tiers = pitch.offer.rewards.slice(0, 2);
-  const line = (pitch.offer.note || "").replace(/\s+/g, " ").trim();
+  const line = publicHouseLine((pitch.offer.note || "").replace(/\s+/g, " ").trim());
 
   return (
     <li className="flex min-w-0 flex-col">
