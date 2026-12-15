@@ -49,7 +49,6 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
   const quote = useSolCadQuote();
   const { connected, publicKey } = useWallet();
   const { setVisible } = useWalletModal();
-  const [search] = useSearchParams();
   const [pledgeOpen, setPledgeOpen] = useState(openPledge);
   const [supportOpen, setSupportOpen] = useState(false);
   const [walletPhase, setWalletPhase] = useState<WalletPhase>(connected ? "connected" : "disconnected");
@@ -122,11 +121,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
         <p className="font-display text-4xl tabular-nums">{formatCad(pitch.goal_cad)}</p>
         <div className="mt-4"><PitchProgress raised={raised} goal={pitch.goal_cad} /></div>
         <p className="mt-3 text-sm text-muted-foreground">If the goal isn't met, you're fully refunded.</p>
-        {search.get("pledged") === "1" && (
-          <p role="status" className="mt-3 rounded-2xl bg-muted px-4 py-3 text-sm">
-            You're back from checkout. This shows as paid when Square confirms the charge. If the goal isn't met, you're fully refunded.
-          </p>
-        )}
+        <PledgeReturnNote />
         <div className="mt-6"><MilestoneBar milestones={phaseItems} /></div>
         <div className="mt-6 flex flex-wrap gap-2">
           {!own && <Button type="button" className="rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>}
@@ -277,6 +272,16 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
     </BackerShell>
   );
 };
+
+function PledgeReturnNote() {
+  const [search] = useSearchParams();
+  if (search.get("pledged") !== "1") return null;
+  return (
+    <p role="status" className="mt-3 rounded-2xl bg-muted px-4 py-3 text-sm">
+      You're back from checkout. This shows as paid when Square confirms the charge. If the goal isn't met, you're fully refunded.
+    </p>
+  );
+}
 
 function BackingLists({ pitchId }: { pitchId: string }) {
   const queryClient = useQueryClient();

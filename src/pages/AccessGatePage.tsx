@@ -527,27 +527,26 @@ const AccessGatePage = () => {
           </p>
         </section>
 
-        <footer className="pt-8 border-t border-black/5 text-center space-y-3">
-          <p className="text-[11px] text-zinc-500/70">
-            Looking for the label, press, or bookings?{" "}
-            <a
-              href="https://www.rhozeland.com"
-              target="_blank"
-              rel="noreferrer"
-              className="text-zinc-900 underline underline-offset-4 decoration-rose-400/60 hover:decoration-rose-500 transition-colors"
-            >
-              Visit rhozeland.com →
-            </a>
-          </p>
-          <div className="flex justify-center text-zinc-600">
-            <LegalLinks />
-          </div>
-          <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-900/40">Rhoze · by Rhozeland</p>
-          <p className="text-[10px] text-zinc-500/40">Built quietly. Shipping soon.</p>
-        </footer>
+        <GateFooter />
       </div>
     </div>
   );
 };
+
+function GateFooter() {
+  return (
+    <footer className="pt-8 border-t border-black/5 text-center space-y-3">
+      <p className="text-[11px] text-zinc-500/70">
+        Looking for the label, press, or bookings?{" "}
+        <a href="https://www.rhozeland.com" target="_blank" rel="noreferrer" className="text-zinc-900 underline underline-offset-4 decoration-rose-400/60 hover:decoration-rose-500 transition-colors">
+          Visit rhozeland.com →
+        </a>
+      </p>
+      <div className="flex justify-center text-zinc-600"><LegalLinks /></div>
+      <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-900/40">Rhoze · by Rhozeland</p>
+      <p className="text-[10px] text-zinc-500/40">Built quietly. Shipping soon.</p>
+    </footer>
+  );
+}
 
 export default AccessGatePage;

@@ -628,39 +628,71 @@ function shortBio(value: string | null | undefined): string | null {
   return text.length > 140 ? `${text.slice(0, 137).trim()}...` : text;
 }
 
+type PersonProfile = {
+  user_id: string;
+  display_name: string | null;
+  username: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  headline: string | null;
+  primary_role: string | null;
+};
+
+function firstText(values: Array<string | null | undefined>, fallback: string): string {
+  for (const value of values) {
+    if (value && value.trim()) return value;
+  }
+  return fallback;
+}
+
+function samePerson(member: { user_id: string | null; display_name: string }, creatorId: string, creatorName: string): boolean {
+  if (member.user_id === creatorId) return true;
+  return member.display_name.trim().toLowerCase() === creatorName.trim().toLowerCase();
+}
+
+async function profilesFor(ids: string[]): Promise<Map<string, PersonProfile>> {
+  if (ids.length === 0) return new Map();
+  const { data } = await supabase.from("profiles").select("user_id, display_name, username, avatar_url, bio, headline, primary_role").in("user_id", ids);
+  return new Map((data ?? []).map((profile) => [profile.user_id, profile]));
+}
+
+function creatorPerson(pitch: PitchRow, members: { user_id: string | null; role: string }[], creator: PersonProfile | undefined, creatorName: string): FlowPerson {
+  const teamRole = members.find((member) => member.user_id === pitch.creator_id)?.role;
+  return {
+    key: `creator-${pitch.creator_id}`,
+    userId: pitch.creator_id,
+    name: creatorName,
+    role: firstText([creator?.primary_role, teamRole], "Creator"),
+    bio: shortBio(firstText([creator?.bio, creator?.headline], "")),
+    avatar: creator?.avatar_url ?? null,
+    href: creator ? `/profiles/${pitch.creator_id}` : null,
+  };
+}
+
+function teammatePerson(member: { id: string; user_id: string | null; display_name: string; role: string }, profile: PersonProfile | undefined): FlowPerson {
+  return {
+    key: member.id,
+    userId: member.user_id || "",
+    name: firstText([profile?.display_name, profile?.username, member.display_name], "Team"),
+    role: firstText([member.role, profile?.primary_role], "Team"),
+    bio: shortBio(firstText([profile?.bio, profile?.headline], "")),
+    avatar: profile?.avatar_url ?? null,
+    href: profile && member.user_id ? `/profiles/${member.user_id}` : null,
+  };
+}
+
 /** Creator first, then teammates who are a different person. */
 export async function listFlowPeople(pitch: PitchRow): Promise<FlowPerson[]> {
   const members = await listMembers(pitch.id);
   const ids = [...new Set([pitch.creator_id, ...members.map((member) => member.user_id).filter((id): id is string => !!id)])];
-  const { data } = ids.length
-    ? await supabase.from("profiles").select("user_id, display_name, username, avatar_url, bio, headline, primary_role").in("user_id", ids)
-    : { data: [] };
-  const byId = new Map((data ?? []).map((profile) => [profile.user_id, profile]));
+  const byId = await profilesFor(ids);
   const creator = byId.get(pitch.creator_id);
-  const creatorName = creator?.display_name || creator?.username || pitch.creator_name || "Rhozeland";
-  const people: FlowPerson[] = [{
-    key: `creator-${pitch.creator_id}`,
-    userId: pitch.creator_id,
-    name: creatorName,
-    role: creator?.primary_role || members.find((member) => member.user_id === pitch.creator_id)?.role || "Creator",
-    bio: shortBio(creator?.bio || creator?.headline),
-    avatar: creator?.avatar_url ?? null,
-    href: creator ? `/profiles/${pitch.creator_id}` : null,
-  }];
+  const creatorName = firstText([creator?.display_name, creator?.username, pitch.creator_name], "Rhozeland");
+  const people = [creatorPerson(pitch, members, creator, creatorName)];
   for (const member of members) {
-    const samePerson = member.user_id === pitch.creator_id
-      || member.display_name.trim().toLowerCase() === creatorName.trim().toLowerCase();
-    if (samePerson) continue;
+    if (samePerson(member, pitch.creator_id, creatorName)) continue;
     const profile = member.user_id ? byId.get(member.user_id) : undefined;
-    people.push({
-      key: member.id,
-      userId: member.user_id || "",
-      name: profile?.display_name || profile?.username || member.display_name,
-      role: member.role || profile?.primary_role || "Team",
-      bio: shortBio(profile?.bio || profile?.headline),
-      avatar: profile?.avatar_url ?? null,
-      href: profile && member.user_id ? `/profiles/${member.user_id}` : null,
-    });
+    people.push(teammatePerson(member, profile));
   }
   return people;
 }

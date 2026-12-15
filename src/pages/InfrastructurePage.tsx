@@ -281,16 +281,20 @@ const InfrastructurePage = () => {
         </div>
       </section>
 
-      <footer className="border-t border-border py-8 text-center text-xs text-muted-foreground">
-        <Link to="/" className="hover:text-foreground transition-colors">
-          ← Back to Rhozeland
-        </Link>
-        <div className="mt-3 flex justify-center">
-          <LegalLinks />
-        </div>
-      </footer>
+      <InfraFooter />
     </div>
   );
 };
+
+function InfraFooter() {
+  return (
+    <footer className="border-t border-border py-8 text-center text-xs text-muted-foreground">
+      <Link to="/" className="hover:text-foreground transition-colors">← Back to Rhozeland</Link>
+      <div className="mt-3 flex justify-center">
+        <LegalLinks />
+      </div>
+    </footer>
+  );
+}
 
 export default InfrastructurePage;

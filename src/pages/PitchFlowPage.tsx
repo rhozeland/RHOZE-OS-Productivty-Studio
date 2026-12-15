@@ -736,40 +736,9 @@ function PeopleFace({
       <div data-panel-scroll className="relative h-full overflow-y-auto px-4 pb-8 pt-16" {...swipe}>
         <div className="space-y-3">
           {people.length === 0 && <p className="rounded-[24px] bg-white/75 p-5 text-sm font-light ring-1 ring-white">No people listed yet.</p>}
-          {people.map((person, index) => {
-            const count = person.userId ? counts?.get(person.userId) ?? 0 : 0;
-            const on = !!person.userId && !!followed?.has(person.userId);
-            const bio = person.bio || (index === 0 ? line : person.name === "Rhozeland" ? "The Toronto creative house." : "");
-            return (
-              <article key={person.key} className="rounded-[24px] bg-white/75 p-4 shadow-sm ring-1 ring-white backdrop-blur-xl">
-                <div className="flex items-start gap-3">
-                  <Avatar person={person} name={person.name} large />
-                  <div className="min-w-0 flex-1">
-                    {person.href ? (
-                      <Link to={person.href} className="text-base font-medium underline-offset-4 hover:underline" onPointerDown={(event) => event.stopPropagation()}>{person.name}</Link>
-                    ) : (
-                      <p className="text-base font-medium">{person.name}</p>
-                    )}
-                    <p className="text-xs uppercase tracking-[0.14em] text-[#231F20]/50">{person.role}</p>
-                    {bio && <p className="mt-2 text-sm font-light leading-relaxed">{bio}</p>}
-                    <div className="mt-3 flex items-center gap-3">
-                      {person.userId && (
-                        <button
-                          type="button"
-                          onPointerDown={(event) => event.stopPropagation()}
-                          onClick={(event) => { event.stopPropagation(); onFollow(person.userId); }}
-                          className="h-9 rounded-full bg-[#231F20] px-3 text-xs font-medium text-white"
-                        >
-                          {on ? "Following" : "Follow"}
-                        </button>
-                      )}
-                      <span className="text-xs tabular-nums text-[#231F20]/55">{count} followers</span>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+          {people.map((person, index) => (
+            <PersonCard key={person.key} person={person} index={index} line={line} counts={counts} followed={followed} onFollow={onFollow} />
+          ))}
           <a href="https://www.rhozeland.com" className="block rounded-[24px] bg-white/75 p-4 shadow-sm ring-1 ring-white backdrop-blur-xl" onPointerDown={(event) => event.stopPropagation()}>
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Creative house</p>
             <p className="mt-1 text-base font-medium">Made with Rhozeland</p>
@@ -778,6 +747,50 @@ function PeopleFace({
         </div>
       </div>
     </div>
+  );
+}
+
+function PersonCard({
+  person, index, line, counts, followed, onFollow,
+}: {
+  person: FlowPerson;
+  index: number;
+  line: string;
+  counts: Map<string, number> | undefined;
+  followed: Set<string> | undefined;
+  onFollow: (id: string) => void;
+}) {
+  const count = person.userId ? counts?.get(person.userId) ?? 0 : 0;
+  const following = !!person.userId && !!followed?.has(person.userId);
+  const bio = person.bio || (index === 0 ? line : person.name === "Rhozeland" ? "The Toronto creative house." : "");
+  return (
+    <article className="rounded-[24px] bg-white/75 p-4 shadow-sm ring-1 ring-white backdrop-blur-xl">
+      <div className="flex items-start gap-3">
+        <Avatar person={person} name={person.name} large />
+        <div className="min-w-0 flex-1">
+          {person.href ? (
+            <Link to={person.href} className="text-base font-medium underline-offset-4 hover:underline" onPointerDown={(event) => event.stopPropagation()}>{person.name}</Link>
+          ) : (
+            <p className="text-base font-medium">{person.name}</p>
+          )}
+          <p className="text-xs uppercase tracking-[0.14em] text-[#231F20]/50">{person.role}</p>
+          {bio && <p className="mt-2 text-sm font-light leading-relaxed">{bio}</p>}
+          <div className="mt-3 flex items-center gap-3">
+            {person.userId && (
+              <button
+                type="button"
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => { event.stopPropagation(); onFollow(person.userId); }}
+                className="h-9 rounded-full bg-[#231F20] px-3 text-xs font-medium text-white"
+              >
+                {following ? "Following" : "Follow"}
+              </button>
+            )}
+            <span className="text-xs tabular-nums text-[#231F20]/55">{count} followers</span>
+          </div>
+        </div>
+      </div>
+    </article>
   );
 }
 
