@@ -76,7 +76,6 @@ const AuthPage = () => {
 
         if (data.session) {
           toast.success("Account created. You can also continue to rhozeland.com.");
-          setRhozelandOffer(true);
           return;
         }
 
@@ -112,7 +111,6 @@ const AuthPage = () => {
       }
 
       toast.success("Signed in with Google.");
-      setRhozelandOffer(true);
     } catch (error: any) {
       toast.error(error.message || "Google sign-in failed");
     } finally {

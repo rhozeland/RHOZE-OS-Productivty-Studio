@@ -161,7 +161,7 @@ function pushStat(stat: string, source: string, open: SourcedNumber[], gated: So
   if (/livestream recorded/i.test(stat)) return;
   const row = sourced({ stat, source });
   if (!row.label) return;
-  if (isSecretLine(stat)) gated.push(row);
+  if (isSecretLine({ text: stat })) gated.push(row);
   else open.push(row);
 }
 
