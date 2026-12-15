@@ -316,7 +316,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
             dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
             dragElastic={0.35}
             onDragEnd={onDragEnd}
-            className="relative mx-auto h-full max-w-[460px] cursor-grab overflow-hidden rounded-[28px] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.45)] ring-1 ring-white active:cursor-grabbing"
+            className="relative mx-auto h-full max-w-[640px] cursor-grab overflow-hidden rounded-[28px] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.45)] ring-1 ring-white active:cursor-grabbing"
           >
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div
