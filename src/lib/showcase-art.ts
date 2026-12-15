@@ -66,11 +66,12 @@ const ART: Record<string, ArtRow> = {
   "server-incognito": {
     oneLiner: "A website that only exists when the connection drops. Shown at Vector Festival 2025, InterAccess, Toronto.",
     place: "Vector Festival, Toronto",
-    image: "/projects/server-incognito/cover.jpg",
+    image: "/projects/server-incognito/si-still-01.jpg",
     imageNote: "Press photo by Liam Mackenzie Photography.",
     gallery: [
-      { src: "/projects/server-incognito/cover.jpg", caption: "Installation still" },
-      { src: "/projects/server-incognito/loop.gif", caption: "Installation loop" },
+      { src: "/projects/server-incognito/si-still-01.jpg", caption: "Window gallery at InterAccess" },
+      { src: "/projects/server-incognito/si-still-02.jpg", caption: "The screen in the window" },
+      { src: "/projects/server-incognito/si-still-06.jpg", caption: "Prints on the glass" },
     ],
     releases: [],
   },
