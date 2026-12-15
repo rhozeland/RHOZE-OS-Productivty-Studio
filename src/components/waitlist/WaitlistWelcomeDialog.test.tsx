@@ -1,0 +1,79 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import WaitlistWelcomeDialog from "@/components/waitlist/WaitlistWelcomeDialog";
+import { WAITLIST_WELCOME_KEY } from "@/lib/waitlist";
+
+const mocks = vi.hoisted(() => ({
+  auth: { user: null as { id: string } | null, loading: false },
+  insert: vi.fn(),
+  from: vi.fn(),
+}));
+
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => mocks.auth }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: mocks.from } }));
+
+describe("WaitlistWelcomeDialog", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    mocks.auth = { user: null, loading: false };
+    mocks.insert.mockReset();
+    mocks.insert.mockResolvedValue({ error: null });
+    mocks.from.mockReset();
+    mocks.from.mockReturnValue({ insert: mocks.insert });
+  });
+
+  it("opens for a first-time guest and explains the app's three main actions", async () => {
+    render(<WaitlistWelcomeDialog />);
+
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Good ideas grow with people behind them." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Pitch your idea" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Back work you believe in" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Stay close to the process" })).toBeInTheDocument();
+  });
+
+  it("stays closed after a visitor has already dismissed it", async () => {
+    window.localStorage.setItem(WAITLIST_WELCOME_KEY, "dismissed");
+    render(<WaitlistWelcomeDialog />);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(mocks.from).not.toHaveBeenCalled();
+  });
+
+  it("stays closed for signed-in members", async () => {
+    mocks.auth.user = { id: "member-id" };
+    render(<WaitlistWelcomeDialog />);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("remembers when a guest chooses to explore first", async () => {
+    render(<WaitlistWelcomeDialog />);
+    fireEvent.click(await screen.findByRole("button", { name: "Explore first" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(window.localStorage.getItem(WAITLIST_WELCOME_KEY)).toBe("dismissed");
+  });
+
+  it("stores a normalized email and shows the success state", async () => {
+    render(<WaitlistWelcomeDialog />);
+    fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: " Person@Example.com " } });
+    fireEvent.click(screen.getByRole("button", { name: "Join the waitlist" }));
+
+    expect(await screen.findByRole("heading", { name: "You’re on the list." })).toBeInTheDocument();
+    expect(mocks.insert).toHaveBeenCalledWith({ email: "person@example.com" });
+    expect(window.localStorage.getItem(WAITLIST_WELCOME_KEY)).toBe("joined");
+    expect(screen.getByText(/person@example.com/)).toBeInTheDocument();
+  });
+
+  it("keeps the dialog open with an inline error when signup fails", async () => {
+    mocks.insert.mockResolvedValue({ error: { code: "42501", message: "Not allowed" } });
+    render(<WaitlistWelcomeDialog />);
+    fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: "person@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Join the waitlist" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't add that email. Try again.");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(window.localStorage.getItem(WAITLIST_WELCOME_KEY)).toBeNull();
+  });
+});

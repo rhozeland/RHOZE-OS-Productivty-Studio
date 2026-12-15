@@ -1,0 +1,48 @@
+import { supabase } from "@/integrations/supabase/client";
+
+export type WaitStatus = "idle" | "busy" | "done" | "error";
+export type WaitlistWelcomeState = "dismissed" | "joined";
+
+export const WAITLIST_WELCOME_KEY = "rhozeos.waitlist-welcome.v1";
+export const WAITLIST_SUCCESS_NOTE = "You're on the list. We'll write when the prototype opens further.";
+
+const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+
+function duplicateWaitlist(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  if (error.code === "23505") return true;
+  return `${error.code ?? ""} ${error.message ?? ""}`.toLowerCase().includes("duplicate");
+}
+
+export async function saveWaitlist(email: string): Promise<{ status: WaitStatus; note: string }> {
+  const clean = email.trim().toLowerCase();
+  if (clean.length < 5 || clean.length > 254 || !EMAIL_RE.test(clean)) {
+    return { status: "error", note: "Enter a valid email." };
+  }
+
+  try {
+    const { error } = await supabase.from("waitlist").insert({ email: clean });
+    if (error && !duplicateWaitlist(error)) {
+      return { status: "error", note: "We couldn't add that email. Try again." };
+    }
+    return { status: "done", note: WAITLIST_SUCCESS_NOTE };
+  } catch {
+    return { status: "error", note: "We couldn't add that email. Try again." };
+  }
+}
+
+export function hasSeenWaitlistWelcome(): boolean {
+  try {
+    return window.localStorage.getItem(WAITLIST_WELCOME_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function rememberWaitlistWelcome(state: WaitlistWelcomeState): void {
+  try {
+    window.localStorage.setItem(WAITLIST_WELCOME_KEY, state);
+  } catch {
+    // The welcome can still be dismissed for this visit when storage is unavailable.
+  }
+}

@@ -9,3 +9,4 @@
 - Launch Helper rules (ticker, mint check, pricing states, the `linked_token_*` patch) live in `src/lib/launch-helper.ts`; user-facing copy there names no third-party launch brand, only "Launch on Solana".
 - Interface motion uses the one `spring` exported from `src/lib/motion.ts`; no per-component stiffness/damping values, so every surface moves alike.
 - Canvas surfaces (SmartBoard detail, release canvas, project board) share `src/components/canvas/{PillToolbar,SelectionFrame,CanvasInspector}.tsx`, the `.rz-canvas` / `.rz-liquid` / `.rz-sel` styles in `src/index.css` and the math in `src/lib/canvas-geometry.ts`: drags and resizes move the DOM node directly and write state/database once on release.
+- Waitlist writes and first-visit welcome persistence live in `src/lib/waitlist.ts`: all waitlist forms share email validation, duplicate handling and the one browser-storage key so a dismissed or completed welcome stays closed.
