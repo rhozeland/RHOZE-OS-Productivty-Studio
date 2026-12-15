@@ -96,10 +96,15 @@ Deno.serve(async (req) => {
   }
 });
 
+function originAllowed(origin: string): boolean {
+  if (/^https:\/\/[a-z0-9.-]+$/i.test(origin)) return true;
+  if (origin.startsWith("http://localhost")) return true;
+  if (origin.startsWith("http://127.0.0.1")) return true;
+  return false;
+}
+
 function publicOrigin(req: Request): string {
   const origin = req.headers.get("origin") ?? "";
-  if (/^https:\/\/[a-z0-9.-]+$/i.test(origin) || origin.startsWith("http://localhost") || origin.startsWith("http://127.0.0.1")) {
-    return origin.replace(/\/$/, "");
-  }
-  return "https://rhozeland.lovable.app";
+  if (!originAllowed(origin)) return "https://rhozeland.lovable.app";
+  return origin.replace(/\/$/, "");
 }

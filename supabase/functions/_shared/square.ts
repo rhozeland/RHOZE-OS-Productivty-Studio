@@ -38,15 +38,24 @@ export async function squarePost(path: string, body: unknown): Promise<Record<st
 
 export function cadCents(amountCad: number): number {
   const cents = Math.round(amountCad * 100);
-  if (!Number.isFinite(cents) || cents < 100) throw new Error("Enter at least 1 CAD.");
+  if (!Number.isFinite(cents)) throw new Error("Enter at least 1 CAD.");
+  if (cents < 100) throw new Error("Enter at least 1 CAD.");
   return cents;
+}
+
+function webhookReady(key: string, url: string, header: string | null): boolean {
+  if (!key) return false;
+  if (!url) return false;
+  if (!header) return false;
+  return true;
 }
 
 /** Square signs notification URL + raw body. */
 export async function squareWebhookOk(rawBody: string, header: string | null): Promise<boolean> {
   const key = Deno.env.get("SQUARE_WEBHOOK_SIGNATURE_KEY")?.trim() ?? "";
   const url = Deno.env.get("SQUARE_WEBHOOK_URL")?.trim() ?? "";
-  if (!key || !url || !header) return false;
+  if (!webhookReady(key, url, header)) return false;
+  if (!header) return false;
   const cryptoKey = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(key),
