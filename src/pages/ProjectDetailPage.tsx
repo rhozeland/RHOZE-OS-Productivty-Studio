@@ -316,7 +316,7 @@ const ProjectDetailPage = () => {
     },
     onSuccess: (boardId) => {
       queryClient.invalidateQueries({ queryKey: ["project-smartboards", id] });
-      toast.success("SmartBoard created");
+      toast.success("Board created");
       navigate(`/smartboards/${boardId}?from=project:${id}`, {
         state: { backTo: `/projects/${id}`, backLabel: "Back to project" },
       });
@@ -368,7 +368,7 @@ const ProjectDetailPage = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["project-smartboards", id] });
-      toast.success("SmartBoard removed");
+      toast.success("Board removed");
     },
   });
 

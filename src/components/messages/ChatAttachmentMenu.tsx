@@ -377,7 +377,7 @@ const ChatAttachmentMenu = ({ onSendMessage, onSendQuote, disabled }: ChatAttach
                 <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0" onClick={() => setView("menu")}>
                   <span className="text-lg">←</span>
                 </Button>
-                <p className="text-sm font-medium text-foreground">Share SmartBoard</p>
+                <p className="text-sm font-medium text-foreground">Share a board</p>
               </div>
               <div className="p-2">
                 <div className="relative mb-2">

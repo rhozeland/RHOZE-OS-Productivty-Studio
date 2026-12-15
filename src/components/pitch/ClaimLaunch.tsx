@@ -8,7 +8,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import { formatCad } from "@/lib/backer-format";
-import { CadSolLine } from "@/components/trust/LiveRate";
 import {
   loadRhozelandRecord,
   mergeHandoff,
@@ -83,11 +82,6 @@ const ClaimLaunch = ({ draft }: { draft: HandoffDraft }) => {
             <Row label="Creator" value={view.creator} />
             <Row label="Pitch" value={view.pitch} />
             <Row label="Goal" value={view.goalCad != null ? formatCad(view.goalCad) : null} />
-            {view.goalCad != null && view.goalCad > 0 && (
-              <div className="border-t border-[#231F20]/10 py-3">
-                <CadSolLine amountCad={view.goalCad} />
-              </div>
-            )}
             <Row label="Slug" value={view.slug} />
           </dl>
           <button

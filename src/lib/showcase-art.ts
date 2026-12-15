@@ -64,10 +64,10 @@ const ART: Record<string, ArtRow> = {
     releases: [],
   },
   "server-incognito": {
-    oneLiner: "",
+    oneLiner: "A website that only exists when the connection drops. Shown at Vector Festival 2025, InterAccess, Toronto.",
     place: "Vector Festival, Toronto",
     image: "/projects/server-incognito/cover.jpg",
-    imageNote: "Still from the Server Incognito installation.",
+    imageNote: "Press photo by Liam Mackenzie Photography.",
     gallery: [
       { src: "/projects/server-incognito/cover.jpg", caption: "Installation still" },
       { src: "/projects/server-incognito/loop.gif", caption: "Installation loop" },

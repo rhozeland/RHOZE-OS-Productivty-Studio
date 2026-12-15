@@ -1,7 +1,7 @@
 /**
  * Full-bleed cover card: art fills the card, a dark scrim keeps the text
  * white and readable. Falls back to a strong brand-palette gradient, never
- * a pale wash. Used by the Pitch Room, the backer feed and SmartBoards.
+ * a pale wash. Used by the Pitch Room and the backer feed.
  */
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
@@ -85,7 +85,7 @@ const CoverCard = ({ id, to, cover, label, index = 0, wide, className, proof, ch
   };
 
   return (
-    <div className="relative h-full [perspective:1200px]">
+    <div className="relative [perspective:1200px]">
     <CoverGlow />
     <MotionLink
       to={to}

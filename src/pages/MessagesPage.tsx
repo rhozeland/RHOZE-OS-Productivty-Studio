@@ -657,7 +657,7 @@ const AuthenticatedMessagesPage = ({ user }: { user: NonNullable<ReturnType<type
                     const richLabel = (c: string): string | null => {
                       if (!c) return null;
                       if (c.startsWith("[FILE:")) return "📎 Attachment";
-                      if (c.startsWith("[SMARTBOARD:")) return "🗂 SmartBoard";
+                      if (c.startsWith("[SMARTBOARD:")) return "Board";
                       if (c.startsWith("[PROFILE:")) return "👤 Creator card";
                       if (c.startsWith("[LISTING:")) return "🛍 Listing";
                       if (c.startsWith("[LINK:")) return "🔗 Link";

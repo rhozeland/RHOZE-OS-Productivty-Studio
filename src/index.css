@@ -490,21 +490,23 @@
 .rz-desk details { border-color: var(--rz-hairline); background: hsl(var(--glass)); }
 .rz-desk details .rz-desk-empty { border: 0; box-shadow: none; background: transparent; padding: 20px 8px; }
 .rz-desk .rz-desk-credit { font-size: 10px; letter-spacing: 0; }
-.rz-desk .rz-room-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+/* Cards start at the top of each cell so action buttons stay under their own card. */
+.rz-desk .rz-room-grid { display: grid; gap: 20px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.rz-desk .rz-room-grid > li { min-width: 0; }
 .rz-desk .rz-room-band { height: 72px; border-radius: 18px; overflow: hidden; }
 .rz-desk .rz-room-chip { font-size: 10px; font-weight: 500; line-height: 1.6; letter-spacing: .06em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); }
 .rz-desk .rz-room-pill { font-size: 12px; font-weight: 500; padding: 7px 14px; border: 1px solid hsl(var(--border)); background: hsl(var(--glass)); color: hsl(var(--muted-foreground)); }
 .rz-desk .rz-room-pill-on { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); border-color: transparent; }
 
-/* Cover cards (Pitch Room, backer feed, SmartBoards): full-bleed art, dark scrim, white type. */
+/* Cover cards: full-bleed art, a dark scrim, and white type that stays readable. */
 .rz-cover-card { position: relative; display: block; overflow: hidden; border-radius: 24px; aspect-ratio: 4 / 5; isolation: isolate; box-shadow: var(--shadow-soft); color: #fff; background: hsl(var(--brand-ink)); }
 .rz-cover-card--wide { aspect-ratio: 16 / 11; }
 .rz-cover-card > .rz-cover-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .9s cubic-bezier(.2,.8,.2,1); }
 .rz-cover-card:hover > .rz-cover-art, .rz-cover-card:focus-visible > .rz-cover-art { transform: scale(1.06); }
-.rz-cover-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, hsl(345 6% 13% / 0) 30%, hsl(345 6% 13% / .55) 62%, hsl(345 6% 13% / .92) 100%); }
-.rz-cover-card .rz-cover-body { position: absolute; inset: auto 0 0 0; padding: 22px; }
-.rz-cover-card .rz-cover-meta { font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: hsl(0 0% 100% / .78); }
-.rz-cover-card .rz-cover-sub { color: hsl(0 0% 100% / .82); }
+.rz-cover-card::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, hsl(345 6% 13% / 0) 0%, hsl(345 6% 13% / .42) 32%, hsl(345 6% 13% / .82) 62%, hsl(345 6% 13% / .96) 100%); }
+.rz-cover-card .rz-cover-body { position: absolute; inset: auto 0 0 0; padding: 22px; color: #fff; text-shadow: 0 1px 10px hsl(345 6% 13% / .7); }
+.rz-cover-card .rz-cover-meta { font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: #fff; }
+.rz-cover-card .rz-cover-sub { color: #fff; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .rz-cover-card .rz-cover-chip { font-size: 10px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; background: hsl(0 0% 100% / .16); border: 1px solid hsl(0 0% 100% / .3); backdrop-filter: blur(8px); }
 
 @keyframes rz-desk-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }

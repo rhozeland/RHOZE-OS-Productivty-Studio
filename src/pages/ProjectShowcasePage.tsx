@@ -79,7 +79,7 @@ const ProjectShowcasePage = () => {
           </Link>
         </section>
 
-        {project.hasToken && (
+        {project.hasToken && project.id !== "server-incognito" && (
           <details className="mt-10 max-w-3xl">
             <summary className="cursor-pointer text-xs text-[#231F20]/55">Proof</summary>
             <p className="mt-3 text-xs font-light text-[#231F20]/60">On-chain proof</p>
@@ -118,9 +118,16 @@ const ProjectShowcasePage = () => {
         )}
 
         {project.facts.length > 0 && (
-          <ul className="mt-8 space-y-2 text-sm font-light text-[#231F20]/70">
-            {project.facts.map((fact) => <li key={fact}>{fact}</li>)}
-          </ul>
+          <section className="mt-8">
+            {project.id === "server-incognito" && <h2 className="text-lg font-medium">Proof</h2>}
+            <ul className="mt-3 space-y-2 text-sm font-light text-[#231F20]/70">
+              {project.facts.map((fact) => <li key={fact}>{fact}</li>)}
+            </ul>
+            {/* On-chain stays a quiet link. It is not the story of the work. */}
+            {project.id === "server-incognito" && project.solscan && (
+              <a className="mt-4 inline-flex text-xs text-[#231F20]/45 underline" href={project.solscan} target="_blank" rel="noreferrer">On-chain record</a>
+            )}
+          </section>
         )}
       </div>
     </article>

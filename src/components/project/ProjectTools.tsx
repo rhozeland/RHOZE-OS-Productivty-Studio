@@ -37,7 +37,7 @@ const ProjectTools = ({
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2">
           <Palette className="h-4 w-4 text-primary" />
-          <h4 className="font-display text-sm font-semibold">SmartBoards</h4>
+          <h4 className="font-display text-sm font-semibold">Boards</h4>
           <span className="text-[10px] text-muted-foreground">· {capLabel}</span>
         </div>
         {onCreateSmartboard && (
@@ -90,7 +90,7 @@ const ProjectTools = ({
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
-          Pin a SmartBoard to give the team something visual to riff on.
+          Pin a board to give the team something visual to riff on.
         </p>
       )}
     </section>

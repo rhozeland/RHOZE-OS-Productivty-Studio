@@ -1,5 +1,5 @@
 /**
- * SmartBoards index. Public boards are open to everyone; signed-in people
+ * Boards index. Public boards are open to everyone; signed-in people
  * also see their own. Creating a board needs an account.
  */
 import { useEffect } from "react";
@@ -22,10 +22,10 @@ const Grid = ({ boards, mine, view }: { boards: any[]; mine?: boolean; view: Lis
     {boards.map((board, index) => (
       <motion.li key={board.id} layout layoutId={`smartboard-card-${board.id}`} transition={spring}>
         <CoverCard
-          id={board.id} to={`/smartboards/${board.id}`} cover={board.background_url} label={`Open SmartBoard: ${board.title}`} index={index} wide
+          id={board.id} to={`/smartboards/${board.id}`} cover={board.background_url} label={`Open board: ${board.title}`} index={index} wide
           className={view === "list" ? "!aspect-auto h-28 sm:h-32" : undefined}
         >
-          <p className="rz-cover-meta">{mine ? (board.is_public ? "Public" : "Private") : "SmartBoard"}</p>
+          <p className="rz-cover-meta">{mine ? (board.is_public ? "Public" : "Private") : "Board"}</p>
           <h3 className="mt-1 text-2xl leading-tight">{board.title}</h3>
           {board.description && <p className="rz-cover-sub mt-1 line-clamp-2 text-sm">{board.description}</p>}
         </CoverCard>
@@ -35,7 +35,7 @@ const Grid = ({ boards, mine, view }: { boards: any[]; mine?: boolean; view: Lis
 );
 
 const Skeleton = () => (
-  <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading SmartBoards">
+  <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading boards">
     {[0, 1, 2].map((item) => <li key={item} className="aspect-[16/11] animate-pulse rounded-3xl bg-muted" />)}
   </ul>
 );
@@ -53,7 +53,7 @@ const SmartboardsPage = () => {
     return params;
   }, { replace: true });
 
-  useEffect(() => { document.title = "SmartBoards · Rhozeland"; }, []);
+  useEffect(() => { document.title = "Boards · Rhozeland"; }, []);
 
   const publicBoards = useQuery({
     queryKey: ["smartboards", "public"],
@@ -76,7 +76,7 @@ const SmartboardsPage = () => {
 
   const create = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.from("smartboards").insert({ title: "Untitled SmartBoard", user_id: user!.id }).select("id").single();
+      const { data, error } = await supabase.from("smartboards").insert({ title: "Untitled board", user_id: user!.id }).select("id").single();
       if (error) throw error;
       return data.id;
     },
@@ -86,24 +86,24 @@ const SmartboardsPage = () => {
     },
   });
 
-  const start = () => { if (requireAuth("Sign in to create a SmartBoard")) create.mutate(); };
+  const start = () => { if (requireAuth("Sign in to create a board")) create.mutate(); };
   const others = (publicBoards.data ?? []).filter((board) => board.user_id !== user?.id);
 
   return (
     <div className="mx-auto max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-4xl md:text-5xl">SmartBoards</h1>
+          <h1 className="text-4xl md:text-5xl">Boards</h1>
           <p className="mt-3 max-w-xl text-base text-muted-foreground">Mood boards that think — collect references, plan, and present.</p>
         </div>
         <div className="flex items-center gap-3">
           <ViewToggle value={view} onChange={setView} id="smartboards-view" />
           <Button type="button" className="rounded-full" onClick={start} disabled={create.isPending}>
-            <Plus className="h-4 w-4" /> New SmartBoard
+            <Plus className="h-4 w-4" /> New board
           </Button>
         </div>
       </div>
-      {create.isError && <p role="status" className="mt-3 text-sm text-muted-foreground">Your SmartBoard couldn’t be created. Please try again.</p>}
+      {create.isError && <p role="status" className="mt-3 text-sm text-muted-foreground">Your board could not be created. Please try again.</p>}
 
       {user && (
         <section className="mt-10">
@@ -111,7 +111,7 @@ const SmartboardsPage = () => {
           {myBoards.isLoading ? <Skeleton /> : myBoards.isError ? (
             <p className="mt-4 text-sm text-muted-foreground">Your boards couldn’t load. <button type="button" className="underline" onClick={() => myBoards.refetch()}>Retry</button></p>
           ) : (myBoards.data?.length ?? 0) === 0 ? (
-            <p className="mt-4 text-sm text-muted-foreground">You have no SmartBoards yet.</p>
+            <p className="mt-4 text-sm text-muted-foreground">You have no boards yet.</p>
           ) : <Grid boards={myBoards.data!} mine view={view} />}
         </section>
       )}
@@ -121,7 +121,7 @@ const SmartboardsPage = () => {
         {publicBoards.isLoading ? <Skeleton /> : publicBoards.isError ? (
           <p className="mt-4 text-sm text-muted-foreground">Public boards couldn’t load. <button type="button" className="underline" onClick={() => publicBoards.refetch()}>Retry</button></p>
         ) : others.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">No public SmartBoards yet.</p>
+          <p className="mt-4 text-sm text-muted-foreground">No public boards yet.</p>
         ) : <Grid boards={others} view={view} />}
       </section>
     </div>

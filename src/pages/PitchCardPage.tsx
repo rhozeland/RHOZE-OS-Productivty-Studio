@@ -1,16 +1,13 @@
 /**
  * Pitch card for a project that arrived from rhozeland.com.
  * The link is /pitch/:projectId. The CAD goal is the number on the card.
- * The public CoinGecko rate turns that goal into SOL. Backing happens on the desk.
  */
 import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
 import BackerShell from "@/components/backer/BackerShell";
-import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
 import { BackerDetails, BackerEmpty, BackerNotice, BackerNotFound, PitchSkeleton, isBusy, isProjectId, plainError } from "@/components/backer/BackerStates";
-import { CadSolLine } from "@/components/trust/LiveRate";
 import { Button } from "@/components/ui/button";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import QuickMessageDialog from "@/components/messages/QuickMessageDialog";
@@ -156,7 +153,7 @@ const PitchCardPage = () => {
   if (!project && !handoff) return <BackerShell><BackerNotFound /></BackerShell>;
 
   return (
-    <BackerShell hasPrice={hasGoal}>
+    <BackerShell>
       <p className="rz-desk-meta">Pitch · 01</p>
       <h1 className="mt-2 font-display text-4xl">Pitch</h1>
       <p className="mt-2 text-sm text-muted-foreground">
@@ -183,14 +180,9 @@ const PitchCardPage = () => {
               <p className="mt-1 text-3xl font-semibold tabular-nums">
                 {formatCad(goal)}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">CAD first. The SOL line uses the live CoinGecko rate.</p>
               <div className="mt-3">
                 <PitchProgress raised={raised} goal={goal} />
               </div>
-              <div className="mt-2">
-                <CadSolLine amountCad={goal} />
-              </div>
-              <CoinGeckoCredit className="mt-2" />
             </div>}
 
             <BackerOffer offer={offer} />

@@ -12,8 +12,8 @@ export const RHOZELAND_PITCH_ID = "55555555-5555-4555-8555-555555555555";
 export const SOLSTALGIA_PITCH_ID = "11111111-1111-4111-8111-111111111111";
 export const SERVER_PITCH_ID = "22222222-2222-4222-8222-222222222222";
 export const FUS_PITCH_ID = "66666666-6666-4666-8666-666666666666";
-/** Session photo with no baked-in title. Replaces the glass orb on the house card. */
-export const HOUSE_SESSION_PHOTO = "/projects/cozal/studio.jpg";
+/** Graded production still for the Rhozeland pitch. Not a booth photo. */
+export const HOUSE_SESSION_PHOTO = "/projects/rhozeland/production-still.jpg";
 
 export type TrackWork = {
   title: string;
