@@ -14,7 +14,7 @@ const MyPledgesPage = () => {
   return (
     <BackerShell>
       <h1 className="font-display text-4xl">My pledges</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Commitments you recorded. RhozeOS did not take a payment.</p>
+      <p className="mt-2 text-sm text-muted-foreground">A pledge shows as paid after Square confirms the charge. If the goal isn't met, you're fully refunded.</p>
       {pledges.isError && <p className="mt-4 text-sm text-destructive">Your pledges could not load.</p>}
       <ul className="mt-6 space-y-3">
         {(pledges.data ?? []).map((pledge) => (

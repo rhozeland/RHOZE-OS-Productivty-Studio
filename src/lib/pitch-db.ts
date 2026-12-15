@@ -5,8 +5,9 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { cadToSol, type SolCadQuote } from "@/lib/coingecko";
-import { COZAL_PACKAGES, COZAL_PITCH_ID, HOUSE_MILESTONES, HOUSE_PITCHES, HOUSE_SESSION_PHOTO, RHOZELAND_PITCH_ID } from "@/lib/pitch-demos";
-import { AGREEMENT_VERSION, type PitchStatus } from "@/lib/pitch-status";
+import { COZAL_MEDIA, COZAL_PACKAGES, COZAL_PITCH_ID, COZAL_TRACK, HOUSE_MILESTONES, HOUSE_PITCHES, HOUSE_SESSION_PHOTO, RHOZELAND_PITCH_ID, type Audience, type PitchMediaItem, type PressItem, type TrackWork } from "@/lib/pitch-demos";
+import { invokeEdge } from "@/lib/backer-api";
+import { AGREEMENT_V2, AGREEMENT_VERSION, type PitchStatus } from "@/lib/pitch-status";
 import { noteSavedPledge } from "@/lib/pitch-intake";
 
 type Query = {
@@ -220,8 +221,12 @@ export async function listLivePitches(): Promise<PitchRow[]> {
   return data.map((row) => pitchFrom(row, names));
 }
 
+const PITCH_REF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Square sends people back to /pitch/<slug>, so this accepts a slug or an id. */
 export async function getPitch(id: string): Promise<PitchRow | null> {
-  const { data, error } = await table("pitches").select(PITCH_COLUMNS).eq("id", id).maybeSingle();
+  const column = PITCH_REF.test(id) ? "id" : "slug";
+  const { data, error } = await table("pitches").select(PITCH_COLUMNS).eq(column, id).maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) return null;
   const names = await namesFor([String(data.creator_id)]);
@@ -251,8 +256,10 @@ export async function loadAgreement(): Promise<{ version: string; body: string }
 export async function loadAgreementVersion(version: string): Promise<{ version: string; body: string }> {
   const { data, error } = await table("agreement_versions").select("version, body_md").eq("version", version).maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data?.body_md) throw new Error("That agreement is not published yet.");
-  return { version: String(data.version), body: String(data.body_md) };
+  if (data?.body_md) return { version: String(data.version), body: String(data.body_md) };
+  // The sheet can show v2 before the SQL is applied. Checkout still requires the row.
+  if (version === AGREEMENT_VERSION) return { version: AGREEMENT_VERSION, body: AGREEMENT_V2 };
+  throw new Error("That agreement is not published yet.");
 }
 
 export type PitchWrite = {
@@ -795,6 +802,22 @@ export async function listSponsorRequests(pitchId: string): Promise<SponsorReque
   }
 }
 
+/** Opens Square checkout. The card is charged there, and the pledge stays pending until the webhook. */
+export async function startSquareCheckout(input: { pitchId: string; amountCad: number; rewardTier: string | null }): Promise<string> {
+  const data = await invokeEdge<{ url?: string }>("square-pledge-checkout", {
+    pitchId: input.pitchId,
+    amountCad: input.amountCad,
+    rewardTier: input.rewardTier ?? "",
+  });
+  if (!data?.url) throw new Error("Checkout did not start.");
+  return data.url;
+}
+
+/** Accepts a brand request only after Square publishes the invoice. */
+export async function invoiceBrandRequest(requestId: string): Promise<void> {
+  await invokeEdge("square-brand-invoice", { requestId });
+}
+
 export async function setSponsorStatus(id: string, status: "accepted" | "declined"): Promise<void> {
   const { error } = await table("sponsorship_requests").update({ status }).eq("id", id);
   if (error) throw new Error(error.message);
@@ -837,4 +860,97 @@ export async function replacePackages(pitchId: string, packages: { name: string;
 export async function setInvestorInterestFlag(pitchId: string, open: boolean): Promise<void> {
   const { error } = await table("pitches").update({ investor_interest: open }).eq("id", pitchId);
   if (error) throw new Error(error.message);
+}
+
+export type PitchTrust = {
+  track: TrackWork[];
+  press: PressItem[];
+  audience: Audience | null;
+};
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  return value as Record<string, unknown>;
+}
+
+function readTrack(value: unknown): TrackWork[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const row = asRecord(item);
+    if (!row || typeof row.title !== "string") return [];
+    const views = Number(row.views);
+    if (!Number.isFinite(views)) return [];
+    return [{
+      title: row.title,
+      views,
+      source: typeof row.source === "string" ? row.source : "",
+      as_of: typeof row.as_of === "string" ? row.as_of : "",
+      url: typeof row.url === "string" ? row.url : undefined,
+      case_study: typeof row.case_study === "string" ? row.case_study : undefined,
+    }];
+  });
+}
+
+function readPress(value: unknown): PressItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const row = asRecord(item);
+    if (!row || typeof row.title !== "string" || !row.title.trim()) return [];
+    return [{
+      title: row.title,
+      outlet: typeof row.outlet === "string" ? row.outlet : undefined,
+      url: typeof row.url === "string" ? row.url : undefined,
+    }];
+  });
+}
+
+function readAudience(value: unknown): Audience | null {
+  const row = asRecord(value);
+  if (!row) return null;
+  const who = typeof row.who === "string" ? row.who.trim() : "";
+  const where = typeof row.where === "string" ? row.where.trim() : "";
+  if (!who && !where) return null;
+  return { who: who || undefined, where: where || undefined };
+}
+
+export async function loadPitchTrust(pitchId: string): Promise<PitchTrust> {
+  const fallback = pitchId === COZAL_PITCH_ID
+    ? { track: COZAL_TRACK, press: [] as PressItem[], audience: null }
+    : { track: [] as TrackWork[], press: [] as PressItem[], audience: null };
+  try {
+    const { data, error } = await table("pitches").select("track_record, press, audience").eq("id", pitchId).maybeSingle();
+    if (error || !data) return fallback;
+    const track = readTrack(data.track_record);
+    return {
+      track: track.length ? track : fallback.track,
+      press: readPress(data.press),
+      audience: readAudience(data.audience),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export async function listPitchMedia(pitchId: string): Promise<PitchMediaItem[]> {
+  try {
+    const data = await rows(
+      table("pitch_media").select("id, kind, url, caption, sort").eq("pitch_id", pitchId).order("sort"),
+    );
+    if (data.length === 0 && pitchId === COZAL_PITCH_ID) return COZAL_MEDIA;
+    return data.map((row) => ({
+      id: String(row.id),
+      kind: row.kind === "video" ? "video" : "image",
+      url: String(row.url),
+      caption: String(row.caption ?? ""),
+      sort: Number(row.sort) || 0,
+    }));
+  } catch {
+    return pitchId === COZAL_PITCH_ID ? COZAL_MEDIA : [];
+  }
+}
+
+export async function creatorIsVerified(userId: string): Promise<boolean> {
+  const { data, error } = await supabase.from("profiles").select("verification_status").eq("user_id", userId).maybeSingle();
+  if (error || !data) return false;
+  return data.verification_status === "verified" || data.verification_status === "verified_pro";
 }

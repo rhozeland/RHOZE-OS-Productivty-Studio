@@ -13,6 +13,7 @@
  * that loads instantly for anonymous visitors and SEO crawlers.
  */
 import { Link } from "react-router-dom";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -284,6 +285,9 @@ const InfrastructurePage = () => {
         <Link to="/" className="hover:text-foreground transition-colors">
           ← Back to Rhozeland
         </Link>
+        <div className="mt-3 flex justify-center">
+          <LegalLinks />
+        </div>
       </footer>
     </div>
   );

@@ -156,8 +156,8 @@ export function agreementText(title: string, amountCad: number, offer: PitchOffe
     for (const reward of offer.rewards) lines.push(rewardLabel(reward));
     if (offer.note) lines.push(offer.note);
   }
-  lines.push("A pledge is a commitment, not a purchase. No payment is taken.");
-  lines.push("Nothing is owed unless the goal is met. Optional tokens are not investments.");
+  lines.push("Your card is charged when you back.");
+  lines.push("If the goal isn't met, you're fully refunded. This is not equity and it is not a security.");
   return lines.join("\n");
 }
 

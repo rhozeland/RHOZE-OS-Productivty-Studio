@@ -380,6 +380,9 @@ const HomePage = () => {
             <Link to="/credits?tab=how" className="hover:text-foreground transition-colors">
               How rewards work
             </Link>
+            <Link to="/terms" className="hover:text-foreground transition-colors">Terms</Link>
+            <Link to="/privacy" className="hover:text-foreground transition-colors">Privacy</Link>
+            <Link to="/refunds" className="hover:text-foreground transition-colors">Refunds</Link>
           </div>
         </div>
       </footer>

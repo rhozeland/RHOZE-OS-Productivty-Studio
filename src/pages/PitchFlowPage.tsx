@@ -637,6 +637,8 @@ function ProjectFace({
             <h3 className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Goal</h3>
             <p className="mt-2 font-display text-4xl tabular-nums">{formatCad(pitch.goal_cad)}</p>
             <p className="mt-1 text-sm tabular-nums text-[#231F20]/70">{formatCad(raised)} pledged</p>
+            {/* The number above counts paid pledges only. */}
+            <p className="mt-2 text-sm font-light text-[#231F20]/70">If the goal isn't met, you're fully refunded.</p>
             <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#231F20]/10">
               <div className="h-full rounded-full bg-[#F24CAE]" style={{ width: `${pct}%` }} />
             </div>

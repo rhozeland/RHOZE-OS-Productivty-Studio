@@ -1642,7 +1642,8 @@ function FlowDropsSection({ userId, projects }: { userId: string; projects: Proj
       cover: r.thumbnail_url || r.cover_url || null,
       file_url: r.file_url ?? null,
       mime_type: r.mime_type ?? null,
-      href: `/works/${r.id}`,
+      // The old work page is gone. Provenance in Settings is where these files live.
+      href: "/settings#provenance",
       created_at: r.created_at,
     }));
     const f = (flowQ.data ?? []).map((r: any): FlowDropItem => ({

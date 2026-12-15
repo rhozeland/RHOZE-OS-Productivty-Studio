@@ -11,6 +11,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -538,6 +539,9 @@ const AccessGatePage = () => {
               Visit rhozeland.com →
             </a>
           </p>
+          <div className="flex justify-center text-zinc-600">
+            <LegalLinks />
+          </div>
           <p className="text-[10px] uppercase tracking-[0.3em] text-zinc-900/40">Rhoze · by Rhozeland</p>
           <p className="text-[10px] text-zinc-500/40">Built quietly. Shipping soon.</p>
         </footer>

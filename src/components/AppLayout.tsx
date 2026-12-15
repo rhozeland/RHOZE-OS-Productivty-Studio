@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link, NavLink, useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
 import AppSidebar from "@/components/AppSidebar";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
@@ -523,6 +524,10 @@ const AppLayout = () => {
           </header>
           <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-24 md:p-8 md:pb-28">
             <Outlet />
+            {/* Legal pages stay one tap away on every screen in the app. */}
+            <footer className="mx-auto mt-10 max-w-5xl text-muted-foreground">
+              <LegalLinks />
+            </footer>
           </main>
           {/* HudDock retired — gamification stats moved to sidebar footer (SidebarHud). */}
 

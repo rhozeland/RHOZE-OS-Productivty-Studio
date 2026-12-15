@@ -50,8 +50,8 @@ describe("pitch intake", () => {
     expect(text).toContain("Night Market");
     expect(text).toContain("Perks");
     expect(text).toContain("A poster.");
-    expect(text).toContain("No payment is taken.");
-    expect(text).toContain("not a purchase");
+    expect(text).toContain("Your card is charged when you back.");
+    expect(text).toContain("If the goal isn't met, you're fully refunded.");
     expect(text).not.toMatch(/—|–/);
     expect(text).not.toMatch(/Jason|Pump\.fun|Indoléstic|Steelo|\bEMC\b/);
   });

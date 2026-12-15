@@ -3,6 +3,7 @@
  * Creators see backers and can post an update or mark a phase delivered.
  */
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
@@ -25,6 +26,7 @@ import {
   listPitchPledges,
   listReceipts,
   listSponsorRequests,
+  invoiceBrandRequest,
   listUpdates,
   setSponsorStatus,
   markMilestoneDelivered,
@@ -47,6 +49,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
   const quote = useSolCadQuote();
   const { connected, publicKey } = useWallet();
   const { setVisible } = useWalletModal();
+  const [search] = useSearchParams();
   const [pledgeOpen, setPledgeOpen] = useState(openPledge);
   const [supportOpen, setSupportOpen] = useState(false);
   const [walletPhase, setWalletPhase] = useState<WalletPhase>(connected ? "connected" : "disconnected");
@@ -118,6 +121,12 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
       <section className="rz-desk-section mt-8">
         <p className="font-display text-4xl tabular-nums">{formatCad(pitch.goal_cad)}</p>
         <div className="mt-4"><PitchProgress raised={raised} goal={pitch.goal_cad} /></div>
+        <p className="mt-3 text-sm text-muted-foreground">If the goal isn't met, you're fully refunded.</p>
+        {search.get("pledged") === "1" && (
+          <p role="status" className="mt-3 rounded-2xl bg-muted px-4 py-3 text-sm">
+            You're back from checkout. This shows as paid when Square confirms the charge. If the goal isn't met, you're fully refunded.
+          </p>
+        )}
         <div className="mt-6"><MilestoneBar milestones={phaseItems} /></div>
         <div className="mt-6 flex flex-wrap gap-2">
           {!own && <Button type="button" className="rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>}
@@ -274,7 +283,9 @@ function BackingLists({ pitchId }: { pitchId: string }) {
   const requests = useQuery({ queryKey: ["sponsor-requests", pitchId], queryFn: () => listSponsorRequests(pitchId) });
   const interest = useQuery({ queryKey: ["investor-interest", pitchId], queryFn: () => listInvestorInterest(pitchId) });
   const decide = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: "accepted" | "declined" }) => setSponsorStatus(id, status),
+    mutationFn: ({ id, status }: { id: string; status: "accepted" | "declined" }) => (
+      status === "accepted" ? invoiceBrandRequest(id) : setSponsorStatus(id, status)
+    ),
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["sponsor-requests", pitchId] }); },
   });
   return (
@@ -297,6 +308,7 @@ function BackingLists({ pitchId }: { pitchId: string }) {
           ))}
         </ul>
         {requests.data?.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No sponsorship requests yet.</p>}
+        {decide.isError && <p className="mt-2 text-sm text-destructive">{decide.error instanceof Error ? decide.error.message : "That request could not be updated."}</p>}
       </section>
       <section>
         <h2 className="font-display text-2xl">Investor interest</h2>

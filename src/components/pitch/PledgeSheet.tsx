@@ -1,8 +1,7 @@
 /**
  * Back this opens a pledge sheet. The amount is CAD.
- * I agree stores the agreement version, its hash, and the time, through record_pledge.
- * A failed write is shown. Nothing is kept in browser storage.
- * DevNet SOL is an optional test transfer after the pledge exists. Mainnet stays off.
+ * Continue to secure payment opens Square. The pledge stays pending until Square confirms it.
+ * DevNet stays a tiny link at the bottom. It does not charge a card.
  */
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { useAuth } from "@/contexts/AuthContext";
 import { CadSolLine, formatRateTime } from "@/components/trust/LiveRate";
 import CoinGeckoCredit from "@/components/backer/CoinGeckoCredit";
@@ -19,7 +19,7 @@ import { useSolCadQuote } from "@/hooks/useCoinGecko";
 import { DATA_UNAVAILABLE, RATE_SOURCE_LABEL } from "@/lib/coingecko";
 import { formatCad, formatSol } from "@/lib/backer-format";
 import { BackingSwitch, BrandBacking, InvestorBacking, type BackingMode } from "@/components/pitch/BackingModes";
-import { attachDevnetReceipt, loadAgreement, recordPledge, type PledgeReceipt } from "@/lib/pitch-db";
+import { attachDevnetReceipt, loadAgreement, recordPledge, startSquareCheckout, type PledgeReceipt } from "@/lib/pitch-db";
 import { assertDevnetOnly, pledgeTreasuryAddress, sendDevnetPledge, solLamports } from "@/lib/pitch-devnet";
 import { getSolanaConnectionConfig } from "@/lib/solana-config";
 import type { RewardTier } from "@/lib/pitch-db";
@@ -76,11 +76,39 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
     onOpenChange(next);
   };
 
+  const pay = async () => {
+    setError("");
+    if (!user) {
+      setError("Sign in to back this pitch.");
+      return;
+    }
+    if (!amountOk) {
+      setError("Enter an amount in CAD.");
+      return;
+    }
+    if (!agreed || !agreement.data) {
+      setError("Check I agree before continuing to payment.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const url = await startSquareCheckout({
+        pitchId: projectId,
+        amountCad,
+        rewardTier: tier?.name ?? null,
+      });
+      window.location.assign(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Checkout did not start.");
+      setBusy(false);
+    }
+  };
+
   const submit = async (withDevnet: boolean) => {
     setError("");
     setDevnetNote("");
     if (!user) {
-      setError("Sign in to record a pledge.");
+      setError("Sign in to back this pitch.");
       return;
     }
     if (!amountOk) {
@@ -148,7 +176,11 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
         <SheetHeader>
           <SheetTitle className="font-display text-2xl">Back this</SheetTitle>
           <SheetDescription>
-            Pledge toward {title || "this pitch"} in Canadian dollars. RhozeOS does not take a payment here.
+            {mode === "fan"
+              ? `Back ${title || "this pitch"} in Canadian dollars. Your card is charged when you continue. If the goal isn't met, you're fully refunded.`
+              : mode === "investor"
+                ? "Register interest only. No money is taken here."
+                : `Ask to sponsor ${title || "this pitch"}. Nothing is charged until the creator accepts.`}
           </SheetDescription>
         </SheetHeader>
         {/* Fan is the pledge. Brand and Investor are separate and take no payment. */}
@@ -183,7 +215,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
             className="mt-6 space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
-              void submit(false);
+              void pay();
             }}
           >
             <label className="block space-y-2">
@@ -202,11 +234,13 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
               <Checkbox checked={agreed} onCheckedChange={(value) => setAgreed(value === true)} className="mt-0.5" />
               <span>I agree</span>
             </label>
+            <p className="text-sm text-muted-foreground">If the goal isn't met, you're fully refunded.</p>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" className="w-full rounded-full" disabled={busy || !amountOk || !agreed || !agreement.data}>
-              {busy ? "Recording..." : "Record pledge"}
+              {busy ? "Opening checkout..." : "Continue to secure payment"}
             </Button>
-            <button type="button" className="text-xs text-muted-foreground underline underline-offset-4" onClick={() => setMoreWays((open) => !open)}>
+            {/* DevNet stays a quiet link. It is not part of the card charge. */}
+            <button type="button" className="text-[11px] text-muted-foreground underline underline-offset-4" onClick={() => setMoreWays((open) => !open)}>
               More ways to back
             </button>
             {moreWays && (
@@ -227,6 +261,10 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
             )}
           </form>
         ))}
+        {/* Terms, privacy, and refunds stay visible on every backing tab. */}
+        <div className="mt-6 text-muted-foreground">
+          <LegalLinks />
+        </div>
       </SheetContent>
     </Sheet>
   );

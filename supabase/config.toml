@@ -45,3 +45,11 @@ project_id = "puielauovddatgqvgxdy"
     verify_jwt = false
   [functions.holder-gate]
     verify_jwt = false
+  [functions.square-pledge-checkout]
+    verify_jwt = false
+  [functions.square-webhook]
+    verify_jwt = false
+  [functions.square-refund-pitch]
+    verify_jwt = false
+  [functions.square-brand-invoice]
+    verify_jwt = false

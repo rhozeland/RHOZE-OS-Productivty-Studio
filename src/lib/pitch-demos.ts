@@ -12,6 +12,35 @@ export const RHOZELAND_PITCH_ID = "55555555-5555-4555-8555-555555555555";
 /** Session photo with no baked-in title. Replaces the glass orb on the house card. */
 export const HOUSE_SESSION_PHOTO = "/projects/cozal/studio.jpg";
 
+export type TrackWork = {
+  title: string;
+  views: number;
+  source: string;
+  as_of: string;
+  url?: string;
+  case_study?: string;
+};
+
+export type PressItem = { title: string; outlet?: string; url?: string };
+export type Audience = { who?: string; where?: string };
+export type PitchMediaItem = { id: string; kind: "video" | "image"; url: string; caption: string; sort: number };
+
+/** YouTube view counts supplied 15 Dec 2026. Links only where a public page is on file. */
+export const COZAL_TRACK: TrackWork[] = [
+  { title: "Sefra", views: 101029, source: "YouTube", as_of: "2026-12-15", url: "https://www.youtube.com/watch?v=WLpDRh8JsxY", case_study: "https://www.rhozeland.com/project/sefra-cozal" },
+  { title: "Holy Water", views: 60087, source: "YouTube", as_of: "2026-12-15", url: "https://www.youtube.com/watch?v=VPLyATcs7fE", case_study: "https://www.rhozeland.com/project/holy-water-cozal" },
+  { title: "My Greatest Gift Of Life", views: 33916, source: "YouTube", as_of: "2026-12-15" },
+  { title: "Lisa", views: 21204, source: "YouTube", as_of: "2026-12-15" },
+];
+
+export const COZAL_MEDIA: PitchMediaItem[] = [
+  { id: "cozal-media-0", kind: "image", url: "/projects/cozal/holy-water.jpg", caption: "Holy Water, final", sort: 0 },
+  { id: "cozal-media-1", kind: "image", url: "/projects/cozal/lisa.jpg", caption: "Lisa, final", sort: 1 },
+  { id: "cozal-media-2", kind: "image", url: "/projects/cozal/angels-in-the-snow.jpg", caption: "Angels in the Snow, final", sort: 2 },
+  { id: "cozal-media-3", kind: "image", url: "/projects/cozal/greatest-gift.jpg", caption: "My Greatest Gift of Life, final", sort: 3 },
+  { id: "cozal-media-4", kind: "image", url: "/projects/cozal/studio.jpg", caption: "Behind the scenes", sort: 4 },
+];
+
 export const HOUSE_PITCHES: PitchRow[] = [
   {
     id: "11111111-1111-4111-8111-111111111111",

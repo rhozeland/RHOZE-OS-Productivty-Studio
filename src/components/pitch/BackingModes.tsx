@@ -96,7 +96,7 @@ export function BrandBacking({ pitchId, userId }: { pitchId: string; userId: str
   if (packages.isError || (packages.isSuccess && rows.length === 0)) {
     return <p className="mt-6 text-sm font-light">Packages coming soon.</p>;
   }
-  if (done) return <p className="mt-6 text-sm" role="status">Request sent. The creator will accept or decline it. No payment was taken.</p>;
+  if (done) return <p className="mt-6 text-sm" role="status">Request sent. If the creator accepts, Square emails an invoice for the full package.</p>;
 
   return (
     <form className="mt-6 space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
