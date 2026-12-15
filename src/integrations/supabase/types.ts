@@ -48,6 +48,96 @@ export type Database = {
         }
         Relationships: []
       }
+      account_links: {
+        Row: {
+          email: string
+          last_handoff_at: string | null
+          linked_at: string
+          rhozeland_user_id: string
+          rhozeos_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          email: string
+          last_handoff_at?: string | null
+          linked_at?: string
+          rhozeland_user_id: string
+          rhozeos_user_id: string
+        }
+        Update: {
+          email?: string
+          last_handoff_at?: string | null
+          linked_at?: string
+          rhozeland_user_id?: string
+          rhozeos_user_id?: string
+        }
+        Relationships: []
+      }
+      agreement_acceptances: {
+        Row: {
+          accepted_at: string
+          agreement_version: string
+          body_sha256: string
+          id: string
+          pledge_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          agreement_version: string
+          body_sha256: string
+          id?: string
+          pledge_id: string
+          user_id: string
+        }
+        Update: {
+          accepted_at?: string
+          agreement_version?: string
+          body_sha256?: string
+          id?: string
+          pledge_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agreement_acceptances_agreement_version_fkey"
+            columns: ["agreement_version"]
+            isOneToOne: false
+            referencedRelation: "agreement_versions"
+            referencedColumns: ["version"]
+          },
+          {
+            foreignKeyName: "agreement_acceptances_pledge_id_fkey"
+            columns: ["pledge_id"]
+            isOneToOne: true
+            referencedRelation: "pledges"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agreement_versions: {
+        Row: {
+          body_md: string
+          body_sha256: string
+          published_at: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          body_md: string
+          body_sha256: string
+          published_at?: string
+          version: string
+        }
+        Update: {
+          body_md?: string
+          body_sha256?: string
+          published_at?: string
+          version?: string
+        }
+        Relationships: []
+      }
       artist_announcements: {
         Row: {
           body: string
@@ -1197,6 +1287,58 @@ export type Database = {
           },
         ]
       }
+      completion_receipts: {
+        Row: {
+          amount_cad: number
+          cad_sol_rate: number | null
+          id: string
+          milestone_id: string
+          pitch_id: string
+          proof: string
+          rate_at: string | null
+          verified_at: string
+          verified_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cad: number
+          cad_sol_rate?: number | null
+          id?: string
+          milestone_id: string
+          pitch_id: string
+          proof: string
+          rate_at?: string | null
+          verified_at?: string
+          verified_by: string
+        }
+        Update: {
+          amount_cad?: number
+          cad_sol_rate?: number | null
+          id?: string
+          milestone_id?: string
+          pitch_id?: string
+          proof?: string
+          rate_at?: string | null
+          verified_at?: string
+          verified_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "completion_receipts_milestone_id_fkey"
+            columns: ["milestone_id"]
+            isOneToOne: true
+            referencedRelation: "pitch_milestones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "completion_receipts_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       concierge_requests: {
         Row: {
           attachments: NonNullable<Json>
@@ -1802,12 +1944,19 @@ export type Database = {
           cover_url: string | null
           created_at: string
           creator_name: string | null
+          external_project_id: string | null
           goal_cad: number | null
           id: string
+          imported_at: string | null
           pitch: string | null
+          pitch_id: string | null
           project_id: string | null
           published: boolean
+          roadmap: NonNullable<Json>
           slug: string | null
+          source: string
+          source_url: string | null
+          team: NonNullable<Json>
           title: string
           tokenized: boolean
         }
@@ -1817,12 +1966,19 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           creator_name?: string | null
+          external_project_id?: string | null
           goal_cad?: number | null
           id?: string
+          imported_at?: string | null
           pitch?: string | null
+          pitch_id?: string | null
           project_id?: string | null
           published?: boolean
+          roadmap?: NonNullable<Json>
           slug?: string | null
+          source?: string
+          source_url?: string | null
+          team?: NonNullable<Json>
           title: string
           tokenized?: boolean
         }
@@ -1831,16 +1987,30 @@ export type Database = {
           cover_url?: string | null
           created_at?: string
           creator_name?: string | null
+          external_project_id?: string | null
           goal_cad?: number | null
           id?: string
+          imported_at?: string | null
           pitch?: string | null
+          pitch_id?: string | null
           project_id?: string | null
           published?: boolean
+          roadmap?: NonNullable<Json>
           slug?: string | null
+          source?: string
+          source_url?: string | null
+          team?: NonNullable<Json>
           title?: string
           tokenized?: boolean
         }
         Relationships: [
+          {
+            foreignKeyName: "distribution_handoffs_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "distribution_handoffs_project_id_fkey"
             columns: ["project_id"]
@@ -2940,6 +3110,36 @@ export type Database = {
           },
         ]
       }
+      handoff_uses: {
+        Row: {
+          handoff_id: string
+          pitch_id: string | null
+          rhozeos_user_id: string | null
+          used_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          handoff_id: string
+          pitch_id?: string | null
+          rhozeos_user_id?: string | null
+          used_at?: string
+        }
+        Update: {
+          handoff_id?: string
+          pitch_id?: string | null
+          rhozeos_user_id?: string | null
+          used_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "handoff_uses_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       host_payout_requests: {
         Row: {
           admin_note: string | null
@@ -3413,6 +3613,223 @@ export type Database = {
         }
         Relationships: []
       }
+      pitch_follows: {
+        Row: {
+          created_at: string
+          pitch_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          pitch_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          pitch_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pitch_follows_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pitch_members: {
+        Row: {
+          created_at: string
+          display_name: string
+          email: string | null
+          id: string
+          pitch_id: string
+          role: string
+          split_percent: number
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          display_name: string
+          email?: string | null
+          id?: string
+          pitch_id: string
+          role: string
+          split_percent?: number
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          email?: string | null
+          id?: string
+          pitch_id?: string
+          role?: string
+          split_percent?: number
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pitch_members_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pitch_milestones: {
+        Row: {
+          amount_cad: number | null
+          created_at: string
+          id: string
+          percent_of_goal: number | null
+          phase: string
+          pitch_id: string
+          sort_order: number
+          status: string
+          target_date: string | null
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cad?: number | null
+          created_at?: string
+          id?: string
+          percent_of_goal?: number | null
+          phase: string
+          pitch_id: string
+          sort_order?: number
+          status?: string
+          target_date?: string | null
+          title: string
+        }
+        Update: {
+          amount_cad?: number | null
+          created_at?: string
+          id?: string
+          percent_of_goal?: number | null
+          phase?: string
+          pitch_id?: string
+          sort_order?: number
+          status?: string
+          target_date?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pitch_milestones_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pitch_updates: {
+        Row: {
+          audience: string
+          body: string
+          created_at: string
+          creator_id: string
+          id: string
+          pitch_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: string
+          body: string
+          created_at?: string
+          creator_id: string
+          id?: string
+          pitch_id: string
+        }
+        Update: {
+          audience?: string
+          body?: string
+          created_at?: string
+          creator_id?: string
+          id?: string
+          pitch_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pitch_updates_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pitches: {
+        Row: {
+          contribution: string | null
+          cover: string | null
+          created_at: string
+          creator_id: string
+          cultural_context: string | null
+          deadline: string
+          goal_cad: number
+          id: string
+          is_demo: boolean
+          published_at: string | null
+          rewards: NonNullable<Json>
+          slug: string
+          status: string
+          story: string | null
+          summary: string
+          title: string
+          tokenize_interest: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          contribution?: string | null
+          cover?: string | null
+          created_at?: string
+          creator_id: string
+          cultural_context?: string | null
+          deadline: string
+          goal_cad: number
+          id?: string
+          is_demo?: boolean
+          published_at?: string | null
+          rewards?: NonNullable<Json>
+          slug: string
+          status?: string
+          story?: string | null
+          summary?: string
+          title: string
+          tokenize_interest?: boolean
+          updated_at?: string
+        }
+        Update: {
+          contribution?: string | null
+          cover?: string | null
+          created_at?: string
+          creator_id?: string
+          cultural_context?: string | null
+          deadline?: string
+          goal_cad?: number
+          id?: string
+          is_demo?: boolean
+          published_at?: string | null
+          rewards?: NonNullable<Json>
+          slug?: string
+          status?: string
+          story?: string | null
+          summary?: string
+          title?: string
+          tokenize_interest?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       platform_fee_tiers: {
         Row: {
           fee_bps: number
@@ -3465,6 +3882,70 @@ export type Database = {
           payload?: NonNullable<Json>
         }
         Relationships: []
+      }
+      pledges: {
+        Row: {
+          agreement_accepted_at: string
+          agreement_version: string
+          amount_cad: number
+          backer_id: string
+          cad_sol_rate: number | null
+          cluster: string | null
+          created_at: string
+          id: string
+          pitch_id: string
+          rate_at: string | null
+          reward_tier: string | null
+          status: string
+          tx_signature: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          agreement_accepted_at: string
+          agreement_version: string
+          amount_cad: number
+          backer_id: string
+          cad_sol_rate?: number | null
+          cluster?: string | null
+          created_at?: string
+          id?: string
+          pitch_id: string
+          rate_at?: string | null
+          reward_tier?: string | null
+          status?: string
+          tx_signature?: string | null
+        }
+        Update: {
+          agreement_accepted_at?: string
+          agreement_version?: string
+          amount_cad?: number
+          backer_id?: string
+          cad_sol_rate?: number | null
+          cluster?: string | null
+          created_at?: string
+          id?: string
+          pitch_id?: string
+          rate_at?: string | null
+          reward_tier?: string | null
+          status?: string
+          tx_signature?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pledges_agreement_version_fkey"
+            columns: ["agreement_version"]
+            isOneToOne: false
+            referencedRelation: "agreement_versions"
+            referencedColumns: ["version"]
+          },
+          {
+            foreignKeyName: "pledges_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       prediction_markets: {
         Row: {
@@ -3636,6 +4117,7 @@ export type Database = {
           luma_url: string | null
           mediums: string[] | null
           onboarding_completed_at: string | null
+          origin: string
           portfolio_url: string | null
           primary_role: string | null
           profile_background: string | null
@@ -3716,6 +4198,7 @@ export type Database = {
           luma_url?: string | null
           mediums?: string[] | null
           onboarding_completed_at?: string | null
+          origin?: string
           portfolio_url?: string | null
           primary_role?: string | null
           profile_background?: string | null
@@ -3795,6 +4278,7 @@ export type Database = {
           luma_url?: string | null
           mediums?: string[] | null
           onboarding_completed_at?: string | null
+          origin?: string
           portfolio_url?: string | null
           primary_role?: string | null
           profile_background?: string | null
@@ -5445,6 +5929,33 @@ export type Database = {
         }
         Relationships: []
       }
+      saved_pitches: {
+        Row: {
+          created_at: string
+          pitch_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          pitch_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          pitch_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "saved_pitches_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           category: string
@@ -6779,6 +7290,16 @@ export type Database = {
         }
         Relationships: []
       }
+      pitch_progress: {
+        Row: {
+          backer_count: number | null
+          percent: number | null
+          pitch_id: string | null
+          total_pledged: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       profiles_public: {
         Row: {
           avatar_url: string | null
@@ -6937,6 +7458,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      close_due_pitches: { Args: Record<PropertyKey, never>; Returns: number }
       complete_project_early: {
         Args: { _contract_id: string; _reason?: string; _requester_id: string }
         Returns: undefined
@@ -7159,6 +7681,7 @@ export type Database = {
         Args: { _challenge_id: string; _user_id: string }
         Returns: string
       }
+      find_auth_user_by_email: { Args: { p_email: string }; Returns: string }
       generate_rhoze_vanity_address: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -7330,6 +7853,15 @@ export type Database = {
         Returns: boolean
       }
       holds_creator_token: { Args: { _creator_id: string }; Returns: boolean }
+      import_pitch_from_handoff: {
+        Args: {
+          p_creator_id: string
+          p_handoff_id: string
+          p_roadmap: Json
+          p_team: Json
+        }
+        Returns: string
+      }
       is_admin_or_curator: { Args: { _user_id: string }; Returns: boolean }
       is_contract_party: {
         Args: { _contract_id: string; _user_id: string }
@@ -7364,6 +7896,16 @@ export type Database = {
         Returns: boolean
       }
       is_verified_artist: { Args: { _user_id: string }; Returns: boolean }
+      link_rhozeland_account: {
+        Args: {
+          p_created: boolean
+          p_display_name: string
+          p_email: string
+          p_external_user_id: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       link_verified_wallet: {
         Args: { _challenge_id: string; _user_id: string }
         Returns: string
@@ -7471,6 +8013,15 @@ export type Database = {
         }
         Returns: string
       }
+      pitch_progress_rows: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          backer_count: number
+          percent: number
+          pitch_id: string
+          total_pledged: number
+        }[]
+      }
       prepare_rhoze_claim_payout: {
         Args: {
           p_claim_id: string
@@ -7533,6 +8084,18 @@ export type Database = {
           p_user_id: string
         }
         Returns: undefined
+      }
+      record_pledge: {
+        Args: {
+          p_accepted: boolean
+          p_agreement_version: string
+          p_amount_cad: number
+          p_cad_sol_rate: number
+          p_pitch_id: string
+          p_rate_at: string
+          p_reward_tier: string
+        }
+        Returns: string
       }
       record_proposal_signature_anchor: {
         Args: { _proposal_id: string; _side: string; _tx_signature: string }
@@ -7705,6 +8268,15 @@ export type Database = {
           _user_id: string
         }
         Returns: undefined
+      }
+      verify_pitch_milestone: {
+        Args: {
+          p_cad_sol_rate: number
+          p_milestone_id: string
+          p_proof: string
+          p_rate_at: string
+        }
+        Returns: string
       }
     }
     Enums: {
