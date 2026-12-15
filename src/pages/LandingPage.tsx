@@ -160,6 +160,9 @@ const FOOTER_COLS = [
       ["Log in", "/auth?mode=signin"],
       ["Sign up", "/auth?mode=signup"],
       ["Concierge", "/concierge"],
+      ["Terms", "/terms"],
+      ["Privacy", "/privacy"],
+      ["Refunds", "/refunds"],
     ],
   },
 ];

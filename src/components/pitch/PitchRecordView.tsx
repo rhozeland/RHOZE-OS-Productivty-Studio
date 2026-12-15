@@ -3,6 +3,7 @@
  * Creators see backers and can post an update or mark a phase delivered.
  */
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
@@ -21,9 +22,13 @@ import {
   isFollowing,
   listMembers,
   listMilestones,
+  listInvestorInterest,
   listPitchPledges,
   listReceipts,
+  listSponsorRequests,
+  invoiceBrandRequest,
   listUpdates,
+  setSponsorStatus,
   markMilestoneDelivered,
   postUpdate,
   verifyMilestone,
@@ -102,7 +107,8 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
 
   return (
     <BackerShell hasPrice wide>
-      <p className="rz-desk-meta">{pitch.is_demo ? "House demo" : "Pitch"} · {daysLeftLabel(pitch.deadline)}</p>
+      {/* "Sample" is the customer word for a house demo pitch. */}
+      <p className="rz-desk-meta">{pitch.is_demo ? "Sample" : "Pitch"} · {daysLeftLabel(pitch.deadline)}</p>
       <div className="mt-6 grid items-end gap-8 md:grid-cols-[1.2fr_0.8fr]">
         <div>
           <p className="text-sm font-light text-muted-foreground">{pitch.creator_name || "Rhozeland"}</p>
@@ -114,6 +120,8 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
       <section className="rz-desk-section mt-8">
         <p className="font-display text-4xl tabular-nums">{formatCad(pitch.goal_cad)}</p>
         <div className="mt-4"><PitchProgress raised={raised} goal={pitch.goal_cad} /></div>
+        <p className="mt-3 text-sm text-muted-foreground">If the goal isn't met, you're fully refunded.</p>
+        <PledgeReturnNote />
         <div className="mt-6"><MilestoneBar milestones={phaseItems} /></div>
         <div className="mt-6 flex flex-wrap gap-2">
           {!own && <Button type="button" className="rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>}
@@ -125,31 +133,10 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="feed">Project Feed</TabsTrigger>
-          {own && <TabsTrigger value="backers">Backers</TabsTrigger>}
+          {own && <TabsTrigger value="backers">Backing</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview" className="space-y-4 pt-4">
-          {pitch.story && <section><h2 className="font-display text-2xl">Story</h2><p className="mt-2 text-sm">{pitch.story}</p></section>}
-          {pitch.cultural_context && <section><h2 className="font-display text-2xl">Cultural context</h2><p className="mt-2 text-sm">{pitch.cultural_context}</p></section>}
-          {pitch.contribution && <section><h2 className="font-display text-2xl">Rhozeland's contribution</h2><p className="mt-2 text-sm">{pitch.contribution}</p></section>}
-          <section>
-            <h2 className="font-display text-2xl">What backers get</h2>
-            <ul className="mt-2 space-y-2">
-              {pitch.rewards.map((reward) => (
-                <li key={reward.name} className="rounded-2xl border px-4 py-3 text-sm">
-                  <p className="font-medium">{reward.name}</p>
-                  <p className="text-muted-foreground">From {formatCad(reward.min_cad)}. {reward.description}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section>
-            <h2 className="font-display text-2xl">Team</h2>
-            <ul className="mt-2 space-y-1 text-sm">
-              {memberRows.map((member) => (
-                <li key={member.id}>{member.display_name} · {member.role} · {member.split_percent}%</li>
-              ))}
-            </ul>
-          </section>
+          <PitchOverview pitch={pitch} members={memberRows} />
           <section>
             <h2 className="font-display text-2xl">Roadmap</h2>
             <ul className="mt-2 space-y-2">
@@ -216,7 +203,8 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
         </TabsContent>
         {own && (
           <TabsContent value="backers" className="pt-4">
-            <ul className="space-y-2">
+            <h2 className="font-display text-2xl">Pledges</h2>
+            <ul className="mt-2 space-y-2">
               {(pledges.data ?? []).map((pledge) => (
                 <li key={pledge.id} className="flex justify-between rounded-2xl border px-4 py-3 text-sm tabular-nums">
                   <span>{formatCad(pledge.amount_cad)} · {pledge.status}</span>
@@ -225,6 +213,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
               ))}
             </ul>
             {pledges.data?.length === 0 && <p className="text-sm text-muted-foreground">No pledges yet.</p>}
+            <BackingLists pitchId={pitch.id} />
           </TabsContent>
         )}
       </Tabs>
@@ -262,5 +251,93 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
     </BackerShell>
   );
 };
+
+function PitchOverview({ pitch, members }: { pitch: PitchRow; members: { id: string; display_name: string; role: string; split_percent: number }[] }) {
+  return (
+    <>
+      {pitch.story ? <section><h2 className="font-display text-2xl">Story</h2><p className="mt-2 text-sm">{pitch.story}</p></section> : null}
+      {pitch.cultural_context ? <section><h2 className="font-display text-2xl">Cultural context</h2><p className="mt-2 text-sm">{pitch.cultural_context}</p></section> : null}
+      {pitch.contribution ? <section><h2 className="font-display text-2xl">Rhozeland's contribution</h2><p className="mt-2 text-sm">{pitch.contribution}</p></section> : null}
+      <section>
+        <h2 className="font-display text-2xl">What backers get</h2>
+        <ul className="mt-2 space-y-2">
+          {pitch.rewards.map((reward) => (
+            <li key={reward.name} className="rounded-2xl border px-4 py-3 text-sm">
+              <p className="font-medium">{reward.name}</p>
+              <p className="text-muted-foreground">From {formatCad(reward.min_cad)}. {reward.description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <h2 className="font-display text-2xl">Team</h2>
+        <ul className="mt-2 space-y-1 text-sm">
+          {members.map((member) => (
+            <li key={member.id}>{member.display_name} · {member.role} · {member.split_percent}%</li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+function PledgeReturnNote() {
+  const [search] = useSearchParams();
+  if (search.get("pledged") !== "1") return null;
+  return (
+    <p role="status" className="mt-3 rounded-2xl bg-muted px-4 py-3 text-sm">
+      You're back from checkout. This shows as paid when Square confirms the charge. If the goal isn't met, you're fully refunded.
+    </p>
+  );
+}
+
+function BackingLists({ pitchId }: { pitchId: string }) {
+  const queryClient = useQueryClient();
+  const requests = useQuery({ queryKey: ["sponsor-requests", pitchId], queryFn: () => listSponsorRequests(pitchId) });
+  const interest = useQuery({ queryKey: ["investor-interest", pitchId], queryFn: () => listInvestorInterest(pitchId) });
+  const decide = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: "accepted" | "declined" }) => (
+      status === "accepted" ? invoiceBrandRequest(id) : setSponsorStatus(id, status)
+    ),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["sponsor-requests", pitchId] }); },
+  });
+  return (
+    <div className="mt-6 space-y-6">
+      <section>
+        <h2 className="font-display text-2xl">Sponsorship requests</h2>
+        <ul className="mt-2 space-y-2">
+          {(requests.data ?? []).map((request) => (
+            <li key={request.id} className="rounded-2xl border px-4 py-3 text-sm">
+              <p className="font-medium">{request.company_name}</p>
+              <p className="text-muted-foreground">{request.contact_email} · {request.status}</p>
+              {request.note && <p className="mt-1 font-light">{request.note}</p>}
+              {request.status === "requested" && (
+                <div className="mt-2 flex gap-2">
+                  <Button type="button" className="rounded-full" onClick={() => decide.mutate({ id: request.id, status: "accepted" })}>Accept</Button>
+                  <Button type="button" variant="outline" className="rounded-full" onClick={() => decide.mutate({ id: request.id, status: "declined" })}>Decline</Button>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+        {requests.data?.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No sponsorship requests yet.</p>}
+        {decide.isError && <p className="mt-2 text-sm text-destructive">{decide.error instanceof Error ? decide.error.message : "That request could not be updated."}</p>}
+      </section>
+      <section>
+        <h2 className="font-display text-2xl">Investor interest</h2>
+        <ul className="mt-2 space-y-2">
+          {(interest.data ?? []).map((row) => (
+            <li key={row.id} className="rounded-2xl border px-4 py-3 text-sm">
+              <p className="font-medium">{row.name}</p>
+              <p className="text-muted-foreground">{row.email} · {row.amount_range} · {row.accredited === "not_sure" ? "Not sure" : row.accredited}</p>
+              {row.note && <p className="mt-1 font-light">{row.note}</p>}
+            </li>
+          ))}
+        </ul>
+        {interest.data?.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No investor interest yet.</p>}
+      </section>
+    </div>
+  );
+}
 
 export default PitchRecordView;

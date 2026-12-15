@@ -1,8 +1,14 @@
 const clientToken = import.meta.env.VITE_PAYMENTS_CLIENT_TOKEN as string | undefined;
 
+function onLocalPreview(): boolean {
+  if (typeof window === "undefined") return false;
+  const host = window.location.hostname;
+  return host === "localhost" || host === "127.0.0.1";
+}
+
 export function PaymentTestModeBanner() {
-  // Production builds stay quiet. The sandbox note is only for local preview.
-  if (import.meta.env.PROD) return null;
+  // Published hosts, including lovable.app, never show the sandbox note.
+  if (import.meta.env.PROD || !onLocalPreview()) return null;
   if (!clientToken?.startsWith("pk_test_")) return null;
   return (
     <div className="w-full bg-amber-100 border-b border-amber-300 px-4 py-2 text-center text-xs text-amber-900">

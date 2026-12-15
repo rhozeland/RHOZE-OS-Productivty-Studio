@@ -26,9 +26,13 @@ import DirectoryPage from "@/pages/DirectoryPage";
 import ProjectShowcasePage from "@/pages/ProjectShowcasePage";
 import PitchCardPage from "@/pages/PitchCardPage";
 import PitchIntakePage from "@/pages/PitchIntakePage";
-import PitchRoomPage from "@/pages/PitchRoomPage";
-import PitchFlowPage from "@/pages/PitchFlowPage";
+import PitchPage from "@/pages/PitchPage";
 import MyPledgesPage from "@/pages/MyPledgesPage";
+import TermsPage from "@/pages/TermsPage";
+import PrivacyPage from "@/pages/PrivacyPage";
+import RefundsPage from "@/pages/RefundsPage";
+import FlowLegacyRedirect from "@/pages/FlowLegacyRedirect";
+import WorkRedirect from "@/pages/WorkRedirect";
 import SmartboardDetailPage from "@/pages/SmartboardDetailPage";
 import LaunchHelperPage from "@/pages/LaunchHelperPage";
 import CollabDeskPage from "@/pages/CollabDeskPage";
@@ -99,7 +103,11 @@ export const APP_ROUTES: AppRoute[] = [
   // Rhozeland distribution. rhozeland.com sends a project_id to these two URLs.
   { path: "/pitch/new", element: <PitchIntakePage /> },
   { path: "/pitch/pledges", element: <MyPledgesPage /> },
-  { path: "/pitch", element: <PitchRoomPage /> },
+  { path: "/terms", element: <TermsPage /> },
+  { path: "/privacy", element: <PrivacyPage /> },
+  { path: "/refunds", element: <RefundsPage /> },
+  // Pitch opens in Flow Mode. The grid is a view on the same page.
+  { path: "/pitch", element: <PitchPage /> },
   { path: "/pitch/:projectId", element: <PitchCardPage /> },
   { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },
   { path: "/launch-helper", element: <LaunchHelperPage /> },
@@ -113,14 +121,16 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/ar-splitter", element: <ArSplitterGuidePage /> },
   { path: "/squads-splitter", element: <Navigate to="/ar-splitter" replace /> },
   { path: "/works", element: <Navigate to="/settings#provenance" replace /> },
+  { path: "/works/:id", element: <WorkRedirect /> },
   { path: "/calendar", element: <CalendarPage /> },
   { path: "/bookings", element: <CalendarPage /> },
   { path: "/credits", element: <CreditShopPage /> },
   { path: "/purchases", element: <Navigate to="/credits?tab=activity" replace /> },
   { path: "/rewards", element: <Navigate to="/credits?tab=how" replace /> },
   { path: "/swaps", element: <SwapHistoryPage /> },
-  { path: "/flow", element: <PitchFlowPage /> },
-  { path: "/flow/*", element: <Navigate to="/flow" replace /> },
+  // Old Flow links land in Flow Mode on the Pitch tab.
+  { path: "/flow", element: <FlowLegacyRedirect /> },
+  { path: "/flow/*", element: <FlowLegacyRedirect /> },
   { path: "/launchpad", element: <Navigate to="/discover" replace /> },
   { path: "/launchpad/:id", element: <Navigate to="/discover" replace /> },
   { path: "/coin/:slug", element: <Navigate to="/discover" replace /> },

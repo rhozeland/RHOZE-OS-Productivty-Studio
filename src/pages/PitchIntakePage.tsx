@@ -24,9 +24,9 @@ import {
   takePitchPrefill,
   type PitchDraft,
 } from "@/lib/pitch-intake";
-import { publishPitch, savePitchDraft as saveServerDraft } from "@/lib/pitch-db";
+import { publishPitch, replacePackages, savePitchDraft as saveServerDraft, setInvestorInterestFlag } from "@/lib/pitch-db";
 
-const STEPS = ["The pitch", "What it is", "The goal", "What backers get", "Files", "Review"] as const;
+const STEPS = ["The pitch", "What it is", "The goal", "What backers get", "Ways to be backed", "Files", "Review"] as const;
 
 const emptyDraft = (): PitchDraft => ({
   title: "",
@@ -38,6 +38,9 @@ const emptyDraft = (): PitchDraft => ({
   revenueSharePct: "",
   note: "",
   tokenizeLater: false,
+  rewardTiers: [],
+  sponsorPackages: [],
+  investorOpen: false,
 });
 
 function todayIso() {
@@ -51,6 +54,25 @@ function gradientCover() {
   return `data:image/svg+xml;utf8,${encodeURIComponent(
     "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 800'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#F24CAE'/><stop offset='1' stop-color='#231F20'/></linearGradient></defs><rect width='600' height='800' fill='url(#g)'/></svg>",
   )}`;
+}
+
+function keepImage(current: string | null, uploaded: { error?: unknown; url?: string | null }, file: File): string | null {
+  if (current) return current;
+  if (uploaded.error) return null;
+  if (!uploaded.url) return null;
+  if (!file.type.startsWith("image/")) return null;
+  return uploaded.url;
+}
+
+async function firstCover(userId: string, files: File[]): Promise<string | null> {
+  let imageUrl: string | null = null;
+  for (const file of files) {
+    const safe = file.name.replace(/[^a-z0-9.\-_]/gi, "_");
+    const path = `${userId}/pitch-${Date.now()}-${safe}`;
+    const uploaded = await uploadAndGetUrl("flow-uploads", path, file);
+    imageUrl = keepImage(imageUrl, uploaded, file);
+  }
+  return imageUrl;
 }
 
 const PitchIntakePage = () => {
@@ -157,17 +179,8 @@ const PitchIntakePage = () => {
     setPublishing(true);
     setError("");
     try {
-      let imageUrl: string | null = null;
       const names = files.map((file) => file.name);
-      for (const file of files) {
-        const safe = file.name.replace(/[^a-z0-9.\-_]/gi, "_");
-        const path = `${user.id}/pitch-${Date.now()}-${safe}`;
-        const uploaded = await uploadAndGetUrl("flow-uploads", path, file);
-        // A failed upload still keeps the file name on the pitch.
-        if (!uploaded.error && uploaded.url && !imageUrl && file.type.startsWith("image/")) {
-          imageUrl = uploaded.url;
-        }
-      }
+      const imageUrl = await firstCover(user.id, files);
       const summary = draft.summary.trim();
       const note = draft.note.trim();
       const tags = encodePitchTags({
@@ -178,12 +191,22 @@ const PitchIntakePage = () => {
         tokenizeLater: draft.tokenizeLater,
         fileNames: names,
       });
-      const rewards = readPitchOffer(tags, note).rewards.map((reward) => ({
-        name: rewardLabel(reward),
-        min_cad: 1,
-        description: note || rewardLabel(reward),
-        limit: null,
-      }));
+      const customTiers = draft.rewardTiers
+        .filter((tier) => tier.name.trim() && Number(tier.minCad) > 0)
+        .map((tier) => ({
+          name: tier.name.trim(),
+          min_cad: Number(tier.minCad),
+          description: tier.description.trim(),
+          limit: null,
+        }));
+      const rewards = customTiers.length > 0
+        ? customTiers
+        : readPitchOffer(tags, note).rewards.map((reward) => ({
+          name: rewardLabel(reward),
+          min_cad: 1,
+          description: note || rewardLabel(reward),
+          limit: null,
+        }));
       // A draft row first, then publish. Tokenize later only stores interest.
       const id = await saveServerDraft(user.id, {
         title: draft.title.trim(),
@@ -197,6 +220,16 @@ const PitchIntakePage = () => {
       }, createdId.current);
       createdId.current = id;
       await publishPitch(id);
+      const packages = draft.sponsorPackages
+        .filter((item) => item.name.trim() && Number(item.amountCad) > 0)
+        .map((item) => ({
+          name: item.name.trim(),
+          amountCad: Number(item.amountCad),
+          deliverables: item.deliverables.split("\n").map((line) => line.trim()).filter(Boolean),
+        }));
+      // Tables may not be applied yet. The pitch still publishes.
+      await replacePackages(id, packages).catch(() => undefined);
+      await setInvestorInterestFlag(id, draft.investorOpen).catch(() => undefined);
       toast.success("Pitch published");
       navigate(`/pitch/${id}`);
     } catch (err) {
@@ -212,7 +245,7 @@ const PitchIntakePage = () => {
       <p className="rz-desk-meta">Start a Pitch · Step {step + 1} of {STEPS.length}</p>
       <h1 className="mt-2 font-display text-4xl">Start a Pitch</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        A pitch is a creative project people can back in the Pitch Room. {STEPS[step]}.
+        A pitch is a creative project people can back in Canadian dollars. {STEPS[step]}.
       </p>
       <div className="mt-4 flex gap-1" aria-hidden>
         {STEPS.map((label, index) => (
@@ -290,6 +323,10 @@ const PitchIntakePage = () => {
         )}
 
         {step === 4 && (
+          <WaysStep draft={draft} patch={patch} />
+        )}
+
+        {step === 5 && (
           <>
             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-border bg-muted/30 px-4 py-8 text-center">
               <span className="text-sm font-medium">Add files and media</span>
@@ -319,7 +356,7 @@ const PitchIntakePage = () => {
           </>
         )}
 
-        {step === 5 && (
+        {step === 6 && (
           <div className="space-y-3 rounded-3xl border border-border bg-card p-5">
             <h2 className="font-display text-2xl">{draft.title}</h2>
             <p className="text-sm text-muted-foreground">{draft.summary}</p>
@@ -362,5 +399,65 @@ const PitchIntakePage = () => {
     </BackerShell>
   );
 };
+
+function WaysStep({ draft, patch }: { draft: PitchDraft; patch: (next: Partial<PitchDraft>) => void }) {
+  const addTier = () => patch({ rewardTiers: [...draft.rewardTiers, { name: "", minCad: "", description: "" }] });
+  const addPackage = () => patch({ sponsorPackages: [...draft.sponsorPackages, { name: "", amountCad: "", deliverables: "" }] });
+  return (
+    <div className="space-y-5">
+      <p className="text-sm text-muted-foreground">Optional. Fans, brands, and investors can all be offered. Leave a list empty if you are not ready.</p>
+      <section className="space-y-2">
+        <h2 className="text-sm font-medium">Fan rewards</h2>
+        {draft.rewardTiers.map((tier, index) => (
+          <div key={`tier-${index}`} className="grid gap-2 rounded-2xl border p-3">
+            <Input value={tier.name} placeholder="Name" onChange={(event) => {
+              const rewardTiers = draft.rewardTiers.slice();
+              rewardTiers[index] = { ...tier, name: event.target.value };
+              patch({ rewardTiers });
+            }} />
+            <Input inputMode="decimal" value={tier.minCad} placeholder="Minimum CAD" onChange={(event) => {
+              const rewardTiers = draft.rewardTiers.slice();
+              rewardTiers[index] = { ...tier, minCad: event.target.value };
+              patch({ rewardTiers });
+            }} />
+            <Input value={tier.description} placeholder="What they get" onChange={(event) => {
+              const rewardTiers = draft.rewardTiers.slice();
+              rewardTiers[index] = { ...tier, description: event.target.value };
+              patch({ rewardTiers });
+            }} />
+          </div>
+        ))}
+        <Button type="button" variant="outline" className="rounded-full" onClick={addTier}>Add a reward</Button>
+      </section>
+      <section className="space-y-2">
+        <h2 className="text-sm font-medium">Brand packages</h2>
+        {draft.sponsorPackages.map((item, index) => (
+          <div key={`pkg-${index}`} className="grid gap-2 rounded-2xl border p-3">
+            <Input value={item.name} placeholder="Package name" onChange={(event) => {
+              const sponsorPackages = draft.sponsorPackages.slice();
+              sponsorPackages[index] = { ...item, name: event.target.value };
+              patch({ sponsorPackages });
+            }} />
+            <Input inputMode="decimal" value={item.amountCad} placeholder="Amount in CAD" onChange={(event) => {
+              const sponsorPackages = draft.sponsorPackages.slice();
+              sponsorPackages[index] = { ...item, amountCad: event.target.value };
+              patch({ sponsorPackages });
+            }} />
+            <Textarea value={item.deliverables} rows={3} placeholder="One deliverable per line" onChange={(event) => {
+              const sponsorPackages = draft.sponsorPackages.slice();
+              sponsorPackages[index] = { ...item, deliverables: event.target.value };
+              patch({ sponsorPackages });
+            }} />
+          </div>
+        ))}
+        <Button type="button" variant="outline" className="rounded-full" onClick={addPackage}>Add a package</Button>
+      </section>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={draft.investorOpen} onChange={(event) => patch({ investorOpen: event.target.checked })} />
+        Open investor interest
+      </label>
+    </div>
+  );
+}
 
 export default PitchIntakePage;

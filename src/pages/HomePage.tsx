@@ -11,6 +11,7 @@
  * Authed users skip this entirely (App.tsx routes them to /discover).
  */
 import { Link } from "react-router-dom";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -364,27 +365,28 @@ const HomePage = () => {
         </div>
       </section>
 
-      <footer className="border-t border-border/60 py-6">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between flex-wrap gap-3">
-          <div className="flex items-center gap-1.5">
-            <img src={rhozelandLogo} alt="" className="h-4 w-4 opacity-50" />
-            <span className="text-xs text-muted-foreground">© 2026 Rhozeland</span>
-          </div>
-          <div className="flex items-center gap-4 text-xs text-muted-foreground">
-            <Link to="/auth" className="hover:text-foreground transition-colors">
-              Sign in
-            </Link>
-            <Link to="/discover" className="hover:text-foreground transition-colors">
-              Discover
-            </Link>
-            <Link to="/credits?tab=how" className="hover:text-foreground transition-colors">
-              How rewards work
-            </Link>
-          </div>
-        </div>
-      </footer>
+      <HomeFooter />
     </div>
   );
 };
+
+function HomeFooter() {
+  return (
+    <footer className="border-t border-border/60 py-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-1.5">
+          <img src={rhozelandLogo} alt="" className="h-4 w-4 opacity-50" />
+          <span className="text-xs text-muted-foreground">© 2026 Rhozeland</span>
+        </div>
+        <div className="flex items-center gap-4 text-xs text-muted-foreground">
+          <Link to="/auth" className="hover:text-foreground transition-colors">Sign in</Link>
+          <Link to="/discover" className="hover:text-foreground transition-colors">Discover</Link>
+          <Link to="/credits?tab=how" className="hover:text-foreground transition-colors">How rewards work</Link>
+          <LegalLinks />
+        </div>
+      </div>
+    </footer>
+  );
+}
 
 export default HomePage;

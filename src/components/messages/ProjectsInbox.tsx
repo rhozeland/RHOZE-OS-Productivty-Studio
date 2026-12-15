@@ -277,7 +277,7 @@ const ProjectsInbox = ({ userId }: { userId: string }) => {
                 <EmptyState
                   icon={FolderKanban}
                   title="No pitches yet"
-                  description="Start a pitch to open the work in the Pitch Room."
+                  description="Start a pitch to open the work in Pitch."
                   cta={{
                     label: "Start a Pitch",
                     to: "/pitch/new",

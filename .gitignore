@@ -15,6 +15,11 @@ supabase/.temp/
 docs/**
 !docs/ACCOUNTS_AND_HANDOFF.md
 !docs/seed_house_pitches.sql
+!docs/apply_flow_social.sql
+!docs/apply_backing_types.sql
+!docs/seed_rhozeland_phases.sql
+!docs/apply_payments.sql
+!docs/PAYMENTS_SETUP.md
 
 # Editor directories and files
 .vscode/*

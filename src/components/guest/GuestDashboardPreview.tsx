@@ -22,9 +22,9 @@ const FEATURES = [
   },
   {
     icon: Palette,
-    title: "Flow",
-    description: "Swipe through pitches, save one, or back it.",
-    path: "/flow",
+    title: "Pitch",
+    description: "Flow Mode. Swipe through pitches, save one, or back it.",
+    path: "/pitch",
     color: "hsl(210, 60%, 55%)",
   },
   {

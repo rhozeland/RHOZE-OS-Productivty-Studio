@@ -11,7 +11,7 @@ const STORAGE_KEY = "rhoze-depth-dive-dismissed";
 const LINES = [
   "The live project OS",
   "For creators and brands",
-  "Part 2 of Rhozeland",
+  "Open for backing",
 ];
 
 function alreadyDismissed() {

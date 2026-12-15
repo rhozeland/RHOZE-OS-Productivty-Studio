@@ -67,11 +67,10 @@ type NavSpec = {
 
 // v12: project-first. Sidebar collapsed to Home · Connect · Projects · Pass.
 // Discover and Charts folded into Home. Profile via avatar.
-// Four items only. SmartBoards opens from a project workspace, not this list.
-// Messages, Releases and Pass live in the profile menu.
+// Home, Pitch, Directory, Projects. Flow Mode is the Pitch tab, not its own item.
+// SmartBoards opens from a project workspace, not this list.
 const PRIMARY_NAV: NavSpec[] = [
   { icon: Home, label: "Home", description: "", path: "/home" },
-  { icon: Flame, label: "Flow", description: "", path: "/flow" },
   { icon: Presentation, label: "Pitch", description: "", path: "/pitch" },
   { icon: Gem, label: "Directory", description: "", path: "/directory" },
   { icon: FolderKanban, label: "Projects", description: "", path: "/projects" },

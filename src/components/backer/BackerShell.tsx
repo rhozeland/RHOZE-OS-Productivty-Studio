@@ -5,6 +5,7 @@ import { HeartHandshake, Image, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import rhozelandMark from "@/assets/logo.png";
 import CoinGeckoCredit from "./CoinGeckoCredit";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 
 import { coverPalette } from "@/components/CoverCard";
 
@@ -15,7 +16,7 @@ const BackerShell = ({ children, hasPrice = false, wide = false }: { children: R
   const { pathname } = useLocation();
   const palette = projectPalette(projectId || "rhozeland-backer");
   const tabs = [
-    { label: "Pitch Room", icon: Image, to: "/pitch", active: pathname === "/pitch" || pathname.startsWith("/pitch/") },
+    { label: "Pitch", icon: Image, to: "/pitch", active: pathname === "/pitch" || pathname.startsWith("/pitch/") },
     { label: "Back", icon: HeartHandshake, to: projectId ? `/backer/${projectId}` : "/backer", active: pathname.startsWith("/backer") },
     { label: "Collab", icon: UsersRound, to: projectId ? `/collab/${projectId}` : "", active: pathname.startsWith("/collab/") },
   ];
@@ -36,8 +37,9 @@ const BackerShell = ({ children, hasPrice = false, wide = false }: { children: R
           ))}
         </nav>
         <div className="rz-desk-body">{children}</div>
-        <footer className="rz-desk-footer mt-8 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card/70 px-5 py-4 sm:rounded-full text-xs text-muted-foreground">
+        <footer className="rz-desk-footer mt-8 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card/70 px-5 py-4 text-xs text-muted-foreground">
           <a href="https://rhozeland.com" className="transition-colors hover:text-foreground">Created with Rhozeland</a>
+          <LegalLinks />
           {hasPrice && <CoinGeckoCredit />}
         </footer>
       </div>

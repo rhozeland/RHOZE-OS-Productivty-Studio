@@ -9,6 +9,7 @@ import { ArrowUpRight, Sparkles, Mail, ArrowLeft, CheckCircle2 } from "lucide-re
 import { toast } from "sonner";
 import { motion, AnimatePresence } from "framer-motion";
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 
 const REFERRAL_STORAGE_KEY = "pending_referral_code";
 
@@ -363,6 +364,9 @@ const AuthPage = () => {
         <p className="mt-6 text-center text-xs text-muted-foreground/60">
           © 2026 Rhozeland · <Link to="/" className="hover:text-foreground transition-colors">Back to home</Link>
         </p>
+        <div className="mt-3 flex justify-center text-muted-foreground/70">
+          <LegalLinks />
+        </div>
       </motion.div>
     </div>
   );

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AGREEMENT_V1,
+  AGREEMENT_V2,
   backerCount,
   closePitch,
   countsTowardGoal,
@@ -18,17 +19,18 @@ const live = {
 };
 
 describe("pitch progress and status", () => {
-  it("counts pledged and fulfilled amounts, and ignores the rest", () => {
+  it("counts only paid pledges toward the public total", () => {
     const pledges = [
-      { amountCad: 100, status: "pledged", backerId: "a" },
-      { amountCad: 50, status: "fulfilled", backerId: "b" },
-      { amountCad: 80, status: "refund_due", backerId: "c" },
-      { amountCad: 20, status: "cancelled", backerId: "a" },
+      { amountCad: 100, status: "paid", backerId: "a" },
+      { amountCad: 50, status: "pending", backerId: "b" },
+      { amountCad: 80, status: "pledged", backerId: "c" },
+      { amountCad: 20, status: "refunded", backerId: "a" },
     ];
-    expect(countsTowardGoal("pledged")).toBe(true);
-    expect(pledgedTotal(pledges)).toBe(150);
-    expect(backerCount(pledges)).toBe(2);
-    expect(pitchProgress(pledges, 1000)).toEqual({ totalPledged: 150, backerCount: 2, percent: 15 });
+    expect(countsTowardGoal("paid")).toBe(true);
+    expect(countsTowardGoal("pending")).toBe(false);
+    expect(pledgedTotal(pledges)).toBe(100);
+    expect(backerCount(pledges)).toBe(1);
+    expect(pitchProgress(pledges, 1000)).toEqual({ totalPledged: 100, backerCount: 1, percent: 10 });
     expect(progressPercent(5000, 1000)).toBe(100);
     expect(progressPercent(10, 0)).toBe(0);
   });
@@ -36,24 +38,23 @@ describe("pitch progress and status", () => {
   it("funds a live pitch that met the goal at the deadline", () => {
     const result = closePitch({
       ...live,
-      pledges: [{ amountCad: 1000, status: "pledged" }],
+      pledges: [{ amountCad: 1000, status: "paid" }],
     });
     expect(result.status).toBe("funded");
-    expect(result.pledgeStatus("pledged")).toBe("pledged");
+    expect(result.pledgeStatus("paid")).toBe("paid");
   });
 
-  it("misses a short pitch and marks open pledges refund due", () => {
+  it("misses a short pitch and leaves the card refund to Square", () => {
     const result = closePitch({
       ...live,
       pledges: [
-        { amountCad: 400, status: "pledged" },
-        { amountCad: 100, status: "fulfilled" },
+        { amountCad: 400, status: "paid" },
+        { amountCad: 100, status: "pending" },
       ],
     });
     expect(result.status).toBe("missed");
-    expect(result.pledgeStatus("pledged")).toBe("refund_due");
-    expect(result.pledgeStatus("fulfilled")).toBe("fulfilled");
-    expect(result.pledgeStatus("cancelled")).toBe("cancelled");
+    expect(result.pledgeStatus("paid")).toBe("paid");
+    expect(result.pledgeStatus("pending")).toBe("pending");
   });
 
   it("leaves a pitch alone before the deadline, and leaves cancelled pitches alone", () => {
@@ -68,7 +69,8 @@ describe("pitch progress and status", () => {
     expect(daysLeftLabel("2026-12-16T00:00:00Z", new Date("2026-12-15T00:00:00Z"))).toBe("1 day left");
     expect(daysLeftLabel("2026-12-14T00:00:00Z", new Date("2026-12-15T00:00:00Z"))).toBe("Ended");
     expect(AGREEMENT_V1).not.toMatch(/—|–/);
-    expect(AGREEMENT_V1).toContain("not a purchase");
-    expect(AGREEMENT_V1).toContain("not investments");
+    expect(AGREEMENT_V2).not.toMatch(/—|–/);
+    expect(AGREEMENT_V2).toContain("full refund to your card");
+    expect(AGREEMENT_V2).toContain("not a security");
   });
 });

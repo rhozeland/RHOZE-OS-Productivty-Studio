@@ -1,21 +1,20 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;500&display=swap');
 
-/* Brand Guide 2025: one family. Licensed files are dropped into public/fonts. */
+/* Licensed Neue Haas files are not in the repo. local() only, so the browser
+   does not request /fonts/*.woff2 (those 404 on the live host). Inter is the fallback. */
 @font-face {
   font-family: "Neue Haas Grotesk Display Pro";
   font-weight: 300;
   font-style: normal;
   font-display: swap;
-  src: local("Neue Haas Grotesk Display Pro 45 Light"), local("NeueHaasDisplay-Light"), local("Neue Haas Grotesk Display Pro Light"),
-    url("/fonts/NeueHaasDisplay-Light.woff2") format("woff2");
+  src: local("Neue Haas Grotesk Display Pro 45 Light"), local("NeueHaasDisplay-Light"), local("Neue Haas Grotesk Display Pro Light");
 }
 @font-face {
   font-family: "Neue Haas Grotesk Display Pro";
   font-weight: 500;
   font-style: normal;
   font-display: swap;
-  src: local("Neue Haas Grotesk Display Pro 65 Medium"), local("NeueHaasDisplay-Medium"), local("Neue Haas Grotesk Display Pro Medium"),
-    url("/fonts/NeueHaasDisplay-Medium.woff2") format("woff2");
+  src: local("Neue Haas Grotesk Display Pro 65 Medium"), local("NeueHaasDisplay-Medium"), local("Neue Haas Grotesk Display Pro Medium");
 }
 
 @tailwind base;

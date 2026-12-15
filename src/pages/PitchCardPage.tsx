@@ -46,15 +46,17 @@ const PitchCardPage = () => {
 
   const recordQuery = useQuery({
     queryKey: ["pitch-record", projectId],
-    enabled: isProjectId(projectId),
+    // A Square return uses the slug, so this is not limited to a project id.
+    enabled: !!projectId,
     queryFn: async () => getPitch(projectId as string),
   });
   const recordRaised = useQuery({
-    queryKey: ["pitch-raised", projectId],
+    queryKey: ["pitch-raised", recordQuery.data?.id],
     enabled: !!recordQuery.data,
     queryFn: async () => {
-      const totals = await listProgress([projectId as string]);
-      return totals.get(projectId as string)?.total_pledged ?? 0;
+      const id = recordQuery.data?.id ?? "";
+      const totals = await listProgress([id]);
+      return totals.get(id)?.total_pledged ?? 0;
     },
   });
 
@@ -156,7 +158,7 @@ const PitchCardPage = () => {
   return (
     <BackerShell hasPrice={hasGoal}>
       <p className="rz-desk-meta">Pitch · 01</p>
-      <h1 className="mt-2 font-display text-4xl">Pitch Room</h1>
+      <h1 className="mt-2 font-display text-4xl">Pitch</h1>
       <p className="mt-2 text-sm text-muted-foreground">
         {title}
       </p>

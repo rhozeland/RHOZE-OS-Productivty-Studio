@@ -1,10 +1,31 @@
 /**
  * Deadline and progress rules for a pitch.
  * The database function close_due_pitches uses the same rules.
- * A pledge counts only while it is still pledged or already fulfilled.
+ * A public total counts only pledges Square has marked paid.
  */
 
-export const AGREEMENT_VERSION = "v1";
+export const AGREEMENT_VERSION = "v2";
+export const SPONSORSHIP_AGREEMENT = "sponsorship v1";
+
+/** Shown on the Investor tab. Not a pledge and not a payment. */
+export const INVESTOR_INTEREST_COPY = "Investment terms for this project are being prepared with a lawyer. Register your interest and we'll share terms when they're ready. No money is taken here.";
+
+export const AMOUNT_RANGES = [
+  "Under 5000 CAD",
+  "5000 to 25000 CAD",
+  "25000 to 100000 CAD",
+  "Over 100000 CAD",
+] as const;
+
+export const AGREEMENT_V2 = `Your card is charged when you back this project.
+
+If the project does not reach its goal by the deadline, you get a full refund to your card.
+
+Funds are released to the creator milestone by milestone.
+
+Rewards are as described on the pitch.
+
+This is not equity and it is not a security.`;
 
 export const AGREEMENT_V1 = `A pledge is a commitment, not a purchase.
 
@@ -19,7 +40,7 @@ Optional tokens are not investments.`;
 export const PITCH_STATUSES = ["draft", "live", "funded", "missed", "cancelled"] as const;
 export type PitchStatus = (typeof PITCH_STATUSES)[number];
 
-export const PLEDGE_STATUSES = ["pledged", "cancelled", "refund_due", "fulfilled"] as const;
+export const PLEDGE_STATUSES = ["pledged", "cancelled", "refund_due", "fulfilled", "pending", "paid", "refunded"] as const;
 export type PledgeStatus = (typeof PLEDGE_STATUSES)[number];
 
 export type PledgeAmount = {
@@ -40,8 +61,9 @@ export type PitchCloseResult = {
   pledgeStatus: (current: string) => string;
 };
 
+/** Public bars count a pledge only after Square marks it paid. */
 export function countsTowardGoal(status: string | null | undefined): boolean {
-  return status === "pledged" || status === "fulfilled";
+  return status === "paid";
 }
 
 export function pledgedTotal(pledges: PledgeAmount[]): number {
@@ -79,7 +101,7 @@ export function pitchProgress(pledges: { amountCad: number; status: string; back
 
 /**
  * At the deadline a live pitch becomes funded or missed.
- * A miss marks open pledges refund_due. Nothing else changes status.
+ * A miss does not move the card money. An admin refund does that in Square.
  */
 export function closePitch(input: PitchCloseInput): PitchCloseResult {
   const unchanged = (current: string) => current;
@@ -95,10 +117,7 @@ export function closePitch(input: PitchCloseInput): PitchCloseResult {
   if (total >= input.goalCad) {
     return { status: "funded", pledgeStatus: unchanged };
   }
-  return {
-    status: "missed",
-    pledgeStatus: (current) => (current === "pledged" ? "refund_due" : current),
-  };
+  return { status: "missed", pledgeStatus: unchanged };
 }
 
 export function daysLeft(deadline: string, now = new Date()): number {

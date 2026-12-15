@@ -75,10 +75,10 @@ const ART: Record<string, ArtRow> = {
     releases: [],
   },
   cozal: {
-    oneLiner: "Corrado Salonia, Toronto. Holy Water, Sefra, and a catalog made with Rhozeland.",
+    oneLiner: "Cozal is taking his music on the road. Back a run of live shows across Ontario, with the marketing and content to grow every stop.",
     place: "Toronto",
     image: "/projects/cozal/holy-water.jpg",
-    imageNote: "Holy Water, from the Rhozeland catalog.",
+    imageNote: "Holy Water, from the live run.",
     gallery: COZAL_GALLERY,
     releases: [],
   },

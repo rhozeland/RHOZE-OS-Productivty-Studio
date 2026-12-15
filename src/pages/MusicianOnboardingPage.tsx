@@ -720,10 +720,10 @@ const MusicianOnboardingPage = () => {
                   <div className="rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-md p-5">
                     <div className="inline-flex items-center gap-1.5 rounded-full bg-muted/60 border border-border/60 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-3">
                       <Upload className="w-3 h-3" />
-                      Pitch Room
+                      Pitch
                     </div>
                       <h3 className="font-display text-xl font-bold text-foreground mb-1.5">
-                      Open the Pitch Room
+                      Open Pitch
                     </h3>
                     <p className="text-sm text-muted-foreground leading-relaxed mb-4">
                       See pitches that are already looking for backing.
@@ -735,7 +735,7 @@ const MusicianOnboardingPage = () => {
                       className="rounded-xl h-11 w-full font-semibold gap-1.5"
                     >
                       <Plus className="w-4 h-4" />
-                      Open the Pitch Room
+                      Open Pitch
                     </Button>
                   </div>
                 </div>

@@ -38,7 +38,7 @@ export const NAV_SHORTCUTS: readonly NavShortcut[] = [
   { id: "discover", path: "/discover", label: "Discover", chord: "Alt+1", leaderKey: "d" },
   { id: "projects", path: "/projects", label: "Projects", chord: "Alt+2", leaderKey: "p" },
   { id: "calendar", path: "/calendar", label: "Calendar", chord: "Alt+3", leaderKey: "c" },
-  { id: "pitch",    path: "/pitch",    label: "Pitch Room", chord: "Alt+4", leaderKey: "r" },
+  { id: "pitch",    path: "/pitch",    label: "Pitch", chord: "Alt+4", leaderKey: "r" },
 ] as const;
 
 /** Window in which a leader-sequence second-key must arrive. */

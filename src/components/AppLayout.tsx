@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link, NavLink, useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
 import AppSidebar from "@/components/AppSidebar";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
@@ -62,7 +63,7 @@ const PAGES: { name: string; path: string; icon: any; keywords?: string[] }[] = 
   { name: "Creators", path: "/discover", icon: User, keywords: ["artists", "people", "profiles"] },
   { name: "Offerings", path: "/marketplace", icon: ShoppingBag, keywords: ["marketplace", "services", "shop", "listings"] },
   { name: "Projects", path: "/projects", icon: FolderKanban, keywords: ["work", "collabs"] },
-  { name: "Pitch Room", path: "/pitch", icon: FolderKanban, keywords: ["pitch", "brands", "open call", "sponsorship", "funding"] },
+  { name: "Pitch", path: "/pitch", icon: FolderKanban, keywords: ["pitch", "flow mode", "back", "pledge"] },
   { name: "Backer desk", path: "/backer", icon: Coins, keywords: ["back", "coingecko", "devnet", "sol"] },
   { name: "Messages", path: "/messages", icon: User, keywords: ["dms", "inbox", "conversations", "chat"] },
   { name: "Subscriptions", path: "/subscriptions", icon: Coins, keywords: ["subscribe", "tiers", "creators", "back"] },
@@ -523,8 +524,8 @@ const AppLayout = () => {
           </header>
           <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-24 md:p-8 md:pb-28">
             <Outlet />
+            <LegalLinks />
           </main>
-          {/* HudDock retired — gamification stats moved to sidebar footer (SidebarHud). */}
 
         </div>
         <MobileBottomNav />

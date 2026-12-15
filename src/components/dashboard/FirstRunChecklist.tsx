@@ -102,7 +102,7 @@ const FirstRunChecklist = () => {
         label: isFan ? "Discover a creator" : "Share something",
         helper: isFan
           ? "Find someone rising early before everyone else does"
-          : "Open a project in the Pitch Room.",
+          : "Open a project in Pitch.",
         href: isFan ? "/discover" : "/pitch",
         icon: isFan ? Sparkles : Flame,
       },

@@ -24,10 +24,9 @@ function halo(id: string) {
 
 const PINS = [
   // Rhozeland is the Toronto creative house. The pin does not call it a studio.
-  { name: "Rhozeland", note: "Creative house, Part 1", x: "47%", y: "58%", href: "https://www.rhozeland.com", external: true },
+  { name: "Rhozeland", note: "Creative house", x: "47%", y: "58%", href: "https://www.rhozeland.com", external: true },
   { name: "Server Incognito", note: "Vector Festival", x: "34%", y: "50%", href: "/project/server-incognito", external: false },
   { name: "Cozal", note: "Toronto", x: "56%", y: "46%", href: "/project/cozal", external: false },
-  { name: "Ooak", note: "Toronto", x: "44%", y: "68%", href: "/project/ooak", external: false },
   { name: "Solstalgia Mall", note: "Produced here", x: "63%", y: "62%", href: "/project/solstalgia-mall", external: false },
 ];
 
@@ -35,7 +34,7 @@ const Ways = [
   {
     kicker: "01",
     title: "Pitch the idea",
-    copy: "A creator or a brand opens the work in the Pitch Room. The story, the goal, and the people sit on one page.",
+    copy: "Open Pitch and swipe the work in Flow Mode. The story, the goal, and the people are on the card.",
     wash: "radial-gradient(80% 80% at 0% 0%, #F24CAE55, transparent 70%)",
   },
   {
@@ -178,10 +177,10 @@ const WaitlistCard = ({
   <form onSubmit={onSubmit} className="relative overflow-hidden rounded-[1.7rem] rz-liquid p-5 sm:p-6">
       <div aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#F24CAE]/40 blur-2xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-10 -left-6 h-28 w-28 rounded-full bg-[#7CD5F0]/50 blur-2xl" />
-      <p className="relative text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/60">While the prototype scales</p>
+      <p className="relative text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/60">Stay in the loop</p>
       <h2 className="relative mt-2 text-2xl font-medium tracking-tight">Join the waitlist</h2>
       <p className="relative mt-2 text-sm font-light leading-relaxed text-[#231F20]/75">
-        One email, stored on the RhozeOS waitlist. We'll use it to open the prototype further.
+        One email. We'll write when there's something new.
       </p>
       <div className="relative mt-4 flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="rhoze-waitlist-email">Email</label>
@@ -221,19 +220,18 @@ const OsHome = () => {
           className="grid items-end gap-8 lg:grid-cols-[1.3fr_.8fr]"
         >
           <div>
-            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#231F20]/55">Part 2 of Rhozeland</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#231F20]/55">Toronto</p>
             <h1 className="mt-3 max-w-3xl text-[clamp(2.6rem,6vw,5.1rem)] font-medium leading-[0.96] tracking-tight text-[#231F20]">
               The live project OS for Toronto.
             </h1>
             <p className="mt-5 max-w-xl text-base font-light leading-relaxed text-[#231F20]/80 sm:text-lg">
               RhozeOS is where creators and brands in Toronto and the GTA pitch the work and raise backing in Canadian dollars.
-              Part 1 is the creative house and the portfolio at{" "}
+              Rhozeland has been in this city for ten years. The portfolio is at{" "}
               <a href="https://www.rhozeland.com" className="underline decoration-[#F24CAE] decoration-2 underline-offset-4">rhozeland.com</a>.
-              Rhozeland has been in this city for ten years. This build is an active prototype.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link to="/pitch/new" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm font-medium text-white">Start a Pitch</Link>
-              <Link to="/pitch" className="inline-flex min-h-11 items-center rounded-full border border-[#231F20] px-4 text-sm font-medium text-[#231F20]">Open the Pitch Room</Link>
+              <Link to="/pitch" className="inline-flex min-h-11 items-center rounded-full border border-[#231F20] px-4 text-sm font-medium text-[#231F20]">Open Pitch</Link>
             </div>
           </div>
           <Waitlist />
@@ -265,16 +263,16 @@ const OsHome = () => {
           <GtaMap />
         </section>
 
-        <section className="mt-16" aria-label="Projects in the prototype">
+        <section className="mt-16" aria-label="Projects open for backing">
           <div className="mb-6 max-w-2xl">
-            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">In the prototype</p>
-            <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Work from the creative house, open as pitches.</h2>
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">Open now</p>
+            <h2 className="mt-2 text-3xl font-medium tracking-tight sm:text-4xl">Projects made with Rhozeland.</h2>
             <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/75">
-              Photography is the work. The creative house itself is not a pitch on this board.
+              Projects made with Rhozeland, open for backing in Canadian dollars.
             </p>
           </div>
           <div className="grid gap-8 sm:grid-cols-2">
-            {SHOWCASE_PROJECTS.map((project, index) => (
+            {SHOWCASE_PROJECTS.filter((project) => project.id !== "ooak").map((project, index) => (
               <Plate key={project.id} project={project} index={index} />
             ))}
           </div>

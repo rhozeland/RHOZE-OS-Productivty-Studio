@@ -52,6 +52,9 @@ export interface PitchDraft {
   revenueSharePct: string;
   note: string;
   tokenizeLater: boolean;
+  rewardTiers: { name: string; minCad: string; description: string }[];
+  sponsorPackages: { name: string; amountCad: string; deliverables: string }[];
+  investorOpen: boolean;
 }
 
 const PREFILL_KEY = "pitchIntakePrefill";
@@ -153,8 +156,8 @@ export function agreementText(title: string, amountCad: number, offer: PitchOffe
     for (const reward of offer.rewards) lines.push(rewardLabel(reward));
     if (offer.note) lines.push(offer.note);
   }
-  lines.push("A pledge is a commitment, not a purchase. No payment is taken.");
-  lines.push("Nothing is owed unless the goal is met. Optional tokens are not investments.");
+  lines.push("Your card is charged when you back.");
+  lines.push("If the goal isn't met, you're fully refunded. This is not equity and it is not a security.");
   return lines.join("\n");
 }
 
@@ -197,24 +200,42 @@ export function savePitchDraft(draft: PitchDraft) {
   }
 }
 
+function textField(value: unknown): string {
+  if (typeof value !== "string") return "";
+  return value;
+}
+
+function stringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item) => typeof item === "string");
+}
+
+function draftFrom(parsed: Partial<PitchDraft>): PitchDraft {
+  return {
+    title: textField(parsed.title),
+    summary: textField(parsed.summary),
+    category: textField(parsed.category),
+    goal: textField(parsed.goal),
+    deadline: textField(parsed.deadline),
+    rewards: stringList(parsed.rewards),
+    revenueSharePct: textField(parsed.revenueSharePct),
+    note: textField(parsed.note),
+    tokenizeLater: !!parsed.tokenizeLater,
+    rewardTiers: Array.isArray(parsed.rewardTiers) ? parsed.rewardTiers : [],
+    sponsorPackages: Array.isArray(parsed.sponsorPackages) ? parsed.sponsorPackages : [],
+    investorOpen: !!parsed.investorOpen,
+  };
+}
+
 export function takePitchDraft(): PitchDraft | null {
   try {
     const raw = sessionStorage.getItem(DRAFT_KEY);
     sessionStorage.removeItem(DRAFT_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<PitchDraft>;
-    if (!parsed || typeof parsed !== "object") return null;
-    return {
-      title: typeof parsed.title === "string" ? parsed.title : "",
-      summary: typeof parsed.summary === "string" ? parsed.summary : "",
-      category: typeof parsed.category === "string" ? parsed.category : "",
-      goal: typeof parsed.goal === "string" ? parsed.goal : "",
-      deadline: typeof parsed.deadline === "string" ? parsed.deadline : "",
-      rewards: Array.isArray(parsed.rewards) ? parsed.rewards.filter((item) => typeof item === "string") : [],
-      revenueSharePct: typeof parsed.revenueSharePct === "string" ? parsed.revenueSharePct : "",
-      note: typeof parsed.note === "string" ? parsed.note : "",
-      tokenizeLater: !!parsed.tokenizeLater,
-    };
+    if (!parsed) return null;
+    if (typeof parsed !== "object") return null;
+    return draftFrom(parsed);
   } catch {
     return null;
   }
