@@ -251,7 +251,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
         ))}
         {/* Terms, privacy, and refunds stay visible on every backing tab. */}
         <div className="mt-6 text-muted-foreground">
-          <LegalLinks />
+          <LegalLinks always />
         </div>
       </SheetContent>
     </Sheet>

@@ -134,13 +134,13 @@ const ChipRow = ({ keys }: { keys: OpenToKey[] }) =>
     </div>
   );
 
-/** Cozal's card uses Holy Water or Sefra only, shown whole so the type in the art is not cut. */
-function cardArt(pitch: ArtistPitch): { src: string | null; contain: boolean } {
+/** Cozal's card uses Holy Water or Sefra only. Cover fills the frame; the crop keeps the title in the art. */
+function cardArt(pitch: ArtistPitch): { src: string | null; position: string } {
   if (/cozal/i.test(pitch.title)) {
     const src = pitch.cover && /holy-water|sefra/.test(pitch.cover) ? pitch.cover : "/projects/cozal/holy-water.jpg";
-    return { src, contain: true };
+    return { src, position: "object-cover object-bottom" };
   }
-  return { src: pitch.cover, contain: false };
+  return { src: pitch.cover, position: "object-cover" };
 }
 
 const ArtistCard = ({ pitch }: { pitch: ArtistPitch }) => {
@@ -164,7 +164,7 @@ const ArtistCard = ({ pitch }: { pitch: ArtistPitch }) => {
         <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className="block">
           <div className="aspect-[3/2] bg-[#F4F6F7]">
             {art.src ? (
-              <img src={art.src} alt="" className={`h-full w-full ${art.contain ? "object-contain" : "object-cover"}`} />
+              <img src={art.src} alt="" className={`h-full w-full ${art.position}`} />
             ) : (
               <div className="h-full w-full bg-[linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
             )}
