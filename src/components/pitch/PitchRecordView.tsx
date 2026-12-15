@@ -29,7 +29,6 @@ import {
   verifyMilestone,
   type PitchRow,
 } from "@/lib/pitch-db";
-import { HOUSE_MEMBERS, HOUSE_MILESTONES, HOUSE_RECEIPTS } from "@/lib/pitch-demos";
 import { daysLeftLabel } from "@/lib/pitch-status";
 import { payoutSplit } from "@/lib/pitch-milestones";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
@@ -89,9 +88,9 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
     },
   });
 
-  const milestoneRows = milestones.data?.length ? milestones.data : HOUSE_MILESTONES.filter((item) => item.pitch_id === pitch.id);
-  const memberRows = members.data?.length ? members.data : HOUSE_MEMBERS.filter((item) => item.pitch_id === pitch.id);
-  const receiptRows = receipts.data?.length ? receipts.data : HOUSE_RECEIPTS.filter((item) => item.pitch_id === pitch.id);
+  const milestoneRows = milestones.data ?? [];
+  const memberRows = members.data ?? [];
+  const receiptRows = receipts.data ?? [];
   const phaseItems = milestoneRows.map((item) => ({
     phase: item.phase,
     title: item.title,

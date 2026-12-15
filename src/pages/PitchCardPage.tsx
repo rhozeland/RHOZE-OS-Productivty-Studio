@@ -25,7 +25,6 @@ import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 import PitchRecordView from "@/components/pitch/PitchRecordView";
 import { getPitch, listProgress } from "@/lib/pitch-db";
-import { housePitch } from "@/lib/pitch-demos";
 
 /** Server Incognito and any INDO ticker stay off the card. */
 function showTicker(ticker: string | null | undefined): string {
@@ -126,13 +125,15 @@ const PitchCardPage = () => {
   const title = project?.title || handoff?.title;
   const story = project?.description || handoff?.pitch;
 
-  const house = housePitch(projectId);
-  const shownPitch = recordQuery.data ?? house;
-  if (shownPitch) {
+  // Wait for the pitches table. A missing projects row is not "not found" yet.
+  if (isProjectId(projectId) && recordQuery.isPending) {
+    return <BackerShell><PitchSkeleton /></BackerShell>;
+  }
+  if (recordQuery.data) {
     return (
       <PitchRecordView
-        pitch={shownPitch}
-        raised={recordRaised.data ?? (shownPitch.id.startsWith("1111") ? 3750 : 0)}
+        pitch={recordQuery.data}
+        raised={recordRaised.data ?? 0}
         openPledge={search.get("pledge") === "1"}
       />
     );

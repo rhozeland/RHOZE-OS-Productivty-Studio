@@ -116,7 +116,7 @@ export const BackerNotFound = () => (
       This link doesn't match a project you can see. It may be private or no longer available.
     </p>
     <Button asChild className="mt-6">
-      <Link to="/backer">Back to Rhozeland Backer</Link>
+      <Link to="/pitch">Back to Pitch Room</Link>
     </Button>
   </div>
 );

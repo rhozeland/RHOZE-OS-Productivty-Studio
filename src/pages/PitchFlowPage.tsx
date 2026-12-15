@@ -12,7 +12,6 @@ import { MilestoneBar } from "@/components/pitch/MilestoneBar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import { formatCad } from "@/lib/backer-format";
-import { HOUSE_MILESTONES, HOUSE_PITCHES } from "@/lib/pitch-demos";
 import { listLivePitches, listMilestones, listProgress, listSavedIds, savePitch, type PitchRow } from "@/lib/pitch-db";
 import { gestureFromDrag, gestureFromKey, gestureFromWheel, indexAfter, type PitchFlowAction } from "@/lib/pitch-flow";
 import { topReward } from "@/lib/pitch-milestones";
@@ -28,7 +27,7 @@ const PitchFlowPage = () => {
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-220, 220], [-8, 8]);
   const pitches = useQuery({ queryKey: ["pitch-flow"], queryFn: listLivePitches, retry: false });
-  const deck = pitches.data && pitches.data.length > 0 ? pitches.data : HOUSE_PITCHES;
+  const deck = pitches.data ?? [];
   const saved = useQuery({ queryKey: ["pitch-saved", user?.id], queryFn: listSavedIds, enabled: !!user });
   const pitch = deck.length ? deck[((index % deck.length) + deck.length) % deck.length] : null;
   const progress = useQuery({
@@ -41,7 +40,7 @@ const PitchFlowPage = () => {
     enabled: !!pitch && !!pitches.data?.length,
     queryFn: () => listMilestones(pitch!.id),
   });
-  const phases = (milestones.data?.length ? milestones.data : HOUSE_MILESTONES.filter((item) => item.pitch_id === pitch?.id)).map((item) => ({
+  const phases = (milestones.data ?? []).map((item) => ({
     phase: item.phase,
     title: item.title,
     status: item.status,
@@ -91,20 +90,22 @@ const PitchFlowPage = () => {
     act(direction === "up" ? "next" : direction === "down" ? "previous" : direction === "left" ? "skip" : "save");
   };
 
-  const raised = pitch ? progress.data?.get(pitch.id)?.total_pledged ?? (pitch.id.startsWith("1111") ? 3750 : 0) : 0;
+  const raised = pitch ? progress.data?.get(pitch.id)?.total_pledged ?? 0 : 0;
 
   return (
     <main
-      className="relative -mx-4 -mt-4 min-h-[calc(100vh-3.5rem)] overflow-hidden bg-[#F4F6F7] text-[#231F20] md:-mx-8"
+      className="relative -mx-4 -mt-4 flex h-[calc(100dvh-8.75rem)] flex-col overflow-hidden bg-[#F4F6F7] text-[#231F20] md:-mx-8 md:h-[calc(100dvh-4.5rem)]"
       onWheel={onWheel}
     >
-      <div className="pointer-events-none absolute -left-24 top-10 h-72 w-72 rounded-full bg-[#F24CAE]/25 blur-3xl" />
-      <div className="pointer-events-none absolute -right-16 bottom-10 h-80 w-80 rounded-full bg-[#7CD5F0]/35 blur-3xl" />
-      <header className="relative flex items-center justify-between px-5 py-5 md:px-10">
+      <div className="pointer-events-none absolute -left-24 top-8 h-64 w-64 rounded-full bg-[#F24CAE]/20 blur-3xl" />
+      <div className="pointer-events-none absolute -right-10 bottom-8 h-64 w-64 rounded-full bg-[#7CD5F0]/30 blur-3xl" />
+      <header className="relative flex shrink-0 items-center justify-between px-4 py-3 md:px-8">
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/60">Flow</p>
         <Link to="/pitch" aria-label="Pitch Room" className="text-[11px] font-medium uppercase tracking-[0.18em]">Room</Link>
       </header>
-      <div className="relative flex min-h-[70vh] items-center justify-center px-4 pb-28 md:pb-24">
+      <div className="relative min-h-0 flex-1 px-3 pb-3 md:px-6">
+        {pitches.isError && <p className="px-3 text-sm">Pitches could not load. Try again.</p>}
+        {pitches.isSuccess && deck.length === 0 && <p className="px-3 text-sm">No pitches yet.</p>}
         <AnimatePresence mode="wait">
           {pitch && (
             <motion.article
@@ -114,32 +115,27 @@ const PitchFlowPage = () => {
               dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
               dragElastic={0.7}
               onDragEnd={onDragEnd}
-              initial={{ opacity: 0, y: 72 }}
+              initial={{ opacity: 0, y: 48 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -120 }}
+              exit={{ opacity: 0, y: -80 }}
               transition={spring}
-              className="w-full max-w-[420px] cursor-grab overflow-hidden rounded-[32px] bg-white/75 shadow-[0_30px_80px_-36px_rgba(35,31,32,0.45)] ring-1 ring-white active:cursor-grabbing"
+              className="relative mx-auto h-full max-w-[460px] cursor-grab overflow-hidden rounded-[28px] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.45)] ring-1 ring-white active:cursor-grabbing"
             >
-              <button type="button" className="block w-full text-left" onClick={() => setPledgeOpen(true)} aria-label={`Back ${pitch.title}`}>
-                <PitchFace pitch={pitch} raised={raised} phases={phases} />
-              </button>
+              <PitchFace
+                pitch={pitch}
+                raised={raised}
+                phases={phases}
+                saved={!!saved.data?.has(pitch.id)}
+                onPledge={() => act("pledge")}
+                onSave={() => act("save")}
+                onSkip={() => act("skip")}
+                onNext={() => act("next")}
+                onPrevious={() => act("previous")}
+              />
             </motion.article>
           )}
         </AnimatePresence>
       </div>
-      {pitch && (
-        <div className="absolute inset-x-0 bottom-6 flex items-end justify-center gap-4">
-          <IconButton label="Previous" onClick={() => act("previous")}><ArrowDown className="h-5 w-5" /></IconButton>
-          <IconButton label="Skip" onClick={() => act("skip")}><X className="h-5 w-5" /></IconButton>
-          <IconButton label="Save pitch" onClick={() => act("save")}>
-            <Heart className={`h-5 w-5 ${saved.data?.has(pitch.id) ? "fill-[#F24CAE] text-[#F24CAE]" : ""}`} />
-          </IconButton>
-          <IconButton label="Next" onClick={() => act("next")}><ArrowUp className="h-5 w-5" /></IconButton>
-          <button type="button" onClick={() => act("pledge")} className="mb-1 h-14 rounded-full bg-[#231F20] px-6 text-sm font-medium text-white">
-            Back this
-          </button>
-        </div>
-      )}
       {pitch && (
         <PledgeSheet open={pledgeOpen} onOpenChange={setPledgeOpen} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
       )}
@@ -147,13 +143,16 @@ const PitchFlowPage = () => {
   );
 };
 
-function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
+function GlassIcon({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
     <button
       type="button"
       aria-label={label}
-      onClick={onClick}
-      className="grid h-14 w-14 place-items-center rounded-full bg-white/80 text-[#231F20] shadow-[0_10px_30px_-18px_rgba(35,31,32,0.5)] ring-1 ring-white backdrop-blur"
+      onClick={(event) => {
+        event.stopPropagation();
+        onClick();
+      }}
+      className="grid h-12 w-12 place-items-center rounded-full bg-white/70 text-[#231F20] shadow-[0_10px_30px_-18px_rgba(35,31,32,0.55)] ring-1 ring-white backdrop-blur-md"
     >
       {children}
     </button>
@@ -164,35 +163,64 @@ function PitchFace({
   pitch,
   raised,
   phases,
+  saved,
+  onPledge,
+  onSave,
+  onSkip,
+  onNext,
+  onPrevious,
 }: {
   pitch: PitchRow;
   raised: number;
   phases: { phase: string; title: string; status: string; sortOrder: number }[];
+  saved: boolean;
+  onPledge: () => void;
+  onSave: () => void;
+  onSkip: () => void;
+  onNext: () => void;
+  onPrevious: () => void;
 }) {
   const reward = topReward(pitch.rewards.map((item) => ({ name: item.name, minCad: item.min_cad })));
   const pct = progressPercent(raised, pitch.goal_cad);
   return (
-    <div>
+    <div className="relative h-full w-full">
       {pitch.cover ? (
-        <img src={pitch.cover} alt="" className="aspect-[4/5] w-full object-cover" />
+        <img src={pitch.cover} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <div className="aspect-[4/5] w-full bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_45%),linear-gradient(145deg,#F24CAE,#7CD5F0)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_45%),linear-gradient(145deg,#F24CAE,#7CD5F0)]" />
       )}
-      <div className="space-y-4 px-6 py-6">
-        <div>
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">{pitch.creator_name || "Rhozeland"}</p>
-          <h1 className="mt-2 font-display text-[2rem] font-medium leading-[1.05] tracking-[-0.03em]">{pitch.title}</h1>
+      <button type="button" className="absolute inset-0" aria-label={`Back ${pitch.title}`} onClick={onPledge} />
+      <div className="absolute inset-x-0 bottom-0 bg-white/72 px-4 pb-4 pt-5 backdrop-blur-xl">
+        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">{pitch.creator_name || "Rhozeland"}</p>
+        <h1 className="mt-1 font-display text-[1.7rem] font-medium leading-[1.05] tracking-[-0.03em]">{pitch.title}</h1>
+        <div className="mt-3 h-[3px] overflow-hidden rounded-full bg-[#231F20]/10">
+          <div className="h-full rounded-full bg-[#F24CAE]" style={{ width: `${pct}%` }} />
         </div>
-        <div>
-          <div className="h-[3px] overflow-hidden rounded-full bg-[#231F20]/10">
-            <div className="h-full rounded-full bg-[#F24CAE]" style={{ width: `${pct}%` }} />
+        <p className="mt-2 text-xs font-light tabular-nums text-[#231F20]/70">
+          {formatCad(raised)} of {formatCad(pitch.goal_cad)} · {daysLeftLabel(pitch.deadline)}
+        </p>
+        {reward && <p className="mt-1 text-xs font-light">Top reward · {reward}</p>}
+        <div className="mt-3"><MilestoneBar milestones={phases} /></div>
+        <div className="mt-4 flex items-center justify-between gap-2">
+          <div className="flex gap-2">
+            <GlassIcon label="Previous" onClick={onPrevious}><ArrowDown className="h-5 w-5" /></GlassIcon>
+            <GlassIcon label="Skip" onClick={onSkip}><X className="h-5 w-5" /></GlassIcon>
+            <GlassIcon label="Save pitch" onClick={onSave}>
+              <Heart className={`h-5 w-5 ${saved ? "fill-[#F24CAE] text-[#F24CAE]" : ""}`} />
+            </GlassIcon>
+            <GlassIcon label="Next" onClick={onNext}><ArrowUp className="h-5 w-5" /></GlassIcon>
           </div>
-          <p className="mt-2 text-xs font-light tabular-nums text-[#231F20]/60">
-            {formatCad(raised)} of {formatCad(pitch.goal_cad)} · {daysLeftLabel(pitch.deadline)}
-          </p>
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onPledge();
+            }}
+            className="h-12 shrink-0 rounded-full bg-[#231F20] px-5 text-sm font-medium text-white"
+          >
+            Back this
+          </button>
         </div>
-        {reward && <p className="text-sm font-light">Top reward · {reward}</p>}
-        <MilestoneBar milestones={phases} />
       </div>
     </div>
   );

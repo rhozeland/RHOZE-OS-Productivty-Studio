@@ -20,7 +20,7 @@ import { formatCad } from "@/lib/backer-format";
 import { CadSolLine } from "@/components/trust/LiveRate";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
 import { FollowPill, SelectPill } from "@/components/motion/Tactile";
-import { displayTitle, isBlockedPublicCopy, isStudioCoinCampaign } from "@/lib/public-showcase";
+import { displayTitle, isBlockedPublicCopy } from "@/lib/public-showcase";
 import { shownRaised, type PitchOffer } from "@/lib/pitch-intake";
 import { closeDuePitches, listLivePitches, listProgress, type PitchRow } from "@/lib/pitch-db";
 import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
@@ -332,7 +332,7 @@ const PitchRoomPage = () => {
       return out;
     }, { replace: true });
 
-  const visibleArtists = (artists.data ?? []).filter(matches).filter((pitch) => !isBlockedPublicCopy(`${pitch.title} ${pitch.creator ?? ""}`) && !isStudioCoinCampaign(pitch.title));
+  const visibleArtists = (artists.data ?? []).filter(matches).filter((pitch) => !isBlockedPublicCopy(`${pitch.title} ${pitch.creator ?? ""}`));
   const visibleBrands = (brands.data ?? []).filter(matches).filter((call) => !isBlockedPublicCopy(`${call.title} ${call.brand} ${call.lookingFor ?? ""}`));
   const visibleCount = side === "artists" ? visibleArtists.length : visibleBrands.length;
 
