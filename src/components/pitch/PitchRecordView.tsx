@@ -136,28 +136,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
           {own && <TabsTrigger value="backers">Backing</TabsTrigger>}
         </TabsList>
         <TabsContent value="overview" className="space-y-4 pt-4">
-          {pitch.story && <section><h2 className="font-display text-2xl">Story</h2><p className="mt-2 text-sm">{pitch.story}</p></section>}
-          {pitch.cultural_context && <section><h2 className="font-display text-2xl">Cultural context</h2><p className="mt-2 text-sm">{pitch.cultural_context}</p></section>}
-          {pitch.contribution && <section><h2 className="font-display text-2xl">Rhozeland's contribution</h2><p className="mt-2 text-sm">{pitch.contribution}</p></section>}
-          <section>
-            <h2 className="font-display text-2xl">What backers get</h2>
-            <ul className="mt-2 space-y-2">
-              {pitch.rewards.map((reward) => (
-                <li key={reward.name} className="rounded-2xl border px-4 py-3 text-sm">
-                  <p className="font-medium">{reward.name}</p>
-                  <p className="text-muted-foreground">From {formatCad(reward.min_cad)}. {reward.description}</p>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section>
-            <h2 className="font-display text-2xl">Team</h2>
-            <ul className="mt-2 space-y-1 text-sm">
-              {memberRows.map((member) => (
-                <li key={member.id}>{member.display_name} · {member.role} · {member.split_percent}%</li>
-              ))}
-            </ul>
-          </section>
+          <PitchOverview pitch={pitch} members={memberRows} />
           <section>
             <h2 className="font-display text-2xl">Roadmap</h2>
             <ul className="mt-2 space-y-2">
@@ -272,6 +251,35 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
     </BackerShell>
   );
 };
+
+function PitchOverview({ pitch, members }: { pitch: PitchRow; members: { id: string; display_name: string; role: string; split_percent: number }[] }) {
+  return (
+    <>
+      {pitch.story ? <section><h2 className="font-display text-2xl">Story</h2><p className="mt-2 text-sm">{pitch.story}</p></section> : null}
+      {pitch.cultural_context ? <section><h2 className="font-display text-2xl">Cultural context</h2><p className="mt-2 text-sm">{pitch.cultural_context}</p></section> : null}
+      {pitch.contribution ? <section><h2 className="font-display text-2xl">Rhozeland's contribution</h2><p className="mt-2 text-sm">{pitch.contribution}</p></section> : null}
+      <section>
+        <h2 className="font-display text-2xl">What backers get</h2>
+        <ul className="mt-2 space-y-2">
+          {pitch.rewards.map((reward) => (
+            <li key={reward.name} className="rounded-2xl border px-4 py-3 text-sm">
+              <p className="font-medium">{reward.name}</p>
+              <p className="text-muted-foreground">From {formatCad(reward.min_cad)}. {reward.description}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section>
+        <h2 className="font-display text-2xl">Team</h2>
+        <ul className="mt-2 space-y-1 text-sm">
+          {members.map((member) => (
+            <li key={member.id}>{member.display_name} · {member.role} · {member.split_percent}%</li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
 
 function PledgeReturnNote() {
   const [search] = useSearchParams();

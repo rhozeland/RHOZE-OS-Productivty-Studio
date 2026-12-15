@@ -760,37 +760,77 @@ function PersonCard({
   followed: Set<string> | undefined;
   onFollow: (id: string) => void;
 }) {
-  const count = person.userId ? counts?.get(person.userId) ?? 0 : 0;
-  const following = !!person.userId && !!followed?.has(person.userId);
-  const bio = person.bio || (index === 0 ? line : person.name === "Rhozeland" ? "The Toronto creative house." : "");
   return (
     <article className="rounded-[24px] bg-white/75 p-4 shadow-sm ring-1 ring-white backdrop-blur-xl">
       <div className="flex items-start gap-3">
         <Avatar person={person} name={person.name} large />
-        <div className="min-w-0 flex-1">
-          {person.href ? (
-            <Link to={person.href} className="text-base font-medium underline-offset-4 hover:underline" onPointerDown={(event) => event.stopPropagation()}>{person.name}</Link>
-          ) : (
-            <p className="text-base font-medium">{person.name}</p>
-          )}
-          <p className="text-xs uppercase tracking-[0.14em] text-[#231F20]/50">{person.role}</p>
-          {bio && <p className="mt-2 text-sm font-light leading-relaxed">{bio}</p>}
-          <div className="mt-3 flex items-center gap-3">
-            {person.userId && (
-              <button
-                type="button"
-                onPointerDown={(event) => event.stopPropagation()}
-                onClick={(event) => { event.stopPropagation(); onFollow(person.userId); }}
-                className="h-9 rounded-full bg-[#231F20] px-3 text-xs font-medium text-white"
-              >
-                {following ? "Following" : "Follow"}
-              </button>
-            )}
-            <span className="text-xs tabular-nums text-[#231F20]/55">{count} followers</span>
-          </div>
-        </div>
+        <PersonCopy person={person} index={index} line={line} counts={counts} followed={followed} onFollow={onFollow} />
       </div>
     </article>
+  );
+}
+
+function personBio(person: FlowPerson, index: number, line: string): string {
+  if (person.bio) return person.bio;
+  if (index === 0) return line;
+  if (person.name === "Rhozeland") return "The Toronto creative house.";
+  return "";
+}
+
+function followerCount(userId: string, counts: Map<string, number> | undefined): number {
+  if (!userId) return 0;
+  const count = counts?.get(userId);
+  if (!count) return 0;
+  return count;
+}
+
+function PersonCopy({
+  person, index, line, counts, followed, onFollow,
+}: {
+  person: FlowPerson;
+  index: number;
+  line: string;
+  counts: Map<string, number> | undefined;
+  followed: Set<string> | undefined;
+  onFollow: (id: string) => void;
+}) {
+  const bio = personBio(person, index, line);
+  const count = followerCount(person.userId, counts);
+  const following = followed ? followed.has(person.userId) : false;
+  return (
+    <div className="min-w-0 flex-1">
+      <PersonName person={person} />
+      <p className="text-xs uppercase tracking-[0.14em] text-[#231F20]/50">{person.role}</p>
+      {bio ? <p className="mt-2 text-sm font-light leading-relaxed">{bio}</p> : null}
+      <div className="mt-3 flex items-center gap-3">
+        <FollowButton userId={person.userId} following={following} onFollow={onFollow} />
+        <span className="text-xs tabular-nums text-[#231F20]/55">{count} followers</span>
+      </div>
+    </div>
+  );
+}
+
+function PersonName({ person }: { person: FlowPerson }) {
+  if (!person.href) return <p className="text-base font-medium">{person.name}</p>;
+  return (
+    <Link to={person.href} className="text-base font-medium underline-offset-4 hover:underline" onPointerDown={(event) => event.stopPropagation()}>
+      {person.name}
+    </Link>
+  );
+}
+
+function FollowButton({ userId, following, onFollow }: { userId: string; following: boolean; onFollow: (id: string) => void }) {
+  if (!userId) return null;
+  const label = following ? "Following" : "Follow";
+  return (
+    <button
+      type="button"
+      onPointerDown={(event) => event.stopPropagation()}
+      onClick={(event) => { event.stopPropagation(); onFollow(userId); }}
+      className="h-9 rounded-full bg-[#231F20] px-3 text-xs font-medium text-white"
+    >
+      {label}
+    </button>
   );
 }
 

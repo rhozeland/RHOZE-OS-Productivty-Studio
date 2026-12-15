@@ -56,6 +56,25 @@ function gradientCover() {
   )}`;
 }
 
+function keepImage(current: string | null, uploaded: { error?: unknown; url?: string | null }, file: File): string | null {
+  if (current) return current;
+  if (uploaded.error) return null;
+  if (!uploaded.url) return null;
+  if (!file.type.startsWith("image/")) return null;
+  return uploaded.url;
+}
+
+async function firstCover(userId: string, files: File[]): Promise<string | null> {
+  let imageUrl: string | null = null;
+  for (const file of files) {
+    const safe = file.name.replace(/[^a-z0-9.\-_]/gi, "_");
+    const path = `${userId}/pitch-${Date.now()}-${safe}`;
+    const uploaded = await uploadAndGetUrl("flow-uploads", path, file);
+    imageUrl = keepImage(imageUrl, uploaded, file);
+  }
+  return imageUrl;
+}
+
 const PitchIntakePage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -160,17 +179,8 @@ const PitchIntakePage = () => {
     setPublishing(true);
     setError("");
     try {
-      let imageUrl: string | null = null;
       const names = files.map((file) => file.name);
-      for (const file of files) {
-        const safe = file.name.replace(/[^a-z0-9.\-_]/gi, "_");
-        const path = `${user.id}/pitch-${Date.now()}-${safe}`;
-        const uploaded = await uploadAndGetUrl("flow-uploads", path, file);
-        // A failed upload still keeps the file name on the pitch.
-        if (!uploaded.error && uploaded.url && !imageUrl && file.type.startsWith("image/")) {
-          imageUrl = uploaded.url;
-        }
-      }
+      const imageUrl = await firstCover(user.id, files);
       const summary = draft.summary.trim();
       const note = draft.note.trim();
       const tags = encodePitchTags({

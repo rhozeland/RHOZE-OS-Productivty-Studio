@@ -669,15 +669,29 @@ function creatorPerson(pitch: PitchRow, members: { user_id: string | null; role:
   };
 }
 
+function profileField(profile: PersonProfile | undefined, key: keyof PersonProfile): string {
+  if (!profile) return "";
+  const value = profile[key];
+  if (typeof value !== "string") return "";
+  return value;
+}
+
+function teammateHref(userId: string | null, profile: PersonProfile | undefined): string | null {
+  if (!profile) return null;
+  if (!userId) return null;
+  return `/profiles/${userId}`;
+}
+
 function teammatePerson(member: { id: string; user_id: string | null; display_name: string; role: string }, profile: PersonProfile | undefined): FlowPerson {
+  const userId = member.user_id ? member.user_id : "";
   return {
     key: member.id,
-    userId: member.user_id || "",
-    name: firstText([profile?.display_name, profile?.username, member.display_name], "Team"),
-    role: firstText([member.role, profile?.primary_role], "Team"),
-    bio: shortBio(firstText([profile?.bio, profile?.headline], "")),
-    avatar: profile?.avatar_url ?? null,
-    href: profile && member.user_id ? `/profiles/${member.user_id}` : null,
+    userId,
+    name: firstText([profileField(profile, "display_name"), profileField(profile, "username"), member.display_name], "Team"),
+    role: firstText([member.role, profileField(profile, "primary_role")], "Team"),
+    bio: shortBio(firstText([profileField(profile, "bio"), profileField(profile, "headline")], "")),
+    avatar: profileField(profile, "avatar_url") ? profileField(profile, "avatar_url") : null,
+    href: teammateHref(member.user_id, profile),
   };
 }
 
