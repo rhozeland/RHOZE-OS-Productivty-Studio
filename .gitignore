@@ -13,6 +13,7 @@ dist-ssr
 *.local
 supabase/.temp/
 docs/**
+!docs/ACCOUNTS_AND_HANDOFF.md
 
 # Editor directories and files
 .vscode/*

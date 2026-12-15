@@ -22,9 +22,9 @@ const FEATURES = [
   },
   {
     icon: Palette,
-    title: "SmartBoards",
-    description: "SmartBoards: mood boards that think, for collecting references with your team.",
-    path: "/smartboards",
+    title: "Flow",
+    description: "Swipe through pitches, save one, or back it.",
+    path: "/flow",
     color: "hsl(210, 60%, 55%)",
   },
   {

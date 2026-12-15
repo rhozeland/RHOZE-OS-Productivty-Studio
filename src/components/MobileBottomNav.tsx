@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 // Same four destinations as the sidebar. SmartBoards stays inside a project.
 const TABS = [
   { label: "Home", icon: Home, path: "/home" },
+  { label: "Flow", icon: Flame, path: "/flow" },
   { label: "Pitch", icon: Presentation, path: "/pitch" },
   { label: "Directory", icon: Gem, path: "/directory" },
   { label: "Projects", icon: Flame, path: "/projects" },

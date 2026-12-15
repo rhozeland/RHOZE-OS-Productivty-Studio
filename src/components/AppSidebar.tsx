@@ -71,6 +71,7 @@ type NavSpec = {
 // Messages, Releases and Pass live in the profile menu.
 const PRIMARY_NAV: NavSpec[] = [
   { icon: Home, label: "Home", description: "", path: "/home" },
+  { icon: Flame, label: "Flow", description: "", path: "/flow" },
   { icon: Presentation, label: "Pitch", description: "", path: "/pitch" },
   { icon: Gem, label: "Directory", description: "", path: "/directory" },
   { icon: FolderKanban, label: "Projects", description: "", path: "/projects" },

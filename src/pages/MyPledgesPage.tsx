@@ -1,0 +1,35 @@
+/**
+ * Pledges the signed-in backer has recorded.
+ */
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import BackerShell from "@/components/backer/BackerShell";
+import { formatCad } from "@/lib/backer-format";
+import { listMyPledges } from "@/lib/pitch-db";
+import { formatRateTime } from "@/components/trust/LiveRate";
+import { DATA_UNAVAILABLE } from "@/lib/coingecko";
+
+const MyPledgesPage = () => {
+  const pledges = useQuery({ queryKey: ["my-pledges"], queryFn: listMyPledges });
+  return (
+    <BackerShell>
+      <h1 className="font-display text-4xl">My pledges</h1>
+      <p className="mt-2 text-sm text-muted-foreground">Commitments you recorded. RhozeOS did not take a payment.</p>
+      {pledges.isError && <p className="mt-4 text-sm text-destructive">Your pledges could not load.</p>}
+      <ul className="mt-6 space-y-3">
+        {(pledges.data ?? []).map((pledge) => (
+          <li key={pledge.id} className="rounded-2xl border px-4 py-4 text-sm">
+            <Link to={`/pitch/${pledge.pitch_id}`} className="font-medium underline underline-offset-2">{formatCad(pledge.amount_cad)}</Link>
+            <p className="mt-1 text-muted-foreground">{pledge.status} · agreement {pledge.agreement_version}</p>
+            <p className="mt-1 text-xs tabular-nums text-muted-foreground">
+              {pledge.cad_sol_rate != null ? `${formatCad(pledge.cad_sol_rate)} per SOL` : DATA_UNAVAILABLE} · {formatRateTime(pledge.rate_at)}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {pledges.data?.length === 0 && <p className="mt-6 text-sm text-muted-foreground">You have no pledges yet.</p>}
+    </BackerShell>
+  );
+};
+
+export default MyPledgesPage;

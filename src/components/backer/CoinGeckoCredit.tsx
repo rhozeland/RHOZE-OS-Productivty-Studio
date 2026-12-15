@@ -2,7 +2,7 @@
  * Visible CoinGecko credit. Put this next to any price the desk shows.
  * The words and the link are the attribution the hackathon asks for.
  */
-export const COINGECKO_CREDIT = "Price data by CoinGecko";
+export const COINGECKO_CREDIT = "Data by CoinGecko";
 export const COINGECKO_CREDIT_URL = "https://www.coingecko.com/";
 
 const CoinGeckoCredit = ({ className = "" }: { className?: string }) => (
