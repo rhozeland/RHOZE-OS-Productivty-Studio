@@ -45,11 +45,31 @@ describe("WaitlistWelcomeDialog", () => {
     expect(mocks.from).not.toHaveBeenCalled();
   });
 
-  it("stays closed for signed-in members", async () => {
+  it("opens for first-time signed-in members, including onboarding", async () => {
     mocks.auth.user = { id: "member-id" };
     render(<WaitlistWelcomeDialog />);
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("lets a returning signed-in member reopen the welcome", async () => {
+    mocks.auth.user = { id: "member-id" };
+    window.localStorage.setItem(WAITLIST_WELCOME_KEY, "dismissed");
+    window.localStorage.setItem(WAITLIST_REMINDER_KEY, "seen");
+    render(<WaitlistWelcomeDialog />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Join the list" }));
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("reminds signed-in members after 15 seconds of browsing", async () => {
+    mocks.auth.user = { id: "member-id" };
+    window.localStorage.setItem(WAITLIST_WELCOME_KEY, "dismissed");
+    vi.useFakeTimers();
+    render(<WaitlistWelcomeDialog />);
+    await act(async () => { vi.advanceTimersByTime(15_000); });
+    vi.useRealTimers();
+    expect(await screen.findByRole("heading", { name: "Still looking around?" })).toBeInTheDocument();
   });
 
   it("waits until the initial sign-in check finishes", async () => {

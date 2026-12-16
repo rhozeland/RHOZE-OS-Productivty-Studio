@@ -53,7 +53,6 @@ import { useScrollRestoration } from "@/hooks/useScrollRestoration";
 import { NAV_SHORTCUTS, formatChord, formatLeader } from "@/lib/nav-shortcuts";
 import { APP_ROUTE_PATHS } from "@/config/app-routes";
 import { CelebrationProvider } from "@/components/hud/CelebrationProvider";
-import WaitlistWelcomeDialog from "@/components/waitlist/WaitlistWelcomeDialog";
 
 // Creator-first ordering: Discover, Flow, Creators, Works/Offerings,
 // then Projects/Messages, then Events/Spaces (still searchable but
@@ -523,8 +522,6 @@ const AppLayout = () => {
 
               {!user && (
                 <>
-                  {/* First-entry welcome also remains available from the header. */}
-                  <WaitlistWelcomeDialog />
                   <button
                     type="button"
                     onClick={() => navigate("/auth")}

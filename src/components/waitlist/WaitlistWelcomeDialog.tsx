@@ -159,19 +159,19 @@ const WaitlistForm = ({
 };
 
 const WaitlistWelcomeDialog = () => {
-  const { user, loading } = useAuth();
+  const { loading } = useAuth();
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
   const [joined, setJoined] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user && !hasSeenWaitlistWelcome()) setOpen(true);
-  }, [loading, user]);
+    if (!loading && !hasSeenWaitlistWelcome()) setOpen(true);
+  }, [loading]);
 
   // A quiet reminder after 15 seconds of real browsing: never while the welcome
   // is still open, never to someone who already joined, and once per browser.
-  const browsing = !loading && !user && !open;
+  const browsing = !loading && !open;
   useEffect(() => {
     if (!browsing || joined || hasJoinedWaitlist() || hasSeenWaitlistReminder()) return;
     const id = window.setTimeout(() => setReminderOpen(true), WAITLIST_REMINDER_DELAY_MS);
@@ -193,17 +193,17 @@ const WaitlistWelcomeDialog = () => {
     rememberWaitlistWelcome("joined");
   };
 
-  if (loading || user) return null;
+  if (loading) return null;
 
   return (
     <>
-      <button
+      {!joined && !hasJoinedWaitlist() && <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-xs font-body text-muted-foreground transition-colors hover:text-foreground px-2 py-1.5 cursor-pointer"
+        className="fixed bottom-24 right-4 z-[85] rounded-full border border-glass-border bg-background/90 px-4 py-2 text-xs font-body text-foreground shadow-sm backdrop-blur-xl transition-colors hover:bg-secondary cursor-pointer"
       >
         Join the list
-      </button>
+      </button>}
       <Dialog open={open} onOpenChange={changeOpen}>
         <DialogContent
           overlayClassName="z-[90] bg-brand-ink/25 backdrop-blur-sm"

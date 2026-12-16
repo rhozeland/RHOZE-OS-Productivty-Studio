@@ -9,6 +9,7 @@ import { SolanaWalletProvider } from "@/contexts/SolanaWalletContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthGateProvider } from "@/components/AuthGateDialog";
 import AppLayout from "@/components/AppLayout";
+import WaitlistWelcomeDialog from "@/components/waitlist/WaitlistWelcomeDialog";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AuthPage from "@/pages/AuthPage";
 import AccessGatePage from "@/pages/AccessGatePage";
@@ -93,6 +94,7 @@ const App = () => (
         <AuthProvider>
           <AuthGateWrapper>
             <PrivateBuildGate>
+            <WaitlistWelcomeDialog />
             <Routes>
               {/* Private-build access gate — code entry + waitlist. */}
               <Route path="/gate" element={<AccessGatePage />} />

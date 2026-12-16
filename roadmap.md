@@ -1,4 +1,5 @@
 # First-visit waitlist welcome
+- [x] Popup included across all pages for guests and signed-in visitors; verified first entry, 15-second reminder, reload, and manual reopening on home and fan onboarding. All 23 waitlist tests pass.
 - [x] Add a one-time, dismissible guest popup with simple RhozeOS feature explanations.
 - [x] Reuse the existing waitlist signup and preserve a success/error state inline.
 - [x] Verify first-entry popup, dismissal, reload, and manual reopening on desktop and mobile; all 11 waitlist tests and the preview build pass.
