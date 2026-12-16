@@ -10,7 +10,7 @@ import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import { Button } from "@/components/ui/button";
 import { formatCad } from "@/lib/backer-format";
 import { downloadMediaKit } from "@/lib/pitch-media-kit";
-import { houseCast, type PitchMediaItem, type TrackWork } from "@/lib/pitch-demos";
+import { houseCast, mediaFocus, type PitchMediaItem, type TrackWork } from "@/lib/pitch-demos";
 import { listMilestones, listPackages, listPitchMedia, listUpdates, loadPitchTrust, type PitchRow, type SponsorPackage } from "@/lib/pitch-db";
 import { daysLeftLabel } from "@/lib/pitch-status";
 import { DEFAULT_RAISE, parseRaiseConfig, type RaiseConfig } from "@/lib/raise-config";
@@ -181,7 +181,8 @@ function StoryGallery({ items, onOpen }: { items: PitchMediaItem[]; onOpen: (ite
 }
 
 function tileClass(item: PitchMediaItem): string {
-  if (item.fit === "cover") return "h-full w-full object-cover";
+  const focus = mediaFocus(item.id);
+  if (item.fit === "cover") return `h-full w-full object-cover ${focus}`;
   return "h-full w-full object-contain p-3";
 }
 
