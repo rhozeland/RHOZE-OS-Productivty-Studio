@@ -8237,6 +8237,10 @@ export type Database = {
         Args: { _proposal_id: string; _user_id: string }
         Returns: boolean
       }
+      is_public_smartboard_file: {
+        Args: { _file_path: string }
+        Returns: boolean
+      }
       is_split_collaborator: {
         Args: { _config_id: string; _user_id: string }
         Returns: boolean

@@ -15,6 +15,13 @@
       "when": 1797097828305,
       "tag": "0001_public_smartboards_guest_read",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797433690557,
+      "tag": "0002_narrow_guest_smartboard_file_read",
+      "breakpoints": true
     }
   ]
 }
