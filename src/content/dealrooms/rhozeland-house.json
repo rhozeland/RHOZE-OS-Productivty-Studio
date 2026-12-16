@@ -72,7 +72,7 @@
       {
         "name": "Ongoing partner",
         "price_cad": null,
-        "includes": "A repeat content plan across the year, as Runner's Club and Palapa Tours have done. Custom quote."
+        "includes": "A repeat content plan across the year, as Runner's Club has done. Custom quote."
       }
     ],
     "timeline": "Every project is custom-quoted by scope and complexity. Deposits are taken upfront through Square.",
@@ -93,12 +93,6 @@
         "client": "Runner's Club",
         "what": "Toronto apparel brand. Campaign work every year from 2023 to 2026: concept videos, content days, stock and product photography, event coverage, posters and expo design.",
         "case_slug": "runners-club",
-        "link": null
-      },
-      {
-        "client": "Palapa Tours",
-        "what": "Toronto harbour tiki-boat cruises. Three seasons (2024 to 2026) of content days, drone footage, vertical reels, a website film and onboard screen and dockside designs.",
-        "case_slug": "palapa-tours",
         "link": null
       },
       {
@@ -139,7 +133,7 @@
         "source": "Square, December 2026"
       },
       {
-        "stat": "Repeat brand clients: Runner's Club (2023 to 2026) and Palapa Tours (2024 to 2026)",
+        "stat": "Repeat brand client: Runner's Club (2023 to 2026)",
         "source": "rhozeland.com case studies"
       },
       {
@@ -255,7 +249,7 @@
   "sources": [
     "Rhozeland investor brief (Google Slides, December 2026)",
     "Investor data room audit and one-page memo (December 2026)",
-    "rhozeland.com case studies: eBay Live, Cafe Drambuie, Runner's Club, Palapa Tours, Toronto Wholesale Meats, Ess B, MONEE FINGAZ x 1CUZZMN",
+    "rhozeland.com case studies: eBay Live, Cafe Drambuie, Runner's Club, Toronto Wholesale Meats, Ess B, MONEE FINGAZ x 1CUZZMN",
     "Public YouTube view counts"
   ],
   "entity": "Rhozeland Manifesto Design Inc., Toronto",
