@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, Heart, Layers, Lightbulb } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { spring } from "@/lib/motion";
 import {
+  hasSeenWaitlistWelcome,
   rememberWaitlistWelcome,
   saveWaitlist,
   type WaitStatus,
@@ -49,7 +50,10 @@ const WaitlistWelcomeDialog = () => {
   const [note, setNote] = useState("");
   const [joinedEmail, setJoinedEmail] = useState("");
 
-  // The welcome stays closed until a guest clicks. It never covers Flow Mode on its own.
+  useEffect(() => {
+    if (!loading && !user && !hasSeenWaitlistWelcome()) setOpen(true);
+  }, [loading, user]);
+
   const changeOpen = (nextOpen: boolean) => {
     setOpen(nextOpen);
     if (!nextOpen) rememberWaitlistWelcome(status === "done" ? "joined" : "dismissed");
@@ -78,14 +82,14 @@ const WaitlistWelcomeDialog = () => {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden text-xs font-body text-muted-foreground transition-colors hover:text-foreground md:inline px-2 py-1.5 cursor-pointer"
+        className="text-xs font-body text-muted-foreground transition-colors hover:text-foreground px-2 py-1.5 cursor-pointer"
       >
         Join the list
       </button>
       <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent
-        overlayClassName="bg-brand-ink/25 backdrop-blur-sm"
-        className="surface-card max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[560px] gap-0 overflow-y-auto rounded-3xl border-glass-border bg-background/90 p-0 shadow-2xl [&>button]:right-5 [&>button]:top-5 [&>button]:flex [&>button]:h-9 [&>button]:w-9 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:bg-background/70 [&>button]:text-foreground [&>button]:opacity-80"
+        overlayClassName="z-[90] bg-brand-ink/25 backdrop-blur-sm"
+        className="surface-card z-[100] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[560px] gap-0 overflow-y-auto rounded-3xl border-glass-border bg-background/90 p-0 shadow-2xl [&>button]:right-5 [&>button]:top-5 [&>button]:flex [&>button]:h-9 [&>button]:w-9 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:bg-background/70 [&>button]:text-foreground [&>button]:opacity-80"
       >
         <div className="relative h-28 overflow-hidden bg-secondary/70">
           <div aria-hidden className="absolute -left-8 -top-16 h-44 w-44 rounded-full bg-brand-pink/45 blur-3xl" />

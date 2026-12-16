@@ -1,7 +1,8 @@
 # First-visit waitlist welcome
-- [ ] Add a one-time, dismissible guest popup with simple RhozeOS feature explanations.
-- [ ] Reuse the existing waitlist signup and preserve a success/error state inline.
-- [ ] Verify first-visit, dismissal, signup, mobile layout, and existing tests.
+- [x] Add a one-time, dismissible guest popup with simple RhozeOS feature explanations.
+- [x] Reuse the existing waitlist signup and preserve a success/error state inline.
+- [x] Verify first-entry popup, dismissal, reload, and manual reopening on desktop and mobile; all 11 waitlist tests and the preview build pass.
+- [ ] Add a browsing reminder once the owner clarifies whether “15 sections” means seconds, pages, or scrolled sections.
 
 # Demo desk polish
 - [x] Finish loading, inline retries, empty/not-found states, quiet token details, and readable payouts on the three project pages.

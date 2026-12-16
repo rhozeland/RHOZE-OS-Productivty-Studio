@@ -523,7 +523,7 @@ const AppLayout = () => {
 
               {!user && (
                 <>
-                  {/* Welcome opens from this click. It does not pop up on its own. */}
+                  {/* First-entry welcome also remains available from the header. */}
                   <WaitlistWelcomeDialog />
                   <button
                     type="button"

@@ -25,8 +25,6 @@ describe("WaitlistWelcomeDialog", () => {
   it("opens for a first-time guest and explains the app's three main actions", async () => {
     render(<WaitlistWelcomeDialog />);
 
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Join the list" }));
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(screen.queryByText(/SmartBoards/)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Good ideas grow with people behind them." })).toBeInTheDocument();
@@ -50,9 +48,23 @@ describe("WaitlistWelcomeDialog", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("waits until the initial sign-in check finishes", async () => {
+    mocks.auth.loading = true;
+    const { rerender } = render(<WaitlistWelcomeDialog />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    mocks.auth.loading = false;
+    rerender(<WaitlistWelcomeDialog />);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("does not automatically prompt someone who already joined", () => {
+    window.localStorage.setItem(WAITLIST_WELCOME_KEY, "joined");
+    render(<WaitlistWelcomeDialog />);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("remembers when a guest chooses to explore first", async () => {
     render(<WaitlistWelcomeDialog />);
-    fireEvent.click(screen.getByRole("button", { name: "Join the list" }));
     fireEvent.click(await screen.findByRole("button", { name: "Explore first" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -61,7 +73,6 @@ describe("WaitlistWelcomeDialog", () => {
 
   it("stores a normalized email and shows the success state", async () => {
     render(<WaitlistWelcomeDialog />);
-    fireEvent.click(screen.getByRole("button", { name: "Join the list" }));
     fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: " Person@Example.com " } });
     fireEvent.click(screen.getByRole("button", { name: "Join the waitlist" }));
 
@@ -74,7 +85,6 @@ describe("WaitlistWelcomeDialog", () => {
   it("keeps the dialog open with an inline error when signup fails", async () => {
     mocks.insert.mockResolvedValue({ error: { code: "42501", message: "Not allowed" } });
     render(<WaitlistWelcomeDialog />);
-    fireEvent.click(screen.getByRole("button", { name: "Join the list" }));
     fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: "person@example.com" } });
     fireEvent.click(screen.getByRole("button", { name: "Join the waitlist" }));
 
