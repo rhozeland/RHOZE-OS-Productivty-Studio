@@ -487,9 +487,7 @@ function PitchFace({
   return (
     <div className="relative h-full w-full" onClick={onCoverClick}>
       {pitch.cover ? (
-        <div className="absolute inset-0 bg-[#231F20]">
-          <BleedCover src={pitch.cover} fit={coverFit(pitch.cover)} position={coverPosition(pitch.title)} />
-        </div>
+        <FlowCover title={pitch.title} src={pitch.cover} />
       ) : (
         <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_42%),linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
       )}
@@ -767,6 +765,51 @@ function Avatar({ person, name, large = false }: { person: FlowPerson | undefine
 function chipName(person: FlowPerson | undefined, pitch: PitchRow): string {
   const fallback = /cozal/i.test(pitch.title) ? "Cozal" : "Rhozeland";
   return publicPersonName(person?.name || pitch.creator_name || fallback, fallback);
+}
+
+const FUS_LOOP = "/projects/fus/fus-flow.mp4";
+const FUS_POSTER = "/projects/fus/fus-card.jpg";
+
+function isFusCard(title: string): boolean {
+  return /fus/i.test(title);
+}
+
+function useStillMotion(): boolean {
+  const [still, setStill] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => setStill(media.matches);
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
+  return still;
+}
+
+function FlowCover({ title, src }: { title: string; src: string }) {
+  const still = useStillMotion();
+  if (isFusCard(title)) return <FusCover still={still} />;
+  return (
+    <div className="absolute inset-0 bg-[#231F20]">
+      <BleedCover src={src} fit={coverFit(src)} position={coverPosition(title)} />
+    </div>
+  );
+}
+
+// The loop is the wide livestream, cropped tall. Reduced motion keeps the still.
+function FusCover({ still }: { still: boolean }) {
+  if (still) return <img src={FUS_POSTER} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />;
+  return (
+    <video
+      src={FUS_LOOP}
+      poster={FUS_POSTER}
+      muted
+      loop
+      autoPlay
+      playsInline
+      className="absolute inset-0 h-full w-full object-cover object-top"
+    />
+  );
 }
 
 /** Artwork with a baked-in title is shown whole, on a blurred fill, so the words are not sliced. */
