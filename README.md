@@ -2,6 +2,8 @@
 
 For fans and small brands in Toronto who want to back a real creative project (a game, a show, a campaign) but do not hold crypto and cannot read a long-tail Solana token chart. RhozeOS lets them back in Canadian dollars. CoinGecko data makes the small tokens behind those projects readable.
 
+The live code for rhozeland.app is on the `lovable/dev` branch. The file paths below point there.
+
 Rhozeland is a Toronto content house. The live site is [rhozeland.app](https://rhozeland.app).
 
 ## Try it in 2 minutes
@@ -14,7 +16,7 @@ No sign-in.
 
 ## CoinGecko data
 
-The browser does not call CoinGecko. `src/lib/studio-market.ts` calls the `studio-market` function with a mint. That function is `supabase/functions/studio-market/index.ts`. It uses `supabase/functions/_shared/coingecko.ts`, which calls `https://pro-api.coingecko.com/api/v3` with the server key `COINGECKO_API_KEY`.
+The browser does not call CoinGecko. [`src/lib/studio-market.ts`](https://github.com/rhozeland/RHOZE-OS-Productivty-Studio/blob/lovable/dev/src/lib/studio-market.ts) calls the `studio-market` function with a mint. That function is [`supabase/functions/studio-market/index.ts`](https://github.com/rhozeland/RHOZE-OS-Productivty-Studio/blob/lovable/dev/supabase/functions/studio-market/index.ts). It uses [`supabase/functions/_shared/coingecko.ts`](https://github.com/rhozeland/RHOZE-OS-Productivty-Studio/blob/lovable/dev/supabase/functions/_shared/coingecko.ts), which calls `https://pro-api.coingecko.com/api/v3` with the server key `COINGECKO_API_KEY`.
 
 For each of the three mints it requests:
 
@@ -25,9 +27,9 @@ For each of the three mints it requests:
 
 Liquidity on the card is `total_reserve_in_usd` from the token, or `reserve_in_usd` from the pool when the token field is empty.
 
-Parsing lives in `supabase/functions/_shared/backer-math.ts` (`parseTokenSnapshot`, `pickTopPool`, `parseOhlcv`). A 429 is retried up to four times. A fresh row is stored for 60 seconds in `public.price_cache` (`supabase/functions/_shared/price-cache.ts`). The browser keeps the same payload in memory for 60 seconds. If the key is missing the function says CoinGecko is not configured. If there is no price it does not invent one, and the card keeps checking.
+Parsing lives in [`supabase/functions/_shared/backer-math.ts`](https://github.com/rhozeland/RHOZE-OS-Productivty-Studio/blob/lovable/dev/supabase/functions/_shared/backer-math.ts) (`parseTokenSnapshot`, `pickTopPool`, `parseOhlcv`). A 429 is retried up to four times. A fresh row is stored for 60 seconds in `public.price_cache` ([`supabase/functions/_shared/price-cache.ts`](https://github.com/rhozeland/RHOZE-OS-Productivty-Studio/blob/lovable/dev/supabase/functions/_shared/price-cache.ts)). The browser keeps the same payload in memory for 60 seconds. If the key is missing the function says CoinGecko is not configured. If there is no price it does not invent one, and the card keeps checking.
 
-When `market_cap_usd` is empty and `fdv_usd` is present, `src/components/pitch/StudioMarket.tsx` still labels a Market cap slot, fills it with the FDV number, and prints: "Market cap was not in this feed, so that figure is the FDV."
+When `market_cap_usd` is empty and `fdv_usd` is present, [`src/components/pitch/StudioMarket.tsx`](https://github.com/rhozeland/RHOZE-OS-Productivty-Studio/blob/lovable/dev/src/components/pitch/StudioMarket.tsx) still labels a Market cap slot, fills it with the FDV number, and prints: "Market cap was not in this feed, so that figure is the FDV."
 
 ## Solana
 
