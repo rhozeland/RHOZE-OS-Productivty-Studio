@@ -1,5 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { saveWaitlist } from "@/lib/waitlist";
+import {
+  hasJoinedWaitlist,
+  hasSeenWaitlistReminder,
+  hasSeenWaitlistWelcome,
+  rememberWaitlistReminder,
+  rememberWaitlistWelcome,
+  saveWaitlist,
+  WAITLIST_REMINDER_DELAY_MS,
+  WAITLIST_REMINDER_KEY,
+  WAITLIST_WELCOME_KEY,
+} from "@/lib/waitlist";
 
 const mocks = vi.hoisted(() => ({ insert: vi.fn(), from: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: mocks.from } }));
@@ -32,5 +42,41 @@ describe("saveWaitlist", () => {
     const result = await saveWaitlist("person@example.com");
 
     expect(result).toEqual({ status: "error", note: "We couldn't add that email. Try again." });
+  });
+});
+
+describe("waitlist visit memory", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("reminds after 15 seconds of browsing", () => {
+    expect(WAITLIST_REMINDER_DELAY_MS).toBe(15_000);
+  });
+
+  it("treats a joined visitor as no longer needing a reminder", () => {
+    expect(hasJoinedWaitlist()).toBe(false);
+
+    rememberWaitlistWelcome("joined");
+
+    expect(hasJoinedWaitlist()).toBe(true);
+    expect(hasSeenWaitlistWelcome()).toBe(true);
+  });
+
+  it("keeps a dismissed visitor eligible for the reminder", () => {
+    rememberWaitlistWelcome("dismissed");
+
+    expect(hasJoinedWaitlist()).toBe(false);
+    expect(hasSeenWaitlistWelcome()).toBe(true);
+  });
+
+  it("records the reminder under its own key", () => {
+    expect(hasSeenWaitlistReminder()).toBe(false);
+
+    rememberWaitlistReminder();
+
+    expect(hasSeenWaitlistReminder()).toBe(true);
+    expect(window.localStorage.getItem(WAITLIST_REMINDER_KEY)).toBe("seen");
+    expect(window.localStorage.getItem(WAITLIST_WELCOME_KEY)).toBeNull();
   });
 });

@@ -4,6 +4,8 @@ export type WaitStatus = "idle" | "busy" | "done" | "error";
 export type WaitlistWelcomeState = "dismissed" | "joined";
 
 export const WAITLIST_WELCOME_KEY = "rhozeos.waitlist-welcome.v1";
+export const WAITLIST_REMINDER_KEY = "rhozeos.waitlist-reminder.v1";
+export const WAITLIST_REMINDER_DELAY_MS = 15_000;
 export const WAITLIST_SUCCESS_NOTE = "You're on the list. We'll write when the prototype opens further.";
 
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -44,5 +46,29 @@ export function rememberWaitlistWelcome(state: WaitlistWelcomeState): void {
     window.localStorage.setItem(WAITLIST_WELCOME_KEY, state);
   } catch {
     // The welcome can still be dismissed for this visit when storage is unavailable.
+  }
+}
+
+export function hasJoinedWaitlist(): boolean {
+  try {
+    return window.localStorage.getItem(WAITLIST_WELCOME_KEY) === "joined";
+  } catch {
+    return false;
+  }
+}
+
+export function hasSeenWaitlistReminder(): boolean {
+  try {
+    return window.localStorage.getItem(WAITLIST_REMINDER_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function rememberWaitlistReminder(): void {
+  try {
+    window.localStorage.setItem(WAITLIST_REMINDER_KEY, "seen");
+  } catch {
+    // The reminder can still be dismissed for this visit when storage is unavailable.
   }
 }

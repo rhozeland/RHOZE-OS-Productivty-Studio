@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import WaitlistWelcomeDialog from "@/components/waitlist/WaitlistWelcomeDialog";
-import { WAITLIST_WELCOME_KEY } from "@/lib/waitlist";
+import { WAITLIST_REMINDER_KEY, WAITLIST_WELCOME_KEY } from "@/lib/waitlist";
 
 const mocks = vi.hoisted(() => ({
   auth: { user: null as { id: string } | null, loading: false },
@@ -20,6 +20,10 @@ describe("WaitlistWelcomeDialog", () => {
     mocks.insert.mockResolvedValue({ error: null });
     mocks.from.mockReset();
     mocks.from.mockReturnValue({ insert: mocks.insert });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("opens for a first-time guest and explains the app's three main actions", async () => {
@@ -91,5 +95,93 @@ describe("WaitlistWelcomeDialog", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("We couldn't add that email. Try again.");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(window.localStorage.getItem(WAITLIST_WELCOME_KEY)).toBeNull();
+  });
+
+  it("reminds a browsing guest after 15 seconds", async () => {
+    window.localStorage.setItem(WAITLIST_WELCOME_KEY, "dismissed");
+    vi.useFakeTimers();
+    render(<WaitlistWelcomeDialog />);
+    await act(async () => {
+      vi.advanceTimersByTime(15_000);
+    });
+    vi.useRealTimers();
+
+    expect(await screen.findByRole("heading", { name: "Still looking around?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Maybe later" })).toBeInTheDocument();
+  });
+
+  it("does not remind before 15 seconds have passed", async () => {
+    window.localStorage.setItem(WAITLIST_WELCOME_KEY, "dismissed");
+    vi.useFakeTimers();
+    render(<WaitlistWelcomeDialog />);
+    await act(async () => {
+      vi.advanceTimersByTime(14_000);
+    });
+    vi.useRealTimers();
+
+    expect(screen.queryByRole("heading", { name: "Still looking around?" })).not.toBeInTheDocument();
+  });
+
+  it("holds the reminder while the welcome dialog is still open", async () => {
+    vi.useFakeTimers();
+    render(<WaitlistWelcomeDialog />);
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+    });
+    vi.useRealTimers();
+
+    expect(screen.getByRole("heading", { name: "Good ideas grow with people behind them." })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Still looking around?" })).not.toBeInTheDocument();
+  });
+
+  it("never reminds someone who already joined the waitlist", async () => {
+    window.localStorage.setItem(WAITLIST_WELCOME_KEY, "joined");
+    vi.useFakeTimers();
+    render(<WaitlistWelcomeDialog />);
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    vi.useRealTimers();
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("reminds only once per browser", async () => {
+    window.localStorage.setItem(WAITLIST_WELCOME_KEY, "dismissed");
+    vi.useFakeTimers();
+    render(<WaitlistWelcomeDialog />);
+    await act(async () => {
+      vi.advanceTimersByTime(15_000);
+    });
+    vi.useRealTimers();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Maybe later" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(window.localStorage.getItem(WAITLIST_REMINDER_KEY)).toBe("seen");
+
+    vi.useFakeTimers();
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+    vi.useRealTimers();
+
+    expect(screen.queryByRole("heading", { name: "Still looking around?" })).not.toBeInTheDocument();
+  });
+
+  it("lets a guest join from the reminder popup", async () => {
+    window.localStorage.setItem(WAITLIST_WELCOME_KEY, "dismissed");
+    vi.useFakeTimers();
+    render(<WaitlistWelcomeDialog />);
+    await act(async () => {
+      vi.advanceTimersByTime(15_000);
+    });
+    vi.useRealTimers();
+
+    fireEvent.change(await screen.findByLabelText("Email address"), { target: { value: "person@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Join the waitlist" }));
+
+    expect(await screen.findByRole("heading", { name: "You’re on the list." })).toBeInTheDocument();
+    expect(mocks.insert).toHaveBeenCalledWith({ email: "person@example.com" });
+    expect(window.localStorage.getItem(WAITLIST_WELCOME_KEY)).toBe("joined");
   });
 });

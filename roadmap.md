@@ -2,7 +2,7 @@
 - [x] Add a one-time, dismissible guest popup with simple RhozeOS feature explanations.
 - [x] Reuse the existing waitlist signup and preserve a success/error state inline.
 - [x] Verify first-entry popup, dismissal, reload, and manual reopening on desktop and mobile; all 11 waitlist tests and the preview build pass.
-- [ ] Add a browsing reminder once the owner clarifies whether “15 sections” means seconds, pages, or scrolled sections.
+- [x] Browsing reminder after 15 seconds (owner's choice): a smaller brand card, once per browser, never while the welcome is open and never after joining; 21 waitlist tests pass and the preview build is clean.
 
 # Demo desk polish
 - [x] Finish loading, inline retries, empty/not-found states, quiet token details, and readable payouts on the three project pages.
