@@ -383,21 +383,24 @@ export function houseMedia(pitchId: string): PitchMediaItem[] {
     ];
   }
   if (pitchId === RHOZELAND_PITCH_ID) {
-    const covers = ["cafe-drambuie", "ebay-live", "jsal-rising-phoenix", "palapa-tours", "house-of-horror-2026", "vibrant-media-night"];
     return [
-      { id: "rz-hero", kind: "image", url: "/projects/rhozeland/house/bts-runners-club-03.jpg", caption: "Behind the scenes, Runners Club", sort: 0, fit: "cover", hero: true },
-      { id: "rz-film", kind: "video", url: "/projects/rhozeland/house/loop-runners-club-16x9.mp4", poster: "/projects/rhozeland/house/loop-runners-club-16x9-poster.jpg", caption: "Runners Club", sort: 1, fit: "cover" },
-      ...covers.map((name, index) => ({
-        id: `rz-${name}`,
-        kind: "image" as const,
-        url: `/projects/rhozeland/house/cover-${name}-16x9.jpg`,
-        caption: name.split("-").join(" "),
-        sort: index + 2,
-        fit: "cover" as const,
-      })),
+      { id: "rz-hero", kind: "image", url: "/projects/rhozeland/house/bts-runners-club-03.jpg", caption: "Runners Club", sort: 0, fit: "cover", hero: true },
+      // Approved still. Her face sits near the left, high in the frame.
+      { id: "rz-jsal", kind: "image", url: "/projects/rhozeland/house/jsal.webp", caption: "JSAL", sort: 1, fit: "cover" },
+      { id: "rz-runners", kind: "image", url: "/projects/rhozeland/house/cover-runners-club-16x9.jpg", caption: "Runners Club", sort: 2, fit: "cover" },
+      { id: "rz-horror", kind: "image", url: "/projects/rhozeland/house/house-of-horror.webp", caption: "House of Horror", sort: 3, fit: "cover" },
+      { id: "rz-vibrant", kind: "image", url: "/projects/rhozeland/house/cover-vibrant-media-night-16x9.jpg", caption: "Vibrant", sort: 4, fit: "cover" },
+      { id: "rz-vero", kind: "image", url: "/projects/rhozeland/house/cover-vero-media-mixer-16x9.jpg", caption: "Vero", sort: 5, fit: "cover" },
+      { id: "rz-tbw", kind: "image", url: "/projects/rhozeland/house/cover-toronto-blockchain-week-16x9.jpg", caption: "Toronto Blockchain Week", sort: 6, fit: "cover" },
     ];
   }
   return [];
+}
+
+/** JSAL's face is left of center and high. Crops keep that point in frame. */
+export function mediaFocus(id: string): string {
+  if (id === "rz-jsal") return "object-[38%_20%]";
+  return "";
 }
 
 export function housePlay(pitchId: string): string | null {

@@ -6,7 +6,7 @@ import { formatCad } from "@/lib/backer-format";
 import { downloadMediaKit } from "@/lib/pitch-media-kit";
 import type { DealContent, SourcedNumber } from "@/lib/deal-room";
 import { hasText } from "@/lib/deal-room";
-import type { PitchMediaItem } from "@/lib/pitch-demos";
+import { mediaFocus, type PitchMediaItem } from "@/lib/pitch-demos";
 import type { PitchRow } from "@/lib/pitch-db";
 import { InvestOffer } from "@/components/pitch/InvestOffer";
 import { DEFAULT_RAISE } from "@/lib/raise-config";
@@ -35,7 +35,7 @@ export function FanDoor({ content, gallery, onOpen, onBack }: {
             {gallery.map((item) => (
               <li key={item.id}>
                 <button type="button" onClick={() => onOpen(item)} className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-[22px] bg-[#F4F6F7]">
-                  <img src={item.kind === "video" ? item.poster || item.url : item.url} alt={item.caption} className={`h-full w-full ${item.fit === "cover" ? "object-cover" : "object-contain p-3"}`} />
+                  <img src={item.kind === "video" ? item.poster || item.url : item.url} alt={item.caption} className={`h-full w-full ${item.fit === "cover" ? "object-cover" : "object-contain p-3"} ${mediaFocus(item.id)}`} />
                 </button>
               </li>
             ))}
