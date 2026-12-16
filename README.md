@@ -1,79 +1,63 @@
-# Welcome to your Lovable project
+# RhozeOS
 
-## Rhozeland Backer
+For fans and small brands in Toronto who want to back a real creative project (a game, a show, a campaign) but do not hold crypto and cannot read a long-tail Solana token chart. RhozeOS lets them back in Canadian dollars. CoinGecko data makes the small tokens behind those projects readable.
 
-RhozeOS gained a Backer desk after 1 Dec 2026. A backer connects a wallet, reads a CAD / USD / SOL quote from CoinGecko, and settles a Backer Pass with test SOL on Solana DevNet. The same desk can split a backing pool and write a dry-run payout. The full submission note is [HACKATHON.md](HACKATHON.md). The spoken demo is [DEMO_SCRIPT.md](DEMO_SCRIPT.md). The build notes are [README_BACKER.md](README_BACKER.md).
+Rhozeland is a Toronto content house. The live site is [rhozeland.app](https://rhozeland.app).
 
-Price data by [CoinGecko](https://www.coingecko.com/). The line on the desk stays: **Test network. No real funds. Not an investment.**
+## Try it in 2 minutes
 
-## Project info
+No sign-in.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+1. Open [rhozeland.app/pitch](https://rhozeland.app/pitch) in Flow. Swipe the live pitches: Cozal: Live Run, FUS Freestyles: Season 2 (the card loops a short clip), Rhozeland, Solstalgia Mall, and Server Incognito.
+2. On a card, open the deal room. Solstalgia is [rhozeland.app/pitch/solstalgia-mall](https://rhozeland.app/pitch/solstalgia-mall). You see the goal in CAD, how the project makes money, and Back this.
+3. Open [rhozeland.app/pitch/solstalgia-mall/studio?demo=1](https://rhozeland.app/pitch/solstalgia-mall/studio?demo=1). The Studio page shows the planned allocation, then a live CoinGecko card: price, FDV, market cap, liquidity, holders, a 24 hour and 7 day chart, and a compare of $SOLSTALGIA, Server Incognito, and $RHOZE.
 
-## How can I edit this code?
+## CoinGecko data
 
-There are several ways of editing your application.
+The browser does not call CoinGecko. `src/lib/studio-market.ts` calls the `studio-market` function with a mint. That function is `supabase/functions/studio-market/index.ts`. It uses `supabase/functions/_shared/coingecko.ts`, which calls `https://pro-api.coingecko.com/api/v3` with the server key `COINGECKO_API_KEY`.
 
-**Use Lovable**
+For each of the three mints it requests:
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+- `/onchain/networks/solana/tokens/{mint}` for `price_usd`, `fdv_usd`, `market_cap_usd`, `volume_usd.h24`, and `total_reserve_in_usd`
+- `/onchain/networks/solana/tokens/{mint}/pools` for the deepest pool, then the same price, FDV, market cap, volume, and `reserve_in_usd`
+- `/onchain/networks/solana/tokens/{mint}/info` for `holders.count`
+- `/onchain/networks/solana/pools/{pool}/ohlcv/hour?aggregate=1&limit=168&currency=usd` for the chart
 
-Changes made via Lovable will be committed automatically to this repo.
+Liquidity on the card is `total_reserve_in_usd` from the token, or `reserve_in_usd` from the pool when the token field is empty.
 
-**Use your preferred IDE**
+Parsing lives in `supabase/functions/_shared/backer-math.ts` (`parseTokenSnapshot`, `pickTopPool`, `parseOhlcv`). A 429 is retried up to four times. A fresh row is stored for 60 seconds in `public.price_cache` (`supabase/functions/_shared/price-cache.ts`). The browser keeps the same payload in memory for 60 seconds. If the key is missing the function says CoinGecko is not configured. If there is no price it does not invent one, and the card keeps checking.
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+When `market_cap_usd` is empty and `fdv_usd` is present, `src/components/pitch/StudioMarket.tsx` still labels a Market cap slot, fills it with the FDV number, and prints: "Market cap was not in this feed, so that figure is the FDV."
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+## Solana
 
-Follow these steps:
+These three SPL tokens are already on Solana. Holder count and price come from the CoinGecko on-chain calls above, not from a wallet in the browser.
+
+| Token | Mint | Solscan | GeckoTerminal |
+| --- | --- | --- | --- |
+| $SOLSTALGIA | `BCvZGbtXwBxUGuKQnLAhaa2gKFCYGAYm5g9zUdbJpump` | [Solscan](https://solscan.io/token/BCvZGbtXwBxUGuKQnLAhaa2gKFCYGAYm5g9zUdbJpump) | [GeckoTerminal](https://www.geckoterminal.com/solana/tokens/BCvZGbtXwBxUGuKQnLAhaa2gKFCYGAYm5g9zUdbJpump) |
+| Server Incognito | `FTsoBhqgzNGjDSdcwMTn75N867twqeeDhYVPHcaKpump` | [Solscan](https://solscan.io/token/FTsoBhqgzNGjDSdcwMTn75N867twqeeDhYVPHcaKpump) | [GeckoTerminal](https://www.geckoterminal.com/solana/tokens/FTsoBhqgzNGjDSdcwMTn75N867twqeeDhYVPHcaKpump) |
+| $RHOZE | `7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump` | [Solscan](https://solscan.io/token/7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump) | [GeckoTerminal](https://www.geckoterminal.com/solana/tokens/7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump) |
+
+Backing stays in CAD because the people this is for do not hold a wallet, and the public back button does not ask for one. A new token is not part of that path. In `src/pages/LaunchHelperPage.tsx` a creator can paste a mint later. That screen is labeled DevNet and pre-audit: a bonding-curve launch stays on Solana DevNet until a mainnet audit. The public Start a Pitch flow does not create a token.
+
+Not live: there is no CAD to SOL conversion on the public back flow, no live liquidity check, no Phantom prompt, and no distribution hand-off.
+
+## Run it locally
+
+The judge path above needs no install. To run the app yourself:
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+`npm run dev` is Vite in development mode. It reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (`src/integrations/supabase/client.ts`). This repo's committed development env file supplies those public names, so pitches load without you pasting a key. `.env.example` only names `VITE_PRIVY_APP_ID`. Leave that empty and the loyalty wallet stays off.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+`COINGECKO_API_KEY` is not a browser variable. The hosted `studio-market` function reads it. Point the app at that hosted project and the Studio page returns CoinGecko numbers without a key on your machine. A local function with no key returns "CoinGecko is not configured."
 
-**Use GitHub Codespaces**
+Without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`, Vite still starts, and the pitch list cannot load.
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Stack
 
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+Vite, React, TypeScript, Supabase, Square, CoinGecko.
