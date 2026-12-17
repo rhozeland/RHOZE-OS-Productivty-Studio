@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { saveInvestorInterest } from "@/lib/pitch-db";
+import { investingBlock, loadAccountDetails } from "@/lib/account-onboarding";
 import type { PitchRow } from "@/lib/pitch-db";
 import type { TrackWork } from "@/lib/pitch-demos";
 import {
@@ -134,6 +135,10 @@ export function InvestOffer({ pitch, track, terms, onPassed }: { pitch: PitchRow
     if (!user) return;
     setBusy(true);
     try {
+      if (path !== "interest") {
+        const blocked = investingBlock(await loadAccountDetails(user.id));
+        if (blocked) { setError(blocked); return; }
+      }
       const message = await storeOffer({ pitch, userId: user.id, path, name, email, amount, relationship, test, kind, terms, signed });
       setDone(message);
       if (path !== "interest") onPassed?.(path);

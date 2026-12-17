@@ -59,7 +59,9 @@ export const useActiveRole = (): [ActiveRole, (next: ActiveRole) => void] => {
         .select("user_type")
         .eq("user_id", user!.id)
         .maybeSingle();
-      const next = ((data as any)?.user_type as ActiveRole | null) ?? null;
+      const stored = (data as any)?.user_type as string | null;
+      // Brand and Investor accounts keep their own type; the Fan / Artist view is only a browsing mode for them.
+      const next = stored === "fan" || stored === "creator" ? (stored as ActiveRole) : null;
       if (next && next !== role) {
         setRole(next);
         try { localStorage.setItem(ROLE_STORAGE_KEY, next); } catch {}
@@ -77,14 +79,15 @@ export const useActiveRole = (): [ActiveRole, (next: ActiveRole) => void] => {
     // When switching to Musician, default a missing archetype so the
     // profile actually surfaces in Discover's Musician section.
     let archetypePatch: { archetype?: string } = {};
-    if (next === "creator") {
-      const { data: existing } = await supabase
-        .from("profiles")
-        .select("archetype")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (!(existing as any)?.archetype) archetypePatch = { archetype: "musician" };
-    }
+    const { data: existing } = await supabase
+      .from("profiles")
+      .select("archetype, user_type")
+      .eq("user_id", user.id)
+      .maybeSingle();
+    // Switching the view never turns a Brand or Investor account into another account type.
+    const accountType = (existing as any)?.user_type;
+    if (accountType === "brand" || accountType === "investor") return;
+    if (next === "creator" && !(existing as any)?.archetype) archetypePatch = { archetype: "musician" };
 
     const { error } = await supabase
       .from("profiles")

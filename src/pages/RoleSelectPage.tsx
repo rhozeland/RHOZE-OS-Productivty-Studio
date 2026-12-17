@@ -7,37 +7,24 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
-
-type Role = "fan" | "musician";
-
-const FAN_BULLETS = [
-  "Discover rising artists",
-  "Back artists and own your rank",
-  "Earn $RHOZE rewards",
-];
-
-const MUSICIAN_BULLETS = [
-  "Get hired and collaborate",
-  "Build a fanbase that backs you",
-  "Launch your coin with Rhozeland",
-];
+import { ACCOUNT_TYPES, onboardingRoute, type AccountType } from "@/lib/account-onboarding";
 
 const RoleSelectPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [saving, setSaving] = useState<Role | null>(null);
+  const [saving, setSaving] = useState<AccountType | null>(null);
 
-  const choose = async (role: Role) => {
+  const choose = async (role: AccountType) => {
     if (!user || saving) return;
     setSaving(role);
     try {
       const { error } = await supabase
         .from("profiles")
-        .update({ user_type: role === "musician" ? "creator" : "fan" } as any)
+        .update({ user_type: role })
         .eq("user_id", user.id);
       if (error) throw error;
-      // Route into the role-specific onboarding wizard.
-      navigate(role === "musician" ? "/onboarding/musician" : "/onboarding/fan", { replace: true });
+      // Route into the onboarding steps for this account type.
+      navigate(onboardingRoute(role), { replace: true });
     } catch (err: any) {
       toast.error(err.message || "Couldn't save your choice. Try again.");
       setSaving(null);
@@ -73,66 +60,34 @@ const RoleSelectPage = () => {
 
         {/* Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {/* Fan card */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-xl p-8 flex flex-col"
-          >
-            <h2 className="font-display text-xl font-bold text-foreground mb-2">
-              I'm a Fan
-            </h2>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-6">
-              Discover real artists. See them building. Back them with a coin before they blow up.
-            </p>
-            <ul className="space-y-2.5 mb-8 flex-1">
-              {FAN_BULLETS.map((b) => (
-                <li key={b} className="flex items-start gap-2.5 text-sm text-foreground/90">
-                  <Check className="w-4 h-4 mt-0.5 shrink-0 text-foreground/70" />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
-            <Button
-              onClick={() => choose("fan")}
-              disabled={saving !== null}
-              className="rounded-xl h-11 w-full font-semibold"
+          {ACCOUNT_TYPES.map((type, index) => (
+            <motion.div
+              key={type.id}
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className="rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-xl p-8 flex flex-col"
             >
-              {saving === "fan" ? "Setting up…" : "Continue as Fan"}
-            </Button>
-          </motion.div>
-
-          {/* Musician card */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
-            className="rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-xl p-8 flex flex-col"
-          >
-            <h2 className="font-display text-xl font-bold text-foreground mb-2">
-              I'm an Artist
-            </h2>
-            <p className="text-sm text-muted-foreground leading-relaxed mb-6">
-              Get paid for your work. Prove what you ship. Launch a coin with help.
-            </p>
-            <ul className="space-y-2.5 mb-8 flex-1">
-              {MUSICIAN_BULLETS.map((b) => (
-                <li key={b} className="flex items-start gap-2.5 text-sm text-foreground/90">
-                  <Check className="w-4 h-4 mt-0.5 shrink-0 text-foreground/70" />
-                  <span>{b}</span>
-                </li>
-              ))}
-            </ul>
-            <Button
-              variant="outline"
-              onClick={() => choose("musician")}
-              disabled={saving !== null}
-              className="rounded-xl h-11 w-full font-semibold"
-            >
-              {saving === "musician" ? "Setting up…" : "Continue as Artist"}
-            </Button>
-          </motion.div>
+              <h2 className="font-display text-xl font-bold text-foreground mb-2">{type.title}</h2>
+              <p className="text-sm text-muted-foreground leading-relaxed mb-6">{type.blurb}</p>
+              <ul className="space-y-2.5 mb-8 flex-1">
+                {type.bullets.map((b) => (
+                  <li key={b} className="flex items-start gap-2.5 text-sm text-foreground/90">
+                    <Check className="w-4 h-4 mt-0.5 shrink-0 text-foreground/70" />
+                    <span>{b}</span>
+                  </li>
+                ))}
+              </ul>
+              <Button
+                variant={index === 0 ? "default" : "outline"}
+                onClick={() => choose(type.id)}
+                disabled={saving !== null}
+                className="rounded-xl h-11 w-full font-semibold"
+              >
+                {saving === type.id ? "Setting up…" : type.cta}
+              </Button>
+            </motion.div>
+          ))}
         </div>
 
         {/* Sign-in hint */}
@@ -143,7 +98,7 @@ const RoleSelectPage = () => {
           </Link>
         </p>
         <p className="text-center text-[11px] text-muted-foreground/70 mt-3 max-w-md mx-auto">
-          Producers, engineers, visual artists, and promoters — select Artist and pick your role inside.
+          Producers, engineers, visual artists, and promoters — select Creator and pick your role inside.
         </p>
       </div>
     </div>

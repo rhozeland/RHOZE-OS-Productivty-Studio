@@ -48,6 +48,52 @@ export type Database = {
         }
         Relationships: []
       }
+      account_details: {
+        Row: {
+          account_type: string
+          created_at: string
+          details: NonNullable<Json>
+          onboarding_step: number
+          updated_at: string
+          user_id: string
+          verification_documents: string[]
+          verification_note: string | null
+          verification_reviewed_at: string | null
+          verification_reviewed_by: string | null
+          verification_status: string
+          verification_submitted_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_type: string
+          created_at?: string
+          details?: NonNullable<Json>
+          onboarding_step?: number
+          updated_at?: string
+          user_id: string
+          verification_documents?: string[]
+          verification_note?: string | null
+          verification_reviewed_at?: string | null
+          verification_reviewed_by?: string | null
+          verification_status?: string
+          verification_submitted_at?: string | null
+        }
+        Update: {
+          account_type?: string
+          created_at?: string
+          details?: NonNullable<Json>
+          onboarding_step?: number
+          updated_at?: string
+          user_id?: string
+          verification_documents?: string[]
+          verification_note?: string | null
+          verification_reviewed_at?: string | null
+          verification_reviewed_by?: string | null
+          verification_status?: string
+          verification_submitted_at?: string | null
+        }
+        Relationships: []
+      }
       account_links: {
         Row: {
           email: string

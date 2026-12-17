@@ -1,3 +1,4 @@
+import { onboardingRoute } from "@/lib/account-onboarding";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link, NavLink, useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
@@ -224,8 +225,7 @@ const AppLayout = () => {
         return;
       }
       if (!row.onboarding_completed_at) {
-        const dest = row.user_type === "musician" ? "/onboarding/musician" : "/onboarding/fan";
-        navigate(dest, { replace: true });
+        navigate(onboardingRoute(row.user_type), { replace: true });
       }
     })();
     return () => { cancelled = true; };

@@ -45,6 +45,7 @@ import { RolePicker } from "@/components/profile/RolePicker";
 import ArchetypePicker from "@/components/profile/ArchetypePicker";
 import type { Archetype } from "@/lib/archetypes";
 import { useActiveRole, ROLE_HOME, type ActiveRole } from "@/hooks/useActiveRole";
+import AccountDetailsLink from "@/components/settings/AccountDetailsLink";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -642,6 +643,8 @@ const SettingsPage = () => {
           Switch to {activeRole === "creator" ? "Fan" : "Artist"} mode to change what the sidebar and home feed show.
         </p>
       </div>
+
+      <AccountDetailsLink />
 
       <AlertDialog open={pendingRole !== null} onOpenChange={(o) => { if (!o) setPendingRole(null); }}>
         <AlertDialogContent>

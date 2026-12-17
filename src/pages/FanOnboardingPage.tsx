@@ -1,18 +1,21 @@
 /**
- * FanOnboardingPage — 4-screen fan onboarding flow.
- * Screens: Hook → Profile Setup → Wallet → Personalization → /discover
+ * FanOnboardingPage — 4-screen Supporter / Fan onboarding flow.
+ * Screens: Hook → Interests → Supporter profile → Discover → home.
+ * No wallet or payment details are asked for during registration.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ArrowLeft, X, Check, Search, Camera, Loader2, X as XIcon } from "lucide-react";
+import { ArrowRight, ArrowLeft, X, Check, Camera, Loader2, X as XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useWalletModal } from "@solana/wallet-adapter-react-ui";
-import { useWallet } from "@solana/wallet-adapter-react";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import SuggestedCreators from "@/components/onboarding/SuggestedCreators";
+import { CREATIVE_CATEGORIES, accountHome, saveAccountDetails } from "@/lib/account-onboarding";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +35,10 @@ type Draft = {
   city?: string;
   avatarUrl?: string;
   genres?: string[];
-  artistSearch?: string;
+  categories?: string[];
+  bio?: string;
+  isPublic?: boolean;
+  showActivity?: boolean;
 };
 
 const loadDraft = (): Draft => {
@@ -44,41 +50,10 @@ const loadDraft = (): Draft => {
   }
 };
 
-const PhantomLogo = () => (
-  <span className="w-10 h-10 rounded-xl bg-[#AB9FF2] flex items-center justify-center shrink-0">
-    <svg viewBox="0 0 128 128" className="w-7 h-7" aria-hidden>
-      <path
-        fill="#fff"
-        d="M110.6 64.9c0-25.7-20.8-46.5-46.6-46.5S17.5 39.2 17.5 64.9v44.7c0 1.4 1.1 2.5 2.5 2.5h22.6c1.4 0 2.5-1.1 2.5-2.5V94.4c0-1.7 2.1-2.5 3.3-1.3 7.4 7.4 17.7 12.1 29 12.1 1.7 0 3.3-.1 4.9-.3.9-.1 1.6.6 1.6 1.5v3.2c0 1.4 1.1 2.5 2.5 2.5h21.5c1.4 0 2.5-1.1 2.5-2.5V64.9zM52.8 76.1c-4.1 0-7.5-5-7.5-11.2s3.4-11.2 7.5-11.2 7.5 5 7.5 11.2-3.3 11.2-7.5 11.2zm26.8 0c-4.1 0-7.5-5-7.5-11.2s3.4-11.2 7.5-11.2 7.5 5 7.5 11.2-3.3 11.2-7.5 11.2z"
-      />
-    </svg>
-  </span>
-);
-
-const SolflareLogo = () => (
-  <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#FFC10B] to-[#FC7227] flex items-center justify-center shrink-0">
-    <svg viewBox="0 0 64 64" className="w-7 h-7" aria-hidden>
-      <circle cx="32" cy="32" r="11" fill="#fff" />
-      <g fill="#fff">
-        <rect x="30" y="4" width="4" height="10" rx="2" />
-        <rect x="30" y="50" width="4" height="10" rx="2" />
-        <rect x="4" y="30" width="10" height="4" rx="2" />
-        <rect x="50" y="30" width="10" height="4" rx="2" />
-        <rect x="11" y="11" width="4" height="10" rx="2" transform="rotate(-45 13 16)" />
-        <rect x="49" y="11" width="4" height="10" rx="2" transform="rotate(45 51 16)" />
-        <rect x="11" y="43" width="4" height="10" rx="2" transform="rotate(45 13 48)" />
-        <rect x="49" y="43" width="4" height="10" rx="2" transform="rotate(-45 51 48)" />
-      </g>
-    </svg>
-  </span>
-);
-
 const FanOnboardingPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const draft = useMemo(loadDraft, []);
-  const walletModal = useWalletModal();
-  const { connected, publicKey, select, wallets } = useWallet();
 
   const [step, setStep] = useState<number>(draft.step ?? 0);
   const [displayName, setDisplayName] = useState(draft.displayName ?? "");
@@ -87,7 +62,11 @@ const FanOnboardingPage = () => {
   const [avatarUrl, setAvatarUrl] = useState<string>(draft.avatarUrl ?? "");
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [genres, setGenres] = useState<string[]>(draft.genres ?? []);
-  const [artistSearch, setArtistSearch] = useState(draft.artistSearch ?? "");
+  const [categories, setCategories] = useState<string[]>(draft.categories ?? []);
+  const [bio, setBio] = useState(draft.bio ?? "");
+  const [isPublic, setIsPublic] = useState(draft.isPublic ?? true);
+  const [showActivity, setShowActivity] = useState(draft.showActivity ?? true);
+  const [ownUsername, setOwnUsername] = useState("");
   const [finishing, setFinishing] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -103,11 +82,35 @@ const FanOnboardingPage = () => {
       window.localStorage.setItem(
         DRAFT_KEY,
         JSON.stringify({
-          step, displayName, username, city, avatarUrl, genres, artistSearch,
+          step, displayName, username, city, avatarUrl, genres, categories, bio, isPublic, showActivity,
         } satisfies Draft),
       );
     } catch {}
-  }, [step, displayName, username, city, avatarUrl, genres, artistSearch]);
+  }, [step, displayName, username, city, avatarUrl, genres, categories, bio, isPublic, showActivity]);
+
+  // Prefill from the saved profile so going back, or resuming on another device, keeps earlier answers.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    (async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("display_name, username, location, avatar_url, bio, is_public, show_flow_posts, flow_preferred_categories")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (cancelled || !data) return;
+      setOwnUsername((data.username ?? "").toLowerCase());
+      if (!draft.displayName && data.display_name) setDisplayName(data.display_name);
+      if (!draft.username && data.username) setUsername(data.username);
+      if (!draft.city && data.location) setCity(data.location);
+      if (!draft.avatarUrl && data.avatar_url) setAvatarUrl(data.avatar_url);
+      if (draft.bio === undefined && data.bio) setBio(data.bio);
+      if (draft.isPublic === undefined && data.is_public !== null) setIsPublic(data.is_public);
+      if (draft.showActivity === undefined && data.show_flow_posts !== null) setShowActivity(data.show_flow_posts);
+      if (!draft.genres && data.flow_preferred_categories?.length) setGenres(data.flow_preferred_categories.slice(0, MAX_GENRES));
+    })();
+    return () => { cancelled = true; };
+  }, [user, draft]);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedUsername(username), 350);
@@ -126,11 +129,11 @@ const FanOnboardingPage = () => {
       const { data, error } = await supabase.rpc("check_username_available", { _username: u });
       if (cancelled) return;
       if (error) setUsernameAvailable(null);
-      else setUsernameAvailable(Boolean(data));
+      else setUsernameAvailable(Boolean(data) || u === ownUsername);
       setCheckingUsername(false);
     })();
     return () => { cancelled = true; };
-  }, [debouncedUsername]);
+  }, [debouncedUsername, ownUsername]);
 
   const usernameClean = username.trim().toLowerCase();
   const usernameValid = usernameClean.length >= 3 && usernameClean.length <= 20 && /^[a-zA-Z0-9_]+$/.test(usernameClean);
@@ -193,8 +196,12 @@ const FanOnboardingPage = () => {
         };
         if (city.trim()) patch.location = city.trim();
         if (avatarUrl) patch.avatar_url = avatarUrl;
+        patch.bio = bio.trim() || null;
+        patch.is_public = isPublic;
+        patch.show_flow_posts = showActivity;
         const { error } = await supabase.from("profiles").update(patch as any).eq("user_id", user.id);
         if (error) throw error;
+        setOwnUsername(usernameClean);
       }
       goNext();
     } catch (e: any) {
@@ -215,33 +222,33 @@ const FanOnboardingPage = () => {
     });
   };
 
-  const connectWallet = (name: "Phantom" | "Solflare") => {
-    const found = wallets.find((wallet) => wallet.adapter.name.toLowerCase() === name.toLowerCase());
-    if (found) select(found.adapter.name);
-    walletModal.setVisible(true);
+  const toggleCategory = (category: string) => {
+    setCategories((prev) => (prev.includes(category) ? prev.filter((value) => value !== category) : [...prev, category]));
   };
 
-  const persistAndExit = async () => {
+  const persistAndExit = async (destination?: string) => {
     if (finishing) return;
     setFinishing(true);
     try {
       if (user) {
-        const patch: Record<string, any> = {
-          user_type: "fan",
-          flow_preferred_categories: genres,
-          onboarding_completed_at: new Date().toISOString(),
-        };
-        await supabase.from("profiles").update(patch as any).eq("user_id", user.id);
+        const { error } = await supabase
+          .from("profiles")
+          .update({
+            user_type: "fan",
+            flow_preferred_categories: genres,
+            onboarding_completed_at: new Date().toISOString(),
+          } as any)
+          .eq("user_id", user.id);
+        if (error) throw error;
+        // Interests beyond genres are a nice-to-have: never block entry on them.
+        await saveAccountDetails({ userId: user.id, type: "fan", details: { categories }, step: TOTAL_SCREENS - 1 }).catch(() => undefined);
       }
       if (typeof window !== "undefined") {
         window.localStorage.removeItem(DRAFT_KEY);
       }
-      const params = new URLSearchParams();
-      if (genres.length) params.set("genres", genres.join(","));
-      navigate(`/discover${params.toString() ? `?${params}` : ""}`, { replace: true });
-    } catch (error) {
-      console.error(error);
-      navigate("/discover", { replace: true });
+      navigate(destination ?? accountHome("fan"), { replace: true });
+    } catch (error: any) {
+      toast.error(error?.message || "We couldn't finish setup. Try again.");
     } finally {
       setFinishing(false);
     }
@@ -314,6 +321,84 @@ const FanOnboardingPage = () => {
 
             {step === 1 && (
               <motion.div
+                key="fan-interests"
+                initial={{ opacity: 0, y: 24 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -16 }}
+                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                className="rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-xl p-6 sm:p-8"
+              >
+                <p className="text-center text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground mb-3">
+                  STEP 1 OF 3 · INTERESTS
+                </p>
+                <h2 className="text-center font-display text-2xl sm:text-3xl font-bold text-foreground mb-2">
+                  What are you into?
+                </h2>
+                <p className="text-center text-sm text-muted-foreground mb-6">
+                  Pick the kinds of work you want to see, and up to {MAX_GENRES} genres.
+                </p>
+
+                <div role="group" aria-label="Creative categories" className="flex flex-wrap gap-2 justify-center mb-5">
+                  {CREATIVE_CATEGORIES.map((category) => {
+                    const active = categories.includes(category);
+                    return (
+                      <button
+                        key={category}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => toggleCategory(category)}
+                        className={`rounded-full px-4 py-2 text-sm font-medium border transition-all ${
+                          active
+                            ? "bg-foreground text-background border-foreground shadow-sm"
+                            : "bg-background/60 text-foreground border-border hover:bg-background"
+                        }`}
+                      >
+                        {category}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="text-center text-xs text-muted-foreground mb-3">Genres</p>
+                <div className="flex flex-wrap gap-2 justify-center mb-6">
+                  {GENRES.map((genre) => {
+                    const active = genres.includes(genre);
+                    return (
+                      <button
+                        key={genre}
+                        type="button"
+                        onClick={() => toggleGenre(genre)}
+                        className={`rounded-full px-4 py-2 text-sm font-medium border transition-all ${
+                          active
+                            ? "bg-foreground text-background border-foreground shadow-sm"
+                            : "bg-background/60 text-foreground border-border hover:bg-background"
+                        }`}
+                      >
+                        {genre}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="text-center text-xs text-muted-foreground mb-3">Creators to follow (optional)</p>
+                <div className="mb-6">
+                  <SuggestedCreators limit={3} />
+                </div>
+
+                <Button
+                  onClick={goNext}
+                  disabled={genres.length === 0 && categories.length === 0}
+                  className="rounded-xl h-12 w-full font-semibold gap-1.5 text-base"
+                >
+                  Continue <ArrowRight className="w-4 h-4" />
+                </Button>
+                {genres.length === 0 && categories.length === 0 && (
+                  <p className="text-center text-[11px] text-muted-foreground mt-2">Pick at least one interest to continue.</p>
+                )}
+              </motion.div>
+            )}
+            {step === 2 && (
+              <motion.div
                 key="fan-profile"
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -322,7 +407,7 @@ const FanOnboardingPage = () => {
                 className="rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-xl p-6 sm:p-8"
               >
                 <p className="text-center text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground mb-3">
-                  CREATE YOUR PROFILE
+                  STEP 2 OF 3 · SUPPORTER PROFILE
                 </p>
                 <h2 className="text-center font-display text-2xl sm:text-3xl font-bold text-foreground mb-6 leading-tight">
                   How should artists know you?
@@ -432,6 +517,38 @@ const FanOnboardingPage = () => {
                       className="rounded-xl h-11"
                     />
                   </div>
+
+                  {/* Bio */}
+                  <div className="space-y-1.5">
+                    <Label htmlFor="bio">Short bio <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                    <Textarea
+                      id="bio"
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      placeholder="What you love and who you're here for."
+                      maxLength={160}
+                      rows={2}
+                      className="rounded-xl"
+                    />
+                  </div>
+
+                  {/* Privacy */}
+                  <div className="space-y-3 rounded-2xl border border-border/60 bg-background/40 p-4">
+                    <div className="flex items-center justify-between gap-4">
+                      <Label htmlFor="privacy-public" className="font-normal">
+                        Public profile
+                        <span className="block text-[11px] text-muted-foreground">Anyone can find and view your profile.</span>
+                      </Label>
+                      <Switch id="privacy-public" checked={isPublic} onCheckedChange={setIsPublic} />
+                    </div>
+                    <div className="flex items-center justify-between gap-4">
+                      <Label htmlFor="privacy-activity" className="font-normal">
+                        Show my activity
+                        <span className="block text-[11px] text-muted-foreground">Your posts and reposts appear on your profile.</span>
+                      </Label>
+                      <Switch id="privacy-activity" checked={showActivity} onCheckedChange={setShowActivity} />
+                    </div>
+                  </div>
                 </div>
 
                 <Button
@@ -453,121 +570,42 @@ const FanOnboardingPage = () => {
               </motion.div>
             )}
 
-            {step === 2 && (
-              <motion.div
-                key="fan-wallet"
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -16 }}
-                transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                className="rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-xl p-6 sm:p-8 text-center"
-              >
-                <p className="text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground mb-3">
-                  CONNECT YOUR WALLET
-                </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-foreground mb-2 leading-tight">
-                  Back artists. Hold their coins. Earn as they grow.
-                </h2>
-                <p className="text-sm text-muted-foreground mb-7 max-w-sm mx-auto">
-                  Connect your wallet to get the full Rhozeland experience.
-                </p>
-
-                {connected && publicKey ? (
-                  <div className="space-y-4">
-                    <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-4 py-2 text-sm font-semibold text-emerald-500">
-                      <Check className="w-4 h-4" strokeWidth={3} />
-                      Wallet connected
-                    </div>
-                    <Button onClick={goNext} className="rounded-xl h-12 w-full font-semibold gap-1.5 text-base">
-                      Continue
-                      <ArrowRight className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <button
-                      type="button"
-                      onClick={() => connectWallet("Phantom")}
-                      className="w-full inline-flex items-center gap-3 rounded-xl border border-border bg-background/60 hover:bg-background transition-colors px-4 py-3.5 text-left"
-                    >
-                      <PhantomLogo />
-                      <span className="text-base font-bold text-foreground flex-1">Connect Phantom</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => connectWallet("Solflare")}
-                      className="w-full inline-flex items-center gap-3 rounded-xl border border-border bg-background/60 hover:bg-background transition-colors px-4 py-3.5 text-left"
-                    >
-                      <SolflareLogo />
-                      <span className="text-base font-bold text-foreground flex-1">Connect Solflare</span>
-                    </button>
-                    <p className="text-[11px] text-muted-foreground pt-1">
-                      Your wallet is never shared and stays fully in your control.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={goNext}
-                      className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors pt-3"
-                    >
-                      Skip for now — I'll connect later
-                    </button>
-                  </div>
-                )}
-              </motion.div>
-            )}
-
             {step === 3 && (
               <motion.div
-                key="fan-personalization"
+                key="fan-discover"
                 initial={{ opacity: 0, y: 24 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -16 }}
                 transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
                 className="rounded-3xl border border-border/60 bg-card/80 backdrop-blur-xl shadow-xl p-6 sm:p-8"
               >
-                <h2 className="text-center font-display text-2xl sm:text-3xl font-bold text-foreground mb-2">
-                  What are you into?
+                <p className="text-center text-[11px] font-medium uppercase tracking-[0.25em] text-muted-foreground mb-3">
+                  STEP 3 OF 3 · DISCOVER
+                </p>
+                <h2 className="text-center font-display text-2xl sm:text-3xl font-bold text-foreground mb-2 leading-tight">
+                  Here's what's waiting for you
                 </h2>
-                <p className="text-center text-sm text-muted-foreground mb-6">
-                  Pick up to {MAX_GENRES} genres to build your feed.
+                <p className="text-center text-sm text-muted-foreground mb-6 max-w-md mx-auto">
+                  Creators, their projects, posts, releases and updates, all in one feed. Follow a few to get started.
                 </p>
 
-                <div className="flex flex-wrap gap-2 justify-center mb-6">
-                  {GENRES.map((genre) => {
-                    const active = genres.includes(genre);
-                    return (
-                      <button
-                        key={genre}
-                        type="button"
-                        onClick={() => toggleGenre(genre)}
-                        className={`rounded-full px-4 py-2 text-sm font-medium border transition-all ${
-                          active
-                            ? "bg-foreground text-background border-foreground shadow-sm"
-                            : "bg-background/60 text-foreground border-border hover:bg-background"
-                        }`}
-                      >
-                        {genre}
-                      </button>
-                    );
-                  })}
-                </div>
+                <SuggestedCreators limit={5} />
 
-                <div className="relative mb-6">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input
-                    value={artistSearch}
-                    onChange={(event) => setArtistSearch(event.target.value)}
-                    placeholder="Or search for a specific artist..."
-                    className="rounded-xl h-11 pl-9"
-                  />
+                <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <Button variant="outline" onClick={() => persistAndExit("/pitch")} disabled={finishing} className="rounded-xl h-11">
+                    Explore projects
+                  </Button>
+                  <Button variant="outline" onClick={() => persistAndExit("/flow")} disabled={finishing} className="rounded-xl h-11">
+                    See posts and releases
+                  </Button>
                 </div>
 
                 <Button
-                  onClick={persistAndExit}
-                  disabled={genres.length === 0 || finishing}
-                  className="rounded-xl h-12 w-full font-semibold gap-1.5 text-base"
+                  onClick={() => persistAndExit()}
+                  disabled={finishing}
+                  className="mt-3 rounded-xl h-12 w-full font-semibold gap-1.5 text-base"
                 >
-                  {finishing ? <Loader2 className="w-4 h-4 animate-spin" /> : (<>Build my feed <ArrowRight className="w-4 h-4" /></>)}
+                  {finishing ? <Loader2 className="w-4 h-4 animate-spin" /> : (<>Take me to my feed <ArrowRight className="w-4 h-4" /></>)}
                 </Button>
               </motion.div>
             )}

@@ -22,6 +22,27 @@
       "when": 1797433690557,
       "tag": "0002_narrow_guest_smartboard_file_read",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797529542474,
+      "tag": "0003_account_types_brand_investor",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797529564174,
+      "tag": "0004_account_verification_storage_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797529852680,
+      "tag": "0005_investor_commitment_requires_approval",
+      "breakpoints": true
     }
   ]
 }
