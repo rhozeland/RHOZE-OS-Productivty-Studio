@@ -107,7 +107,10 @@ const FanOnboardingPage = () => {
       if (draft.bio === undefined && data.bio) setBio(data.bio);
       if (draft.isPublic === undefined && data.is_public !== null) setIsPublic(data.is_public);
       if (draft.showActivity === undefined && data.show_flow_posts !== null) setShowActivity(data.show_flow_posts);
-      if (!draft.genres && data.flow_preferred_categories?.length) setGenres(data.flow_preferred_categories.slice(0, MAX_GENRES));
+      if (!draft.genres) {
+        const saved = (data.flow_preferred_categories ?? []).filter((value) => GENRES.includes(value));
+        if (saved.length) setGenres(saved.slice(0, MAX_GENRES));
+      }
     })();
     return () => { cancelled = true; };
   }, [user, draft]);

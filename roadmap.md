@@ -26,3 +26,14 @@
 - [x] Follow-up compilation clean; 499 tests passed (105 skipped). Signed-out /portfolio card renders with no popup or page errors; two existing missing licensed-font requests still produce console 404s.
 - [x] Final polish: dotted canvas with drifting glow, black tool pill, liquid-glass selection with handles and inspector, 1:1 dragging, six spring interactions; 505 tests pass.
 - [ ] Signed-in canvas paths (dragging, resizing, inspector saves on the release canvas and project board, Projects grid/list) unchecked: no test account allowed.
+
+# Four account types in onboarding
+- [x] Account type picker offers Creator, Supporter / Fan, Brand / Organization and Investor in the existing card design.
+- [x] Supporter steps: Interests → Supporter profile (bio, privacy) → Discover; wallet step removed from registration.
+- [x] Brand steps: Organization setup → Verification → Public profile preview → Dashboard intro.
+- [x] Investor steps: Profile → Verification → Preferences → Dashboard intro; commitments locked until verification is approved.
+- [x] Answers save per step and resume; verification can only be sent for review by the account holder, never self-approved.
+- [x] Checked on desktop and mobile with the owner's preview sign-in, without saving: picker, validation on Brand and Investor step 1, Supporter interests and profile.
+- [ ] Saving a full Brand or Investor run, document upload and submit-for-review are unchecked in the browser: a throwaway test account was declined.
+- [ ] No admin screen to approve or reject Brand / Investor verification yet (waits on the owner's go-ahead).
+- [ ] Brand and Investor "dashboards" point at existing pages (Pitch Room, Backer directory, pledges, portfolio, messages); dedicated dashboards are not built.
