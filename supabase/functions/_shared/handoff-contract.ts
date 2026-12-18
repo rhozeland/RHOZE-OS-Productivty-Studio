@@ -150,22 +150,57 @@ function signaturesMatch(expected: string, actual: string) {
  * Checks the Distribute token. A bad signature, wrong issuer, or expired
  * clock all look the same to the caller: the link is no longer usable.
  */
-export async function verifyHandoff(secret: string, token: string): Promise<HandoffClaims | null> {
-  if (!secret || !token) return null;
-  const [header, payload, signature] = token.split(".");
-  if (!header || !payload || !signature || token.split(".").length !== 3) return null;
-  const expected = await hmac(secret, `${header}.${payload}`);
-  if (!signaturesMatch(expected, signature)) return null;
-  let json: HandoffClaims;
+function tokenParts(token: string) {
+  const bits = token.split(".");
+  if (bits.length !== 3) return null;
+  if (!bits[0] || !bits[1] || !bits[2]) return null;
+  return { header: bits[0], payload: bits[1], signature: bits[2] };
+}
+
+function readClaims(payload: string): HandoffClaims | null {
   try {
-    json = JSON.parse(new TextDecoder().decode(decodeB64url(payload))) as HandoffClaims;
+    return JSON.parse(new TextDecoder().decode(decodeB64url(payload))) as HandoffClaims;
   } catch {
     return null;
   }
-  if (json.iss !== HANDOFF_ISS || json.aud !== HANDOFF_AUD || json.email_verified !== true) return null;
-  if (!json.sub || !json.email || !json.handoff_id || !json.snapshot_hash || !json.jti) return null;
-  if (json.schema_version !== HANDOFF_SCHEMA_VERSION) return null;
-  if (typeof json.exp !== "number" || json.exp * 1000 < Date.now()) return null;
+}
+
+function issuerOk(json: HandoffClaims) {
+  if (json.iss !== HANDOFF_ISS) return false;
+  return json.aud === HANDOFF_AUD;
+}
+
+function identityPresent(json: HandoffClaims) {
+  if (!json.sub) return false;
+  if (!json.email) return false;
+  if (!json.handoff_id) return false;
+  if (!json.snapshot_hash) return false;
+  return Boolean(json.jti);
+}
+
+function clockOk(json: HandoffClaims) {
+  if (json.email_verified !== true) return false;
+  if (json.schema_version !== HANDOFF_SCHEMA_VERSION) return false;
+  if (typeof json.exp !== "number") return false;
+  return json.exp * 1000 >= Date.now();
+}
+
+/**
+ * Checks the Distribute token. A bad signature, wrong issuer, or expired
+ * clock all look the same to the caller: the link is no longer usable.
+ */
+export async function verifyHandoff(secret: string, token: string): Promise<HandoffClaims | null> {
+  if (!secret) return null;
+  if (!token) return null;
+  const parts = tokenParts(token);
+  if (!parts) return null;
+  const expected = await hmac(secret, `${parts.header}.${parts.payload}`);
+  if (!signaturesMatch(expected, parts.signature)) return null;
+  const json = readClaims(parts.payload);
+  if (!json) return null;
+  if (!issuerOk(json)) return null;
+  if (!identityPresent(json)) return null;
+  if (!clockOk(json)) return null;
   return json;
 }
 
@@ -177,6 +212,131 @@ function asList(value: unknown, max: number) {
   return Array.isArray(value) ? value.slice(0, max) : [];
 }
 
+const invalid = { ok: false as const, error: "validation" as const };
+
+function packetShapeOk(body: Record<string, unknown>) {
+  if (Number(body.schema_version) !== HANDOFF_SCHEMA_VERSION) return false;
+  return body.source === "rhozeland";
+}
+
+function emailsAgree(accountEmail: string, claimEmail: string) {
+  if (!accountEmail) return true;
+  return accountEmail === claimEmail;
+}
+
+function usersAgree(accountUser: string, subject: string) {
+  if (!accountUser) return true;
+  return accountUser === subject;
+}
+
+function nonNegativeGoal(value: number | null) {
+  if (value == null) return null;
+  if (value < 0) return null;
+  return value;
+}
+
+function mapLedgerRow(row: unknown, index: number): HandoffLedgerEntry {
+  const item = asRecord(row);
+  const amount = numOrNull(item.amount) ?? 0;
+  return {
+    id: text(item.id, 80) || `sync-${index + 1}`,
+    amount,
+    reason: text(item.reason || item.description, 240) || "Points from rhozeland.com",
+    occurred_at: text(item.occurred_at || item.created_at, 40) || null,
+    balance_after: numOrNull(item.balance_after),
+  };
+}
+
+function withOpeningBalance(ledger: HandoffLedgerEntry[], balance: number) {
+  if (ledger.length) return ledger;
+  if (balance === 0) return ledger;
+  return [{
+    id: "synced-balance",
+    amount: balance,
+    reason: "Balance synced from rhozeland.com",
+    occurred_at: new Date().toISOString(),
+    balance_after: balance,
+  }];
+}
+
+function readRoadmap(body: Record<string, unknown>): HandoffRoadmapItem[] {
+  return asList(body.roadmap, 40).map((row) => {
+    const item = asRecord(row);
+    return {
+      title: text(item.title, 160),
+      deliverable: text(item.deliverable, 500),
+      due_on: text(item.due_on, 40) || null,
+      status: text(item.status, 40) || "pending",
+    };
+  }).filter((row) => row.title);
+}
+
+function readTeam(body: Record<string, unknown>): HandoffTeamMember[] {
+  return asList(body.team, 30).map((row) => {
+    const item = asRecord(row);
+    return { name: text(item.name, 80), role: text(item.role, 80) };
+  }).filter((row) => row.name);
+}
+
+function readFiles(body: Record<string, unknown>): HandoffFile[] {
+  return asList(body.files, 40).map((row) => {
+    const item = asRecord(row);
+    return {
+      id: text(item.id, 80),
+      name: text(item.name, 160) || "File",
+      url: text(item.url, 2000),
+      kind: text(item.kind, 40),
+    };
+  }).filter((row) => row.url);
+}
+
+function readPayments(body: Record<string, unknown>): HandoffPayment[] {
+  return asList(body.payments, 40).map((row) => {
+    const item = asRecord(row);
+    return {
+      label: text(item.label, 80) || "Payment",
+      status: text(item.status, 40),
+      paid_at: text(item.paid_at, 40) || null,
+      amount_cents: Math.max(0, Math.round(numOrNull(item.amount_cents) ?? 0)),
+      visibility: "owner" as const,
+      source: "square" as const,
+    };
+  });
+}
+
+function firstText(values: unknown[], max: number) {
+  for (const value of values) {
+    const trimmed = text(value, max);
+    if (trimmed) return trimmed;
+  }
+  return "";
+}
+
+function optionalText(values: unknown[], max: number) {
+  return firstText(values, max) || null;
+}
+
+function readProfile(input: {
+  claims: HandoffClaims;
+  account: Record<string, unknown>;
+  profile: Record<string, unknown>;
+  creatorName: string;
+  claimEmail: string;
+}) {
+  const { claims, account, profile, creatorName, claimEmail } = input;
+  return {
+    user_id: claims.sub,
+    email: claimEmail,
+    display_name: firstText([profile.display_name, account.display_name, creatorName, claimEmail], 80),
+    avatar_url: httpsUrl(firstText([profile.avatar_url, account.avatar_url], 2000)),
+    bio: optionalText([profile.bio, account.bio], 1000),
+    headline: optionalText([profile.headline, account.headline], 160),
+    location: optionalText([profile.location, account.location], 120),
+    username: optionalText([profile.username, account.username], 40),
+    website: httpsUrl(firstText([profile.website, account.website], 2000)),
+  };
+}
+
 /**
  * Turns the export body into the fields RhozeOS stores.
  * Missing profile or rewards still produce a link — the email on the token is enough.
@@ -186,121 +346,59 @@ export function normalizeSnapshot(
   claims: HandoffClaims,
 ): { ok: true; snapshot: NormalizedHandoff } | { ok: false; error: "validation" } {
   const body = asRecord(raw);
-  if (Number(body.schema_version) !== HANDOFF_SCHEMA_VERSION) return { ok: false, error: "validation" };
-  if (body.source !== "rhozeland") return { ok: false, error: "validation" };
-
+  if (!packetShapeOk(body)) return invalid;
   const project = asRecord(body.project);
   const title = text(project.title, 120);
-  if (!title) return { ok: false, error: "validation" };
+  if (!title) return invalid;
+  const account = asRecord(body.account);
+  const profile = asRecord(body.profile);
+  const claimEmail = claims.email.trim().toLowerCase();
+  const accountEmail = text(account.email || profile.email, 320).toLowerCase();
+  if (!emailsAgree(accountEmail, claimEmail)) return invalid;
+  const accountUser = text(account.user_id || profile.user_id, 80);
+  if (!usersAgree(accountUser, claims.sub)) return invalid;
+  return { ok: true, snapshot: buildSnapshot(body, claims, claimEmail, title) };
+}
 
+function buildSnapshot(
+  body: Record<string, unknown>,
+  claims: HandoffClaims,
+  claimEmail: string,
+  title: string,
+): NormalizedHandoff {
+  const project = asRecord(body.project);
   const pitch = asRecord(body.pitch);
   const account = asRecord(body.account);
   const profile = asRecord(body.profile);
   const rewards = asRecord(body.rewards);
-
-  const accountEmail = text(account.email || profile.email, 320).toLowerCase();
-  const claimEmail = claims.email.trim().toLowerCase();
-  if (accountEmail && accountEmail !== claimEmail) return { ok: false, error: "validation" };
-  const accountUser = text(account.user_id || profile.user_id, 80);
-  if (accountUser && accountUser !== claims.sub) return { ok: false, error: "validation" };
-
-  const creatorName = text(project.creator_name || profile.display_name || account.display_name, 80);
-  const displayName = text(profile.display_name || account.display_name || creatorName || claimEmail, 80);
-  const goal = numOrNull(pitch.goal_cad);
-  const balance = numOrNull(rewards.balance ?? account.points_balance ?? claims.points_balance) ?? 0;
-
-  const ledger = asList(rewards.ledger ?? account.ledger, 100).map((row, index) => {
-    const item = asRecord(row);
-    const amount = numOrNull(item.amount) ?? 0;
-    return {
-      id: text(item.id, 80) || `sync-${index + 1}`,
-      amount,
-      reason: text(item.reason || item.description, 240) || "Points from rhozeland.com",
-      occurred_at: text(item.occurred_at || item.created_at, 40) || null,
-      balance_after: numOrNull(item.balance_after),
-    };
-  });
-  if (!ledger.length && balance !== 0) {
-    ledger.push({
-      id: "synced-balance",
-      amount: balance,
-      reason: "Balance synced from rhozeland.com",
-      occurred_at: new Date().toISOString(),
-      balance_after: balance,
-    });
-  }
-
-  const categories = asList(project.categories, 8)
-    .map((item) => text(item, 40))
-    .filter(Boolean);
-
+  const creatorName = firstText([project.creator_name, profile.display_name, account.display_name], 80);
+  const balance = Math.max(0, numOrNull(rewards.balance ?? account.points_balance ?? claims.points_balance) ?? 0);
+  const ledger = withOpeningBalance(
+    asList(rewards.ledger ?? account.ledger, 100).map(mapLedgerRow),
+    balance,
+  );
   return {
-    ok: true,
-    snapshot: {
-      schema_version: HANDOFF_SCHEMA_VERSION,
-      source: "rhozeland",
-      source_ref: text(body.source_ref, 80) || null,
-      project: {
-        title,
-        summary: text(project.summary, 4000),
-        creator_name: creatorName,
-        cover_url: httpsUrl(project.cover_url),
-        categories,
-      },
-      pitch: {
-        goal_cad: goal != null && goal >= 0 ? goal : null,
-        deadline_at: text(pitch.deadline_at, 40) || null,
-        backers_get: text(pitch.backers_get, 2000),
-      },
-      roadmap: asList(body.roadmap, 40).map((row) => {
-        const item = asRecord(row);
-        return {
-          title: text(item.title, 160),
-          deliverable: text(item.deliverable, 500),
-          due_on: text(item.due_on, 40) || null,
-          status: text(item.status, 40) || "pending",
-        };
-      }).filter((row) => row.title),
-      team: asList(body.team, 30).map((row) => {
-        const item = asRecord(row);
-        return { name: text(item.name, 80), role: text(item.role, 80) };
-      }).filter((row) => row.name),
-      files: asList(body.files, 40).map((row) => {
-        const item = asRecord(row);
-        return {
-          id: text(item.id, 80),
-          name: text(item.name, 160) || "File",
-          url: text(item.url, 2000),
-          kind: text(item.kind, 40),
-        };
-      }).filter((row) => row.url),
-      payments: asList(body.payments, 40).map((row) => {
-        const item = asRecord(row);
-        return {
-          label: text(item.label, 80) || "Payment",
-          status: text(item.status, 40),
-          paid_at: text(item.paid_at, 40) || null,
-          amount_cents: Math.max(0, Math.round(numOrNull(item.amount_cents) ?? 0)),
-          visibility: "owner" as const,
-          source: "square" as const,
-        };
-      }),
-      profile: {
-        user_id: claims.sub,
-        email: claimEmail,
-        display_name: displayName,
-        avatar_url: httpsUrl(profile.avatar_url || account.avatar_url),
-        bio: text(profile.bio || account.bio, 1000) || null,
-        headline: text(profile.headline || account.headline, 160) || null,
-        location: text(profile.location || account.location, 120) || null,
-        username: text(profile.username || account.username, 40) || null,
-        website: httpsUrl(profile.website || account.website),
-      },
-      rewards: {
-        balance: Math.max(0, balance),
-        ledger,
-      },
+    schema_version: HANDOFF_SCHEMA_VERSION,
+    source: "rhozeland",
+    source_ref: text(body.source_ref, 80) || null,
+    project: {
+      title,
+      summary: text(project.summary, 4000),
+      creator_name: creatorName,
+      cover_url: httpsUrl(project.cover_url),
+      categories: asList(project.categories, 8).map((item) => text(item, 40)).filter(Boolean),
     },
+    pitch: {
+      goal_cad: nonNegativeGoal(numOrNull(pitch.goal_cad)),
+      deadline_at: text(pitch.deadline_at, 40) || null,
+      backers_get: text(pitch.backers_get, 2000),
+    },
+    roadmap: readRoadmap(body),
+    team: readTeam(body),
+    files: readFiles(body),
+    payments: readPayments(body),
+    profile: readProfile({ claims, account, profile, creatorName, claimEmail }),
+    rewards: { balance, ledger },
   };
 }
 
@@ -316,50 +414,89 @@ export type PublishInput = {
   ticker: string;
 };
 
+type TierDraft = { name: string; priceCad: string; perks: string };
+type TierResult =
+  | { ok: true; skip: true }
+  | { ok: true; skip: false; value: PublishInput["tiers"][number] }
+  | { ok: false; message: string };
+
+function parseGoal(goalCad: string) {
+  const goal = Number(String(goalCad).replace(/,/g, "").trim());
+  if (!Number.isFinite(goal)) return null;
+  if (goal <= 0) return null;
+  return goal;
+}
+
+function parseDeadline(deadline: string) {
+  const trimmed = deadline.trim();
+  if (!trimmed) return null;
+  if (Number.isNaN(Date.parse(trimmed))) return null;
+  return new Date(trimmed).toISOString();
+}
+
+function tierIsBlank(tier: TierDraft) {
+  if (tier.name.trim()) return false;
+  if (tier.priceCad.trim()) return false;
+  return tier.perks.trim().length === 0;
+}
+
+function parseTier(tier: TierDraft): TierResult {
+  const name = tier.name.trim();
+  const priceRaw = tier.priceCad.trim();
+  const perks = tier.perks.trim();
+  if (tierIsBlank(tier)) return { ok: true, skip: true };
+  if (!name) return { ok: false, message: "Every reward tier needs a name." };
+  const price = Number(priceRaw.replace(/,/g, ""));
+  if (!Number.isFinite(price)) return { ok: false, message: `Add a CAD price for “${name}”.` };
+  if (price < 0) return { ok: false, message: `Add a CAD price for “${name}”.` };
+  return { ok: true, skip: false, value: { name: name.slice(0, 80), price_cad: price, perks: perks.slice(0, 500) } };
+}
+
+function collectTiers(tiers: TierDraft[]): { ok: true; value: PublishInput["tiers"] } | { ok: false; message: string } {
+  const kept: PublishInput["tiers"] = [];
+  for (const tier of tiers) {
+    const parsed = parseTier(tier);
+    if (parsed.ok === false) return parsed;
+    if (parsed.skip === true) continue;
+    kept.push(parsed.value);
+  }
+  return { ok: true, value: kept };
+}
+
+function mintOrEmpty(tokenize: boolean, coinMint: string) {
+  if (!tokenize) return "";
+  return coinMint.trim();
+}
+
 /** The fields RhozeOS still needs after the project arrives from rhozeland.com. */
 export function validatePublish(input: {
   goalCad: string;
   deadline: string;
   backersGet: string;
-  tiers: { name: string; priceCad: string; perks: string }[];
+  tiers: TierDraft[];
   tokenize: boolean;
   coinMint: string;
   ticker: string;
 }): { ok: true; value: PublishInput } | { ok: false; message: string } {
-  const goal = Number(String(input.goalCad).replace(/,/g, "").trim());
-  if (!Number.isFinite(goal) || goal <= 0) {
-    return { ok: false, message: "Add a funding goal in Canadian dollars." };
-  }
-  const deadline = input.deadline.trim();
-  if (!deadline || Number.isNaN(Date.parse(deadline))) {
-    return { ok: false, message: "Pick a deadline for this pitch." };
-  }
-  const tiers = [];
-  for (const tier of input.tiers) {
-    const name = tier.name.trim();
-    const priceRaw = tier.priceCad.trim();
-    const perks = tier.perks.trim();
-    if (!name && !priceRaw && !perks) continue;
-    const price = Number(priceRaw.replace(/,/g, ""));
-    if (!name) return { ok: false, message: "Every reward tier needs a name." };
-    if (!Number.isFinite(price) || price < 0) {
-      return { ok: false, message: `Add a CAD price for “${name}”.` };
-    }
-    tiers.push({ name: name.slice(0, 80), price_cad: price, perks: perks.slice(0, 500) });
-  }
-  const mint = input.coinMint.trim();
-  if (input.tokenize && mint && !MINT_RE.test(mint)) {
+  const goal = parseGoal(input.goalCad);
+  if (goal == null) return { ok: false, message: "Add a funding goal in Canadian dollars." };
+  const deadline = parseDeadline(input.deadline);
+  if (!deadline) return { ok: false, message: "Pick a deadline for this pitch." };
+  const tiers = collectTiers(input.tiers);
+  if (tiers.ok === false) return tiers;
+  const mint = mintOrEmpty(input.tokenize, input.coinMint);
+  if (mint && !MINT_RE.test(mint)) {
     return { ok: false, message: "That mint address does not look like a Solana token." };
   }
   return {
     ok: true,
     value: {
       goal_cad: goal,
-      deadline_at: new Date(deadline).toISOString(),
+      deadline_at: deadline,
       backers_get: input.backersGet.trim().slice(0, 2000),
-      tiers,
+      tiers: tiers.value,
       tokenize: input.tokenize,
-      coin_mint: input.tokenize ? mint : "",
+      coin_mint: mint,
       ticker: input.tokenize ? input.ticker.trim().slice(0, 12).toUpperCase() : "",
     },
   };

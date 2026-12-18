@@ -338,16 +338,11 @@ const App = () => (
                 <Route path="/studios/apply" element={<StudioApplicationPage />} />
                 <Route path="/studios/:id/manage" element={<StudioManagePage />} />
                 <Route path="/services" element={<ServicesPage />} />
-                {/* v7: Projects collapses into Inbox (next pass adds
-                    inline-expansion). Bare /projects redirects; the
-                    detail page stays live so existing thread links and
-                    deep-links from Tools tabs still resolve. */}
                 <Route path="/projects" element={<Navigate to="/messages?tab=projects" replace />} />
                 <Route path="/my-projects" element={<StudioPage />} />
                 <Route path="/studio" element={<StudioPage />} />
                 <Route path="/projects-legacy" element={<ProjectsPage />} />
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
-                {/* Distribute from rhozeland.com lands here with ?token= or ?demo=1. */}
                 <Route path="/handoff" element={<HandoffPage />} />
                 {/* Rhozeland distribution. rhozeland.com sends a project_id to these two URLs. */}
                 <Route path="/pitch/:projectId" element={<PitchCardPage />} />

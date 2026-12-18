@@ -3,171 +3,33 @@
  * The person reviews the project, fills the RhozeOS-only fields, and publishes it here.
  * ?demo=1 walks the same screen with sample data and writes nothing.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { CheckCircle2, Loader2, Plus, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { useAuth } from "@/contexts/AuthContext";
 import { RhozelandConnectedCard } from "@/components/handoff/RhozelandConnectedCard";
-import { DEMO_SNAPSHOT, handoffErrorCopy } from "@/lib/handoff-demo";
-import {
-  isHandoffCallError,
-  loadHandoffImport,
-  publishHandoff,
-  receiveHandoffToken,
-  type HandoffBundle,
-  type HandoffCallError,
-} from "@/lib/handoff-client";
-import { validatePublish } from "@/lib/handoff-contract";
+import { handoffErrorCopy } from "@/lib/handoff-demo";
+import type { HandoffCallError } from "@/lib/handoff-client";
 import type { NormalizedHandoff } from "@/lib/handoff-contract";
-
-type TierDraft = { name: string; priceCad: string; perks: string };
+import { useHandoffSession, type TierDraft } from "@/hooks/useHandoffSession";
 
 const emptyTier = (): TierDraft => ({ name: "", priceCad: "", perks: "" });
 
 const HandoffPage = () => {
-  const [params] = useSearchParams();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { user, loading: authLoading } = useAuth();
-  const demo = params.get("demo") === "1";
-  const token = params.get("token") || "";
-  const importId = params.get("import") || "";
+  const session = useHandoffSession();
+  return <HandoffScreen session={session} />;
+};
 
-  const [phase, setPhase] = useState<"loading" | "review" | "error">(demo || importId ? "loading" : token ? "loading" : "error");
-  const [callError, setCallError] = useState<HandoffCallError | null>(token || demo || importId ? null : { code: "missing" });
-  const [bundle, setBundle] = useState<HandoffBundle | null>(null);
-  const [publishing, setPublishing] = useState(false);
-  const [publishedPath, setPublishedPath] = useState<string | null>(null);
-
-  const [goalCad, setGoalCad] = useState("");
-  const [deadline, setDeadline] = useState("");
-  const [backersGet, setBackersGet] = useState("");
-  const [tiers, setTiers] = useState<TierDraft[]>([emptyTier()]);
-  const [tokenize, setTokenize] = useState(false);
-  const [coinMint, setCoinMint] = useState("");
-  const [ticker, setTicker] = useState("");
-  // Seed the form once per import so a refetch doesn't wipe what the person typed.
-  const seededImport = useRef<string | null>(null);
-
-  const saved = useQuery({
-    queryKey: ["handoff-import", importId],
-    enabled: !demo && !!importId && !!user,
-    queryFn: () => loadHandoffImport(importId),
-  });
-
-  useEffect(() => {
-    if (demo) {
-      setBundle({
-        importId: "demo",
-        projectId: null,
-        status: "ready",
-        pitchUrl: null,
-        snapshot: DEMO_SNAPSHOT,
-      });
-      setPhase("review");
-      return;
-    }
-    if (authLoading) return;
-    if (!token && !importId) {
-      setCallError({ code: "missing" });
-      setPhase("error");
-      return;
-    }
-    if (!user) {
-      setPhase("error");
-      setCallError({ code: "sign_in_required" });
-      return;
-    }
-    if (!token || importId) return;
-
-    let cancelled = false;
-    setPhase("loading");
-    receiveHandoffToken(token)
-      .then((result) => {
-        if (cancelled) return;
-        navigate(`/handoff?import=${result.importId}`, { replace: true });
-      })
-      .catch((error: unknown) => {
-        if (cancelled) return;
-        setCallError(isHandoffCallError(error) ? error : { code: "import_failed" });
-        setPhase("error");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [authLoading, demo, importId, navigate, token, user]);
-
-  useEffect(() => {
-    if (!importId || demo) return;
-    if (saved.isError) {
-      setCallError({ code: "import_failed" });
-      setPhase("error");
-      return;
-    }
-    if (saved.isSuccess && !saved.data) {
-      setCallError({ code: "missing" });
-      setPhase("error");
-      return;
-    }
-    if (!saved.data) return;
-    setBundle(saved.data);
-    setPublishedPath(saved.data.status === "published" ? `/pitch/${saved.data.projectId}` : null);
-    setPhase("review");
-  }, [demo, importId, saved.data, saved.isError, saved.isSuccess]);
-
-  useEffect(() => {
-    if (!bundle || seededImport.current === bundle.importId) return;
-    seededImport.current = bundle.importId;
-    const pitch = bundle.snapshot.pitch;
-    setGoalCad(pitch.goal_cad != null ? String(pitch.goal_cad) : "");
-    setDeadline(pitch.deadline_at ? pitch.deadline_at.slice(0, 10) : "");
-    setBackersGet(pitch.backers_get || "");
-  }, [bundle]);
-
-  const signInHref = `/auth?redirect=${encodeURIComponent(token ? `/handoff?token=${token}` : "/handoff?demo=1")}`;
-
-  const onPublish = async () => {
-    const parsed = validatePublish({
-      goalCad,
-      deadline,
-      backersGet,
-      tiers,
-      tokenize,
-      coinMint,
-      ticker,
-    });
-    if (parsed.ok === false) {
-      toast.error(parsed.message);
-      return;
-    }
-    if (demo) {
-      setPublishedPath("/handoff?demo=1");
-      toast.success("Preview published on this screen. Nothing was saved.");
-      return;
-    }
-    if (!bundle?.importId) return;
-    setPublishing(true);
-    try {
-      const result = await publishHandoff(bundle.importId, parsed.value);
-      setPublishedPath(result.pitchPath);
-      await queryClient.invalidateQueries({ queryKey: ["handoff-import", bundle.importId] });
-      await queryClient.invalidateQueries({ queryKey: ["rhozeland-link"] });
-      toast.success("Project is live on rhozeland.app");
-    } catch (error) {
-      const code = isHandoffCallError(error) ? error : { code: "publish_failed" };
-      toast.error(code.message || handoffErrorCopy(code.code).body);
-    } finally {
-      setPublishing(false);
-    }
-  };
-
+function HandoffScreen({ session }: { session: ReturnType<typeof useHandoffSession> }) {
+  const {
+    demo, phase, callError, bundle, publishing, publishedPath, authLoading, savedLoading,
+    signInHref, onPublish, goalCad, setGoalCad, deadline, setDeadline, backersGet, setBackersGet,
+    tiers, setTiers, tokenize, setTokenize, coinMint, setCoinMint, ticker, setTicker,
+  } = session;
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-16">
       <header>
@@ -185,7 +47,7 @@ const HandoffPage = () => {
         </p>
       )}
 
-      {(phase === "loading" || authLoading || saved.isLoading) && !bundle && (
+      {(phase === "loading" || authLoading || savedLoading) && !bundle && (
         <StatusCard icon={<Loader2 className="h-5 w-5 animate-spin" />} title="Opening the project" body="Checking the link and matching your email." />
       )}
 
@@ -225,7 +87,7 @@ const HandoffPage = () => {
       )}
     </div>
   );
-};
+}
 
 function ProjectReview({ snapshot }: { snapshot: NormalizedHandoff }) {
   const project = snapshot.project;

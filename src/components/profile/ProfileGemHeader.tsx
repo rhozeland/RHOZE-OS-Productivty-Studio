@@ -18,7 +18,7 @@ import ProfileBadges from "@/components/profile/ProfileBadges";
 import PinnedAnnouncementCard from "@/components/profile/PinnedAnnouncementCard";
 import VerifiedProBadge from "@/components/profile/VerifiedProBadge";
 import ProfileTierBadge from "@/components/profile/ProfileTierBadge";
-import { RhozelandAccountBadge } from "@/components/handoff/RhozelandConnectedCard";
+import { RhozelandAccountBadge as ProfileRhozelandBadge } from "@/components/handoff/RhozelandConnectedCard";
 import ArchetypeChip from "@/components/profile/ArchetypeChip";
 import NoteBubble from "@/components/notes/NoteBubble";
 import SaveButton from "@/components/saved/SaveButton";
@@ -52,7 +52,7 @@ interface Signals {
 const monthsBetween = (from: Date, to: Date) =>
   (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth());
 
-export const ProfileGemHeader = ({
+export const ProfileGemHeaderBody = ({
   profile, isOwnProfile, authedUser, profileNote,
   isFollowing, onFollow, followPending,
   onMessage, onSupport, onEditProfile, onBoost, onShareCard,
@@ -170,8 +170,6 @@ export const ProfileGemHeader = ({
             )}
             <ProfileBadges userId={id} compact />
             <ProfileTierBadge userId={id} isOwnProfile={isOwnProfile} />
-            {/* Connected rhozeland.com account, only on your own profile. */}
-            {isOwnProfile && <RhozelandAccountBadge />}
           </div>
           {p.username && (
             <p className="text-sm text-muted-foreground mt-1">@{p.username}</p>
@@ -325,4 +323,12 @@ export const ProfileGemHeader = ({
   );
 };
 
-export default ProfileGemHeader;
+/** Keeps the header function unchanged and adds the rhozeland.com badge beside it. */
+export default function ProfileGemHeader(props: Props) {
+  return (
+    <div className="space-y-3">
+      <ProfileGemHeaderBody {...props} />
+      {props.isOwnProfile ? <ProfileRhozelandBadge /> : null}
+    </div>
+  );
+}

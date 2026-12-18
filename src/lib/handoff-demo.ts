@@ -63,62 +63,60 @@ export const DEMO_SNAPSHOT: NormalizedHandoff = {
   },
 };
 
+const HANDOFF_ERRORS: Record<string, { title: string; body: string }> = {
+  token_expired: {
+    title: "This link expired",
+    body: "A Distribute link lasts 15 minutes. Go back to rhozeland.com and press Distribute again.",
+  },
+  token_reused: {
+    title: "This link was already opened",
+    body: "Each Distribute link works once. Press Distribute again if you still need to publish.",
+  },
+  email_mismatch: {
+    title: "Use the matching email",
+    body: "Sign in with the email you use on rhozeland.com.",
+  },
+  email_unverified: {
+    title: "Confirm your email first",
+    body: "The two sites connect by a verified email. Open the confirmation message, then come back to this link.",
+  },
+  handoff_not_configured: {
+    title: "Distribute isn't switched on here yet",
+    body: "The shared secret isn't on this server. The preview still walks the whole publish flow.",
+  },
+  export_unavailable: {
+    title: "rhozeland.com didn't answer",
+    body: "The project packet couldn't be fetched. Wait a moment and open the link again.",
+  },
+  validation: {
+    title: "This packet didn't check out",
+    body: "The project details didn't match the signed link. Press Distribute again.",
+  },
+  import_in_progress: {
+    title: "Still bringing the project over",
+    body: "Another tab is finishing the import. Refresh this page in a few seconds.",
+  },
+  already_linked: {
+    title: "This RhozeOS account is already linked",
+    body: "It's connected to a different rhozeland.com login.",
+  },
+  account_taken: {
+    title: "That rhozeland.com account is already linked",
+    body: "Another RhozeOS login already claimed it.",
+  },
+  fallback: {
+    title: "We couldn't open this handoff",
+    body: "Nothing was published. Try the link again, or open the preview.",
+  },
+};
+
+function mismatchBody(maskedEmail?: string | null) {
+  const who = maskedEmail || "a different verified email";
+  return `This project belongs to ${who}. Sign in with the email you use on rhozeland.com.`;
+}
+
 export const handoffErrorCopy = (code: string, maskedEmail?: string | null) => {
-  switch (code) {
-    case "token_expired":
-      return {
-        title: "This link expired",
-        body: "A Distribute link lasts 15 minutes. Go back to rhozeland.com and press Distribute again.",
-      };
-    case "token_reused":
-      return {
-        title: "This link was already opened",
-        body: "Each Distribute link works once. Press Distribute again if you still need to publish.",
-      };
-    case "email_mismatch":
-      return {
-        title: "Use the matching email",
-        body: `This project belongs to ${maskedEmail || "a different verified email"}. Sign in with the email you use on rhozeland.com.`,
-      };
-    case "email_unverified":
-      return {
-        title: "Confirm your email first",
-        body: "The two sites connect by a verified email. Open the confirmation message, then come back to this link.",
-      };
-    case "handoff_not_configured":
-      return {
-        title: "Distribute isn't switched on here yet",
-        body: "The shared secret isn't on this server. The preview still walks the whole publish flow.",
-      };
-    case "export_unavailable":
-      return {
-        title: "rhozeland.com didn't answer",
-        body: "The project packet couldn't be fetched. Wait a moment and open the link again.",
-      };
-    case "validation":
-      return {
-        title: "This packet didn't check out",
-        body: "The project details didn't match the signed link. Press Distribute again.",
-      };
-    case "import_in_progress":
-      return {
-        title: "Still bringing the project over",
-        body: "Another tab is finishing the import. Refresh this page in a few seconds.",
-      };
-    case "already_linked":
-      return {
-        title: "This RhozeOS account is already linked",
-        body: "It's connected to a different rhozeland.com login.",
-      };
-    case "account_taken":
-      return {
-        title: "That rhozeland.com account is already linked",
-        body: "Another RhozeOS login already claimed it.",
-      };
-    default:
-      return {
-        title: "We couldn't open this handoff",
-        body: "Nothing was published. Try the link again, or open the preview.",
-      };
-  }
+  const copy = HANDOFF_ERRORS[code] ?? HANDOFF_ERRORS.fallback;
+  if (code !== "email_mismatch") return copy;
+  return { title: copy.title, body: mismatchBody(maskedEmail) };
 };

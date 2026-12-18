@@ -125,80 +125,94 @@ async function upsertLink(admin: ServiceClient, userId: string, snapshot: Normal
   return { linkId: link.id as string };
 }
 
-async function materializeProject(
-  admin: ServiceClient,
-  userId: string,
-  handoffId: string,
-  snapshot: NormalizedHandoff,
-  existingProjectId: string | null,
-) {
-  let projectId = existingProjectId;
-  if (!projectId) {
-    const deadline = snapshot.pitch.deadline_at && !Number.isNaN(Date.parse(snapshot.pitch.deadline_at))
-      ? new Date(snapshot.pitch.deadline_at).toISOString()
-      : null;
-    const { data: project, error } = await admin
-      .from("projects")
-      .insert({
-        user_id: userId,
-        title: snapshot.project.title,
-        description: snapshot.project.summary || null,
-        cover_image_url: snapshot.project.cover_url,
-        pitch_media_url: snapshot.project.cover_url,
-        categories: snapshot.project.categories,
-        client_name: snapshot.project.creator_name || null,
-        rhozeland_creator_name: snapshot.project.creator_name || null,
-        rhozeland_handoff_id: handoffId,
-        pitch_ask_cad: snapshot.pitch.goal_cad,
-        pitch_deadline_at: deadline,
-        pitch_backers_get: snapshot.pitch.backers_get || null,
-        status: "draft",
-        is_public: false,
-        project_type: "release",
-      })
-      .select("id")
-      .single();
-    if (error) throw error;
-    projectId = project.id as string;
-  }
+type DraftJob = {
+  admin: ServiceClient;
+  userId: string;
+  handoffId: string;
+  snapshot: NormalizedHandoff;
+  existingProjectId: string | null;
+};
 
-  const { count: goalCount } = await admin
-    .from("project_goals")
-    .select("id", { count: "exact", head: true })
-    .eq("project_id", projectId);
-  if (snapshot.roadmap.length && !goalCount) {
-    const { error: goalError } = await admin.from("project_goals").insert(
-      snapshot.roadmap.map((item, index) => ({
-        project_id: projectId,
-        user_id: userId,
-        title: item.title,
-        description: item.deliverable || null,
-        due_date: item.due_on && !Number.isNaN(Date.parse(item.due_on)) ? new Date(item.due_on).toISOString() : null,
-        status: goalStatus(item.status),
-        sort_order: index,
-      })),
-    );
-    if (goalError) throw goalError;
-  }
+function isoOrNull(value: string | null) {
+  if (!value) return null;
+  if (Number.isNaN(Date.parse(value))) return null;
+  return new Date(value).toISOString();
+}
 
-  const { count: fileCount } = await admin
-    .from("project_handoff_files")
-    .select("id", { count: "exact", head: true })
-    .eq("project_id", projectId);
-  if (snapshot.files.length && !fileCount) {
-    const { error: fileError } = await admin.from("project_handoff_files").insert(
-      snapshot.files.map((file) => ({
-        project_id: projectId,
-        user_id: userId,
-        source_id: file.id || null,
-        name: file.name,
-        url: file.url,
-        kind: file.kind || null,
-      })),
-    );
-    if (fileError) throw fileError;
-  }
+async function insertDraft(job: DraftJob) {
+  const snapshot = job.snapshot;
+  const { data, error } = await job.admin
+    .from("projects")
+    .insert({
+      user_id: job.userId,
+      title: snapshot.project.title,
+      description: snapshot.project.summary || null,
+      cover_image_url: snapshot.project.cover_url,
+      pitch_media_url: snapshot.project.cover_url,
+      categories: snapshot.project.categories,
+      client_name: snapshot.project.creator_name || null,
+      rhozeland_creator_name: snapshot.project.creator_name || null,
+      rhozeland_handoff_id: job.handoffId,
+      pitch_ask_cad: snapshot.pitch.goal_cad,
+      pitch_deadline_at: isoOrNull(snapshot.pitch.deadline_at),
+      pitch_backers_get: snapshot.pitch.backers_get || null,
+      status: "draft",
+      is_public: false,
+      project_type: "release",
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  return data.id as string;
+}
 
+async function ensureDraft(job: DraftJob) {
+  if (job.existingProjectId) return job.existingProjectId;
+  return insertDraft(job);
+}
+
+async function rowCount(admin: ServiceClient, table: string, projectId: string) {
+  const { count } = await admin.from(table).select("id", { count: "exact", head: true }).eq("project_id", projectId);
+  return count ?? 0;
+}
+
+async function ensureGoals(job: DraftJob, projectId: string) {
+  if (!job.snapshot.roadmap.length) return;
+  if (await rowCount(job.admin, "project_goals", projectId)) return;
+  const { error } = await job.admin.from("project_goals").insert(
+    job.snapshot.roadmap.map((item, index) => ({
+      project_id: projectId,
+      user_id: job.userId,
+      title: item.title,
+      description: item.deliverable || null,
+      due_date: isoOrNull(item.due_on),
+      status: goalStatus(item.status),
+      sort_order: index,
+    })),
+  );
+  if (error) throw error;
+}
+
+async function ensureFiles(job: DraftJob, projectId: string) {
+  if (!job.snapshot.files.length) return;
+  if (await rowCount(job.admin, "project_handoff_files", projectId)) return;
+  const { error } = await job.admin.from("project_handoff_files").insert(
+    job.snapshot.files.map((file) => ({
+      project_id: projectId,
+      user_id: job.userId,
+      source_id: file.id || null,
+      name: file.name,
+      url: file.url,
+      kind: file.kind || null,
+    })),
+  );
+  if (error) throw error;
+}
+
+async function materializeProject(job: DraftJob) {
+  const projectId = await ensureDraft(job);
+  await ensureGoals(job, projectId);
+  await ensureFiles(job, projectId);
   return projectId;
 }
 
@@ -224,107 +238,116 @@ async function callExport(token: string) {
   return { snapshot: body.snapshot, handoffId: String(body.handoff_id) };
 }
 
+function jobFor(admin: ServiceClient, userId: string, handoffId: string, row: ImportRow): DraftJob {
+  return {
+    admin,
+    userId,
+    handoffId,
+    snapshot: row.snapshot as NormalizedHandoff,
+    existingProjectId: row.project_id,
+  };
+}
+
+async function finishSaved(admin: ServiceClient, user: AuthUser, handoffId: string, row: ImportRow) {
+  const projectId = await materializeProject(jobFor(admin, user.id, handoffId, row));
+  const patch: { project_id: string; updated_at: string; status?: string } = {
+    project_id: projectId,
+    updated_at: new Date().toISOString(),
+  };
+  if (!row.project_id) patch.status = "ready";
+  await admin.from("rhozeland_handoff_imports").update(patch).eq("id", row.id);
+  const linked = await upsertLink(admin, user.id, row.snapshot as NormalizedHandoff);
+  if ("error" in linked) return linked.error;
+  return jsonResponse({ import_id: row.id, project_id: projectId });
+}
+
+function claimIsFresh(row: ImportRow) {
+  const age = Date.now() - Date.parse(row.updated_at);
+  if (!Number.isFinite(age)) return false;
+  return age < 20_000;
+}
+
+async function markFailed(admin: ServiceClient, id: string) {
+  await admin.from("rhozeland_handoff_imports").update({
+    status: "failed",
+    updated_at: new Date().toISOString(),
+  }).eq("id", id);
+}
+
+async function storeExport(
+  admin: ServiceClient,
+  user: AuthUser,
+  claims: HandoffClaims,
+  claimId: string,
+  exported: { snapshot: unknown; handoffId: string },
+) {
+  if (exported.handoffId !== claims.handoff_id) return jsonResponse({ error: "validation" }, 400);
+  const normalized = normalizeSnapshot(exported.snapshot, claims);
+  if (!normalized.ok) {
+    await markFailed(admin, claimId);
+    return jsonResponse({ error: "validation" }, 400);
+  }
+  const { error: saveError } = await admin.from("rhozeland_handoff_imports").update({
+    snapshot: normalized.snapshot,
+    source_ref: normalized.snapshot.source_ref,
+    status: "ready",
+    updated_at: new Date().toISOString(),
+  }).eq("id", claimId);
+  if (saveError) throw saveError;
+  const linked = await upsertLink(admin, user.id, normalized.snapshot);
+  if ("error" in linked) return linked.error;
+  const projectId = await materializeProject({
+    admin,
+    userId: user.id,
+    handoffId: claims.handoff_id,
+    snapshot: normalized.snapshot,
+    existingProjectId: null,
+  });
+  await admin.from("rhozeland_handoff_imports").update({
+    project_id: projectId,
+    updated_at: new Date().toISOString(),
+  }).eq("id", claimId);
+  return jsonResponse({ import_id: claimId, project_id: projectId });
+}
+
+async function openToken(req: Request, user: AuthUser) {
+  if (!user.emailConfirmed) return { response: jsonResponse({ error: "email_unverified" }, 403) };
+  const payload = await req.json().catch(() => ({}));
+  const token = String(payload?.token ?? "").trim();
+  const secret = Deno.env.get("RHOZEOS_HANDOFF_SECRET")?.trim() ?? "";
+  if (!secret) return { response: jsonResponse({ error: "handoff_not_configured" }, 500) };
+  const claims = await verifyHandoff(secret, token);
+  if (!claims) return { response: jsonResponse({ error: "token_expired" }, 401) };
+  if (claims.email.trim().toLowerCase() !== user.email) {
+    return { response: jsonResponse({ error: "email_mismatch", masked_email: maskEmail(claims.email) }, 403) };
+  }
+  return { token, claims };
+}
+
 /**
  * Verify the token, pull the snapshot once, and attach it to the signed-in person.
  * A second call with the same token returns the import we already saved.
  */
 export async function receiveHandoff(req: Request, user: AuthUser) {
-  if (!user.emailConfirmed) {
-    return jsonResponse({ error: "email_unverified" }, 403);
-  }
-  const payload = await req.json().catch(() => ({}));
-  const token = String(payload?.token ?? "").trim();
-  const secret = Deno.env.get("RHOZEOS_HANDOFF_SECRET")?.trim() ?? "";
-  if (!secret) return jsonResponse({ error: "handoff_not_configured" }, 500);
-
-  const claims = await verifyHandoff(secret, token);
-  if (!claims) return jsonResponse({ error: "token_expired" }, 401);
-  if (claims.email.trim().toLowerCase() !== user.email) {
-    return jsonResponse({ error: "email_mismatch", masked_email: maskEmail(claims.email) }, 403);
-  }
-
+  const opened = await openToken(req, user);
+  if ("response" in opened) return opened.response;
   const admin = serviceClient();
-  const existing = await loadImport(admin, claims.handoff_id);
-  if (existing?.user_id && existing.user_id !== user.id) {
-    return jsonResponse({ error: "account_taken" }, 409);
-  }
-  if (existing?.snapshot && existing.user_id === user.id) {
-    const projectId = await materializeProject(
-      admin, user.id, claims.handoff_id, existing.snapshot, existing.project_id,
-    );
-    const patch: Record<string, unknown> = {
-      project_id: projectId,
-      updated_at: new Date().toISOString(),
-    };
-    if (!existing.project_id) patch.status = "ready";
-    await admin.from("rhozeland_handoff_imports").update(patch).eq("id", existing.id);
-    const linked = await upsertLink(admin, user.id, existing.snapshot);
-    if ("error" in linked) return linked.error;
-    return jsonResponse({ import_id: existing.id, project_id: projectId });
-  }
-
-  // A fresh claim means another tab is still talking to rhozeland.com. Don't export twice.
-  if (existing && !existing.snapshot) {
-    const age = Date.now() - Date.parse(existing.updated_at);
-    if (Number.isFinite(age) && age < 20_000) {
-      return jsonResponse({ error: "import_in_progress" }, 409);
-    }
-  }
-
-  const claim = existing ?? await insertClaim(admin, user, claims);
+  const existing = await loadImport(admin, opened.claims.handoff_id);
+  if (existing && existing.user_id !== user.id) return jsonResponse({ error: "account_taken" }, 409);
+  if (existing?.snapshot) return finishSaved(admin, user, opened.claims.handoff_id, existing);
+  if (existing && claimIsFresh(existing)) return jsonResponse({ error: "import_in_progress" }, 409);
+  const claim = existing ?? await insertClaim(admin, user, opened.claims);
   if ("response" in claim) return claim.response;
   if ("ready" in claim && claim.ready) {
-    const saved = await loadImport(admin, claims.handoff_id);
-    if (saved?.snapshot && saved.user_id === user.id) {
-      const projectId = await materializeProject(
-        admin, user.id, claims.handoff_id, saved.snapshot, saved.project_id,
-      );
-      const linked = await upsertLink(admin, user.id, saved.snapshot);
-      if ("error" in linked) return linked.error;
-      return jsonResponse({ import_id: saved.id, project_id: projectId });
-    }
+    const saved = await loadImport(admin, opened.claims.handoff_id);
+    if (saved?.snapshot) return finishSaved(admin, user, opened.claims.handoff_id, saved);
   }
-
-  const exported = await callExport(token);
+  const exported = await callExport(opened.token);
   if ("response" in exported) {
-    await admin.from("rhozeland_handoff_imports").update({
-      status: "failed",
-      updated_at: new Date().toISOString(),
-    }).eq("id", claim.id);
+    await markFailed(admin, claim.id);
     return exported.response;
   }
-  if (exported.handoffId !== claims.handoff_id) {
-    return jsonResponse({ error: "validation" }, 400);
-  }
-
-  const normalized = normalizeSnapshot(exported.snapshot, claims);
-  if (!normalized.ok) {
-    await admin.from("rhozeland_handoff_imports").update({
-      status: "failed",
-      updated_at: new Date().toISOString(),
-    }).eq("id", claim.id);
-    return jsonResponse({ error: "validation" }, 400);
-  }
-
-  const now = new Date().toISOString();
-  const { error: saveError } = await admin.from("rhozeland_handoff_imports").update({
-    snapshot: normalized.snapshot,
-    source_ref: normalized.snapshot.source_ref,
-    status: "ready",
-    updated_at: now,
-  }).eq("id", claim.id);
-  if (saveError) throw saveError;
-
-  const linked = await upsertLink(admin, user.id, normalized.snapshot);
-  if ("error" in linked) return linked.error;
-
-  const projectId = await materializeProject(admin, user.id, claims.handoff_id, normalized.snapshot, null);
-  await admin.from("rhozeland_handoff_imports").update({
-    project_id: projectId,
-    updated_at: new Date().toISOString(),
-  }).eq("id", claim.id);
-
-  return jsonResponse({ import_id: claim.id, project_id: projectId });
+  return storeExport(admin, user, opened.claims, claim.id, exported);
 }
 
 type ImportRow = {
