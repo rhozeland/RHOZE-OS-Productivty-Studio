@@ -302,12 +302,10 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
 
   return (
     <main
-      className="relative -mx-4 -mt-4 flex h-[calc(100dvh-8.75rem)] flex-col overflow-hidden bg-[#F4F6F7] text-[#231F20] md:-mx-8 md:-mt-8 md:h-[calc(100dvh-3.5rem)]"
+      className="relative -mx-4 -mt-4 flex h-[calc(100dvh-8.75rem)] flex-col overflow-hidden bg-transparent text-[#231F20] md:-mx-8 md:-mt-8 md:h-[calc(100dvh-4.5rem)]"
       onWheel={onWheel}
       data-flow-panel={panel}
     >
-      <div className="pointer-events-none absolute -left-24 top-8 h-64 w-64 rounded-full bg-[#F24CAE]/20 blur-3xl" />
-      <div className="pointer-events-none absolute -right-10 bottom-8 h-64 w-64 rounded-full bg-[#7CD5F0]/30 blur-3xl" />
       <header className="relative shrink-0 px-4 py-3 md:px-8">
         <FlowViewToggle view="flow" onChange={(next) => { if (next === "grid") onGrid(); }} />
       </header>
@@ -624,7 +622,7 @@ function ProjectFace({
 }) {
   const swipe = useSideSwipe(onSwipe);
   return (
-    <div className="relative h-full overflow-hidden bg-[#F4F6F7]">
+    <div className="relative h-full overflow-hidden bg-transparent">
       <div data-panel-scroll className="relative h-full overflow-y-auto px-3 pb-10 pt-14" {...swipe}>
         <PitchStory pitch={pitch} raised={raised} canManage={canManage} onBack={onPledge} panel />
       </div>

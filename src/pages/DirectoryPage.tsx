@@ -34,7 +34,7 @@ const DirectoryPage = () => {
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Search names"
-          className="h-11 w-full max-w-md rounded-full border border-border bg-white px-4 text-sm"
+          className="h-11 w-full max-w-md rounded-full border border-white/70 bg-white/45 px-4 text-sm shadow-[inset_0_1px_1px_rgba(255,255,255,0.7)] backdrop-blur-xl"
         />
       </label>
       <div className="mt-4 flex max-w-full gap-2 overflow-x-auto" role="group" aria-label="Directory categories">

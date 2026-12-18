@@ -176,14 +176,7 @@
   }
 
   html {
-    background-color: #f7f4ef;
-    background-image:
-      radial-gradient(46% 52% at 6% 16%, rgba(242, 76, 174, 0.30), transparent 68%),
-      radial-gradient(40% 46% at 94% 6%, rgba(124, 213, 240, 0.42), transparent 70%),
-      radial-gradient(34% 40% at 82% 92%, rgba(253, 230, 138, 0.32), transparent 68%),
-      radial-gradient(28% 34% at 14% 88%, rgba(125, 211, 252, 0.24), transparent 70%),
-      linear-gradient(118deg, #fdeef6 0%, #f7f4ef 46%, #eef6fb 100%);
-    background-attachment: fixed;
+    background-color: #f6f3fb;
     overflow-x: clip;
   }
 
@@ -538,7 +531,7 @@
   radial-gradient(36% 34% at 24% 82%, hsl(var(--brand-mint)) 0%, transparent 70%),
   radial-gradient(26% 24% at 50% 50%, #C4B5FD 0%, transparent 70%); }
 @keyframes rz-canvas-drift { 0% { transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1); } 50% { transform: translate3d(4%, 2%, 0) rotate(8deg) scale(1.08); } 100% { transform: translate3d(-2%, 4%, 0) rotate(-6deg) scale(1.03); } }
-.rz-liquid { background-color: hsl(var(--glass)); backdrop-filter: blur(10px) saturate(1.25); -webkit-backdrop-filter: blur(10px) saturate(1.25); border-color: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), -1.5px 0 0 0 hsl(var(--brand-pink) / .28), 1.5px 0 0 0 hsl(var(--brand-sky) / .34), 0 22px 44px -22px hsl(var(--brand-ink) / .35); }
+.rz-liquid { background-color: hsl(var(--glass)); backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); border-color: transparent; box-shadow: inset 0 1px 1px rgba(255,255,255,.85), 0 18px 40px -24px rgba(35,31,32,.2); }
 .rz-liquid::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.08) 26%, transparent 46%); }
 .rz-sel { position: absolute; inset: -5px; z-index: 30; pointer-events: none; border: 1px solid #fff; box-shadow: 0 0 0 1px hsl(var(--brand-ink) / .3); }
 .rz-sel-handle { position: absolute; width: 8px; height: 8px; background: #fff; box-shadow: 0 0 0 1px hsl(var(--brand-ink) / .5); pointer-events: auto; touch-action: none; }
@@ -553,6 +546,9 @@
 /* Light-mode depth dive: a slow wash of the brand hues, and the enter sphere. */
 .rhoze-stage {
   background: transparent;
+}
+.rhoze-spectral {
+  display: none;
 }
 .rhoze-spectral {
   background:
@@ -944,10 +940,38 @@
   color: #C4B5FD;
 }
 
-/* One wash behind every page. Panels sit on it as soft glass, not boxed slabs. */
-#root,
-.min-h-screen,
-.min-h-svh {
+/* One wash behind every page. It lives on the body, so route changes do not restart it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: -18%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 46% at 10% 16%, rgba(251, 207, 232, 0.95), transparent 68%),
+    radial-gradient(36% 42% at 90% 8%, rgba(186, 230, 253, 0.9), transparent 66%),
+    radial-gradient(34% 40% at 72% 82%, rgba(196, 181, 253, 0.55), transparent 70%),
+    radial-gradient(42% 48% at 22% 86%, rgba(255, 255, 255, 0.92), transparent 72%),
+    linear-gradient(125deg, #fdeff6 0%, #f7f4fb 40%, #eef7fc 72%, #f8f4ff 100%);
+  background-size: 170% 170%;
+  animation: rhoze-canvas-flow 36s ease-in-out infinite alternate;
+}
+#root {
+  position: relative;
+  z-index: 1;
+  background: transparent;
+}
+@keyframes rhoze-canvas-flow {
+  from { background-position: 0% 20%; }
+  to { background-position: 100% 80%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body::before { animation: none; }
+}
+
+/* Panels sit on the wash as soft glass, not boxed slabs. */
+#root .min-h-screen,
+#root .min-h-svh {
   background: transparent;
 }
 .bg-card,

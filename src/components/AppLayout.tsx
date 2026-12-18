@@ -360,9 +360,9 @@ const AppLayout = () => {
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
           <PaymentTestModeBanner />
-          <header className="rhoze-glass-dock sticky top-3 z-30 mx-3 mb-1 flex h-14 items-center justify-between gap-3 rounded-full px-2 md:mx-5 md:px-3">
-            <div className="flex items-center gap-3 shrink-0">
-              <SidebarTrigger className="h-11 w-11 shrink-0 md:h-8 md:w-8" />
+          <header className="sticky top-3 z-30 mx-3 mb-2 flex items-center justify-between gap-2 md:mx-5 md:gap-4">
+            <div className="rhoze-glass-dock flex h-12 min-w-0 items-center gap-1 rounded-full pl-1 pr-1.5 md:h-14 md:w-[min(28rem,42vw)] md:pr-3">
+              <SidebarTrigger className="h-10 w-10 shrink-0 rounded-full md:h-11 md:w-11" />
               {/* Persistent top-nav links — visible on desktop for guests + signed-in.
                   Uses shared `isNavItemActive` helper so deep links like
                   /drop-rooms/:id stay highlighted (and any new matchPaths in
@@ -396,35 +396,25 @@ const AppLayout = () => {
                   );
                 })}
               </nav>
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="hidden h-10 min-w-0 flex-1 items-center rounded-full px-3 text-left text-sm font-body text-muted-foreground transition-colors hover:bg-white/40 md:flex"
+            >
+              <span key={placeholderIdx} className="truncate animate-in fade-in duration-300">
+                {SEARCH_PLACEHOLDERS[placeholderIdx]}
+              </span>
+              <kbd className="ml-auto rounded bg-white/50 px-1.5 py-0.5 text-[10px] tabular-nums text-muted-foreground">⌘K</kbd>
+            </button>
+            <button
+              onClick={() => setSearchOpen(true)}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-white/50 md:hidden"
+              aria-label="Search"
+            >
+              <Search className="h-4 w-4" />
+            </button>
             </div>
 
-            {/* Search trigger — compact, left-aligned next to sidebar trigger. */}
-            <div className="hidden md:flex flex-1 justify-start">
-              <div className="relative w-full max-w-xs">
-                <button
-                  onClick={() => setSearchOpen(true)}
-                  className="w-full h-9 rounded-full bg-card border border-border text-sm font-body text-muted-foreground text-left hover:bg-muted/50 transition-colors flex items-center pr-3 pl-4"
-                >
-                  <span
-                    key={placeholderIdx}
-                    className="truncate animate-in fade-in duration-300"
-                  >
-                    {SEARCH_PLACEHOLDERS[placeholderIdx]}
-                  </span>
-                  <kbd className="ml-auto text-[10px] bg-muted px-1.5 py-0.5 rounded tabular-nums text-muted-foreground">⌘K</kbd>
-                </button>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Mobile search trigger — desktop has the inline search bar */}
-              <button
-                onClick={() => setSearchOpen(true)}
-                className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card transition-colors hover:bg-muted/50 md:hidden"
-                aria-label="Search"
-              >
-                <Search className="h-4 w-4 text-muted-foreground" />
-              </button>
+            <div className="rhoze-glass-dock flex h-12 max-w-[62%] shrink-0 items-center gap-1 overflow-x-auto rounded-full px-1.5 md:h-14 md:max-w-none md:gap-2 md:px-2.5">
 
               <Link to="/pitch/new" className="inline-flex h-9 items-center rounded-full bg-foreground px-3 text-xs font-medium text-background">
                 Start a Pitch

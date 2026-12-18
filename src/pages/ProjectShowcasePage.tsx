@@ -39,7 +39,7 @@ const ProjectShowcasePage = () => {
   }
 
   return (
-    <article className="relative -mx-4 -mt-4 overflow-hidden bg-[#F4F6F7] px-4 py-6 text-[#231F20] md:-mx-8 md:-mt-8 md:px-8">
+    <article className="relative -mx-4 -mt-4 overflow-hidden bg-transparent px-4 py-6 text-[#231F20] md:-mx-8 md:-mt-8 md:px-8">
       {/* Flat light ground. The old wash left a teal strip under the app header. */}
       <div className="relative mx-auto max-w-5xl">
         <Link to="/home" className="inline-flex min-h-11 items-center gap-1 text-sm text-[#231F20]/70">
