@@ -230,7 +230,7 @@ const OsHome = () => {
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link to="/pitch/new" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm font-medium text-white">Start a Pitch</Link>
-              <Link to="/pitch" className="inline-flex min-h-11 items-center rounded-full border border-[#231F20] px-4 text-sm font-medium text-[#231F20]">Open Pitch</Link>
+              <Link to="/pitch" className="inline-flex min-h-11 items-center rounded-full border border-white/80 bg-white/45 px-4 text-sm font-medium text-[#231F20] shadow-[0_10px_24px_-18px_rgba(35,31,32,0.4)] backdrop-blur-xl">Open Pitch</Link>
             </div>
           </div>
           <Waitlist />

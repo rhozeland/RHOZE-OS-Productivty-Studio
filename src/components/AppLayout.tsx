@@ -129,16 +129,7 @@ if (import.meta.env.DEV) {
   }
 }
 
-/** Pitch sits flush under the header, so that tab has no teal hairline. */
-function headerSurface(pathname: string): string {
-  // Pitch and project pages sit flush on the same light ground, with no teal hairline.
-  if (
-    pathname === "/pitch" || pathname.startsWith("/pitch/")
-    || pathname.startsWith("/project/")
-    || pathname === "/workspace" || pathname.startsWith("/workspace/")
-  ) return "border-b-0 bg-[#F4F6F7]";
-  return "border-b border-border bg-background/90 backdrop-blur-sm";
-}
+/** Floating glass bar on every page. The canvas shows through around it. */
 
 const AppLayout = () => {
   const navigate = useNavigate();
@@ -369,10 +360,7 @@ const AppLayout = () => {
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
           <PaymentTestModeBanner />
-          <header className={cn(
-            "sticky top-0 z-30 flex h-14 items-center justify-between px-4 md:px-6 gap-4",
-            headerSurface(location.pathname),
-          )}>
+          <header className="rhoze-glass-dock sticky top-3 z-30 mx-3 mb-1 flex h-14 items-center justify-between gap-3 rounded-full px-2 md:mx-5 md:px-3">
             <div className="flex items-center gap-3 shrink-0">
               <SidebarTrigger className="h-11 w-11 shrink-0 md:h-8 md:w-8" />
               {/* Persistent top-nav links — visible on desktop for guests + signed-in.

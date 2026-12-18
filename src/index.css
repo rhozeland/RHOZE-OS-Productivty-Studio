@@ -43,28 +43,28 @@
       #6EE7B7 100%
     );
     --brand-ink: 345 6% 13%;      /* #231F20 */
-    --canvas-top: 183 45% 84%;    /* #C2E6E8 */
-    --canvas-base: 200 16% 96%;   /* #F4F6F7 */
-    --glass: 0 0% 100% / 0.62;
-    --glass-border: 0 0% 100% / 0.7;
-    --shadow-soft: 0 1px 2px hsl(345 6% 13% / 0.04), 0 16px 40px -18px hsl(345 6% 13% / 0.18);
+    --canvas-top: 330 80% 94%;
+    --canvas-base: 36 33% 96%;
+    --glass: 0 0% 100% / 0.46;
+    --glass-border: 0 0% 100% / 0.62;
+    --shadow-soft: 0 1px 2px hsl(345 6% 13% / 0.04), 0 18px 40px -22px hsl(345 6% 13% / 0.16);
 
-    --background: var(--canvas-base);
+    --background: 0 0% 100% / 0.42;
     --foreground: var(--brand-ink);
 
-    --card: 0 0% 100%;
+    --card: 0 0% 100% / 0.48;
     --card-foreground: var(--brand-ink);
 
-    --popover: 0 0% 100%;
+    --popover: 0 0% 100% / 0.72;
     --popover-foreground: var(--brand-ink);
 
     --primary: var(--brand-ink);
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 190 22% 91%;
+    --secondary: 0 0% 100% / 0.48;
     --secondary-foreground: var(--brand-ink);
 
-    --muted: 190 20% 93%;
+    --muted: 0 0% 100% / 0.34;
     --muted-foreground: 345 3% 38%;
 
     --accent: var(--brand-pink);
@@ -73,8 +73,8 @@
     --destructive: 0 72% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 190 16% 86%;
-    --input: 190 16% 86%;
+    --border: 0 0% 100% / 0.62;
+    --input: 0 0% 100% / 0.45;
     --ring: var(--brand-ink);
 
     --radius: 0.75rem;
@@ -176,14 +176,20 @@
   }
 
   html {
-    background-color: hsl(var(--canvas-base));
+    background-color: #f7f4ef;
+    background-image:
+      radial-gradient(46% 52% at 6% 16%, rgba(242, 76, 174, 0.30), transparent 68%),
+      radial-gradient(40% 46% at 94% 6%, rgba(124, 213, 240, 0.42), transparent 70%),
+      radial-gradient(34% 40% at 82% 92%, rgba(253, 230, 138, 0.32), transparent 68%),
+      radial-gradient(28% 34% at 14% 88%, rgba(125, 211, 252, 0.24), transparent 70%),
+      linear-gradient(118deg, #fdeef6 0%, #f7f4ef 46%, #eef6fb 100%);
+    background-attachment: fixed;
     overflow-x: clip;
   }
 
   body {
     @apply text-foreground;
-    /* Pale aqua fading to near-white: one quiet canvas, the work leads. */
-    background: linear-gradient(180deg, hsl(var(--canvas-top)) 0%, hsl(var(--canvas-base)) 520px) hsl(var(--canvas-base)) no-repeat;
+    background: transparent;
     font-family: var(--font-sans);
     font-weight: 300;
     line-height: 1.6;
@@ -235,7 +241,7 @@
   }
 
   .surface-card {
-    @apply rounded-3xl border backdrop-blur-xl;
+    @apply rounded-[28px] border backdrop-blur-2xl;
     background-color: hsl(var(--glass));
     border-color: hsl(var(--glass-border));
     box-shadow: var(--shadow-soft);
@@ -546,13 +552,7 @@
 
 /* Light-mode depth dive: a slow wash of the brand hues, and the enter sphere. */
 .rhoze-stage {
-  background:
-    radial-gradient(42% 36% at 8% 8%, #F24CAE2e, transparent 68%),
-    radial-gradient(38% 34% at 96% 4%, #7CD5F038, transparent 70%),
-    radial-gradient(36% 32% at 88% 92%, #F78D1128, transparent 68%),
-    radial-gradient(34% 30% at 6% 90%, #70CDA92e, transparent 70%),
-    radial-gradient(26% 22% at 48% 42%, #C4B5FD33, transparent 70%),
-    linear-gradient(180deg, #f7f4ef 0%, #eef4f7 46%, #f6f1ea 100%);
+  background: transparent;
 }
 .rhoze-spectral {
   background:
@@ -942,4 +942,37 @@
   fill: url(#rhoze-accent-paint);
   stroke: url(#rhoze-accent-paint);
   color: #C4B5FD;
+}
+
+/* One wash behind every page. Panels sit on it as soft glass, not boxed slabs. */
+#root,
+.min-h-screen,
+.min-h-svh {
+  background: transparent;
+}
+.bg-card,
+.bg-popover,
+.bg-background,
+.bg-background\/70,
+.bg-background\/80,
+.bg-background\/90,
+.bg-background\/95,
+.bg-secondary,
+.bg-muted,
+.bg-\[\#F4F6F7\] {
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+.bg-\[\#F4F6F7\] {
+  background-color: rgba(255, 255, 255, 0.42) !important;
+}
+.border-border,
+.border-input,
+.divide-border > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.55);
+}
+hr,
+[data-orientation="horizontal"].bg-border {
+  background-color: rgba(255, 255, 255, 0.45);
+  border-color: transparent;
 }
