@@ -134,8 +134,10 @@ const Sidebar = React.forwardRef<
     side?: "left" | "right";
     variant?: "sidebar" | "floating" | "inset";
     collapsible?: "offcanvas" | "icon" | "none";
+    /** Floating frosted capsule instead of the full-height panel. */
+    presentation?: "panel" | "dock";
   }
->(({ side = "left", variant = "sidebar", collapsible = "offcanvas", className, children, ...props }, ref) => {
+>(({ side = "left", variant = "sidebar", collapsible = "offcanvas", presentation = "panel", className, children, ...props }, ref) => {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
 
   if (collapsible === "none") {
@@ -147,6 +149,36 @@ const Sidebar = React.forwardRef<
       >
         {children}
       </div>
+    );
+  }
+
+  if (presentation === "dock" && isMobile) {
+    return (
+      <Sheet open={openMobile} onOpenChange={setOpenMobile} {...props}>
+        <SheetContent
+          data-sidebar="sidebar"
+          data-mobile="true"
+          data-presentation="dock"
+          side={side}
+          overlayClassName="bg-[#231F20]/20"
+          className="rhoze-glass-dock flex flex-col gap-0 overflow-hidden p-0 text-[#231F20] shadow-none [&>button]:right-3 [&>button]:top-3 [&>button]:rounded-full [&>button]:text-[#231F20]"
+          style={
+            {
+              top: 12,
+              bottom: "auto",
+              left: 12,
+              right: "auto",
+              height: "auto",
+              maxHeight: "calc(100svh - 24px)",
+              width: "min(18.5rem, calc(100vw - 24px))",
+              maxWidth: "none",
+              "--sidebar-width": "18.5rem",
+            } as React.CSSProperties
+          }
+        >
+          <div className="flex max-h-[calc(100svh-3rem)] w-full flex-col overflow-y-auto py-4 pr-1">{children}</div>
+        </SheetContent>
+      </Sheet>
     );
   }
 
@@ -167,6 +199,46 @@ const Sidebar = React.forwardRef<
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
       </Sheet>
+    );
+  }
+
+  if (presentation === "dock") {
+    return (
+      <div
+        ref={ref}
+        className="group peer hidden text-[#231F20] md:block"
+        data-state={state}
+        data-collapsible={state === "collapsed" ? collapsible : ""}
+        data-variant="floating"
+        data-side={side}
+        data-presentation="dock"
+      >
+        {/* Transparent gutter. The capsule floats over the canvas so colour shows through the glass. */}
+        <div
+          className={cn(
+            "relative h-svh bg-transparent transition-[width] duration-300 ease-out",
+            "w-[16rem] group-data-[collapsible=icon]:w-[5.25rem]",
+          )}
+        />
+        <div
+          className={cn(
+            "fixed left-[18px] top-1/2 z-40 hidden -translate-y-1/2 md:flex",
+            "w-[15.25rem] transition-[width] duration-300 ease-out",
+            "group-data-[collapsible=icon]:w-[4.5rem]",
+            className,
+          )}
+          {...props}
+        >
+          <div
+            data-sidebar="sidebar"
+            className="rhoze-glass-dock flex w-full flex-col rounded-[28px] transition-[border-radius] duration-300 ease-out group-data-[collapsible=icon]:rounded-full"
+          >
+            <div className="flex max-h-[calc(100svh-2.5rem)] w-full flex-col overflow-x-hidden overflow-y-auto py-3 [scrollbar-width:none] group-data-[collapsible=icon]:py-2.5 [&::-webkit-scrollbar]:hidden">
+              {children}
+            </div>
+          </div>
+        </div>
+      </div>
     );
   }
 

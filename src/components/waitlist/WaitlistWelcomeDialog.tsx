@@ -200,7 +200,7 @@ const WaitlistWelcomeDialog = () => {
       {!joined && !hasJoinedWaitlist() && <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-24 right-4 z-[85] rounded-full border border-glass-border bg-background/90 px-4 py-2 text-xs font-body text-foreground shadow-sm backdrop-blur-xl transition-colors hover:bg-secondary cursor-pointer"
+        className="fixed bottom-[6.75rem] right-4 z-[85] rounded-full border border-glass-border bg-background/90 px-4 py-2 text-xs font-body text-foreground shadow-sm backdrop-blur-xl transition-colors hover:bg-secondary cursor-pointer md:bottom-24"
       >
         Join the list
       </button>}

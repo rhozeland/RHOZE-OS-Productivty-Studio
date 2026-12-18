@@ -363,7 +363,7 @@ const AppLayout = () => {
   }, [navigate]);
 
   return (
-    <SidebarProvider defaultOpen={true}>
+    <SidebarProvider defaultOpen={false}>
       <CelebrationProvider>
       <div className="min-h-screen flex w-full">
         <AppSidebar />
@@ -540,7 +540,7 @@ const AppLayout = () => {
               )}
             </div>
           </header>
-          <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-24 md:p-8 md:pb-28">
+          <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-28 md:p-8 md:pb-12">
             <Outlet />
             <LegalLinks />
           </main>
