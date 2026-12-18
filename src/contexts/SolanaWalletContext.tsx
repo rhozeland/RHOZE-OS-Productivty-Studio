@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type ComponentType, type ReactNode } from "react";
 import {
   ConnectionProvider,
   WalletProvider,
@@ -20,11 +20,24 @@ export const SolanaWalletProvider = ({ children }: { children: ReactNode }) => {
     []
   );
 
+  // The wallet package is typed for React 19. This app checks JSX as React 18,
+  // so the providers are cast to the elements we actually render.
+  const SolanaConnectionProvider = ConnectionProvider as unknown as ComponentType<{
+    endpoint: string;
+    children?: ReactNode;
+  }>;
+  const SolanaWalletProviders = WalletProvider as unknown as ComponentType<{
+    wallets: typeof wallets;
+    autoConnect?: boolean;
+    children?: ReactNode;
+  }>;
+  const SolanaWalletModal = WalletModalProvider as unknown as ComponentType<{ children?: ReactNode }>;
+
   return (
-    <ConnectionProvider endpoint={endpoint}>
-      <WalletProvider wallets={wallets} autoConnect>
-        <WalletModalProvider>{children}</WalletModalProvider>
-      </WalletProvider>
-    </ConnectionProvider>
+    <SolanaConnectionProvider endpoint={endpoint}>
+      <SolanaWalletProviders wallets={wallets} autoConnect>
+        <SolanaWalletModal>{children}</SolanaWalletModal>
+      </SolanaWalletProviders>
+    </SolanaConnectionProvider>
   );
 };

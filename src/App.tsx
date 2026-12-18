@@ -2,7 +2,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { SolanaWalletProvider } from "@/contexts/SolanaWalletContext";
 // v10.2 — simulated launchpad wallet bridge removed; tokens are now read-only discovery
@@ -19,6 +19,7 @@ import StudioPage from "@/pages/StudioPage";
 import ProjectDetailPage from "@/pages/ProjectDetailPage";
 import BackerDeskPage from "@/pages/BackerDeskPage";
 import PitchCardPage from "@/pages/PitchCardPage";
+import HandoffPage from "@/pages/HandoffPage";
 import CollabDeskPage from "@/pages/CollabDeskPage";
 import ProjectCanvasPage from "@/pages/ProjectCanvasPage";
 import CalendarPage from "@/pages/CalendarPage";
@@ -98,6 +99,18 @@ import { EventNotFound } from "@/components/events/EventNotFound";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Keeps ?demo=1 (and any other query) when an old rewards URL forwards to Credits. */
+const ForwardSearch = ({ to }: { to: string }) => {
+  const [params] = useSearchParams();
+  const [path, query = ""] = to.split("?");
+  const next = new URLSearchParams(query);
+  params.forEach((value, key) => {
+    if (!next.has(key)) next.set(key, value);
+  });
+  const search = next.toString();
+  return <Navigate to={search ? `${path}?${search}` : path} replace />;
+};
+
 const LegacyEventRedirect = ({ manage = false }: { manage?: boolean }) => {
   const { id } = useParams();
   // Bail out early if the URL param isn't a valid UUID — otherwise we'd
@@ -164,6 +177,7 @@ export const REGISTERED_ROUTE_PATHS: string[] = [
   "/backer",
   "/backer/:projectId",
   "/pitch/:projectId",
+  "/handoff",
   "/collab/:projectId",
   "/calendar",
   "/bookings",
@@ -324,15 +338,12 @@ const App = () => (
                 <Route path="/studios/apply" element={<StudioApplicationPage />} />
                 <Route path="/studios/:id/manage" element={<StudioManagePage />} />
                 <Route path="/services" element={<ServicesPage />} />
-                {/* v7: Projects collapses into Inbox (next pass adds
-                    inline-expansion). Bare /projects redirects; the
-                    detail page stays live so existing thread links and
-                    deep-links from Tools tabs still resolve. */}
                 <Route path="/projects" element={<Navigate to="/messages?tab=projects" replace />} />
                 <Route path="/my-projects" element={<StudioPage />} />
                 <Route path="/studio" element={<StudioPage />} />
                 <Route path="/projects-legacy" element={<ProjectsPage />} />
                 <Route path="/projects/:id" element={<ProjectDetailPage />} />
+                <Route path="/handoff" element={<HandoffPage />} />
                 {/* Rhozeland distribution. rhozeland.com sends a project_id to these two URLs. */}
                 <Route path="/pitch/:projectId" element={<PitchCardPage />} />
                 <Route path="/collab/:projectId" element={<ProtectedRoute><CollabDeskPage /></ProtectedRoute>} />
@@ -355,7 +366,7 @@ const App = () => (
                 {/* v8: rewards explainer folded back into Creator Pass
                     as a tab so back-nav lands you on Creator Pass instead
                     of Discover. /rewards stays as a deep-link redirect. */}
-                <Route path="/rewards" element={<Navigate to="/credits?tab=how" replace />} />
+                <Route path="/rewards" element={<ForwardSearch to="/credits?tab=how" />} />
                 <Route path="/swaps" element={<SwapHistoryPage />} />
                 {/* Flow Mode — first-class public browser for fingerprinted
                     creative IP. Smartboards / Drop Rooms index routes still
@@ -402,7 +413,7 @@ const App = () => (
                 <Route path="/settings" element={<SettingsPage />} />
                 {/* v10.4: Portfolio restored as its own page (Passport + Verified IP + Earnings + Tokens). */}
                 <Route path="/portfolio" element={<PortfolioPage />} />
-                <Route path="/fan/rewards" element={<Navigate to="/credits" replace />} />
+                <Route path="/fan/rewards" element={<ForwardSearch to="/credits" />} />
                 <Route path="/settings/verification" element={<VerificationPage />} />
                 <Route path="/admin" element={<AdminPage />} />
                 <Route path="/curator" element={<CuratorPage />} />

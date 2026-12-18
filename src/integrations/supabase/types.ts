@@ -4326,6 +4326,8 @@ export type Database = {
           backer_tokenized: boolean
           backer_view_count: number
           pitch_ask_cad: number | null
+          pitch_backers_get: string | null
+          pitch_deadline_at: string | null
           pitch_media_url: string | null
           featured_visual_external_url: string | null
           featured_visual_mime: string | null
@@ -4343,11 +4345,14 @@ export type Database = {
           platform_fee_bps_override: number | null
           project_type: string | null
           public_slug: string | null
+          rhozeland_creator_name: string | null
+          rhozeland_handoff_id: string | null
           runtime_notes: string | null
           scope_of_work: string | null
           status: string
           team_splits_locked_at: string | null
           title: string
+          tokenize_opt_in: boolean
           tokenize_ready: boolean
           total_budget: number
           updated_at: string
@@ -4368,6 +4373,8 @@ export type Database = {
           backer_tokenized?: boolean
           backer_view_count?: number
           pitch_ask_cad?: number | null
+          pitch_backers_get?: string | null
+          pitch_deadline_at?: string | null
           pitch_media_url?: string | null
           featured_visual_external_url?: string | null
           featured_visual_mime?: string | null
@@ -4385,11 +4392,14 @@ export type Database = {
           platform_fee_bps_override?: number | null
           project_type?: string | null
           public_slug?: string | null
+          rhozeland_creator_name?: string | null
+          rhozeland_handoff_id?: string | null
           runtime_notes?: string | null
           scope_of_work?: string | null
           status?: string
           team_splits_locked_at?: string | null
           title: string
+          tokenize_opt_in?: boolean
           tokenize_ready?: boolean
           total_budget?: number
           updated_at?: string
@@ -4410,6 +4420,8 @@ export type Database = {
           backer_tokenized?: boolean
           backer_view_count?: number
           pitch_ask_cad?: number | null
+          pitch_backers_get?: string | null
+          pitch_deadline_at?: string | null
           pitch_media_url?: string | null
           featured_visual_external_url?: string | null
           featured_visual_mime?: string | null
@@ -4427,11 +4439,14 @@ export type Database = {
           platform_fee_bps_override?: number | null
           project_type?: string | null
           public_slug?: string | null
+          rhozeland_creator_name?: string | null
+          rhozeland_handoff_id?: string | null
           runtime_notes?: string | null
           scope_of_work?: string | null
           status?: string
           team_splits_locked_at?: string | null
           title?: string
+          tokenize_opt_in?: boolean
           tokenize_ready?: boolean
           total_budget?: number
           updated_at?: string
@@ -4846,6 +4861,213 @@ export type Database = {
           solana_signature?: string | null
           space_id?: string | null
           usd_value?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      rhozeland_account_links: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          display_name: string | null
+          email: string
+          headline: string | null
+          id: string
+          last_synced_at: string
+          linked_at: string
+          location: string | null
+          points_balance: number
+          profile: Json
+          rhozeland_user_id: string
+          user_id: string
+          username: string | null
+          website: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          display_name?: string | null
+          email: string
+          headline?: string | null
+          id?: string
+          last_synced_at?: string
+          linked_at?: string
+          location?: string | null
+          points_balance?: number
+          profile?: Json
+          rhozeland_user_id: string
+          user_id: string
+          username?: string | null
+          website?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          display_name?: string | null
+          email?: string
+          headline?: string | null
+          id?: string
+          last_synced_at?: string
+          linked_at?: string
+          location?: string | null
+          points_balance?: number
+          profile?: Json
+          rhozeland_user_id?: string
+          user_id?: string
+          username?: string | null
+          website?: string | null
+        }
+        Relationships: []
+      }
+      rhozeland_handoff_imports: {
+        Row: {
+          created_at: string
+          email: string
+          handoff_id: string
+          id: string
+          jti: string
+          pitch_url: string | null
+          project_id: string | null
+          published_at: string | null
+          snapshot: Json | null
+          snapshot_hash: string
+          source_ref: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          handoff_id: string
+          id?: string
+          jti: string
+          pitch_url?: string | null
+          project_id?: string | null
+          published_at?: string | null
+          snapshot?: Json | null
+          snapshot_hash: string
+          source_ref?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          handoff_id?: string
+          id?: string
+          jti?: string
+          pitch_url?: string | null
+          project_id?: string | null
+          published_at?: string | null
+          snapshot?: Json | null
+          snapshot_hash?: string
+          source_ref?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      rhozeland_points_ledger: {
+        Row: {
+          amount: number
+          balance_after: number | null
+          created_at: string
+          id: string
+          link_id: string
+          occurred_at: string | null
+          reason: string
+          source_ref: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          balance_after?: number | null
+          created_at?: string
+          id?: string
+          link_id: string
+          occurred_at?: string | null
+          reason: string
+          source_ref?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          balance_after?: number | null
+          created_at?: string
+          id?: string
+          link_id?: string
+          occurred_at?: string | null
+          reason?: string
+          source_ref?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_handoff_files: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string | null
+          name: string
+          project_id: string
+          source_id: string | null
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string | null
+          name: string
+          project_id: string
+          source_id?: string | null
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string | null
+          name?: string
+          project_id?: string
+          source_id?: string | null
+          url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      project_reward_tiers: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          perks: string | null
+          price_cad: number
+          project_id: string
+          sort_order: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          perks?: string | null
+          price_cad: number
+          project_id: string
+          sort_order?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          perks?: string | null
+          price_cad?: number
+          project_id?: string
+          sort_order?: number
           user_id?: string
         }
         Relationships: []

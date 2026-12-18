@@ -14,6 +14,8 @@ dist-ssr
 docs/**
 # The Backer demo script is part of the hackathon submission.
 !docs/backer-demo-script.md
+# Distribute contract. rhozeland.com follows this file when the two docs disagree.
+!docs/ACCOUNTS_AND_HANDOFF.md
 
 # Editor directories and files
 .vscode/*
