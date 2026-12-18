@@ -73,8 +73,8 @@ export function useHandoffSession() {
   const demo = params.get("demo") === "1";
   const token = params.get("token") || "";
   const importId = params.get("import") || "";
-  const [phase, setPhase] = useState<"loading" | "review" | "error">(initialPhase(demo, importId, token));
-  const [callError, setCallError] = useState<HandoffCallError | null>(initialError(demo, importId, token));
+  const [phase, setPhase] = useState<"loading" | "review" | "error">(initialPhase({ demo, importId, token }));
+  const [callError, setCallError] = useState<HandoffCallError | null>(initialError({ demo, importId, token }));
   const [bundle, setBundle] = useState<HandoffBundle | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [publishedPath, setPublishedPath] = useState<string | null>(null);
@@ -117,26 +117,26 @@ export function useHandoffSession() {
     goalCad, setGoalCad, deadline, setDeadline, backersGet, setBackersGet,
     tiers, setTiers, tokenize, setTokenize, coinMint, setCoinMint, ticker, setTicker,
     authLoading, savedLoading: saved.isLoading, onPublish,
-    signInHref: signInHref(token),
+    signInHref: signInHref({ token }),
   };
 }
 
-function initialPhase(demo: boolean, importId: string, token: string): "loading" | "error" {
-  if (demo) return "loading";
-  if (importId) return "loading";
-  if (token) return "loading";
+function initialPhase(input: { demo: boolean; importId: string; token: string }): "loading" | "error" {
+  if (input.demo) return "loading";
+  if (input.importId) return "loading";
+  if (input.token) return "loading";
   return "error";
 }
 
-function initialError(demo: boolean, importId: string, token: string): HandoffCallError | null {
-  if (demo) return null;
-  if (importId) return null;
-  if (token) return null;
+function initialError(input: { demo: boolean; importId: string; token: string }): HandoffCallError | null {
+  if (input.demo) return null;
+  if (input.importId) return null;
+  if (input.token) return null;
   return { code: "missing" };
 }
 
-function signInHref(token: string) {
-  const next = token ? `/handoff?token=${token}` : "/handoff?demo=1";
+function signInHref(input: { token: string }) {
+  const next = input.token ? `/handoff?token=${input.token}` : "/handoff?demo=1";
   return `/auth?redirect=${encodeURIComponent(next)}`;
 }
 

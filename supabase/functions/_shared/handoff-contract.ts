@@ -121,28 +121,28 @@ function decodeB64url(segment: string) {
   return bytes;
 }
 
-async function hmac(secret: string, data: string) {
+async function hmac(input: { secret: string; data: string }) {
   const key = await crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(secret),
+    new TextEncoder().encode(input.secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
   );
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(data));
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(input.data));
   return b64url(new Uint8Array(sig));
 }
 
 /** Test helper. Production signing stays on rhozeland.com. */
 export async function signHandoff(secret: string, claims: HandoffClaims) {
   const body = `${b64urlJson({ alg: "HS256", typ: "JWT" })}.${b64urlJson(claims)}`;
-  return `${body}.${await hmac(secret, body)}`;
+  return `${body}.${await hmac({ secret, data: body })}`;
 }
 
-function signaturesMatch(expected: string, actual: string) {
-  if (expected.length !== actual.length) return false;
+function signaturesMatch(input: { expected: string; actual: string }) {
+  if (input.expected.length !== input.actual.length) return false;
   let diff = 0;
-  for (let i = 0; i < expected.length; i++) diff |= expected.charCodeAt(i) ^ actual.charCodeAt(i);
+  for (let i = 0; i < input.expected.length; i++) diff |= input.expected.charCodeAt(i) ^ input.actual.charCodeAt(i);
   return diff === 0;
 }
 
@@ -195,11 +195,11 @@ function clockOk(json: HandoffClaims) {
  * Checks the Distribute token. A bad signature, wrong issuer, or expired
  * clock all look the same to the caller: the link is no longer usable.
  */
-async function claimsFromToken(secret: string, token: string): Promise<HandoffClaims | null> {
-  const parts = tokenParts(token);
+async function claimsFromToken(input: { secret: string; token: string }): Promise<HandoffClaims | null> {
+  const parts = tokenParts(input.token);
   if (!parts) return null;
-  const expected = await hmac(secret, `${parts.header}.${parts.payload}`);
-  if (!signaturesMatch(expected, parts.signature)) return null;
+  const expected = await hmac({ secret: input.secret, data: `${parts.header}.${parts.payload}` });
+  if (!signaturesMatch({ expected, actual: parts.signature })) return null;
   return readClaims(parts.payload);
 }
 
@@ -216,7 +216,7 @@ function claimsAccepted(json: HandoffClaims) {
 export async function verifyHandoff(secret: string, token: string): Promise<HandoffClaims | null> {
   if (!secret) return null;
   if (!token) return null;
-  const json = await claimsFromToken(secret, token);
+  const json = await claimsFromToken({ secret, token });
   if (!json) return null;
   if (!claimsAccepted(json)) return null;
   return json;
@@ -237,14 +237,14 @@ function packetShapeOk(body: Record<string, unknown>) {
   return body.source === "rhozeland";
 }
 
-function emailsAgree(accountEmail: string, claimEmail: string) {
-  if (!accountEmail) return true;
-  return accountEmail === claimEmail;
+function emailsAgree(input: { accountEmail: string; claimEmail: string }) {
+  if (!input.accountEmail) return true;
+  return input.accountEmail === input.claimEmail;
 }
 
-function usersAgree(accountUser: string, subject: string) {
-  if (!accountUser) return true;
-  return accountUser === subject;
+function usersAgree(input: { accountUser: string; subject: string }) {
+  if (!input.accountUser) return true;
+  return input.accountUser === input.subject;
 }
 
 function nonNegativeGoal(value: number | null) {
@@ -372,18 +372,19 @@ export function normalizeSnapshot(
   const profile = asRecord(body.profile);
   const claimEmail = claims.email.trim().toLowerCase();
   const accountEmail = text(account.email || profile.email, 320).toLowerCase();
-  if (!emailsAgree(accountEmail, claimEmail)) return invalid;
+  if (!emailsAgree({ accountEmail, claimEmail })) return invalid;
   const accountUser = text(account.user_id || profile.user_id, 80);
-  if (!usersAgree(accountUser, claims.sub)) return invalid;
-  return { ok: true, snapshot: buildSnapshot(body, claims, claimEmail, title) };
+  if (!usersAgree({ accountUser, subject: claims.sub })) return invalid;
+  return { ok: true, snapshot: buildSnapshot({ body, claims, claimEmail, title }) };
 }
 
-function buildSnapshot(
-  body: Record<string, unknown>,
-  claims: HandoffClaims,
-  claimEmail: string,
-  title: string,
-): NormalizedHandoff {
+function buildSnapshot(input: {
+  body: Record<string, unknown>;
+  claims: HandoffClaims;
+  claimEmail: string;
+  title: string;
+}): NormalizedHandoff {
+  const { body, claims, claimEmail, title } = input;
   const project = asRecord(body.project);
   const pitch = asRecord(body.pitch);
   const account = asRecord(body.account);

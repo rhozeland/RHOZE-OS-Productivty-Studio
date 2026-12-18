@@ -418,6 +418,12 @@ type ImportRow = {
   updated_at: string;
 };
 
+function keptSnapshot(snapshot: unknown, status: string) {
+  if (!snapshot) return null;
+  if (status === "failed") return null;
+  return snapshot as NormalizedHandoff;
+}
+
 async function loadImport(admin: ServiceClient, handoffId: string): Promise<ImportRow | null> {
   const { data, error } = await admin
     .from("rhozeland_handoff_imports")
@@ -431,15 +437,46 @@ async function loadImport(admin: ServiceClient, handoffId: string): Promise<Impo
     user_id: data.user_id,
     project_id: data.project_id,
     updated_at: data.updated_at,
-    snapshot: data.snapshot && data.status !== "failed" ? data.snapshot as NormalizedHandoff : null,
+    snapshot: keptSnapshot(data.snapshot, data.status),
   };
 }
 
-async function insertClaim(
-  admin: ServiceClient,
-  user: AuthUser,
-  claims: HandoffClaims,
-): Promise<{ id: string; ready?: boolean } | { response: Response }> {
+function savedClaimId(data: { id?: string } | null, error: unknown) {
+  if (error) return null;
+  if (!data?.id) return null;
+  return data.id;
+}
+
+function isDuplicate(error: unknown) {
+  const code = (error as { code?: string } | null)?.code;
+  return code === "23505";
+}
+
+function sameOwnerReady(row: ImportRow | null, userId: string) {
+  if (!row) return false;
+  if (row.user_id !== userId) return false;
+  return Boolean(row.snapshot);
+}
+
+function otherOwner(row: ImportRow | null, userId: string) {
+  if (!row) return false;
+  return row.user_id !== userId;
+}
+
+function readyClaimId(row: ImportRow | null, userId: string) {
+  if (!sameOwnerReady(row, userId)) return null;
+  return row ? row.id : null;
+}
+
+async function claimAfterRace(admin: ServiceClient, user: AuthUser, handoffId: string) {
+  const raced = await loadImport(admin, handoffId);
+  const ready = readyClaimId(raced, user.id);
+  if (ready) return { id: ready, ready: true as const };
+  if (otherOwner(raced, user.id)) return { response: jsonResponse({ error: "account_taken" }, 409) };
+  return { response: jsonResponse({ error: "import_in_progress" }, 409) };
+}
+
+async function insertClaim(admin: ServiceClient, user: AuthUser, claims: HandoffClaims) {
   const { data, error } = await admin.from("rhozeland_handoff_imports").insert({
     user_id: user.id,
     handoff_id: claims.handoff_id,
@@ -448,12 +485,9 @@ async function insertClaim(
     email: user.email,
     status: "claiming",
   }).select("id").single();
-  if (!error && data) return { id: data.id };
-  const code = (error as { code?: string } | null)?.code;
-  if (code && code !== "23505") throw error;
-  // Another request claimed this token first. Read it back instead of exporting twice.
-  const raced = await loadImport(admin, claims.handoff_id);
-  if (raced?.snapshot && raced.user_id === user.id) return { id: raced.id, ready: true };
-  if (raced && raced.user_id !== user.id) return { response: jsonResponse({ error: "account_taken" }, 409) };
-  return { response: jsonResponse({ error: "import_in_progress" }, 409) };
+  const id = savedClaimId(data, error);
+  if (id) return { id };
+  if (!error) return claimAfterRace(admin, user, claims.handoff_id);
+  if (isDuplicate(error)) return claimAfterRace(admin, user, claims.handoff_id);
+  throw error;
 }
