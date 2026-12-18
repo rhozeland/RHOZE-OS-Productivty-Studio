@@ -20,7 +20,7 @@ import NotificationsBell from "@/components/NotificationsBell";
 // v10.4: top-bar Inbox restored as a slide-out drawer sibling to NotificationBell (with unread ticker).
 import { Workflow, Search, Building2, ShoppingBag, User, Users, FolderKanban, Calendar, Settings as SettingsIcon, LogOut, Coins, ChevronDown, Sun, Moon, Rss } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
-import ThemeToggle from "@/components/ThemeToggle";
+import InboxNavButton from "@/components/InboxNavButton";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -132,7 +132,11 @@ if (import.meta.env.DEV) {
 /** Pitch sits flush under the header, so that tab has no teal hairline. */
 function headerSurface(pathname: string): string {
   // Pitch and project pages sit flush on the same light ground, with no teal hairline.
-  if (pathname === "/pitch" || pathname.startsWith("/pitch/") || pathname.startsWith("/project/")) return "border-b-0 bg-[#F4F6F7]";
+  if (
+    pathname === "/pitch" || pathname.startsWith("/pitch/")
+    || pathname.startsWith("/project/")
+    || pathname === "/workspace" || pathname.startsWith("/workspace/")
+  ) return "border-b-0 bg-[#F4F6F7]";
   return "border-b border-border bg-background/90 backdrop-blur-sm";
 }
 
@@ -434,10 +438,10 @@ const AppLayout = () => {
                 <Search className="h-4 w-4 text-muted-foreground" />
               </button>
 
-              <ThemeToggle />
               <Link to="/pitch/new" className="inline-flex h-9 items-center rounded-full bg-foreground px-3 text-xs font-medium text-background">
                 Start a Pitch
               </Link>
+              <InboxNavButton />
               {user && <NotificationsBell />}
               {user && <WalletButton />}
 

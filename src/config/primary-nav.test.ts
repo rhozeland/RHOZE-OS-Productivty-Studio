@@ -31,8 +31,8 @@ describe("primary nav", () => {
       ["/directory", "", "directory"],
       ["/backer", "", "directory"],
       ["/workspace", "", "workspace"],
+      [`/workspace/abc/edit`, "", "workspace"],
       ["/projects/abc", "", "workspace"],
-      ["/messages", "?tab=projects", "workspace"],
       ["/feed", "", "feed"],
     ];
     for (const [pathname, search, id] of cases) {
@@ -44,6 +44,7 @@ describe("primary nav", () => {
   it("does not treat a backer desk or the messages inbox as those tabs", () => {
     expect(isPrimaryNavActive("directory", "/backer/solstalgia-mall", "")).toBe(false);
     expect(isPrimaryNavActive("workspace", "/messages", "")).toBe(false);
+    expect(isPrimaryNavActive("workspace", "/messages", "?tab=projects")).toBe(false);
     expect(isPrimaryNavActive("workspace", "/messages", "?tab=inquiries")).toBe(false);
     expect(isPrimaryNavActive("discover", "/pitchfork", "")).toBe(false);
   });

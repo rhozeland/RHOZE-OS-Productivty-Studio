@@ -61,6 +61,8 @@ import ConciergePage from "@/pages/ConciergePage";
 import WhyLaunchCoinPage from "@/pages/WhyLaunchCoinPage";
 import SubscriptionsPage from "@/pages/SubscriptionsPage";
 import VerificationPage from "@/pages/VerificationPage";
+import WorkspaceProjectsPage from "@/pages/WorkspaceProjectsPage";
+import WorkspaceProjectEditorPage from "@/pages/WorkspaceProjectEditorPage";
 
 export interface AppRoute {
   path: string;
@@ -99,7 +101,8 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/studios/:id/manage", element: <StudioManagePage /> },
   { path: "/services", element: <ServicesPage /> },
   { path: "/projects", element: <Navigate to="/messages?tab=projects" replace /> },
-  { path: "/workspace", element: <Navigate to="/messages?tab=projects" replace /> },
+  { path: "/workspace/:id/edit", element: <WorkspaceProjectEditorPage /> },
+  { path: "/workspace", element: <WorkspaceProjectsPage /> },
   { path: "/my-projects", element: <StudioPage /> },
   { path: "/studio", element: <StudioPage /> },
   // Old project create page now starts a pitch.
