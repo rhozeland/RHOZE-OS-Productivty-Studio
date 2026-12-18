@@ -6131,6 +6131,16 @@ export type Database = {
         }
         Returns: undefined
       }
+      app_contribution_standings: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          display_name: string
+          points: number
+          user_id: string
+          username: string | null
+        }[]
+      }
       approve_pending_reward: {
         Args: { _admin_id: string; _note?: string; _reward_id: string }
         Returns: undefined
