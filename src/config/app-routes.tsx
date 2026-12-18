@@ -35,6 +35,7 @@ import SponsorAgreementPage from "@/pages/SponsorAgreementPage";
 import PrivacyPage from "@/pages/PrivacyPage";
 import RefundsPage from "@/pages/RefundsPage";
 import FlowLegacyRedirect from "@/pages/FlowLegacyRedirect";
+import FlowModePage from "@/pages/FlowModePage";
 import WorkRedirect from "@/pages/WorkRedirect";
 import SmartboardDetailPage from "@/pages/SmartboardDetailPage";
 import LaunchHelperPage from "@/pages/LaunchHelperPage";
@@ -98,6 +99,7 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/studios/:id/manage", element: <StudioManagePage /> },
   { path: "/services", element: <ServicesPage /> },
   { path: "/projects", element: <Navigate to="/messages?tab=projects" replace /> },
+  { path: "/workspace", element: <Navigate to="/messages?tab=projects" replace /> },
   { path: "/my-projects", element: <StudioPage /> },
   { path: "/studio", element: <StudioPage /> },
   // Old project create page now starts a pitch.
@@ -136,7 +138,8 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/purchases", element: <Navigate to="/credits?tab=activity" replace /> },
   { path: "/rewards", element: <Navigate to="/credits?tab=how" replace /> },
   { path: "/swaps", element: <SwapHistoryPage /> },
-  // Old Flow links land in Flow Mode on the Pitch tab.
+  // The works feed. Old /flow links still resolve through FlowLegacyRedirect.
+  { path: "/feed", element: <FlowModePage /> },
   { path: "/flow", element: <FlowLegacyRedirect /> },
   { path: "/flow/*", element: <FlowLegacyRedirect /> },
   { path: "/launchpad", element: <Navigate to="/discover" replace /> },
