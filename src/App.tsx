@@ -93,7 +93,6 @@ const LivingWash = () => (
     <span className="rhoze-living-blob rhoze-living-blush" />
     <span className="rhoze-living-blob rhoze-living-lavender" />
     <span className="rhoze-living-blob rhoze-living-pearl" />
-    <span className="rhoze-living-ribbon" />
     <span className="rhoze-living-mesh" />
   </div>
 );
@@ -103,7 +102,6 @@ const App = () => {
   return (
   <QueryClientProvider client={queryClient}>
     <LivingWash />
-    <div className="rhoze-app">
     <ThemeProvider>
     <SolanaWalletProvider>
     <TooltipProvider>
@@ -178,7 +176,6 @@ const App = () => {
     </TooltipProvider>
     </SolanaWalletProvider>
     </ThemeProvider>
-    </div>
   </QueryClientProvider>
   );
 };
