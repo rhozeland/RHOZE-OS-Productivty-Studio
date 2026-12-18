@@ -2,7 +2,7 @@
  * Rhozeland gradient palette — single source of truth.
  *
  * Brand Guide 2025 hues only: pink #F24CAE · sky #7CD5F0 · orange #F78D11 ·
- * mint #70CDA9 · yellow #FAE704. No violet or lavender.
+ * mint #70CDA9. The product accent is the iridescent gradient in index.css.
  *
  * One colourway is picked per UTC day → the platform gets a fresh
  * personality every morning while still reading as Rhozeland.

@@ -3,7 +3,7 @@
  *
  * Defaults to the signed-in account type. Anyone can preview the other
  * three tracks; progress fills only on the viewer's own track, from their
- * own rows. Ink, white, and #FAE704 — no spectral gradients.
+ * own rows. Ink, white, and the iridescent accent.
  */
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
 
 const INK = "#231F20";
 const MIST = "#F4F6F7";
-const YELLOW = "#FAE704";
+const ACCENT_EDGE = "#C4B5FD";
 
 const TRACK_ICON = {
   supporter: Heart,
@@ -103,10 +103,11 @@ const CreatorsPassTracks = () => {
               className={cn(
                 "rounded-xl border px-3 py-2.5 text-left transition-colors min-h-11",
                 "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2",
+                selected && "rhoze-gradient",
               )}
               style={{
-                background: selected ? YELLOW : "#FFFFFF",
-                borderColor: selected ? YELLOW : "rgba(35,31,32,0.16)",
+                background: selected ? undefined : "#FFFFFF",
+                borderColor: selected ? ACCENT_EDGE : "rgba(35,31,32,0.16)",
                 color: INK,
                 outlineColor: INK,
               }}
@@ -155,10 +156,9 @@ const CreatorsPassTracks = () => {
       {live && (
         <div className="h-1.5 rounded-full overflow-hidden" style={{ background: MIST }} aria-hidden>
           <div
-            className="h-full"
+            className="rhoze-gradient h-full"
             style={{
               width: `${evaluation.totalPoints ? Math.min(100, (evaluation.earnedPoints / evaluation.totalPoints) * 100) : 0}%`,
-              background: YELLOW,
             }}
           />
         </div>
@@ -219,7 +219,7 @@ const CreatorsPassTracks = () => {
                           aria-valuenow={row.current}
                           aria-label={row.action.label}
                         >
-                          <div className="h-full" style={{ width: `${pct}%`, background: row.complete ? INK : YELLOW }} />
+                          <div className={cn("h-full", !row.complete && "rhoze-gradient")} style={{ width: `${pct}%`, background: row.complete ? INK : undefined }} />
                         </div>
                         <span className="text-[11px] font-semibold tabular-nums shrink-0" style={{ color: INK }}>
                           {status ?? `${row.current}/${row.target}`}
@@ -256,10 +256,10 @@ const CreatorsPassTracks = () => {
               {evaluation.perks.map((row) => (
                 <li
                   key={row.perk.id}
-                  className="rounded-xl border px-3 py-3"
+                  className={cn("rounded-xl border px-3 py-3", row.unlocked && "rhoze-gradient")}
                   style={{
-                    borderColor: row.unlocked ? YELLOW : "rgba(35,31,32,0.12)",
-                    background: row.unlocked ? YELLOW : MIST,
+                    borderColor: row.unlocked ? ACCENT_EDGE : "rgba(35,31,32,0.12)",
+                    background: row.unlocked ? undefined : MIST,
                   }}
                 >
                   <p className="text-sm font-semibold flex items-center gap-1.5" style={{ color: INK }}>
@@ -290,10 +290,10 @@ const CreatorsPassTracks = () => {
               {evaluation.badges.map((row) => (
                 <li
                   key={row.badge.id}
-                  className="rounded-xl border px-2.5 py-2.5"
+                  className={cn("rounded-xl border px-2.5 py-2.5", row.earned && "rhoze-gradient")}
                   style={{
-                    background: row.earned ? YELLOW : "#FFFFFF",
-                    borderColor: row.earned ? YELLOW : "rgba(35,31,32,0.14)",
+                    background: row.earned ? undefined : "#FFFFFF",
+                    borderColor: row.earned ? ACCENT_EDGE : "rgba(35,31,32,0.14)",
                   }}
                 >
                   <p className="text-xs font-semibold leading-snug" style={{ color: INK }}>{row.badge.name}</p>

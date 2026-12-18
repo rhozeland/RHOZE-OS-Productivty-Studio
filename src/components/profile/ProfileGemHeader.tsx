@@ -139,7 +139,7 @@ export const ProfileGemHeader = ({
           {p.banner_url ? (
             <img src={p.banner_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
           ) : (
-            <div className="absolute inset-x-0 bottom-0 h-1 bg-[#FAE704]" />
+            <div className="absolute inset-x-0 bottom-0 h-1 rhoze-gradient" />
           )}
         </div>
       )}
@@ -171,7 +171,7 @@ export const ProfileGemHeader = ({
               {p.display_name || p.username || "Creator"}
             </h1>
             {account !== "legacy" && (
-              <span className="inline-flex items-center rounded-full bg-[#FAE704] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#231F20]">
+              <span className="inline-flex items-center rounded-full rhoze-gradient px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#231F20]">
                 {ACCOUNT_LABEL[account]}
                 {account === "investor" && p.investor_kind ? ` · ${p.investor_kind === "organization" ? "Organization" : "Individual"}` : ""}
               </span>
@@ -209,7 +209,10 @@ export const ProfileGemHeader = ({
             <div className="mt-3 flex items-center gap-x-2 gap-y-1.5 flex-wrap">
               {account === "creator" && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-[#231F20] bg-[#F4F6F7] rounded-full px-2.5 py-0.5">
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.available === false ? "#231F20" : "#FAE704" }} />
+                  <span
+                    className={cn("h-1.5 w-1.5 rounded-full", p.available !== false && "rhoze-gradient")}
+                    style={{ background: p.available === false ? "#231F20" : undefined }}
+                  />
                   {p.available === false ? "Unavailable" : (p.availability_note || "Available")}
                 </span>
               )}

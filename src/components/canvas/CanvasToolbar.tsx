@@ -38,7 +38,7 @@ const CanvasToolbar = ({ onAddNode, onUploadFiles, onOpenGallery }: Props) => {
             <Milestone className="h-4 w-4 text-brand-orange" /> Milestone
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onAddNode("moodboard")} className="gap-2">
-            <ImageIcon className="h-4 w-4 text-brand-yellow" /> Board
+            <ImageIcon className="h-4 w-4 rhoze-gradient-fill" /> Board
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onAddNode("media")} className="gap-2">
             <Music4 className="h-4 w-4 text-brand-pink" /> Empty media

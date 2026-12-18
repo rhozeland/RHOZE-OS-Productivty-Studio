@@ -24,7 +24,7 @@ const InboxNavButton = () => {
           className={cn(
             "relative flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-muted/50",
             unread === 0 && !active && "opacity-60 hover:opacity-100",
-            active && "bg-[#FAE704]/40 text-[#231F20] opacity-100",
+            active && "rhoze-gradient-soft text-[#231F20] opacity-100",
           )}
         >
           <Inbox className="h-5 w-5" />

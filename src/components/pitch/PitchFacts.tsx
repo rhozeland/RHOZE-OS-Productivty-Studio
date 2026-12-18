@@ -45,7 +45,7 @@ export function BackerOffer({ offer, light = false }: { offer: PitchOffer; light
 }
 
 export const DevNetBadge = () => (
-  <span className="inline-flex min-h-11 items-center rounded-full bg-[#FAE704] px-4 text-xs font-medium text-[#231F20]">
+  <span className="inline-flex min-h-11 items-center rounded-full rhoze-gradient px-4 text-xs font-medium text-[#231F20]">
     Solana · DevNet Pre-Audit
   </span>
 );

@@ -24,7 +24,7 @@ const ROLE_ACCENTS: Record<string, string> = {
   photographer: "bg-sky-500",
   filmmaker: "bg-indigo-500",
   "3d-artist": "bg-cyan-500",
-  writer: "bg-yellow-500",
+  writer: "rhoze-gradient",
   "fashion-designer": "bg-pink-500",
   developer: "bg-brand-pink",
   creator: "bg-teal-500",

@@ -77,7 +77,7 @@ export default function UnifiedProfile({
                 )}
               >
                 {SECTION_LABEL[section]}
-                {hidden && <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-[#FAE704] align-middle" />}
+                {hidden && <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full rhoze-gradient align-middle" />}
               </button>
             );
           })}

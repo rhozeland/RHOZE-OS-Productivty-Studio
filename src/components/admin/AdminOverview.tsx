@@ -65,8 +65,8 @@ const AdminOverview = () => {
     { label: "Spaces", value: stats.totalStudios, icon: Store, color: "text-brand-pink" },
     { label: "Boards", value: stats.totalSmartboards, icon: LayoutGrid, color: "text-cyan-500" },
     { label: "Flow Posts", value: stats.totalFlowPosts, icon: Flame, color: "text-amber-500" },
-    { label: "Pending Rewards", value: stats.pendingRewards, icon: Clock, color: "text-yellow-600" },
-    { label: "Credits Transacted", value: stats.totalRevenue, icon: Coins, color: "text-yellow-500" },
+    { label: "Pending Rewards", value: stats.pendingRewards, icon: Clock, color: "rhoze-gradient-fill" },
+    { label: "Credits Transacted", value: stats.totalRevenue, icon: Coins, color: "rhoze-gradient-fill" },
   ];
 
   return (

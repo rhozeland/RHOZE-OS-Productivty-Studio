@@ -34,6 +34,6 @@ describe("CreatorPassLeaderboard", () => {
     expect(screen.getAllByText("2,100").length).toBeGreaterThan(0);
     const first = screen.getByText("1");
     expect(first.className).toContain("text-[#231F20]");
-    expect(first.className).toContain("bg-[#FAE704]");
+    expect(first.className).toContain("rhoze-gradient");
   });
 });

@@ -70,7 +70,7 @@ const CATEGORY_ICONS: Record<string, any> = {
 const CATEGORY_COLORS: Record<string, string> = {
   music: "bg-pink/90 text-white",
   design: "bg-teal/90 text-white",
-  photo: "bg-warm/90 text-white",
+  photo: "rhoze-gradient",
   video: "bg-accent/90 text-white",
   writing: "bg-foreground/85 text-background",
 };

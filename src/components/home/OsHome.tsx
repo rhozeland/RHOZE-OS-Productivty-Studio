@@ -46,7 +46,7 @@ const Ways = [
     kicker: "03",
     title: "Stay with the work",
     copy: "Updates, phases, and what backers receive live on the pitch. The page stays about the project.",
-    wash: "radial-gradient(80% 80% at 50% 100%, #FAE70455, transparent 70%)",
+    wash: "radial-gradient(80% 80% at 50% 100%, #F9A8D455, transparent 70%)",
   },
 ];
 
@@ -113,7 +113,7 @@ const GtaMap = () => (
       <text x="360" y="230" fill="#231F20" fontSize="22" fontFamily="var(--font-sans)">Toronto</text>
     </svg>
     {PINS.map((pin) => (
-      <span key={pin.name} className="absolute z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#FAE704] shadow-[0_0_0_6px_rgba(250,231,4,.35)]" style={{ left: pin.x, top: pin.y }} />
+      <span key={pin.name} className="absolute z-10 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full rhoze-gradient" style={{ left: pin.x, top: pin.y }} />
     ))}
     </div>
     <ul className="grid gap-2 px-4 pb-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -196,7 +196,7 @@ const WaitlistCard = ({
         <button
           type="submit"
           disabled={locked}
-          className="inline-flex h-12 min-h-11 items-center justify-center rounded-full bg-[#FAE704] px-5 text-sm font-medium text-[#231F20] shadow-[0_14px_30px_-18px_rgba(35,31,32,.7)] disabled:opacity-60"
+          className="inline-flex h-12 min-h-11 items-center justify-center rounded-full rhoze-gradient px-5 text-sm font-medium text-[#231F20] shadow-[0_14px_30px_-18px_rgba(35,31,32,.7)] disabled:opacity-60"
         >
           {label}
         </button>

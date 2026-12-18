@@ -258,7 +258,7 @@ export const CelebrationProvider = ({ children }: { children: ReactNode }) => {
                 transition={{ type: "spring", stiffness: 240, damping: 20 }}
                 className="px-10 py-8 rounded-2xl bg-card border border-border shadow-2xl text-center"
               >
-                <Trophy className="h-12 w-12 mx-auto mb-3 text-warm" />
+                <Trophy className="h-12 w-12 mx-auto mb-3 rhoze-gradient-fill" />
                 <p className="text-xs font-body font-medium uppercase tracking-[0.2em] text-muted-foreground">
                   Level Up
                 </p>

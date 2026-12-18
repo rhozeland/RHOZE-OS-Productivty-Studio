@@ -212,7 +212,7 @@ const RewardsDashboard = () => {
               <div className="flex items-center gap-2">
                 <span className={`text-xs font-body font-semibold px-2 py-0.5 rounded-full ${
                   tokenInfo.tier === "play" ? "bg-primary/20 text-primary" :
-                  tokenInfo.tier === "glow" ? "bg-yellow-500/20 text-yellow-500" :
+                  tokenInfo.tier === "glow" ? "rhoze-gradient-soft text-[#231F20]" :
                   tokenInfo.tier === "bloom" ? "bg-pink-500/20 text-pink-500" :
                   tokenInfo.tier === "spark" ? "bg-accent/20 text-accent" :
                   "bg-muted text-muted-foreground"

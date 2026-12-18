@@ -191,7 +191,7 @@ const SpacesPage = () => {
                 Top rated
               </p>
               <h2 className="font-display text-lg font-bold text-foreground tracking-tight flex items-center gap-2">
-                <Star className="h-4 w-4 text-warm fill-warm" />
+                <Star className="h-4 w-4 rhoze-gradient-fill" />
                 Featured spaces
               </h2>
             </div>
@@ -221,7 +221,7 @@ const SpacesPage = () => {
                         </div>
                       )}
                       <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-background/95 backdrop-blur-sm px-2.5 py-1 text-xs font-bold text-foreground shadow-sm">
-                        <Star className="h-3 w-3 text-warm fill-warm" />
+                        <Star className="h-3 w-3 rhoze-gradient-fill" />
                         {Number(studio.rating_avg).toFixed(1)}
                       </div>
                     </div>
@@ -303,7 +303,7 @@ const SpacesPage = () => {
                       </h3>
                       {(studio.review_count ?? 0) > 0 && (
                         <div className="flex items-center gap-1 shrink-0">
-                          <Star className="h-3.5 w-3.5 text-warm fill-warm" />
+                          <Star className="h-3.5 w-3.5 rhoze-gradient-fill" />
                           <span className="text-sm font-medium text-foreground">
                             {Number(studio.rating_avg).toFixed(1)}
                           </span>
