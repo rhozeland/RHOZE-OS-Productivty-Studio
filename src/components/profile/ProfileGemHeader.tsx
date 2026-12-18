@@ -22,6 +22,7 @@ import NoteBubble from "@/components/notes/NoteBubble";
 import SaveButton from "@/components/saved/SaveButton";
 import { getRegion } from "@/lib/regions";
 import { cn } from "@/lib/utils";
+import { ACCOUNT_LABEL, profileCategoryLabels, resolveAccountType } from "@/lib/profile/account";
 
 interface Props {
   profile: any;
@@ -37,6 +38,8 @@ interface Props {
   onBoost: () => void;
   onShareCard: () => void;
   reviewStats?: { avg: number; count: number } | null;
+  messageDisabled?: boolean;
+  staticSignals?: Signals | null;
 }
 
 interface Signals {
@@ -54,15 +57,19 @@ export const ProfileGemHeader = ({
   profile, isOwnProfile, authedUser, profileNote,
   isFollowing, onFollow, followPending,
   onMessage, onSupport, onEditProfile, onBoost, onShareCard,
-  reviewStats,
+  reviewStats, messageDisabled, staticSignals,
 }: Props) => {
   const p = profile;
   const id = p.user_id;
   const initials = (p.display_name || p.username || "?")
     .split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase();
 
-  const { data: signals, isLoading: signalsLoading } = useQuery<Signals>({
+  const account = resolveAccountType(p);
+  const categories = profileCategoryLabels(p, account);
+  const showCover = Boolean(p.banner_url) || account !== "legacy";
+  const { data: fetchedSignals, isLoading: signalsLoading } = useQuery<Signals>({
     queryKey: ["profile-gem-signals", id],
+    enabled: !staticSignals,
     queryFn: async () => {
       const since = new Date(Date.now() - 30 * 86400000).toISOString();
       const [worksRes, verifiedRes, eventsRes, contribRes, flowRes] = await Promise.all([
@@ -82,6 +89,7 @@ export const ProfileGemHeader = ({
     },
     staleTime: 60_000,
   });
+  const signals = staticSignals ?? fetchedSignals;
 
   const tenureMonths = p.created_at ? monthsBetween(new Date(p.created_at), new Date()) : 0;
   const tenureLabel = tenureMonths >= 12
@@ -121,9 +129,22 @@ export const ProfileGemHeader = ({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
-      className="rounded-3xl bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm px-5 sm:px-7 py-5 sm:py-6"
+      className={cn(
+        "rounded-3xl bg-card/80 backdrop-blur-sm border border-border/50 shadow-sm overflow-hidden",
+        showCover ? "p-0" : "px-5 sm:px-7 py-5 sm:py-6",
+      )}
     >
-      <div className="flex items-start gap-4 sm:gap-5">
+      {showCover && (
+        <div className="relative h-28 sm:h-40 bg-[#F4F6F7]">
+          {p.banner_url ? (
+            <img src={p.banner_url} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          ) : (
+            <div className="absolute inset-x-0 bottom-0 h-1 bg-[#FAE704]" />
+          )}
+        </div>
+      )}
+      <div className={cn(showCover && "px-5 sm:px-7 pb-5 sm:pb-6")}>
+      <div className={cn("flex items-start gap-4 sm:gap-5", showCover && "pt-4")}>
         {/* Avatar */}
         <div className="relative shrink-0">
           {profileNote && (
@@ -131,7 +152,10 @@ export const ProfileGemHeader = ({
               <NoteBubble body={profileNote.body} size="md" />
             </div>
           )}
-          <div className="flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full border border-border/50 bg-muted shadow-sm overflow-hidden">
+          <div className={cn(
+            "flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full border border-border/50 bg-muted shadow-sm overflow-hidden",
+            showCover && "-mt-12 ring-4 ring-card",
+          )}>
             {p.avatar_url ? (
               <img src={p.avatar_url} alt="" className="h-full w-full object-cover" />
             ) : (
@@ -146,6 +170,12 @@ export const ProfileGemHeader = ({
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-foreground tracking-tight break-words leading-tight">
               {p.display_name || p.username || "Creator"}
             </h1>
+            {account !== "legacy" && (
+              <span className="inline-flex items-center rounded-full bg-[#FAE704] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#231F20]">
+                {ACCOUNT_LABEL[account]}
+                {account === "investor" && p.investor_kind ? ` · ${p.investor_kind === "organization" ? "Organization" : "Individual"}` : ""}
+              </span>
+            )}
             {p.verified_pro_at && <VerifiedProBadge size="md" />}
             {p.verification_status === "verified" && (
               <HoverCard openDelay={120} closeDelay={80}>
@@ -175,8 +205,19 @@ export const ProfileGemHeader = ({
 
 
           {/* Secondary chips */}
-          {(locationLabel || p.archetype || (reviewStats && reviewStats.count > 0)) && (
+          {(locationLabel || p.archetype || categories.length > 0 || account === "creator" || (reviewStats && reviewStats.count > 0)) && (
             <div className="mt-3 flex items-center gap-x-2 gap-y-1.5 flex-wrap">
+              {account === "creator" && (
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-[#231F20] bg-[#F4F6F7] rounded-full px-2.5 py-0.5">
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: p.available === false ? "#231F20" : "#FAE704" }} />
+                  {p.available === false ? "Unavailable" : (p.availability_note || "Available")}
+                </span>
+              )}
+              {categories.map((category) => (
+                <span key={category} className="text-[11px] text-muted-foreground bg-muted/50 rounded-full px-2.5 py-0.5">
+                  {category}
+                </span>
+              ))}
               {locationLabel && (
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground bg-muted/50 rounded-full px-2.5 py-0.5">
                   {region ? <span aria-hidden>{region.flag}</span> : <MapPin className="h-2.5 w-2.5" />}
@@ -217,8 +258,11 @@ export const ProfileGemHeader = ({
               >
                 {isFollowing ? <><UserCheck className="h-3.5 w-3.5" /> Following</> : <><UserPlus className="h-3.5 w-3.5" /> Follow</>}
               </Button>
-              <Button size="sm" variant="outline" onClick={onMessage} className="gap-1.5 text-xs">
+              <Button size="sm" variant="outline" onClick={onMessage} disabled={messageDisabled} title={messageDisabled ? "Messages are limited to followers" : "Message"} className="gap-1.5 text-xs">
                 <MessageSquare className="h-3.5 w-3.5" /> Message
+              </Button>
+              <Button size="sm" variant="ghost" onClick={onShareCard} className="gap-1.5 text-xs">
+                Share
               </Button>
             </>
           ) : null}
@@ -241,7 +285,7 @@ export const ProfileGemHeader = ({
             <Button size="sm" variant={isFollowing ? "outline" : "default"} onClick={onFollow} disabled={followPending} className="flex-1 gap-1.5 text-xs">
               {isFollowing ? <><UserCheck className="h-3.5 w-3.5" /> Following</> : <><UserPlus className="h-3.5 w-3.5" /> Follow</>}
             </Button>
-            <Button size="sm" variant="outline" onClick={onMessage} className="flex-1 gap-1.5 text-xs">
+            <Button size="sm" variant="outline" onClick={onMessage} disabled={messageDisabled} className="flex-1 gap-1.5 text-xs">
               <MessageSquare className="h-3.5 w-3.5" /> Message
             </Button>
           </>
@@ -254,8 +298,13 @@ export const ProfileGemHeader = ({
           {p.bio}
         </p>
       )}
-      {(p.portfolio_url || p.instagram_url || p.tiktok_url || p.twitter_url || p.youtube_url) && (
+      {(p.portfolio_url || p.website_url || p.instagram_url || p.tiktok_url || p.twitter_url || p.youtube_url) && (
         <div className="mt-3 flex items-center gap-2 flex-wrap">
+          {p.website_url && (
+            <a href={p.website_url} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
+              <Globe className="h-3.5 w-3.5" /> Website <ExternalLink className="h-3 w-3 opacity-60" />
+            </a>
+          )}
           {p.portfolio_url && (
             <a href={p.portfolio_url} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline">
               <Globe className="h-3.5 w-3.5" /> Portfolio <ExternalLink className="h-3 w-3 opacity-60" />
@@ -313,6 +362,7 @@ export const ProfileGemHeader = ({
             </div>
           ))}
         </div>
+      </div>
       </div>
     </motion.div>
   );

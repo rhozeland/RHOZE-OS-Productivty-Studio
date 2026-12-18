@@ -238,6 +238,7 @@ const FanOnboardingPage = () => {
           .from("profiles")
           .update({
             user_type: "fan",
+            account_type: "supporter",
             flow_preferred_categories: genres,
             onboarding_completed_at: new Date().toISOString(),
           } as any)

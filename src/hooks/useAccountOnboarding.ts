@@ -102,7 +102,7 @@ export function useAccountOnboarding<T extends Record<string, unknown>>(options:
 
   const persist = async (nextStep: number, nextValues: T) => {
     if (!user) throw new Error("Sign in to continue.");
-    const profilePatch: Record<string, unknown> = { user_type: type };
+    const profilePatch: Record<string, unknown> = { user_type: type, account_type: type };
     const details: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(nextValues)) {
       const column = profileFields[key as keyof T];
