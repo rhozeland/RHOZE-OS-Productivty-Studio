@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { saveFlowPreference } from "@/lib/flow-prefs";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { Button } from "@/components/ui/button";
@@ -439,8 +438,12 @@ const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
         );
       }
       if (!user?.id) return;
+      const patch: Record<string, unknown> = {};
+      if (next.scope !== undefined) patch.flow_feed_scope = next.scope;
+      if (next.preferred !== undefined) patch.flow_preferred_categories = next.preferred;
+      if (Object.keys(patch).length === 0) return;
       try {
-        await saveFlowPreference(user.id, next);
+        await supabase.from("profiles").update(patch).eq("user_id", user.id);
       } catch {
         // Silent — local cache already updated.
       }

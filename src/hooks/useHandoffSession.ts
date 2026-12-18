@@ -32,15 +32,37 @@ function demoBundle(): HandoffBundle {
   };
 }
 
-function applyDemo(
-  demo: boolean,
-  setBundle: (bundle: HandoffBundle) => void,
-  setPhase: (phase: "review") => void,
-) {
-  if (!demo) return false;
-  setBundle(demoBundle());
-  setPhase("review");
-  return true;
+type ExchangeInput = {
+  demo: boolean;
+  authLoading: boolean;
+  token: string;
+  importId: string;
+  user: { id: string } | null;
+  navigate: (path: string, options: { replace: boolean }) => void;
+  setBundle: (bundle: HandoffBundle) => void;
+  setPhase: (phase: "loading" | "review" | "error") => void;
+  setCallError: (error: HandoffCallError) => void;
+};
+
+function runExchange(input: ExchangeInput) {
+  if (input.demo) {
+    input.setBundle(demoBundle());
+    input.setPhase("review");
+    return;
+  }
+  if (input.authLoading) return;
+  if (!input.token && !input.importId) {
+    input.setCallError({ code: "missing" });
+    input.setPhase("error");
+    return;
+  }
+  if (!input.user) {
+    input.setPhase("error");
+    input.setCallError({ code: "sign_in_required" });
+    return;
+  }
+  if (!input.token || input.importId) return;
+  return exchangeToken(input.token, input.navigate, input.setPhase, input.setCallError);
 }
 
 export function useHandoffSession() {
@@ -72,20 +94,7 @@ export function useHandoffSession() {
   });
 
   useEffect(() => {
-    if (applyDemo(demo, setBundle, setPhase)) return;
-    if (authLoading) return;
-    if (!token && !importId) {
-      setCallError({ code: "missing" });
-      setPhase("error");
-      return;
-    }
-    if (!user) {
-      setPhase("error");
-      setCallError({ code: "sign_in_required" });
-      return;
-    }
-    if (!token || importId) return;
-    return exchangeToken(token, navigate, setPhase, setCallError);
+    return runExchange({ demo, authLoading, token, importId, user, navigate, setBundle, setPhase, setCallError });
   }, [authLoading, demo, importId, navigate, token, user]);
 
   useEffect(() => {

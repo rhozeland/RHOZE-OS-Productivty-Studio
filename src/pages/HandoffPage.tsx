@@ -12,9 +12,9 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { RhozelandConnectedCard } from "@/components/handoff/RhozelandConnectedCard";
+import { ProjectReview } from "@/components/handoff/ProjectReview";
 import { handoffErrorCopy } from "@/lib/handoff-demo";
 import type { HandoffCallError } from "@/lib/handoff-client";
-import type { NormalizedHandoff } from "@/lib/handoff-contract";
 import { useHandoffSession, type TierDraft } from "@/hooks/useHandoffSession";
 
 const emptyTier = (): TierDraft => ({ name: "", priceCad: "", perks: "" });
@@ -86,103 +86,6 @@ function HandoffScreen({ session }: { session: ReturnType<typeof useHandoffSessi
         </div>
       )}
     </div>
-  );
-}
-
-function ProjectReview({ snapshot }: { snapshot: NormalizedHandoff }) {
-  const project = snapshot.project;
-  return (
-    <article className="overflow-hidden rounded-3xl border border-border/70 bg-card shadow-sm">
-      {project.cover_url ? (
-        <img
-          src={project.cover_url}
-          alt=""
-          className="aspect-[16/9] w-full object-cover"
-          onError={(event) => {
-            event.currentTarget.style.display = "none";
-          }}
-        />
-      ) : (
-        <div className="aspect-[16/9] w-full bg-gradient-to-br from-violet-500/30 via-sky-500/20 to-amber-400/20" />
-      )}
-      <div className="space-y-5 p-5">
-        <div>
-          <h2 className="font-display text-3xl text-foreground">{project.title}</h2>
-          {project.creator_name && <p className="mt-1 text-sm text-muted-foreground">{project.creator_name}</p>}
-          {project.summary && <p className="mt-3 text-sm leading-relaxed text-foreground/80">{project.summary}</p>}
-          {project.categories.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {project.categories.map((category) => (
-                <span key={category} className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-                  {category}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {snapshot.roadmap.length > 0 && (
-          <Section title="Roadmap">
-            <ol className="space-y-2">
-              {snapshot.roadmap.map((item) => (
-                <li key={item.title} className="rounded-2xl bg-muted/40 px-3 py-2">
-                  <p className="text-sm font-medium text-foreground">{item.title}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {item.deliverable}
-                    {item.due_on ? ` · ${item.due_on}` : ""}
-                    {item.status ? ` · ${item.status}` : ""}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </Section>
-        )}
-
-        {snapshot.team.length > 0 && (
-          <Section title="Team">
-            <ul className="space-y-1 text-sm">
-              {snapshot.team.map((person) => (
-                <li key={`${person.name}-${person.role}`} className="flex justify-between gap-3">
-                  <span>{person.name}</span>
-                  <span className="text-muted-foreground">{person.role}</span>
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
-
-        {snapshot.files.length > 0 && (
-          <Section title="Files">
-            <ul className="space-y-1 text-sm">
-              {snapshot.files.map((file) => (
-                <li key={file.id || file.name}>
-                  {/^https:\/\//i.test(file.url) ? (
-                    <a href={file.url} className="underline underline-offset-2" target="_blank" rel="noreferrer">
-                      {file.name}
-                    </a>
-                  ) : (
-                    <span>{file.name}</span>
-                  )}
-                  {file.kind && <span className="text-muted-foreground"> · {file.kind}</span>}
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
-
-        {snapshot.payments.length > 0 && (
-          <Section title="Payments · only you can see these">
-            <ul className="space-y-1 text-sm text-muted-foreground">
-              {snapshot.payments.map((payment) => (
-                <li key={`${payment.label}-${payment.paid_at}`}>
-                  {payment.label} · {payment.status} · ${(payment.amount_cents / 100).toFixed(2)}
-                </li>
-              ))}
-            </ul>
-          </Section>
-        )}
-      </div>
-    </article>
   );
 }
 
@@ -383,15 +286,6 @@ function StatusCard({
       </h2>
       <p className="mt-2 max-w-xl text-sm text-muted-foreground">{body}</p>
       {action && <div className="mt-4">{action}</div>}
-    </section>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section>
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{title}</h3>
-      <div className="mt-2">{children}</div>
     </section>
   );
 }

@@ -189,18 +189,30 @@ function clockOk(json: HandoffClaims) {
  * Checks the Distribute token. A bad signature, wrong issuer, or expired
  * clock all look the same to the caller: the link is no longer usable.
  */
-export async function verifyHandoff(secret: string, token: string): Promise<HandoffClaims | null> {
-  if (!secret) return null;
-  if (!token) return null;
+async function claimsFromToken(secret: string, token: string): Promise<HandoffClaims | null> {
   const parts = tokenParts(token);
   if (!parts) return null;
   const expected = await hmac(secret, `${parts.header}.${parts.payload}`);
   if (!signaturesMatch(expected, parts.signature)) return null;
-  const json = readClaims(parts.payload);
+  return readClaims(parts.payload);
+}
+
+function claimsAccepted(json: HandoffClaims) {
+  if (!issuerOk(json)) return false;
+  if (!identityPresent(json)) return false;
+  return clockOk(json);
+}
+
+/**
+ * Checks the Distribute token. A bad signature, wrong issuer, or expired
+ * clock all look the same to the caller: the link is no longer usable.
+ */
+export async function verifyHandoff(secret: string, token: string): Promise<HandoffClaims | null> {
+  if (!secret) return null;
+  if (!token) return null;
+  const json = await claimsFromToken(secret, token);
   if (!json) return null;
-  if (!issuerOk(json)) return null;
-  if (!identityPresent(json)) return null;
-  if (!clockOk(json)) return null;
+  if (!claimsAccepted(json)) return null;
   return json;
 }
 

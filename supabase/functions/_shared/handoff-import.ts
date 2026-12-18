@@ -50,22 +50,17 @@ function goalStatus(status: string) {
   return "pending";
 }
 
-async function upsertLink(admin: ServiceClient, userId: string, snapshot: NormalizedHandoff) {
-  const profile = snapshot.profile;
-  const [{ data: mine, error: mineError }, { data: theirs, error: theirsError }] = await Promise.all([
-    admin.from("rhozeland_account_links").select("id, user_id, rhozeland_user_id").eq("user_id", userId).maybeSingle(),
-    admin.from("rhozeland_account_links").select("id, user_id, rhozeland_user_id").eq("rhozeland_user_id", profile.user_id).maybeSingle(),
-  ]);
-  if (mineError) throw mineError;
-  if (theirsError) throw theirsError;
-  if (mine && mine.rhozeland_user_id !== profile.user_id) {
-    return { error: jsonResponse({ error: "already_linked" }, 409) };
-  }
-  if (theirs && theirs.user_id !== userId) {
-    return { error: jsonResponse({ error: "account_taken" }, 409) };
-  }
+type LinkRow = { id: string; user_id: string; rhozeland_user_id: string };
 
-  const record = {
+function linkConflict(mine: LinkRow | null, theirs: LinkRow | null, userId: string, rhozelandUserId: string) {
+  if (mine && mine.rhozeland_user_id !== rhozelandUserId) return "already_linked";
+  if (theirs && theirs.user_id !== userId) return "account_taken";
+  return null;
+}
+
+function linkRecord(userId: string, snapshot: NormalizedHandoff) {
+  const profile = snapshot.profile;
+  return {
     user_id: userId,
     rhozeland_user_id: profile.user_id,
     email: profile.email,
@@ -80,48 +75,75 @@ async function upsertLink(admin: ServiceClient, userId: string, snapshot: Normal
     profile,
     last_synced_at: new Date().toISOString(),
   };
+}
 
-  const { data: link, error } = mine
-    ? await admin.from("rhozeland_account_links").update(record).eq("id", mine.id).select("id").single()
-    : await admin.from("rhozeland_account_links").insert(record).select("id").single();
-  if (error) throw error;
-
-  // Replace the copied ledger so a later Distribute shows the latest balance story.
-  await admin.from("rhozeland_points_ledger").delete().eq("link_id", link.id);
-  if (snapshot.rewards.ledger.length) {
-    const { error: ledgerError } = await admin.from("rhozeland_points_ledger").insert(
-      snapshot.rewards.ledger.map((entry) => ({
-        user_id: userId,
-        link_id: link.id,
-        source_ref: entry.id,
-        amount: entry.amount,
-        balance_after: entry.balance_after,
-        reason: entry.reason,
-        occurred_at: entry.occurred_at,
-      })),
-    );
-    if (ledgerError) throw ledgerError;
+async function writeLink(admin: ServiceClient, mine: LinkRow | null, record: ReturnType<typeof linkRecord>) {
+  if (mine) {
+    return admin.from("rhozeland_account_links").update(record).eq("id", mine.id).select("id").single();
   }
+  return admin.from("rhozeland_account_links").insert(record).select("id").single();
+}
 
-  // Fill blank RhozeOS profile fields only. Never overwrite a name the person already set.
-  const { data: appProfile } = await admin
+async function replaceLedger(admin: ServiceClient, userId: string, linkId: string, snapshot: NormalizedHandoff) {
+  await admin.from("rhozeland_points_ledger").delete().eq("link_id", linkId);
+  if (!snapshot.rewards.ledger.length) return;
+  const { error } = await admin.from("rhozeland_points_ledger").insert(
+    snapshot.rewards.ledger.map((entry) => ({
+      user_id: userId,
+      link_id: linkId,
+      source_ref: entry.id,
+      amount: entry.amount,
+      balance_after: entry.balance_after,
+      reason: entry.reason,
+      occurred_at: entry.occurred_at,
+    })),
+  );
+  if (error) throw error;
+}
+
+function assignBlank(patch: Record<string, string>, key: string, current: string | null, incoming: string | null) {
+  if (current) return;
+  if (!incoming) return;
+  patch[key] = incoming;
+}
+
+function blankPatch(current: Record<string, string | null>, incoming: NormalizedHandoff["profile"]) {
+  const patch: Record<string, string> = {};
+  assignBlank(patch, "display_name", current.display_name, incoming.display_name);
+  assignBlank(patch, "avatar_url", current.avatar_url, incoming.avatar_url);
+  assignBlank(patch, "bio", current.bio, incoming.bio);
+  assignBlank(patch, "headline", current.headline, incoming.headline);
+  assignBlank(patch, "location", current.location, incoming.location);
+  assignBlank(patch, "username", current.username, incoming.username);
+  return patch;
+}
+
+async function fillBlankProfile(admin: ServiceClient, userId: string, profile: NormalizedHandoff["profile"]) {
+  const { data } = await admin
     .from("profiles")
     .select("display_name, avatar_url, bio, headline, location, username")
     .eq("user_id", userId)
     .maybeSingle();
-  if (appProfile) {
-    const patch: Record<string, string> = {};
-    if (!appProfile.display_name && profile.display_name) patch.display_name = profile.display_name;
-    if (!appProfile.avatar_url && profile.avatar_url) patch.avatar_url = profile.avatar_url;
-    if (!appProfile.bio && profile.bio) patch.bio = profile.bio;
-    if (!appProfile.headline && profile.headline) patch.headline = profile.headline;
-    if (!appProfile.location && profile.location) patch.location = profile.location;
-    if (!appProfile.username && profile.username) patch.username = profile.username;
-    if (Object.keys(patch).length) {
-      await admin.from("profiles").update(patch).eq("user_id", userId);
-    }
-  }
+  if (!data) return;
+  const patch = blankPatch(data, profile);
+  if (!Object.keys(patch).length) return;
+  await admin.from("profiles").update(patch).eq("user_id", userId);
+}
 
+async function upsertLink(admin: ServiceClient, userId: string, snapshot: NormalizedHandoff) {
+  const profile = snapshot.profile;
+  const [{ data: mine, error: mineError }, { data: theirs, error: theirsError }] = await Promise.all([
+    admin.from("rhozeland_account_links").select("id, user_id, rhozeland_user_id").eq("user_id", userId).maybeSingle(),
+    admin.from("rhozeland_account_links").select("id, user_id, rhozeland_user_id").eq("rhozeland_user_id", profile.user_id).maybeSingle(),
+  ]);
+  if (mineError) throw mineError;
+  if (theirsError) throw theirsError;
+  const problem = linkConflict(mine, theirs, userId, profile.user_id);
+  if (problem) return { error: jsonResponse({ error: problem }, 409) };
+  const { data: link, error } = await writeLink(admin, mine, linkRecord(userId, snapshot));
+  if (error) throw error;
+  await replaceLedger(admin, userId, link.id, snapshot);
+  await fillBlankProfile(admin, userId, profile);
   return { linkId: link.id as string };
 }
 
@@ -261,6 +283,12 @@ async function finishSaved(admin: ServiceClient, user: AuthUser, handoffId: stri
   return jsonResponse({ import_id: row.id, project_id: projectId });
 }
 
+function stillClaiming(existing: ImportRow | null) {
+  if (!existing) return false;
+  if (existing.snapshot) return false;
+  return claimIsFresh(existing);
+}
+
 function claimIsFresh(row: ImportRow) {
   const age = Date.now() - Date.parse(row.updated_at);
   if (!Number.isFinite(age)) return false;
@@ -328,20 +356,40 @@ async function openToken(req: Request, user: AuthUser) {
  * Verify the token, pull the snapshot once, and attach it to the signed-in person.
  * A second call with the same token returns the import we already saved.
  */
+function ownedElsewhere(existing: ImportRow | null, userId: string) {
+  if (!existing) return false;
+  return existing.user_id !== userId;
+}
+
+async function alreadyImported(admin: ServiceClient, user: AuthUser, handoffId: string, existing: ImportRow | null) {
+  if (!existing?.snapshot) return null;
+  return finishSaved(admin, user, handoffId, existing);
+}
+
+async function resumeReadyClaim(admin: ServiceClient, user: AuthUser, claims: HandoffClaims, claim: { id: string; ready?: boolean }) {
+  if (!claim.ready) return null;
+  const saved = await loadImport(admin, claims.handoff_id);
+  if (!saved?.snapshot) return null;
+  return finishSaved(admin, user, claims.handoff_id, saved);
+}
+
+/**
+ * Verify the token, pull the snapshot once, and attach it to the signed-in person.
+ * A second call with the same token returns the import we already saved.
+ */
 export async function receiveHandoff(req: Request, user: AuthUser) {
   const opened = await openToken(req, user);
   if ("response" in opened) return opened.response;
   const admin = serviceClient();
   const existing = await loadImport(admin, opened.claims.handoff_id);
-  if (existing && existing.user_id !== user.id) return jsonResponse({ error: "account_taken" }, 409);
-  if (existing?.snapshot) return finishSaved(admin, user, opened.claims.handoff_id, existing);
-  if (existing && claimIsFresh(existing)) return jsonResponse({ error: "import_in_progress" }, 409);
+  if (ownedElsewhere(existing, user.id)) return jsonResponse({ error: "account_taken" }, 409);
+  const saved = await alreadyImported(admin, user, opened.claims.handoff_id, existing);
+  if (saved) return saved;
+  if (stillClaiming(existing)) return jsonResponse({ error: "import_in_progress" }, 409);
   const claim = existing ?? await insertClaim(admin, user, opened.claims);
   if ("response" in claim) return claim.response;
-  if ("ready" in claim && claim.ready) {
-    const saved = await loadImport(admin, opened.claims.handoff_id);
-    if (saved?.snapshot) return finishSaved(admin, user, opened.claims.handoff_id, saved);
-  }
+  const resumed = await resumeReadyClaim(admin, user, opened.claims, claim);
+  if (resumed) return resumed;
   const exported = await callExport(opened.token);
   if ("response" in exported) {
     await markFailed(admin, claim.id);
