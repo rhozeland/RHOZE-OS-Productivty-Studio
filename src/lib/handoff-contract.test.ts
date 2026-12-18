@@ -27,19 +27,19 @@ const claims = (overrides: Partial<HandoffClaims> = {}): HandoffClaims => ({
 
 describe("Distribute token", () => {
   it("accepts a token this side signed the same way rhozeland.com does", async () => {
-    const token = await signHandoff(SECRET, claims());
-    const verified = await verifyHandoff(SECRET, token);
+    const token = await signHandoff({ secret: SECRET, claims: claims() });
+    const verified = await verifyHandoff({ secret: SECRET, token });
     expect(verified?.email).toBe("amina@example.com");
     expect(verified?.aud).toBe("rhozeos");
   });
 
   it("rejects a tampered or expired token", async () => {
-    const token = await signHandoff(SECRET, claims());
+    const token = await signHandoff({ secret: SECRET, claims: claims() });
     const [header, payload, signature] = token.split(".");
-    expect(await verifyHandoff(SECRET, `${header}.${payload}.${signature}x`)).toBeNull();
-    expect(await verifyHandoff("other-secret", token)).toBeNull();
-    const expired = await signHandoff(SECRET, claims({ exp: Math.floor(Date.now() / 1000) - 10 }));
-    expect(await verifyHandoff(SECRET, expired)).toBeNull();
+    expect(await verifyHandoff({ secret: SECRET, token: `${header}.${payload}.${signature}x` })).toBeNull();
+    expect(await verifyHandoff({ secret: "other-secret", token })).toBeNull();
+    const expired = await signHandoff({ secret: SECRET, claims: claims({ exp: Math.floor(Date.now() / 1000) - 10 }) });
+    expect(await verifyHandoff({ secret: SECRET, token: expired })).toBeNull();
   });
 });
 

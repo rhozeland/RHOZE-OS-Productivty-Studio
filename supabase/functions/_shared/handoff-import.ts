@@ -52,7 +52,8 @@ function goalStatus(status: string) {
 
 type LinkRow = { id: string; user_id: string; rhozeland_user_id: string };
 
-function linkConflict(mine: LinkRow | null, theirs: LinkRow | null, userId: string, rhozelandUserId: string) {
+function linkConflict(input: { mine: LinkRow | null; theirs: LinkRow | null; userId: string; rhozelandUserId: string }) {
+  const { mine, theirs, userId, rhozelandUserId } = input;
   if (mine && mine.rhozeland_user_id !== rhozelandUserId) return "already_linked";
   if (theirs && theirs.user_id !== userId) return "account_taken";
   return null;
@@ -84,7 +85,8 @@ async function writeLink(admin: ServiceClient, mine: LinkRow | null, record: Ret
   return admin.from("rhozeland_account_links").insert(record).select("id").single();
 }
 
-async function replaceLedger(admin: ServiceClient, userId: string, linkId: string, snapshot: NormalizedHandoff) {
+async function replaceLedger(input: { admin: ServiceClient; userId: string; linkId: string; snapshot: NormalizedHandoff }) {
+  const { admin, userId, linkId, snapshot } = input;
   await admin.from("rhozeland_points_ledger").delete().eq("link_id", linkId);
   if (!snapshot.rewards.ledger.length) return;
   const { error } = await admin.from("rhozeland_points_ledger").insert(
@@ -101,20 +103,20 @@ async function replaceLedger(admin: ServiceClient, userId: string, linkId: strin
   if (error) throw error;
 }
 
-function assignBlank(patch: Record<string, string>, key: string, current: string | null, incoming: string | null) {
-  if (current) return;
-  if (!incoming) return;
-  patch[key] = incoming;
+function assignBlank(input: { patch: Record<string, string>; key: string; current: string | null; incoming: string | null }) {
+  if (input.current) return;
+  if (!input.incoming) return;
+  input.patch[input.key] = input.incoming;
 }
 
 function blankPatch(current: Record<string, string | null>, incoming: NormalizedHandoff["profile"]) {
   const patch: Record<string, string> = {};
-  assignBlank(patch, "display_name", current.display_name, incoming.display_name);
-  assignBlank(patch, "avatar_url", current.avatar_url, incoming.avatar_url);
-  assignBlank(patch, "bio", current.bio, incoming.bio);
-  assignBlank(patch, "headline", current.headline, incoming.headline);
-  assignBlank(patch, "location", current.location, incoming.location);
-  assignBlank(patch, "username", current.username, incoming.username);
+  assignBlank({ patch, key: "display_name", current: current.display_name, incoming: incoming.display_name });
+  assignBlank({ patch, key: "avatar_url", current: current.avatar_url, incoming: incoming.avatar_url });
+  assignBlank({ patch, key: "bio", current: current.bio, incoming: incoming.bio });
+  assignBlank({ patch, key: "headline", current: current.headline, incoming: incoming.headline });
+  assignBlank({ patch, key: "location", current: current.location, incoming: incoming.location });
+  assignBlank({ patch, key: "username", current: current.username, incoming: incoming.username });
   return patch;
 }
 
@@ -138,11 +140,11 @@ async function upsertLink(admin: ServiceClient, userId: string, snapshot: Normal
   ]);
   if (mineError) throw mineError;
   if (theirsError) throw theirsError;
-  const problem = linkConflict(mine, theirs, userId, profile.user_id);
+  const problem = linkConflict({ mine, theirs, userId, rhozelandUserId: profile.user_id });
   if (problem) return { error: jsonResponse({ error: problem }, 409) };
   const { data: link, error } = await writeLink(admin, mine, linkRecord(userId, snapshot));
   if (error) throw error;
-  await replaceLedger(admin, userId, link.id, snapshot);
+  await replaceLedger({ admin, userId, linkId: link.id, snapshot });
   await fillBlankProfile(admin, userId, profile);
   return { linkId: link.id as string };
 }
@@ -272,7 +274,8 @@ async function callExport(token: string) {
   }
 }
 
-function jobFor(admin: ServiceClient, userId: string, handoffId: string, row: ImportRow): DraftJob {
+function jobFor(input: { admin: ServiceClient; userId: string; handoffId: string; row: ImportRow }): DraftJob {
+  const { admin, userId, handoffId, row } = input;
   return {
     admin,
     userId,
@@ -282,8 +285,9 @@ function jobFor(admin: ServiceClient, userId: string, handoffId: string, row: Im
   };
 }
 
-async function finishSaved(admin: ServiceClient, user: AuthUser, handoffId: string, row: ImportRow) {
-  const projectId = await materializeProject(jobFor(admin, user.id, handoffId, row));
+async function finishSaved(input: { admin: ServiceClient; user: AuthUser; handoffId: string; row: ImportRow }) {
+  const { admin, user, handoffId, row } = input;
+  const projectId = await materializeProject(jobFor({ admin, userId: user.id, handoffId, row }));
   const patch: { project_id: string; updated_at: string; status?: string } = {
     project_id: projectId,
     updated_at: new Date().toISOString(),
@@ -314,13 +318,14 @@ async function markFailed(admin: ServiceClient, id: string) {
   }).eq("id", id);
 }
 
-async function storeExport(
-  admin: ServiceClient,
-  user: AuthUser,
-  claims: HandoffClaims,
-  claimId: string,
-  exported: { snapshot: unknown; handoffId: string },
-) {
+async function storeExport(input: {
+  admin: ServiceClient;
+  user: AuthUser;
+  claims: HandoffClaims;
+  claimId: string;
+  exported: { snapshot: unknown; handoffId: string };
+}) {
+  const { admin, user, claims, claimId, exported } = input;
   if (exported.handoffId !== claims.handoff_id) return jsonResponse({ error: "validation" }, 400);
   const normalized = normalizeSnapshot(exported.snapshot, claims);
   if (!normalized.ok) {
@@ -356,7 +361,7 @@ async function openToken(req: Request, user: AuthUser) {
   const token = String(payload?.token ?? "").trim();
   const secret = Deno.env.get("RHOZEOS_HANDOFF_SECRET")?.trim() ?? "";
   if (!secret) return { response: jsonResponse({ error: "handoff_not_configured" }, 500) };
-  const claims = await verifyHandoff(secret, token);
+  const claims = await verifyHandoff({ secret, token });
   if (!claims) return { response: jsonResponse({ error: "token_expired" }, 401) };
   if (claims.email.trim().toLowerCase() !== user.email) {
     return { response: jsonResponse({ error: "email_mismatch", masked_email: maskEmail(claims.email) }, 403) };
@@ -373,16 +378,18 @@ function ownedElsewhere(existing: ImportRow | null, userId: string) {
   return existing.user_id !== userId;
 }
 
-async function alreadyImported(admin: ServiceClient, user: AuthUser, handoffId: string, existing: ImportRow | null) {
+async function alreadyImported(input: { admin: ServiceClient; user: AuthUser; handoffId: string; existing: ImportRow | null }) {
+  const { admin, user, handoffId, existing } = input;
   if (!existing?.snapshot) return null;
-  return finishSaved(admin, user, handoffId, existing);
+  return finishSaved({ admin, user, handoffId, row: existing });
 }
 
-async function resumeReadyClaim(admin: ServiceClient, user: AuthUser, claims: HandoffClaims, claim: { id: string; ready?: boolean }) {
+async function resumeReadyClaim(input: { admin: ServiceClient; user: AuthUser; claims: HandoffClaims; claim: { id: string; ready?: boolean } }) {
+  const { admin, user, claims, claim } = input;
   if (!claim.ready) return null;
   const saved = await loadImport(admin, claims.handoff_id);
   if (!saved?.snapshot) return null;
-  return finishSaved(admin, user, claims.handoff_id, saved);
+  return finishSaved({ admin, user, handoffId: claims.handoff_id, row: saved });
 }
 
 /**
@@ -395,19 +402,19 @@ export async function receiveHandoff(req: Request, user: AuthUser) {
   const admin = serviceClient();
   const existing = await loadImport(admin, opened.claims.handoff_id);
   if (ownedElsewhere(existing, user.id)) return jsonResponse({ error: "account_taken" }, 409);
-  const saved = await alreadyImported(admin, user, opened.claims.handoff_id, existing);
+  const saved = await alreadyImported({ admin, user, handoffId: opened.claims.handoff_id, existing });
   if (saved) return saved;
   if (stillClaiming(existing)) return jsonResponse({ error: "import_in_progress" }, 409);
   const claim = existing ?? await insertClaim(admin, user, opened.claims);
   if ("response" in claim) return claim.response;
-  const resumed = await resumeReadyClaim(admin, user, opened.claims, claim);
+  const resumed = await resumeReadyClaim({ admin, user, claims: opened.claims, claim });
   if (resumed) return resumed;
   const exported = await callExport(opened.token);
   if ("response" in exported) {
     await markFailed(admin, claim.id);
     return exported.response;
   }
-  return storeExport(admin, user, opened.claims, claim.id, exported);
+  return storeExport({ admin, user, claims: opened.claims, claimId: claim.id, exported });
 }
 
 type ImportRow = {

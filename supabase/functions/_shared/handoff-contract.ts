@@ -134,7 +134,8 @@ async function hmac(input: { secret: string; data: string }) {
 }
 
 /** Test helper. Production signing stays on rhozeland.com. */
-export async function signHandoff(secret: string, claims: HandoffClaims) {
+export async function signHandoff(input: { secret: string; claims: HandoffClaims }) {
+  const { secret, claims } = input;
   const body = `${b64urlJson({ alg: "HS256", typ: "JWT" })}.${b64urlJson(claims)}`;
   return `${body}.${await hmac({ secret, data: body })}`;
 }
@@ -213,10 +214,10 @@ function claimsAccepted(json: HandoffClaims) {
  * Checks the Distribute token. A bad signature, wrong issuer, or expired
  * clock all look the same to the caller: the link is no longer usable.
  */
-export async function verifyHandoff(secret: string, token: string): Promise<HandoffClaims | null> {
-  if (!secret) return null;
-  if (!token) return null;
-  const json = await claimsFromToken({ secret, token });
+export async function verifyHandoff(input: { secret: string; token: string }): Promise<HandoffClaims | null> {
+  if (!input.secret) return null;
+  if (!input.token) return null;
+  const json = await claimsFromToken(input);
   if (!json) return null;
   if (!claimsAccepted(json)) return null;
   return json;
