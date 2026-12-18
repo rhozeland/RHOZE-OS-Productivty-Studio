@@ -8,12 +8,12 @@ import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium ring-offset-background transition-[color,background-color,border-color,box-shadow,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "rhoze-liquid-btn inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium ring-offset-background transition-[color,background-color,border-color,box-shadow,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default: "rhoze-glass-interactive bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_10px_24px_-16px_rgba(35,31,32,0.55)]",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm",
+        destructive: "rhoze-liquid-ink bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm",
         outline: "border border-white/75 bg-white/45 text-[#231F20] shadow-[0_10px_24px_-18px_rgba(35,31,32,0.35)] backdrop-blur-xl hover:bg-white/70",
         secondary: "border border-white/60 bg-white/40 text-secondary-foreground shadow-[0_10px_24px_-18px_rgba(35,31,32,0.28)] backdrop-blur-xl hover:bg-white/65",
         ghost: "hover:bg-white/50",
