@@ -29,5 +29,14 @@ describe("AppSidebar", () => {
       </QueryClientProvider>,
     );
     expect(screen.getByText("3d")).toBeInTheDocument();
+    const labels = ["Home", "Discover", "Directory", "Workspace", "Feed"];
+    const links = screen.getAllByRole("link").map((link) => link.textContent?.trim());
+    const indexes = labels.map((label) => links.indexOf(label));
+    expect(indexes.every((index) => index >= 0)).toBe(true);
+    for (let i = 1; i < indexes.length; i += 1) {
+      expect(indexes[i]).toBeGreaterThan(indexes[i - 1]);
+    }
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Home" }).className).toContain("bg-[#FAE704]");
   });
 });

@@ -18,7 +18,7 @@ import NotificationsBell from "@/components/NotificationsBell";
 // FlowLauncher (floating FAB) retired — Flow is now reachable via the Hub view toggle + HubFlowWidget.
 // DockBar retired in v7 (post phase-2) — navigation happens via the left side nav + global ⌘K search.
 // v10.4: top-bar Inbox restored as a slide-out drawer sibling to NotificationBell (with unread ticker).
-import { Workflow, Search, Building2, ShoppingBag, User, FolderKanban, Calendar, Settings as SettingsIcon, LogOut, Coins, ChevronDown, Sun, Moon } from "lucide-react";
+import { Workflow, Search, Building2, ShoppingBag, User, FolderKanban, Calendar, Settings as SettingsIcon, LogOut, Coins, ChevronDown, Sun, Moon, Rss } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -59,11 +59,13 @@ import { CelebrationProvider } from "@/components/hud/CelebrationProvider";
 // then Projects/Messages, then Events/Spaces (still searchable but
 // demoted — they're how you support a creator, not destinations).
 const PAGES: { name: string; path: string; icon: any; keywords?: string[] }[] = [
-  { name: "Discover", path: "/discover", icon: Search, keywords: ["home", "feed", "stream", "explore"] },
-  { name: "Creators", path: "/discover", icon: User, keywords: ["artists", "people", "profiles"] },
+  { name: "Home", path: "/home", icon: Search, keywords: ["start", "toronto"] },
+  { name: "Discover", path: "/pitch", icon: Search, keywords: ["pitch", "flow mode", "swipe", "back", "pledge", "explore"] },
+  { name: "Directory", path: "/directory", icon: User, keywords: ["artists", "people", "profiles", "brands", "creators"] },
+  { name: "Creators", path: "/directory", icon: User, keywords: ["artists", "people", "profiles"] },
   { name: "Offerings", path: "/marketplace", icon: ShoppingBag, keywords: ["marketplace", "services", "shop", "listings"] },
-  { name: "Projects", path: "/projects", icon: FolderKanban, keywords: ["work", "collabs"] },
-  { name: "Pitch", path: "/pitch", icon: FolderKanban, keywords: ["pitch", "flow mode", "back", "pledge"] },
+  { name: "Workspace", path: "/workspace", icon: FolderKanban, keywords: ["projects", "work", "collabs"] },
+  { name: "Feed", path: "/feed", icon: Rss, keywords: ["flow", "posts", "swipe"] },
   { name: "Backer desk", path: "/backer", icon: Coins, keywords: ["back", "coingecko", "devnet", "sol"] },
   { name: "Messages", path: "/messages", icon: User, keywords: ["dms", "inbox", "conversations", "chat"] },
   { name: "Subscriptions", path: "/subscriptions", icon: Coins, keywords: ["subscribe", "tiers", "creators", "back"] },
