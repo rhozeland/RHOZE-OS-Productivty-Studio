@@ -26,6 +26,7 @@ import {
   Ticket as TicketIcon, Trophy,
 } from "lucide-react";
 import RewardsExplainerV2 from "@/components/credits/RewardsExplainerV2";
+import CreatorsPassTracks from "@/components/credits/CreatorsPassTracks";
 import VerifiedIPHub from "@/components/credits/VerifiedIPHub";
 import BuyRhozeSection from "@/components/credits/BuyRhozeSection";
 import MyPassRedesign from "@/components/credits/MyPassRedesign";
@@ -56,6 +57,7 @@ const CreditShopPage = () => {
           <h1 className="font-display text-3xl font-bold text-foreground">Creator Pass</h1>
           <p className="text-muted-foreground">Tiers unlock by holding $RHOZE or showing up — no subscriptions.</p>
         </div>
+        <CreatorsPassTracks />
         <TierMatrix />
         <div className="text-center">
           <Link to="/auth"><Button>Sign in to start earning</Button></Link>
@@ -133,6 +135,7 @@ const AuthenticatedCreditShopPage = ({ user }: { user: NonNullable<ReturnType<ty
 
         {/* ═══════ My Pass — v11 redesign (sections 1-7 below blue card) ═══════ */}
         <TabsContent value="pass" className="mt-4 space-y-6">
+          <CreatorsPassTracks />
           <CreatorPassCard hideBalanceClaim />
           <MyPassRedesign
             currentTier={currentTier as any}
