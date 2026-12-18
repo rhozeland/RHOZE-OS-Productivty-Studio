@@ -5,12 +5,9 @@ import {
   LogIn,
   UserPlus,
   Plus,
-  Home,
   Flame,
-  Gem,
   ShieldCheck,
-  FolderKanban,
-  Presentation,
+  type LucideIcon,
 } from "lucide-react";
 
 import { motion } from "framer-motion";
@@ -20,6 +17,7 @@ import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useCreatorXP } from "@/hooks/useCreatorXP";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveNavLink } from "@/hooks/useNavLink";
+import { PRIMARY_NAV, isPrimaryNavActive, type PrimaryNavId } from "@/config/primary-nav";
 import {
   Sidebar,
   SidebarContent,
@@ -58,23 +56,21 @@ const useInboxUnread = () => {
 
 
 type NavSpec = {
-  icon: typeof Home;
+  id?: PrimaryNavId;
+  icon: LucideIcon;
   label: string;
   description: string;
   path: string;
   badgeKey?: string;
 };
 
-// v12: project-first. Sidebar collapsed to Home · Connect · Projects · Pass.
-// Discover and Charts folded into Home. Profile via avatar.
-// Home, Pitch, Directory, Projects. Flow Mode is the Pitch tab, not its own item.
-// Boards open from a project workspace, not this list.
-const PRIMARY_NAV: NavSpec[] = [
-  { icon: Home, label: "Home", description: "", path: "/home" },
-  { icon: Presentation, label: "Pitch", description: "", path: "/pitch" },
-  { icon: Gem, label: "Directory", description: "", path: "/directory" },
-  { icon: FolderKanban, label: "Projects", description: "", path: "/projects" },
-];
+// Home, Discover, Directory, Workspace, Feed.
+// Discover is Pitch in Flow Mode. Workspace is the project list.
+// Boards still open from a project, not this list.
+const PRIMARY_ITEMS: NavSpec[] = PRIMARY_NAV.map((item) => ({
+  ...item,
+  description: "",
+}));
 
 
 const AppSidebar = () => {
@@ -85,7 +81,7 @@ const AppSidebar = () => {
   const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
   const { data: xp } = useCreatorXP();
-  const navItems = PRIMARY_NAV;
+  const navItems = PRIMARY_ITEMS;
 
   const { data: inboxUnread = 0 } = useInboxUnread();
   const badgeCounts: Record<string, number> = {
@@ -101,10 +97,12 @@ const AppSidebar = () => {
     : [];
 
   const renderNavItem = (item: NavSpec) => {
-    const { to, isActive: active, ariaCurrent } = resolveNavLink(
-      { path: item.path },
-      location.pathname,
-    );
+    const resolved = resolveNavLink({ path: item.path }, location.pathname);
+    const active = item.id
+      ? isPrimaryNavActive(item.id, location.pathname, location.search)
+      : resolved.isActive;
+    const to = item.path;
+    const ariaCurrent = active ? "page" as const : undefined;
     const badge = item.badgeKey ? badgeCounts[item.badgeKey] ?? 0 : 0;
 
     return (
@@ -122,15 +120,15 @@ const AppSidebar = () => {
             className={cn(
               "flex items-start gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-250",
               active
-                ? "sidebar-active-gradient text-foreground shadow-sm"
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                ? "!bg-[#FAE704] !text-[#231F20] shadow-sm hover:!bg-[#FAE704] hover:!text-[#231F20]"
+                : "text-muted-foreground hover:bg-white/70 hover:text-[#231F20]",
               collapsed && "justify-center px-2 py-2.5 items-center",
             )}
           >
             <item.icon
               className={cn(
                 "h-[18px] w-[18px] shrink-0 transition-colors duration-250 mt-0.5",
-                active ? "text-primary" : "",
+                active ? "!text-[#231F20]" : "",
                 collapsed && "mt-0",
               )}
             />

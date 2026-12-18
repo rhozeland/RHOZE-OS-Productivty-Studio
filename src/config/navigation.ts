@@ -15,6 +15,7 @@ import {
   Coins,
   Compass,
   Presentation,
+  Rss,
   type LucideIcon,
 } from "lucide-react";
 
@@ -53,9 +54,12 @@ export const NAV_ITEMS: NavItem[] = [
   // (incl. group DMs that absorbed Circles).
   { id: "messages", label: "Conversations", icon: MessageSquare, path: "/messages" },
   // Projects bare-root redirects into Conversations → Projects tab.
+  // The sidebar calls that same inbox Workspace and links through /workspace.
   { id: "projects", label: "Projects", icon: FolderKanban, path: "/projects" },
-  // Pitch opens Flow Mode. The grid of pitches is a toggle on that same page.
+  { id: "workspace", label: "Workspace", icon: FolderKanban, path: "/workspace" },
+  // Pitch opens Flow Mode. The sidebar labels this Discover.
   { id: "pitch", label: "Pitch", icon: Presentation, path: "/pitch" },
+  { id: "feed", label: "Feed", icon: Rss, path: "/feed" },
   { id: "backer", label: "Directory", icon: Coins, path: "/directory", matchPaths: ["/backer"] },
   { id: "profile", label: "Profile", icon: User, path: "/profile" },
   // Legacy / utility entries
