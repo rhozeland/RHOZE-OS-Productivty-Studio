@@ -23,7 +23,7 @@ import {
   Coins, Sparkles, Wallet, ShoppingBag, Download, Music, Shield,
   Award, Palette, Camera, Video, PenTool, ArrowRight,
   Activity as ActivityIcon, Briefcase, TrendingUp, ArrowUpRight, ArrowDownRight,
-  Ticket as TicketIcon,
+  Ticket as TicketIcon, Trophy,
 } from "lucide-react";
 import RewardsExplainerV2 from "@/components/credits/RewardsExplainerV2";
 import VerifiedIPHub from "@/components/credits/VerifiedIPHub";
@@ -39,6 +39,7 @@ import CoinPortfolio from "@/components/creators/CoinPortfolio";
 import TicketsTab from "@/components/credits/TicketsTab";
 import TicketCollection from "@/components/credits/TicketCollection";
 import CreatorEarningsTab from "@/components/credits/CreatorEarningsTab";
+import CreatorPassLeaderboard from "@/components/credits/CreatorPassLeaderboard";
 
 import { cn } from "@/lib/utils";
 
@@ -124,8 +125,9 @@ const AuthenticatedCreditShopPage = ({ user }: { user: NonNullable<ReturnType<ty
 
       <Tabs value={activeTab} onValueChange={setTab}>
         <TabsList className="flex-wrap h-auto">
-          <TabsTrigger value="pass" className="gap-1.5"><Award className="h-3.5 w-3.5" /> My Pass</TabsTrigger>
-          <TabsTrigger value="topup" className="gap-1.5"><Wallet className="h-3.5 w-3.5" /> Top up</TabsTrigger>
+          <TabsTrigger value="pass" className="gap-1.5 text-foreground data-[state=active]:bg-[#FAE704] data-[state=active]:text-[#231F20] data-[state=active]:font-semibold data-[state=active]:shadow-none"><Award className="h-3.5 w-3.5" /> My Pass</TabsTrigger>
+          <TabsTrigger value="topup" className="gap-1.5 text-foreground data-[state=active]:bg-[#FAE704] data-[state=active]:text-[#231F20] data-[state=active]:font-semibold data-[state=active]:shadow-none"><Wallet className="h-3.5 w-3.5" /> Top up</TabsTrigger>
+          <TabsTrigger value="leaderboard" className="gap-1.5 text-foreground data-[state=active]:bg-[#FAE704] data-[state=active]:text-[#231F20] data-[state=active]:font-semibold data-[state=active]:shadow-none"><Trophy className="h-3.5 w-3.5" /> Leaderboard</TabsTrigger>
         </TabsList>
 
 
@@ -157,6 +159,11 @@ const AuthenticatedCreditShopPage = ({ user }: { user: NonNullable<ReturnType<ty
             </p>
           </div>
           <BuyRhozeSection />
+        </TabsContent>
+
+        {/* ═══════ Leaderboard — same board as rhozeland.com ═══════ */}
+        <TabsContent value="leaderboard" className="mt-4">
+          <CreatorPassLeaderboard userId={user.id} />
         </TabsContent>
 
         {/* ═══════ How it works ═══════ */}
