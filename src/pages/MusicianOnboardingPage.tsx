@@ -225,6 +225,7 @@ const MusicianOnboardingPage = () => {
         if (v) patch[s.col] = v;
       }
       await supabase.from("profiles").update(patch as any).eq("user_id", user.id);
+      await supabase.from("profiles").update({ account_type: "creator" } as any).eq("user_id", user.id);
     } catch (err) {
       console.error("Onboarding save failed", err);
     }

@@ -188,6 +188,10 @@ const WelcomeModal = () => {
         .update({ primary_role: role } as any)
         .eq("user_id", user.id);
       if (error) throw error;
+      await supabase
+        .from("profiles")
+        .update({ account_type: role === "investor" ? "investor" : "creator" } as any)
+        .eq("user_id", user.id);
       setNeedsRole(false);
       // Advance: username step if still needed, else welcome.
       setStep(needsUsername ? -1 : 0);

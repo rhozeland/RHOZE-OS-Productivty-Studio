@@ -18,9 +18,10 @@ const RoleSelectPage = () => {
     if (!user || saving) return;
     setSaving(role);
     try {
+      const accountType = role === "fan" ? "supporter" : role;
       const { error } = await supabase
         .from("profiles")
-        .update({ user_type: role })
+        .update({ user_type: role, account_type: accountType } as any)
         .eq("user_id", user.id);
       if (error) throw error;
       // Route into the onboarding steps for this account type.
