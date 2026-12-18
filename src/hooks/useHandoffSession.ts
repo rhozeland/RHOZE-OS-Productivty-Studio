@@ -62,7 +62,7 @@ function runExchange(input: ExchangeInput) {
     return;
   }
   if (!input.token || input.importId) return;
-  return exchangeToken(input.token, input.navigate, input.setPhase, input.setCallError);
+  return exchangeToken(input);
 }
 
 export function useHandoffSession() {
@@ -98,13 +98,13 @@ export function useHandoffSession() {
   }, [authLoading, demo, importId, navigate, token, user]);
 
   useEffect(() => {
-    showSavedImport(demo, importId, saved, setBundle, setPublishedPath, setPhase, setCallError);
+    showSavedImport({ demo, importId, saved, setBundle, setPublishedPath, setPhase, setCallError });
     // The query fields are listed on purpose. `saved` itself is a new object each render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [demo, importId, saved.data, saved.isError, saved.isSuccess]);
 
   useEffect(() => {
-    seedPitchForm(bundle, seededImport, setGoalCad, setDeadline, setBackersGet);
+    seedPitchForm({ bundle, seededImport, setGoalCad, setDeadline, setBackersGet });
   }, [bundle]);
 
   const onPublish = () => publishDraft({
@@ -140,38 +140,34 @@ function signInHref(token: string) {
   return `/auth?redirect=${encodeURIComponent(next)}`;
 }
 
-function exchangeToken(
-  token: string,
-  navigate: (path: string, options: { replace: boolean }) => void,
-  setPhase: (phase: "loading" | "error") => void,
-  setCallError: (error: HandoffCallError) => void,
-) {
+function exchangeToken(input: ExchangeInput) {
   let cancelled = false;
-  setPhase("loading");
-  receiveHandoffToken(token)
+  input.setPhase("loading");
+  receiveHandoffToken(input.token)
     .then((result) => {
       if (cancelled) return;
-      navigate(`/handoff?import=${result.importId}`, { replace: true });
+      input.navigate(`/handoff?import=${result.importId}`, { replace: true });
     })
     .catch((error: unknown) => {
       if (cancelled) return;
-      setCallError(isHandoffCallError(error) ? error : { code: "import_failed" });
-      setPhase("error");
+      input.setCallError(isHandoffCallError(error) ? error : { code: "import_failed" });
+      input.setPhase("error");
     });
   return () => {
     cancelled = true;
   };
 }
 
-function showSavedImport(
-  demo: boolean,
-  importId: string,
-  saved: { isError: boolean; isSuccess: boolean; data?: HandoffBundle | null },
-  setBundle: (bundle: HandoffBundle) => void,
-  setPublishedPath: (path: string | null) => void,
-  setPhase: (phase: "review" | "error") => void,
-  setCallError: (error: HandoffCallError) => void,
-) {
+function showSavedImport(input: {
+  demo: boolean;
+  importId: string;
+  saved: { isError: boolean; isSuccess: boolean; data?: HandoffBundle | null };
+  setBundle: (bundle: HandoffBundle) => void;
+  setPublishedPath: (path: string | null) => void;
+  setPhase: (phase: "review" | "error") => void;
+  setCallError: (error: HandoffCallError) => void;
+}) {
+  const { demo, importId, saved, setBundle, setPublishedPath, setPhase, setCallError } = input;
   if (!importId) return;
   if (demo) return;
   if (saved.isError) {
@@ -190,20 +186,20 @@ function showSavedImport(
   setPhase("review");
 }
 
-function seedPitchForm(
-  bundle: HandoffBundle | null,
-  seededImport: { current: string | null },
-  setGoalCad: (value: string) => void,
-  setDeadline: (value: string) => void,
-  setBackersGet: (value: string) => void,
-) {
-  if (!bundle) return;
-  if (seededImport.current === bundle.importId) return;
-  seededImport.current = bundle.importId;
-  const pitch = bundle.snapshot.pitch;
-  setGoalCad(pitch.goal_cad != null ? String(pitch.goal_cad) : "");
-  setDeadline(pitch.deadline_at ? pitch.deadline_at.slice(0, 10) : "");
-  setBackersGet(pitch.backers_get || "");
+function seedPitchForm(input: {
+  bundle: HandoffBundle | null;
+  seededImport: { current: string | null };
+  setGoalCad: (value: string) => void;
+  setDeadline: (value: string) => void;
+  setBackersGet: (value: string) => void;
+}) {
+  if (!input.bundle) return;
+  if (input.seededImport.current === input.bundle.importId) return;
+  input.seededImport.current = input.bundle.importId;
+  const pitch = input.bundle.snapshot.pitch;
+  input.setGoalCad(pitch.goal_cad != null ? String(pitch.goal_cad) : "");
+  input.setDeadline(pitch.deadline_at ? pitch.deadline_at.slice(0, 10) : "");
+  input.setBackersGet(pitch.backers_get || "");
 }
 
 function publishDraft(input: {

@@ -150,10 +150,16 @@ function signaturesMatch(expected: string, actual: string) {
  * Checks the Distribute token. A bad signature, wrong issuer, or expired
  * clock all look the same to the caller: the link is no longer usable.
  */
+function hasPart(bits: string[], index: number) {
+  return Boolean(bits[index]);
+}
+
 function tokenParts(token: string) {
   const bits = token.split(".");
   if (bits.length !== 3) return null;
-  if (!bits[0] || !bits[1] || !bits[2]) return null;
+  if (!hasPart(bits, 0)) return null;
+  if (!hasPart(bits, 1)) return null;
+  if (!hasPart(bits, 2)) return null;
   return { header: bits[0], payload: bits[1], signature: bits[2] };
 }
 

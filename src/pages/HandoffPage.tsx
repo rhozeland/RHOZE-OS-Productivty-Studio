@@ -24,68 +24,95 @@ const HandoffPage = () => {
   return <HandoffScreen session={session} />;
 };
 
-function HandoffScreen({ session }: { session: ReturnType<typeof useHandoffSession> }) {
-  const {
-    demo, phase, callError, bundle, publishing, publishedPath, authLoading, savedLoading,
-    signInHref, onPublish, goalCad, setGoalCad, deadline, setDeadline, backersGet, setBackersGet,
-    tiers, setTiers, tokenize, setTokenize, coinMint, setCoinMint, ticker, setTicker,
-  } = session;
+type HandoffSession = ReturnType<typeof useHandoffSession>;
+
+function showLoading(session: HandoffSession) {
+  if (session.bundle) return false;
+  if (session.phase === "loading") return true;
+  if (session.authLoading) return true;
+  return session.savedLoading;
+}
+
+function HandoffScreen({ session }: { session: HandoffSession }) {
   return (
     <div className="mx-auto max-w-5xl space-y-6 pb-16">
-      <header>
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Distribute</p>
-        <h1 className="mt-1 font-display text-4xl text-foreground">Bring it onto rhozeland.app</h1>
-        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          The project, people, and files came from rhozeland.com. Add the funding goal, deadline,
-          and reward tiers, then publish.
-        </p>
-      </header>
-
-      {demo && (
-        <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
-          Preview mode. This is a sample project, profile, and rewards balance. Publishing stays on this page.
-        </p>
-      )}
-
-      {(phase === "loading" || authLoading || savedLoading) && !bundle && (
-        <StatusCard icon={<Loader2 className="h-5 w-5 animate-spin" />} title="Opening the project" body="Checking the link and matching your email." />
-      )}
-
-      {phase === "error" && callError && (
-        <ErrorPanel error={callError} signInHref={signInHref} />
-      )}
-
-      {bundle && phase === "review" && (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-          <ProjectReview snapshot={bundle.snapshot} />
-          <div className="space-y-4">
-            <RhozelandConnectedCard forceDemo={demo} />
-            {publishedPath ? (
-              <PublishedCard path={publishedPath} demo={demo} />
-            ) : (
-              <PublishForm
-                goalCad={goalCad}
-                deadline={deadline}
-                backersGet={backersGet}
-                tiers={tiers}
-                tokenize={tokenize}
-                coinMint={coinMint}
-                ticker={ticker}
-                publishing={publishing}
-                onGoal={setGoalCad}
-                onDeadline={setDeadline}
-                onBackers={setBackersGet}
-                onTiers={setTiers}
-                onTokenize={setTokenize}
-                onMint={setCoinMint}
-                onTicker={setTicker}
-                onSubmit={onPublish}
-              />
-            )}
-          </div>
-        </div>
-      )}
+      <HandoffIntro />
+      <DemoNote demo={session.demo} />
+      <LoadingNote session={session} />
+      <ErrorNote session={session} />
+      <ReviewNote session={session} />
     </div>
+  );
+}
+
+function HandoffIntro() {
+  return (
+    <header>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Distribute</p>
+      <h1 className="mt-1 font-display text-4xl text-foreground">Bring it onto rhozeland.app</h1>
+      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+        The project, people, and files came from rhozeland.com. Add the funding goal, deadline,
+        and reward tiers, then publish.
+      </p>
+    </header>
+  );
+}
+
+function DemoNote({ demo }: { demo: boolean }) {
+  if (!demo) return null;
+  return (
+    <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground">
+      Preview mode. This is a sample project, profile, and rewards balance. Publishing stays on this page.
+    </p>
+  );
+}
+
+function LoadingNote({ session }: { session: HandoffSession }) {
+  if (!showLoading(session)) return null;
+  return <StatusCard icon={<Loader2 className="h-5 w-5 animate-spin" />} title="Opening the project" body="Checking the link and matching your email." />;
+}
+
+function ErrorNote({ session }: { session: HandoffSession }) {
+  if (session.phase !== "error") return null;
+  if (!session.callError) return null;
+  return <ErrorPanel error={session.callError} signInHref={session.signInHref} />;
+}
+
+function ReviewNote({ session }: { session: HandoffSession }) {
+  if (!session.bundle) return null;
+  if (session.phase !== "review") return null;
+  return (
+    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
+      <ProjectReview snapshot={session.bundle.snapshot} />
+      <div className="space-y-4">
+        <RhozelandConnectedCard forceDemo={session.demo} />
+        <PublishOrDone session={session} />
+      </div>
+    </div>
+  );
+}
+
+function PublishOrDone({ session }: { session: HandoffSession }) {
+  if (session.publishedPath) return <PublishedCard path={session.publishedPath} demo={session.demo} />;
+  return (
+    <PublishForm
+      goalCad={session.goalCad}
+      deadline={session.deadline}
+      backersGet={session.backersGet}
+      tiers={session.tiers}
+      tokenize={session.tokenize}
+      coinMint={session.coinMint}
+      ticker={session.ticker}
+      publishing={session.publishing}
+      onGoal={session.setGoalCad}
+      onDeadline={session.setDeadline}
+      onBackers={session.setBackersGet}
+      onTiers={session.setTiers}
+      onTokenize={session.setTokenize}
+      onMint={session.setCoinMint}
+      onTicker={session.setTicker}
+      onSubmit={session.onPublish}
+    />
   );
 }
 

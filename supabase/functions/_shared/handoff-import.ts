@@ -238,26 +238,38 @@ async function materializeProject(job: DraftJob) {
   return projectId;
 }
 
-async function callExport(token: string) {
+function exportUrl(token: string) {
   const base = (Deno.env.get("RHOZELAND_COM_BASE") || DEFAULT_COM_BASE).replace(/\/+$/, "");
-  const url = `${base}/functions/v1/handoff-export?token=${encodeURIComponent(token)}`;
-  let response: Response;
+  return `${base}/functions/v1/handoff-export?token=${encodeURIComponent(token)}`;
+}
+
+function failureStatus(status: number) {
+  if (status === 409) return 409;
+  if (status === 400) return 400;
+  return 401;
+}
+
+function exportErrorCode(body: { error?: unknown }) {
+  if (typeof body.error === "string") return body.error;
+  return "token_expired";
+}
+
+function exportPayload(body: { snapshot?: unknown; handoff_id?: unknown; error?: unknown }, ok: boolean, status: number) {
+  if (!ok) return { response: jsonResponse({ error: exportErrorCode(body) }, failureStatus(status)) };
+  if (!body.snapshot) return { response: jsonResponse({ error: "validation" }, 400) };
+  if (!body.handoff_id) return { response: jsonResponse({ error: "validation" }, 400) };
+  return { snapshot: body.snapshot, handoffId: String(body.handoff_id) };
+}
+
+async function callExport(token: string) {
   try {
-    response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(15000) });
+    const response = await fetch(exportUrl(token), { method: "GET", signal: AbortSignal.timeout(15000) });
+    const body = await response.json().catch(() => ({}));
+    return exportPayload(body, response.ok, response.status);
   } catch (err) {
     console.error("handoff-export unreachable", err instanceof Error ? err.message : "error");
     return { response: jsonResponse({ error: "export_unavailable" }, 502) };
   }
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const code = typeof body?.error === "string" ? body.error : "token_expired";
-    const status = response.status === 409 ? 409 : response.status === 400 ? 400 : 401;
-    return { response: jsonResponse({ error: code }, status) };
-  }
-  if (!body?.snapshot || !body?.handoff_id) {
-    return { response: jsonResponse({ error: "validation" }, 400) };
-  }
-  return { snapshot: body.snapshot, handoffId: String(body.handoff_id) };
 }
 
 function jobFor(admin: ServiceClient, userId: string, handoffId: string, row: ImportRow): DraftJob {
