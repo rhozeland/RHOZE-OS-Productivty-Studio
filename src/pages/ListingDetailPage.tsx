@@ -56,6 +56,7 @@ import StarRating from "@/components/marketplace/StarRating";
 import QuickMessageDialog from "@/components/messages/QuickMessageDialog";
 import CreateListingDialog from "@/components/marketplace/CreateListingDialog";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { collabCategoryLabel } from "@/lib/collab-market";
 
 const CATEGORIES: Record<string, { label: string; icon: any; color: string }> = {
   music: { label: "Music", icon: Music, color: "hsl(280, 60%, 55%)" },
@@ -415,7 +416,10 @@ const ListingDetailPage = () => {
     );
   }
 
-  const catMeta = CATEGORIES[listing.category] || { label: listing.category, icon: Sparkles, color: "hsl(var(--primary))" };
+  const collabLabel = collabCategoryLabel(listing.category);
+  const catMeta = collabLabel
+    ? { label: collabLabel, icon: Users, color: "#231F20" }
+    : CATEGORIES[listing.category] || { label: listing.category, icon: Sparkles, color: "hsl(var(--primary))" };
   const typeMeta = TYPE_META[listing.listing_type] || TYPE_META.service;
   const TypeIcon = typeMeta.icon;
   const CatIcon = catMeta.icon;

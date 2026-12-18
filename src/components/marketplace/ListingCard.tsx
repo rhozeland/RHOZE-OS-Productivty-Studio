@@ -13,6 +13,7 @@ import {
   Star,
   DollarSign,
   Theater,
+  Users,
 } from "lucide-react";
 import { motion } from "framer-motion";
 import AudioPreview from "./AudioPreview";
@@ -30,6 +31,7 @@ const CATEGORIES: Record<string, { label: string; icon: any; color: string }> = 
 };
 
 import { listingMeta } from "@/lib/listing-types";
+import { collabCategoryLabel } from "@/lib/collab-market";
 
 interface ListingCardProps {
   listing: any;
@@ -53,7 +55,10 @@ const ListingCard = ({
   onClick,
   onDelete,
 }: ListingCardProps) => {
-  const catMeta = CATEGORIES[listing.category] || { label: listing.category, icon: Sparkles, color: "hsl(var(--primary))" };
+  const collabLabel = collabCategoryLabel(listing.category);
+  const catMeta = collabLabel
+    ? { label: collabLabel, icon: Users, color: "#231F20" }
+    : CATEGORIES[listing.category] || { label: listing.category, icon: Sparkles, color: "hsl(var(--primary))" };
   const CatIcon = catMeta.icon;
   const typeMeta = listingMeta(listing.listing_type);
   const TypeIcon = typeMeta.icon;
