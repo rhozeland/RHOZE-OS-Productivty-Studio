@@ -39,6 +39,7 @@ import WorkRedirect from "@/pages/WorkRedirect";
 import SmartboardDetailPage from "@/pages/SmartboardDetailPage";
 import LaunchHelperPage from "@/pages/LaunchHelperPage";
 import CollabDeskPage from "@/pages/CollabDeskPage";
+import CollabMarketPage from "@/pages/CollabMarketPage";
 import ProjectCanvasPage from "@/pages/ProjectCanvasPage";
 import ReleasePage from "@/pages/ReleasePage";
 import ArSplitterGuidePage from "@/pages/ArSplitterGuidePage";
@@ -115,6 +116,7 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/pitch", element: <PitchPage /> },
   { path: "/pitch/:projectId/studio", element: <ProjectStudioPage /> },
   { path: "/pitch/:projectId", element: <PitchCardPage /> },
+  { path: "/collab", element: <CollabMarketPage /> },
   { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },
   { path: "/launch-helper", element: <LaunchHelperPage /> },
   { path: "/launch-helper/:projectId", element: <LaunchHelperPage /> },

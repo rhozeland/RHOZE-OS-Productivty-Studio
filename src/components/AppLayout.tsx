@@ -18,7 +18,7 @@ import NotificationsBell from "@/components/NotificationsBell";
 // FlowLauncher (floating FAB) retired — Flow is now reachable via the Hub view toggle + HubFlowWidget.
 // DockBar retired in v7 (post phase-2) — navigation happens via the left side nav + global ⌘K search.
 // v10.4: top-bar Inbox restored as a slide-out drawer sibling to NotificationBell (with unread ticker).
-import { Workflow, Search, Building2, ShoppingBag, User, FolderKanban, Calendar, Settings as SettingsIcon, LogOut, Coins, ChevronDown, Sun, Moon } from "lucide-react";
+import { Workflow, Search, Building2, ShoppingBag, User, Users, FolderKanban, Calendar, Settings as SettingsIcon, LogOut, Coins, ChevronDown, Sun, Moon } from "lucide-react";
 import { useTheme } from "@/contexts/ThemeContext";
 import ThemeToggle from "@/components/ThemeToggle";
 
@@ -64,6 +64,7 @@ const PAGES: { name: string; path: string; icon: any; keywords?: string[] }[] = 
   { name: "Offerings", path: "/marketplace", icon: ShoppingBag, keywords: ["marketplace", "services", "shop", "listings"] },
   { name: "Projects", path: "/projects", icon: FolderKanban, keywords: ["work", "collabs"] },
   { name: "Pitch", path: "/pitch", icon: FolderKanban, keywords: ["pitch", "flow mode", "back", "pledge"] },
+  { name: "Collab", path: "/collab", icon: Users, keywords: ["jobs", "collaborate", "partners", "brand", "listings"] },
   { name: "Backer desk", path: "/backer", icon: Coins, keywords: ["back", "coingecko", "devnet", "sol"] },
   { name: "Messages", path: "/messages", icon: User, keywords: ["dms", "inbox", "conversations", "chat"] },
   { name: "Subscriptions", path: "/subscriptions", icon: Coins, keywords: ["subscribe", "tiers", "creators", "back"] },
