@@ -36,6 +36,10 @@ const RoleSelectPage = () => {
         .update({ user_type: role === "musician" ? "creator" : "fan" } as any)
         .eq("user_id", user.id);
       if (error) throw error;
+      await supabase
+        .from("profiles")
+        .update({ account_type: role === "musician" ? "creator" : "supporter" } as any)
+        .eq("user_id", user.id);
       // Route into the role-specific onboarding wizard.
       navigate(role === "musician" ? "/onboarding/musician" : "/onboarding/fan", { replace: true });
     } catch (err: any) {

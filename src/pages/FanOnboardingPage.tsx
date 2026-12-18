@@ -232,6 +232,7 @@ const FanOnboardingPage = () => {
           onboarding_completed_at: new Date().toISOString(),
         };
         await supabase.from("profiles").update(patch as any).eq("user_id", user.id);
+        await supabase.from("profiles").update({ account_type: "supporter" } as any).eq("user_id", user.id);
       }
       if (typeof window !== "undefined") {
         window.localStorage.removeItem(DRAFT_KEY);

@@ -38,6 +38,9 @@ import LaunchCoinFlowModal from "@/components/launchpad/LaunchCoinFlowModal";
 import StartProjectPicker from "@/components/project/StartProjectPicker";
 import FollowingDialog from "@/components/profile/FollowingDialog";
 import ProfileBentoCanvas from "@/components/profile/ProfileBentoCanvas";
+import UnifiedProfile from "@/components/profile/unified/UnifiedProfile";
+import { messagesOpen, resolveAccountType } from "@/lib/profile/account";
+import { buildPreview } from "@/lib/profile/preview";
 
 type TabKey = "projects" | "works" | "updates" | "reposts" | "supporting" | "opportunities";
 
@@ -49,6 +52,9 @@ const ProfileDetailPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const isOwnProfile = user?.id === id;
+  const isSample = id === "sample";
+  const sampleType = isSample ? resolveAccountType({ account_type: searchParams.get("type") }) : "legacy";
+  const sampleBundle = sampleType !== "legacy" ? buildPreview(sampleType) : null;
   const { data: profileNote } = useUserNote(id);
 
   const [bookingOpen, setBookingOpen] = useState(false);
@@ -99,7 +105,7 @@ const ProfileDetailPage = () => {
       if (error) throw error;
       return data?.[0] ?? null;
     },
-    enabled: !!id,
+    enabled: !!id && !isSample,
     retry: 1,
     staleTime: 30_000,
   });
@@ -111,7 +117,17 @@ const ProfileDetailPage = () => {
         .or(`and(follower_id.eq.${user!.id},following_id.eq.${id}),and(follower_id.eq.${id},following_id.eq.${user!.id})`);
       return data ?? [];
     },
-    enabled: !!user && !!id && !isOwnProfile,
+    enabled: !!user && !!id && !isOwnProfile && !isSample,
+  });
+
+  const { data: canManageProfile } = useQuery({
+    queryKey: ["can-manage-profile", user?.id, id],
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).rpc("can_manage_profile", { _profile_user_id: id });
+      if (error) return false;
+      return data === true;
+    },
+    enabled: !!user && !!id && !isOwnProfile && !isSample,
   });
 
   const { data: reviewStats } = useQuery({
@@ -122,7 +138,7 @@ const ProfileDetailPage = () => {
       const avg = data.reduce((sum, r) => sum + r.rating, 0) / data.length;
       return { avg: Math.round(avg * 10) / 10, count: data.length };
     },
-    enabled: !!id,
+    enabled: !!id && !isSample,
   });
 
   const { data: flowPosts } = useQuery({
@@ -133,7 +149,7 @@ const ProfileDetailPage = () => {
         .eq("user_id", id!).order("created_at", { ascending: false }).limit(24);
       return data ?? [];
     },
-    enabled: !!id,
+    enabled: !!id && !isSample,
   });
 
   // Reposts surfaced on this profile — posts THIS user has reposted from Flow.
@@ -159,7 +175,7 @@ const ProfileDetailPage = () => {
         .map((r: any) => r.flow_items)
         .filter(Boolean);
     },
-    enabled: !!id,
+    enabled: !!id && !isSample,
   });
 
   const { data: buildingProjects } = useQuery({
@@ -170,7 +186,7 @@ const ProfileDetailPage = () => {
         .eq("user_id", id!).order("created_at", { ascending: false }).limit(12);
       return data ?? [];
     },
-    enabled: !!id,
+    enabled: !!id && !isSample,
   });
 
   // Opportunities — active marketplace listings posted by this user
@@ -183,7 +199,7 @@ const ProfileDetailPage = () => {
         .order("created_at", { ascending: false }).limit(24);
       return data ?? [];
     },
-    enabled: !!id,
+    enabled: !!id && !isSample,
   });
 
   // Announcements count — drives whether the Updates tab is shown to visitors
@@ -196,7 +212,7 @@ const ProfileDetailPage = () => {
         .eq("user_id", id!);
       return count ?? 0;
     },
-    enabled: !!id,
+    enabled: !!id && !isSample,
   });
 
   // Collaborators for all projects on this profile — one round-trip
@@ -259,7 +275,7 @@ const ProfileDetailPage = () => {
         .select("user_id, display_name, username, avatar_url, headline").in("user_id", ids);
       return people ?? [];
     },
-    enabled: !!id,
+    enabled: !!id && !isSample,
   });
 
   // Owner-only pending inbox count
@@ -290,6 +306,37 @@ const ProfileDetailPage = () => {
       toast.success(isFollowing ? "Unfollowed" : "Following!");
     },
   });
+
+  if (sampleBundle) {
+    return (
+      <div className="min-h-[calc(100vh-3.5rem)] -m-4 md:-m-8 p-4 md:p-8 bg-[#F4F6F7]">
+        <div className="space-y-5 max-w-6xl mx-auto">
+          <p className="text-xs text-[#231F20]">Sample {sampleBundle.account} profile. Not a real account.</p>
+          <ProfileGemHeader
+            profile={sampleBundle.profile}
+            isOwnProfile={false}
+            authedUser={user ? { id: user.id } : { id: "guest" }}
+            isFollowing={false}
+            onFollow={() => toast.message("Sample profile")}
+            onMessage={() => toast.message("Sample profile")}
+            onSupport={() => toast.message("Sample profile")}
+            onEditProfile={() => undefined}
+            onBoost={() => undefined}
+            onShareCard={() => toast.message("Sample profile")}
+            staticSignals={sampleBundle.signals}
+          />
+          <UnifiedProfile
+            profile={sampleBundle.profile}
+            accountType={sampleBundle.account}
+            userId="sample"
+            isManager={false}
+            isOwner={false}
+            previewSections={sampleBundle.sections}
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return <div className="flex items-center justify-center py-20"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
@@ -428,6 +475,7 @@ const ProfileDetailPage = () => {
           onFollow={() => followMutation.mutate()}
           followPending={followMutation.isPending}
           onMessage={() => navigate(`/messages?to=${id}`)}
+          messageDisabled={!messagesOpen(p, !!isFollowing, isOwnProfile)}
           onSupport={() => user ? setSubscribeOpen(true) : navigate("/auth")}
           onEditProfile={() => navigate("/settings")}
           onBoost={() => setBoostOpen(true)}
@@ -435,13 +483,24 @@ const ProfileDetailPage = () => {
           reviewStats={reviewStats}
         />
 
-        {/* ─── Kinetic Bento canvas (replaces tabs + right rail) ─── */}
-        <ProfileBentoCanvas
-          userId={id!}
-          isOwnProfile={isOwnProfile}
-          displayName={p.display_name || p.username || "Creator"}
-          onStartProject={() => setStartProjectOpen(true)}
-        />
+        {resolveAccountType(p) === "legacy" ? (
+          <ProfileBentoCanvas
+            userId={id!}
+            isOwnProfile={isOwnProfile}
+            displayName={p.display_name || p.username || "Creator"}
+            onStartProject={() => setStartProjectOpen(true)}
+          />
+        ) : (
+          <UnifiedProfile
+            profile={p}
+            accountType={resolveAccountType(p) as Exclude<ReturnType<typeof resolveAccountType>, "legacy">}
+            userId={id!}
+            isManager={isOwnProfile || canManageProfile === true}
+            isOwner={isOwnProfile}
+            previewSections={null}
+            onStartProject={() => setStartProjectOpen(true)}
+          />
+        )}
 
         {/* Following link — owner only */}
         {isOwnProfile && (
