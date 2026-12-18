@@ -1,0 +1,21 @@
+import { resolveAccountType, type PublicProfileLike } from "@/lib/profile/account";
+import { PASS_TRACK_IDS, type PassTrackId } from "./types";
+
+export type PassAccountFields = PublicProfileLike;
+
+/**
+ * The pass track is the profile account type from `resolveAccountType`.
+ * `legacy` (no account type yet) returns null so the page can preview a
+ * track without calling it theirs. `fan` in the URL is the supporter track.
+ */
+export function resolvePassTrack(profile: PassAccountFields | null | undefined): PassTrackId | null {
+  const account = resolveAccountType(profile);
+  return account === "legacy" ? null : account;
+}
+
+export function parsePassTrack(value: string | null | undefined): PassTrackId | null {
+  if (!value) return null;
+  const id = value.trim().toLowerCase();
+  if (id === "fan") return "supporter";
+  return (PASS_TRACK_IDS as readonly string[]).includes(id) ? (id as PassTrackId) : null;
+}

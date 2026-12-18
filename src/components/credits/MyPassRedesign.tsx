@@ -32,6 +32,8 @@ import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
 } from "@/components/ui/accordion";
 import { TIERS, getHoldTier, type TierId } from "@/lib/tier-matrix";
+import { highlightActions } from "@/lib/creators-pass";
+import { useCreatorsPass } from "@/hooks/useCreatorsPass";
 import { useRhozeMarketPrice } from "@/hooks/useRhozeMarketPrice";
 import ClaimRhozeButton from "@/components/ClaimRhozeButton";
 import RewardsExplainerV2 from "@/components/credits/RewardsExplainerV2";
@@ -77,11 +79,21 @@ const NextMoveSection = () => {
     { label: "All", value: Math.floor(balance) },
   ];
 
-  const actions = [
-    { label: "Back an artist stage", amount: "+25 $RHOZE", cta: "Back now", href: "/discover" },
-    { label: "Buy an artist coin", amount: "+50 $RHOZE", cta: "Explore coins", href: "/discover" },
-    { label: "Refer a friend", amount: "+100 $RHOZE", cta: "Invite", href: "/settings#referrals" },
-  ];
+  const pass = useCreatorsPass();
+  const actions = pass.data
+    ? highlightActions(pass.data.track, 3).map((action) => ({
+        label: action.label,
+        amount: action.cap > 1 && action.mode === "per_unit"
+          ? `+${action.points} $RHOZE each`
+          : `+${action.points} $RHOZE`,
+        cta: action.cta,
+        href: action.href,
+      }))
+    : [
+        { label: "Back an artist stage", amount: "+25 $RHOZE", cta: "Back now", href: "/backer" },
+        { label: "Buy an artist coin", amount: "+50 $RHOZE", cta: "Explore coins", href: "/home" },
+        { label: "Refer a friend", amount: "+100 $RHOZE", cta: "Invite", href: "/settings#referrals" },
+      ];
 
   return (
     <section className="surface-card p-5 sm:p-6 space-y-5">
