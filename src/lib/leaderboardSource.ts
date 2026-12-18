@@ -11,7 +11,7 @@
  *
  * rhozeland.app reward credits live in `credit_transactions` and are private
  * under RLS. `app_contribution_standings()` (see
- * supabase/migrations/20261218120000_app_contribution_standings.sql) publishes
+ * supabase/migrations/20261218130100_app_contribution_standings.sql) publishes
  * the aggregate for public profiles. Until that migration is applied, the
  * board is exactly the rhozeland.com board, plus the signed-in member's own
  * public reward total (readable under existing RLS).

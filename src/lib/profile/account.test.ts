@@ -93,7 +93,7 @@ describe("unified profile account types", () => {
 
 describe("public profile SQL", () => {
   const sql = readFileSync(
-    resolve(process.cwd(), "supabase/migrations/20261218120000_unified_profile_system.sql"),
+    resolve(process.cwd(), "supabase/migrations/20261218130200_unified_profile_system.sql"),
     "utf8",
   );
 
