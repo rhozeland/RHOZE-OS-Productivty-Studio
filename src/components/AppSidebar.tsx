@@ -17,18 +17,8 @@ import { useCreatorXP } from "@/hooks/useCreatorXP";
 import { useInboxUnread } from "@/hooks/useInboxUnread";
 import { resolveNavLink } from "@/hooks/useNavLink";
 import { PRIMARY_NAV, isPrimaryNavActive, type PrimaryNavId } from "@/config/primary-nav";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarFooter,
-  useSidebar,
-} from "@/components/ui/sidebar";
-import SidebarRoleSwitcher from "@/components/SidebarRoleSwitcher";
+import { Sidebar, useSidebar } from "@/components/ui/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
 
 type NavSpec = {
@@ -42,12 +32,13 @@ type NavSpec = {
 
 // Home, Discover, Directory, Workspace, Feed.
 // Discover is Pitch in Flow Mode. Workspace is the person's project grid.
-// Boards still open from a project, not this list.
 const PRIMARY_ITEMS: NavSpec[] = PRIMARY_NAV.map((item) => ({
   ...item,
   description: "",
 }));
 
+const dockTooltipClass =
+  "rounded-full border border-white/80 bg-white/92 px-3 py-1 text-xs font-medium text-[#231F20] shadow-[0_10px_22px_-10px_rgba(35,31,32,0.35)]";
 
 const AppSidebar = () => {
   const location = useLocation();
@@ -55,7 +46,7 @@ const AppSidebar = () => {
   const { user } = useAuth();
   const { isAdmin } = useAdminCheck();
   const { state, isMobile, setOpenMobile } = useSidebar();
-  const collapsed = state === "collapsed";
+  const collapsed = state === "collapsed" && !isMobile;
   const { data: xp } = useCreatorXP();
   const navItems = PRIMARY_ITEMS;
 
@@ -77,66 +68,50 @@ const AppSidebar = () => {
     const active = item.id
       ? isPrimaryNavActive(item.id, location.pathname, location.search)
       : resolved.isActive;
-    const to = item.path;
-    const ariaCurrent = active ? "page" as const : undefined;
     const badge = item.badgeKey ? badgeCounts[item.badgeKey] ?? 0 : 0;
 
-    return (
-      <SidebarMenuItem key={item.path + item.label} className={cn(collapsed && "flex justify-center")}>
-        <SidebarMenuButton
-          asChild
-          tooltip={collapsed ? item.label : undefined}
-          isActive={active}
-          className={cn("h-auto", collapsed && "mx-auto")}
-        >
-          <Link
-            to={to}
-            aria-current={ariaCurrent}
-            onClick={handleNavClick}
-            className={cn(
-              "flex items-start gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-250",
-              active
-                ? "!bg-[#FAE704] !text-[#231F20] shadow-sm hover:!bg-[#FAE704] hover:!text-[#231F20]"
-                : "text-muted-foreground hover:bg-white/70 hover:text-[#231F20]",
-              collapsed && "justify-center px-2 py-2.5 items-center",
-            )}
-          >
-            <item.icon
-              className={cn(
-                "h-[18px] w-[18px] shrink-0 transition-colors duration-250 mt-0.5",
-                active ? "!text-[#231F20]" : "",
-                collapsed && "mt-0",
-              )}
-            />
-            {!collapsed && (
-              <span className="flex-1 min-w-0">
-                <span className="flex items-center justify-between gap-2">
-                  <span className="truncate">{item.label}</span>
-                  {badge > 0 && (
-                    <span className="h-5 min-w-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-[10px] font-semibold flex items-center justify-center">
-                      {badge}
-                    </span>
-                  )}
-                </span>
+    const link = (
+      <Link
+        to={item.path}
+        aria-label={item.label}
+        title={item.label}
+        aria-current={active ? "page" : undefined}
+        onClick={handleNavClick}
+        className={cn(
+          "group/item flex items-center rounded-full text-sm font-medium text-[#231F20] transition-all duration-200",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#231F20]/25",
+          collapsed ? "h-11 w-11 justify-center" : "h-11 w-full justify-start gap-3 px-3",
+          active
+            ? "bg-[#FAE704] text-[#231F20] shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_6px_14px_-4px_rgba(35,31,32,0.22)] hover:bg-[#FAE704]"
+            : "opacity-75 hover:bg-white/75 hover:opacity-100 hover:-translate-y-px",
+        )}
+      >
+        <item.icon
+          className={cn("h-[18px] w-[18px] shrink-0 text-[#231F20]", active && "opacity-100")}
+        />
+        {!collapsed && (
+          <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+            <span className="truncate">{item.label}</span>
+            {badge > 0 && (
+              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-destructive-foreground">
+                {badge}
               </span>
             )}
-          </Link>
-        </SidebarMenuButton>
-      </SidebarMenuItem>
+          </span>
+        )}
+      </Link>
+    );
+
+    return (
+      <Tooltip key={item.path + item.label}>
+        <TooltipTrigger asChild>{link}</TooltipTrigger>
+        <TooltipContent side="right" sideOffset={14} hidden={!collapsed} className={dockTooltipClass}>
+          {item.label}
+        </TooltipContent>
+      </Tooltip>
     );
   };
 
-  const renderGroup = (items: NavSpec[]) => (
-    <SidebarGroup>
-      <SidebarGroupContent>
-        <SidebarMenu className="space-y-0.5">
-          {items.map(renderNavItem)}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
-  );
-
-  const tierColor = xp?.titleColor ?? "210 60% 55%";
   const level = xp?.level ?? 1;
   const title = xp?.title ?? "Newcomer";
   const progressPct = xp?.progressPct ?? 0;
@@ -145,151 +120,150 @@ const AppSidebar = () => {
   const streak = xp?.streak ?? 0;
 
   return (
-    <Sidebar collapsible="icon" className="border-r-0">
-      <Link
-        to="/home"
-        aria-label="RhozeOS home"
-        className={cn(
-          "flex h-16 items-center gap-3 px-4 border-b border-sidebar-border hover:opacity-80 transition-opacity",
-          collapsed && "justify-center px-2",
-        )}
-      >
-        <img src={rhozelandLogo} alt="Rhoze" className="h-8 w-8 shrink-0 object-contain" />
-        {!collapsed && (
-          <span className="flex flex-col leading-none">
-            <span className="font-body text-lg font-bold tracking-tight text-foreground">Rhoze</span>
-            <span className="text-[9px] uppercase tracking-[0.22em] text-muted-foreground/70">by Rhozeland</span>
-          </span>
-        )}
-      </Link>
+    <Sidebar collapsible="icon" presentation="dock">
+      <div className={cn("flex flex-col gap-2", collapsed ? "items-center px-1.5" : "px-3")}>
+        <Link
+          to="/home"
+          aria-label="RhozeOS home"
+          onClick={handleNavClick}
+          className={cn(
+            "flex items-center rounded-full transition-opacity hover:opacity-80",
+            collapsed ? "h-11 w-11 justify-center" : "gap-2.5 px-1 py-1",
+          )}
+        >
+          <img src={rhozelandLogo} alt="" className="h-8 w-8 shrink-0 object-contain" />
+          {!collapsed && (
+            <span className="flex flex-col leading-none">
+              <span className="font-body text-lg font-bold tracking-tight text-[#231F20]">Rhoze</span>
+              <span className="text-[9px] uppercase tracking-[0.22em] text-[#231F20]/55">by Rhozeland</span>
+            </span>
+          )}
+        </Link>
 
-      <SidebarContent className="px-2 pt-2 space-y-2">
-        <div className={cn("px-1", collapsed && "flex justify-center")}>
+        {!collapsed && (
           <Link
             to="/pitch/new"
+            aria-label="Start a Pitch"
+            title="Start a Pitch"
             onClick={handleNavClick}
-            className={cn(
-              "flex items-center gap-2 rounded-xl bg-foreground px-3 py-2.5 text-sm font-medium text-background",
-              collapsed && "h-10 w-10 justify-center px-0",
-            )}
+            className="flex h-10 w-full items-center justify-start gap-2 rounded-full bg-[#231F20] px-3 text-sm font-medium text-white shadow-[0_8px_16px_-8px_rgba(35,31,32,0.45)] transition-transform hover:-translate-y-px"
           >
             <Plus className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>Start a Pitch</span>}
+            <span>Start a Pitch</span>
           </Link>
-        </div>
-        {renderGroup(navItems)}
-
-        {personalItems.length > 0 && renderGroup(personalItems)}
-      </SidebarContent>
-
-      <SidebarFooter className="px-0 pb-3 mt-auto">
-        {user && (
-          <div className="px-2 border-t border-sidebar-border pt-3 space-y-2">
-
-            {/* Contributor / streak HUD */}
-            <Link
-              to="/credits"
-              onClick={handleNavClick}
-              className={cn(
-                "flex items-center gap-2 rounded-xl px-2 py-2 hover:bg-muted/40 transition-colors",
-                collapsed && "justify-center px-1",
-              )}
-            >
-              <div
-                className="relative h-8 w-8 rounded-full overflow-hidden shrink-0"
-                style={{
-                  background: `radial-gradient(circle at 35% 30%, hsl(${tierColor} / 0.95), hsl(${tierColor} / 0.5) 55%, hsl(${tierColor} / 0.15) 90%)`,
-                  boxShadow: `0 0 10px hsl(${tierColor} / 0.5), inset 0 -2px 4px hsl(${tierColor} / 0.4), inset 0 2px 3px rgba(255,255,255,0.4)`,
-                }}
-              >
-                <motion.div
-                  aria-hidden="true"
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 6, repeat: Infinity, ease: "linear" }}
-                  className="absolute inset-0 opacity-50"
-                  style={{
-                    background:
-                      "conic-gradient(from 0deg, transparent, rgba(255,255,255,0.4), transparent 40%)",
-                  }}
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-[10px] font-bold text-white" style={{ textShadow: "0 1px 2px rgba(0,0,0,0.5)" }}>
-                    {level}
-                  </span>
-                </div>
-              </div>
-
-              {!collapsed && (
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-foreground/80 truncate">
-                      {title}
-                    </span>
-                    <span className="text-[9px] font-medium text-muted-foreground tabular-nums">
-                      {totalXP}/{nextLevelXP}
-                    </span>
-                  </div>
-                  <div
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={nextLevelXP}
-                    aria-valuenow={totalXP}
-                    className="relative h-1.5 w-full rounded-full bg-muted overflow-hidden mt-1"
-                  >
-                    <motion.div
-                      key={progressPct}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${progressPct}%` }}
-                      transition={{ duration: 0.8, ease: "easeOut" }}
-                      className="h-full rounded-full"
-                      style={{
-                        background: `linear-gradient(90deg, hsl(${tierColor}), hsl(${tierColor} / 0.6))`,
-                        boxShadow: `0 0 6px hsl(${tierColor} / 0.5)`,
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {!collapsed && streak > 0 && (
-                <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-[hsl(var(--orange)/0.12)] border border-[hsl(var(--orange)/0.3)] shrink-0">
-                  <Flame className="h-3 w-3" style={{ color: "hsl(var(--orange))" }} />
-                  <span className="text-[10px] font-bold tabular-nums" style={{ color: "hsl(var(--orange))" }}>
-                    {streak}d
-                  </span>
-                </div>
-              )}
-            </Link>
-          </div>
         )}
 
-        {!user && (
-          <div className="px-2 border-t border-sidebar-border pt-3 space-y-1">
-            <SidebarMenu className="space-y-0.5">
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip={collapsed ? "Sign In" : undefined}
+        <nav aria-label="Primary" className={cn("flex flex-col gap-1", collapsed ? "items-center" : "w-full")}>
+          {navItems.map(renderNavItem)}
+          {personalItems.map(renderNavItem)}
+        </nav>
+
+        {user && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Link
+                to="/credits"
+                onClick={handleNavClick}
+                aria-label={streak > 0 ? `${title}, ${streak} day streak` : title}
+                title={streak > 0 ? `${streak} day streak` : title}
+                className={cn(
+                  "flex items-center rounded-full transition-colors hover:bg-white/75",
+                  collapsed ? "h-11 w-11 justify-center" : "w-full gap-2 px-2 py-2",
+                )}
+              >
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[#231F20] shadow-[inset_0_1px_1px_rgba(255,255,255,0.95),0_4px_10px_-4px_rgba(35,31,32,0.28)]">
+                  <span className="text-[10px] font-bold">{level}</span>
+                </div>
+
+                {!collapsed && (
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate text-[10px] font-bold uppercase tracking-wider text-[#231F20]/80">
+                        {title}
+                      </span>
+                      <span className="text-[9px] font-medium tabular-nums text-[#231F20]/55">
+                        {totalXP}/{nextLevelXP}
+                      </span>
+                    </div>
+                    <div
+                      role="progressbar"
+                      aria-valuemin={0}
+                      aria-valuemax={nextLevelXP}
+                      aria-valuenow={totalXP}
+                      className="relative mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/80"
+                    >
+                      <motion.div
+                        key={progressPct}
+                        initial={{ width: 0 }}
+                        animate={{ width: `${progressPct}%` }}
+                        transition={{ duration: 0.8, ease: "easeOut" }}
+                        className="h-full rounded-full bg-[#FAE704]"
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {!collapsed && streak > 0 && (
+                  <div className="flex shrink-0 items-center gap-1 rounded-full border border-[hsl(var(--orange)/0.3)] bg-[hsl(var(--orange)/0.12)] px-1.5 py-0.5">
+                    <Flame className="h-3 w-3" style={{ color: "hsl(var(--orange))" }} />
+                    <span className="text-[10px] font-bold tabular-nums" style={{ color: "hsl(var(--orange))" }}>
+                      {streak}d
+                    </span>
+                  </div>
+                )}
+              </Link>
+            </TooltipTrigger>
+            <TooltipContent side="right" sideOffset={14} hidden={!collapsed} className={dockTooltipClass}>
+              {streak > 0 ? `${streak} day streak` : title}
+            </TooltipContent>
+          </Tooltip>
+        )}
+
+        {!user && !collapsed && (
+          <div className="flex w-full flex-col gap-1">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Sign In"
+                  title="Sign In"
                   onClick={() => navigate("/auth")}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground hover:bg-primary/10 hover:text-primary transition-all duration-250"
+                  className={cn(
+                    "flex items-center rounded-full text-sm font-medium text-[#231F20]/75 transition-all hover:bg-white/75 hover:text-[#231F20]",
+                    collapsed ? "h-11 w-11 justify-center" : "h-11 w-full justify-start gap-3 px-3",
+                  )}
                 >
                   <LogIn className="h-[18px] w-[18px] shrink-0" />
                   {!collapsed && <span>Sign In</span>}
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  tooltip={collapsed ? "Sign Up" : undefined}
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={14} hidden={!collapsed} className={dockTooltipClass}>
+                Sign In
+              </TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  aria-label="Sign Up Free"
+                  title="Sign Up Free"
                   onClick={() => navigate("/auth")}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-primary-foreground bg-primary hover:opacity-90 transition-all duration-250"
+                  className={cn(
+                    "flex items-center rounded-full bg-[#231F20] text-sm font-medium text-white transition-opacity hover:opacity-90",
+                    collapsed ? "h-11 w-11 justify-center" : "h-11 w-full justify-start gap-3 px-3",
+                  )}
                 >
                   <UserPlus className="h-[18px] w-[18px] shrink-0" />
                   {!collapsed && <span>Sign Up Free</span>}
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right" sideOffset={14} hidden={!collapsed} className={dockTooltipClass}>
+                Sign Up Free
+              </TooltipContent>
+            </Tooltip>
           </div>
         )}
-      </SidebarFooter>
+      </div>
     </Sidebar>
   );
 };

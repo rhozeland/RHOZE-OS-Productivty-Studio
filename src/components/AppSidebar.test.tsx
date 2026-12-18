@@ -38,5 +38,29 @@ describe("AppSidebar", () => {
     }
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Home" }).className).toContain("bg-[#FAE704]");
+    expect(document.querySelector("[data-sidebar='sidebar']")?.className).toContain("rhoze-glass-dock");
+    expect(document.querySelector("[data-sidebar='sidebar']")?.className).toContain("rounded-[28px]");
+  });
+
+  it("defaults the desktop dock to a floating icon capsule with the same five labels", () => {
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}>
+        <MemoryRouter initialEntries={["/pitch"]}>
+          <SidebarProvider defaultOpen={false}>
+            <AppSidebar />
+          </SidebarProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const shell = document.querySelector("[data-presentation='dock']");
+    expect(shell).toHaveAttribute("data-collapsible", "icon");
+    expect(document.querySelector("[data-sidebar='sidebar']")?.className).toContain("rounded-full");
+    for (const label of ["Home", "Discover", "Directory", "Workspace", "Feed"]) {
+      const link = screen.getByRole("link", { name: label });
+      expect(link).toHaveAttribute("aria-label", label);
+      expect(link).toHaveAttribute("title", label);
+    }
+    expect(screen.getByRole("link", { name: "Discover" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Discover" }).className).toContain("bg-[#FAE704]");
   });
 });
