@@ -1155,122 +1155,188 @@
   color: #231f20;
 }
 
-/* Static pearl base. The moving light lives on .rhoze-living-wash so route changes never restart it. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(40% 46% at 10% 16%, rgba(251, 207, 232, 0.55), transparent 68%),
-    radial-gradient(36% 42% at 90% 8%, rgba(186, 230, 253, 0.5), transparent 66%),
-    radial-gradient(34% 40% at 72% 82%, rgba(196, 181, 253, 0.32), transparent 70%),
-    radial-gradient(42% 48% at 22% 86%, rgba(255, 255, 255, 0.75), transparent 72%),
-    linear-gradient(125deg, #ffffff 0%, #f7f8fa 42%, #f4f7fb 74%, #f8f6ff 100%);
+/*
+ * Pearl base under the wash. The wash is position:fixed at z-index 0.
+ * .rhoze-app is the only content layer (z-index 1, transparent).
+ * No body::before — that layer was an opaque static gradient painted over the motion.
+ */
+html,
+body {
+  background-color: #f7f8fa;
+  background-image: none;
 }
 #root {
   position: relative;
+  z-index: auto;
+  min-height: 100%;
+  background: transparent;
+}
+.rhoze-app {
+  position: relative;
   z-index: 1;
+  min-height: 100vh;
   background: transparent;
 }
 
-/* Full-viewport pearlescent drift. GPU layers only: translate3d + scale. */
+/* Soft pearlescent fields. Sized in vmin so the luminous edge stays inside the
+   viewport — a 62vmax blob blurred 52px reads as flat white. Motion is
+   translate3d + scale only, so it stays on the compositor. */
 .rhoze-living-wash {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
   background: transparent;
 }
 .rhoze-living-blob,
-.rhoze-living-mesh {
+.rhoze-living-mesh,
+.rhoze-living-ribbon {
   position: absolute;
   display: block;
   will-change: transform;
   transform: translate3d(0, 0, 0);
 }
 .rhoze-living-blob {
-  width: 62vmax;
-  height: 62vmax;
+  width: 52vmin;
+  height: 52vmin;
   border-radius: 999px;
-  filter: blur(52px);
-  opacity: 0.92;
+  filter: blur(16px);
+  opacity: 1;
 }
 .rhoze-living-ice {
-  left: -16%;
-  top: -22%;
-  background: radial-gradient(circle, rgba(186, 230, 253, 0.95) 0%, rgba(224, 242, 254, 0.42) 46%, transparent 72%);
-  animation: rhoze-drift-ice 16s ease-in-out infinite;
+  left: -6%;
+  top: -8%;
+  width: 58vmin;
+  height: 58vmin;
+  background: radial-gradient(circle, rgba(103, 202, 248, 0.92) 0%, rgba(186, 230, 253, 0.55) 36%, transparent 66%);
+  animation: rhoze-drift-ice 14s ease-in-out infinite;
 }
 .rhoze-living-blush {
-  right: -18%;
-  top: -12%;
-  background: radial-gradient(circle, rgba(251, 207, 232, 0.9) 0%, rgba(252, 231, 243, 0.38) 48%, transparent 72%);
-  animation: rhoze-drift-blush 19s ease-in-out infinite;
+  right: -8%;
+  top: -4%;
+  width: 54vmin;
+  height: 54vmin;
+  background: radial-gradient(circle, rgba(244, 114, 182, 0.55) 0%, rgba(251, 207, 232, 0.62) 42%, transparent 68%);
+  animation: rhoze-drift-blush 16s ease-in-out infinite;
 }
 .rhoze-living-lavender {
-  right: -10%;
-  bottom: -24%;
-  background: radial-gradient(circle, rgba(196, 181, 253, 0.78) 0%, rgba(237, 233, 254, 0.34) 50%, transparent 74%);
-  animation: rhoze-drift-lavender 22s ease-in-out infinite;
+  right: -4%;
+  bottom: -10%;
+  width: 56vmin;
+  height: 56vmin;
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.58) 0%, rgba(221, 214, 254, 0.5) 40%, transparent 68%);
+  animation: rhoze-drift-lavender 18s ease-in-out infinite;
 }
 .rhoze-living-pearl {
+  left: -4%;
+  bottom: -8%;
+  width: 50vmin;
+  height: 50vmin;
+  background: radial-gradient(circle, rgba(251, 191, 36, 0.42) 0%, rgba(254, 243, 199, 0.7) 38%, transparent 66%);
+  animation: rhoze-drift-pearl 15s ease-in-out infinite;
+}
+.rhoze-living-ribbon {
   left: -12%;
-  bottom: -20%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.96) 0%, rgba(254, 243, 199, 0.42) 42%, transparent 70%);
-  animation: rhoze-drift-pearl 24s ease-in-out infinite;
+  top: -8%;
+  width: 124%;
+  height: 34%;
+  filter: blur(14px);
+  opacity: 0.85;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(186, 230, 253, 0.72) 18%,
+    rgba(251, 207, 232, 0.7) 46%,
+    rgba(196, 181, 253, 0.62) 72%,
+    transparent 100%
+  );
+  animation: rhoze-drift-ribbon 14s ease-in-out infinite;
 }
 .rhoze-living-mesh {
-  inset: -22%;
-  opacity: 0.8;
-  filter: blur(10px);
+  inset: -12%;
+  opacity: 0.55;
+  filter: blur(8px);
   background:
-    radial-gradient(36% 42% at 18% 24%, rgba(186, 230, 253, 0.5), transparent 70%),
-    radial-gradient(32% 36% at 82% 16%, rgba(251, 207, 232, 0.42), transparent 68%),
-    radial-gradient(30% 34% at 76% 78%, rgba(196, 181, 253, 0.36), transparent 70%),
-    radial-gradient(28% 32% at 20% 82%, rgba(254, 243, 199, 0.3), transparent 70%);
-  animation: rhoze-drift-mesh 18s ease-in-out infinite;
+    radial-gradient(22% 26% at 12% 18%, rgba(125, 211, 252, 0.7), transparent 68%),
+    radial-gradient(20% 24% at 88% 14%, rgba(244, 114, 182, 0.45), transparent 66%),
+    radial-gradient(18% 22% at 78% 86%, rgba(167, 139, 250, 0.42), transparent 68%),
+    radial-gradient(18% 22% at 16% 84%, rgba(253, 230, 138, 0.5), transparent 68%);
+  animation: rhoze-drift-mesh 16s ease-in-out infinite;
 }
 @keyframes rhoze-drift-ice {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  35% { transform: translate3d(12vw, 8vh, 0) scale(1.14); }
-  70% { transform: translate3d(5vw, 16vh, 0) scale(0.94); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
+  0% { transform: translate3d(-2vw, -4vh, 0) scale(1); }
+  50% { transform: translate3d(32vw, 28vh, 0) scale(1.2); }
+  100% { transform: translate3d(-2vw, -4vh, 0) scale(1); }
 }
 @keyframes rhoze-drift-blush {
-  0% { transform: translate3d(0, 0, 0) scale(1.04); }
-  40% { transform: translate3d(-14vw, 9vh, 0) scale(0.92); }
-  75% { transform: translate3d(-6vw, -7vh, 0) scale(1.12); }
-  100% { transform: translate3d(0, 0, 0) scale(1.04); }
+  0% { transform: translate3d(4vw, -2vh, 0) scale(1.05); }
+  50% { transform: translate3d(-30vw, 24vh, 0) scale(0.88); }
+  100% { transform: translate3d(4vw, -2vh, 0) scale(1.05); }
 }
 @keyframes rhoze-drift-lavender {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-15vw, -11vh, 0) scale(1.16); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
+  0% { transform: translate3d(2vw, 4vh, 0) scale(1); }
+  50% { transform: translate3d(-28vw, -26vh, 0) scale(1.18); }
+  100% { transform: translate3d(2vw, 4vh, 0) scale(1); }
 }
 @keyframes rhoze-drift-pearl {
-  0% { transform: translate3d(0, 0, 0) scale(0.96); }
-  45% { transform: translate3d(11vw, -12vh, 0) scale(1.1); }
-  100% { transform: translate3d(0, 0, 0) scale(0.96); }
+  0% { transform: translate3d(-2vw, 2vh, 0) scale(0.92); }
+  50% { transform: translate3d(26vw, -22vh, 0) scale(1.16); }
+  100% { transform: translate3d(-2vw, 2vh, 0) scale(0.92); }
+}
+@keyframes rhoze-drift-ribbon {
+  0% { transform: translate3d(-6%, 0, 0) scale(1); }
+  50% { transform: translate3d(8%, 62vh, 0) scale(1.06); }
+  100% { transform: translate3d(-6%, 0, 0) scale(1); }
 }
 @keyframes rhoze-drift-mesh {
-  0% { transform: translate3d(-4%, -3%, 0) scale(1); }
-  50% { transform: translate3d(6%, 5%, 0) scale(1.08); }
-  100% { transform: translate3d(-4%, -3%, 0) scale(1); }
+  0% { transform: translate3d(-10%, -8%, 0) scale(1); }
+  50% { transform: translate3d(12%, 10%, 0) scale(1.14); }
+  100% { transform: translate3d(-10%, -8%, 0) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
   .rhoze-living-blob,
-  .rhoze-living-mesh {
+  .rhoze-living-mesh,
+  .rhoze-living-ribbon {
     animation: none;
   }
 }
 
-/* Panels sit on the wash as soft glass, not boxed slabs. */
-#root .min-h-screen,
-#root .min-h-svh {
-  background: transparent;
+/*
+ * Page and layout shells stay clear so the wash shows on every route.
+ * Cards, popovers, dialogs, and menus are not full-viewport shells and keep their fill.
+ * Dark mode keeps its own solid canvas so light text stays readable.
+ */
+html:not(.dark) #root .min-h-screen,
+html:not(.dark) #root .min-h-svh,
+html:not(.dark) #root .h-screen,
+html:not(.dark) #root .h-svh,
+html:not(.dark) #root .min-h-\[100vh\],
+html:not(.dark) #root .min-h-\[100dvh\],
+html:not(.dark) #root .min-h-\[100svh\],
+html:not(.dark) #root .h-\[100vh\],
+html:not(.dark) #root .h-\[100dvh\],
+html:not(.dark) #root .min-h-\[calc\(100vh-3\.5rem\)\],
+html:not(.dark) #root .min-h-\[calc\(100vh-3rem\)\],
+html:not(.dark) #root .min-h-\[calc\(100vh-4rem\)\],
+html:not(.dark) #root .h-\[calc\(100vh-3rem\)\],
+html:not(.dark) #root .h-\[calc\(100vh-3\.5rem\)\],
+html:not(.dark) #root .fixed.inset-0.bg-background,
+html:not(.dark) #root .fixed.inset-0.overflow-y-auto.bg-background {
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* Local full-bleed atmospheres (auth mesh, gate wash, landing aurora) sit in
+   .rhoze-app and would cover the global drift. The living wash replaces them. */
+html:not(.dark) #root .animated-gradient,
+html:not(.dark) #root [aria-hidden="true"].pointer-events-none.fixed:not(.rhoze-living-wash) {
+  background: none !important;
+  background-image: none !important;
+  opacity: 0 !important;
+  animation: none !important;
+  filter: none !important;
 }
 .bg-card,
 .bg-popover,
