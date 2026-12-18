@@ -19,7 +19,7 @@ const ACTION_LABELS: Record<string, { label: string; color: string }> = {
   reward: { label: "Reward", color: "bg-accent/15 text-accent" },
   post: { label: "Post", color: "bg-blue-500/15 text-blue-600 dark:text-blue-400" },
   collaboration: { label: "Collab", color: "bg-brand-pink/15 text-brand-pink dark:text-brand-pink" },
-  review: { label: "Review", color: "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400" },
+  review: { label: "Review", color: "rhoze-gradient-soft text-[#231F20]" },
   milestone: { label: "Milestone", color: "bg-green-500/15 text-green-600 dark:text-green-400" },
   curation: { label: "Curation", color: "bg-pink-500/15 text-pink-600 dark:text-pink-400" },
 };

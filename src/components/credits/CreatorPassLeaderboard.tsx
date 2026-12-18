@@ -208,10 +208,10 @@ const LeaderboardRow = ({
   );
 
   return (
-    <tr className={cn("border-b border-border", highlight && "bg-[#FAE704]/25")}>
+    <tr className={cn("border-b border-border", highlight && "rhoze-gradient-soft")}>
       <td className="py-3 pr-2 align-middle">
         {rank === 1 ? (
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-[#FAE704] text-sm font-semibold text-[#231F20]">
+          <span className="grid h-7 w-7 place-items-center rounded-full rhoze-gradient text-sm font-semibold text-[#231F20]">
             {rank}
           </span>
         ) : (

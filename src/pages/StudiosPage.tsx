@@ -154,7 +154,7 @@ const StudiosPage = () => {
                   </h3>
                   {(studio.review_count ?? 0) > 0 && (
                     <div className="flex items-center gap-1 shrink-0">
-                      <Star className="h-3.5 w-3.5 text-warm fill-warm" />
+                      <Star className="h-3.5 w-3.5 rhoze-gradient-fill" />
                       <span className="text-sm font-medium text-foreground">{Number(studio.rating_avg).toFixed(1)}</span>
                       <span className="text-xs text-muted-foreground">({studio.review_count})</span>
                     </div>

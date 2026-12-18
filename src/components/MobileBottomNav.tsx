@@ -30,7 +30,7 @@ const MobileBottomNav = () => {
             <span
               className={cn(
                 "flex h-8 w-8 items-center justify-center rounded-full transition-transform",
-                active && "bg-[#FAE704] shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_6px_14px_-4px_rgba(35,31,32,0.22)]",
+                active && "rhoze-gradient",
               )}
             >
               <Icon className="h-4 w-4 text-[#231F20]" strokeWidth={active ? 2.4 : 2} />

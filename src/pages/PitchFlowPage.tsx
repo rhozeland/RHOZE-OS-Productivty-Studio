@@ -489,7 +489,7 @@ function PitchFace({
       {pitch.cover ? (
         <FlowCover title={pitch.title} src={pitch.cover} />
       ) : (
-        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_42%),linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FDE68A_0%,#F9A8D4_22%,#C4B5FD_38%,transparent_58%),linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
       )}
       {/* Soft dark fade so the title stays readable on a light cover. */}
       <div className="absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-[#231F20]/90 via-[#231F20]/55 to-transparent" />

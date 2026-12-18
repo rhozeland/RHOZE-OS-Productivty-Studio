@@ -82,7 +82,7 @@ const AppSidebar = () => {
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#231F20]/25",
           collapsed ? "h-11 w-11 justify-center" : "h-11 w-full justify-start gap-3 px-3",
           active
-            ? "bg-[#FAE704] text-[#231F20] shadow-[inset_0_1px_1px_rgba(255,255,255,0.7),0_6px_14px_-4px_rgba(35,31,32,0.22)] hover:bg-[#FAE704]"
+            ? "rhoze-gradient"
             : "opacity-75 hover:bg-white/75 hover:opacity-100 hover:-translate-y-px",
         )}
       >
@@ -197,7 +197,7 @@ const AppSidebar = () => {
                         initial={{ width: 0 }}
                         animate={{ width: `${progressPct}%` }}
                         transition={{ duration: 0.8, ease: "easeOut" }}
-                        className="h-full rounded-full bg-[#FAE704]"
+                        className="rhoze-gradient h-full rounded-full"
                       />
                     </div>
                   </div>

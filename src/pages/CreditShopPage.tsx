@@ -127,9 +127,9 @@ const AuthenticatedCreditShopPage = ({ user }: { user: NonNullable<ReturnType<ty
 
       <Tabs value={activeTab} onValueChange={setTab}>
         <TabsList className="flex-wrap h-auto">
-          <TabsTrigger value="pass" className="gap-1.5 text-foreground data-[state=active]:bg-[#FAE704] data-[state=active]:text-[#231F20] data-[state=active]:font-semibold data-[state=active]:shadow-none"><Award className="h-3.5 w-3.5" /> My Pass</TabsTrigger>
-          <TabsTrigger value="topup" className="gap-1.5 text-foreground data-[state=active]:bg-[#FAE704] data-[state=active]:text-[#231F20] data-[state=active]:font-semibold data-[state=active]:shadow-none"><Wallet className="h-3.5 w-3.5" /> Top up</TabsTrigger>
-          <TabsTrigger value="leaderboard" className="gap-1.5 text-foreground data-[state=active]:bg-[#FAE704] data-[state=active]:text-[#231F20] data-[state=active]:font-semibold data-[state=active]:shadow-none"><Trophy className="h-3.5 w-3.5" /> Leaderboard</TabsTrigger>
+          <TabsTrigger value="pass" className="gap-1.5 text-foreground rhoze-gradient-active data-[state=active]:font-semibold data-[state=active]:shadow-none"><Award className="h-3.5 w-3.5" /> My Pass</TabsTrigger>
+          <TabsTrigger value="topup" className="gap-1.5 text-foreground rhoze-gradient-active data-[state=active]:font-semibold data-[state=active]:shadow-none"><Wallet className="h-3.5 w-3.5" /> Top up</TabsTrigger>
+          <TabsTrigger value="leaderboard" className="gap-1.5 text-foreground rhoze-gradient-active data-[state=active]:font-semibold data-[state=active]:shadow-none"><Trophy className="h-3.5 w-3.5" /> Leaderboard</TabsTrigger>
         </TabsList>
 
 

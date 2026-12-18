@@ -18,7 +18,7 @@ export type RhozelandCampaign = {
   depth: number;
 };
 
-const ACCENTS = ["#F24CAE", "#7CD5F0", "#F78D11", "#70CDA9", "#FAE704"];
+const ACCENTS = ["#F24CAE", "#7CD5F0", "#F78D11", "#70CDA9", "#C4B5FD"];
 
 export const RHOZELAND_CAMPAIGNS: RhozelandCampaign[] = SHOWCASE_PROJECTS.map((project, index) => ({
   id: project.id,

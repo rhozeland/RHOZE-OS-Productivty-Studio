@@ -84,7 +84,7 @@ function EditorForm({ project }: { project: WorkspaceProject }) {
             value={title}
             onChange={(event) => setTitle(event.target.value)}
             placeholder="Project title"
-            className="h-11 w-full rounded-2xl border border-[#231F20]/10 bg-[#F4F6F7] px-3 text-sm outline-none focus:ring-2 focus:ring-[#FAE704]"
+            className="h-11 w-full rounded-2xl border border-[#231F20]/10 bg-[#F4F6F7] px-3 text-sm outline-none focus:ring-2 focus:ring-[#C4B5FD]"
           />
         </Field>
         <Field label="Status">
@@ -96,7 +96,7 @@ function EditorForm({ project }: { project: WorkspaceProject }) {
                   key={option}
                   type="button"
                   onClick={() => setStatus(option)}
-                  className={`rounded-full px-3 py-1.5 text-xs font-medium ${on ? "bg-[#FAE704] text-[#231F20]" : "bg-[#F4F6F7] text-[#231F20]/70"}`}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium ${on ? "rhoze-gradient text-[#231F20]" : "bg-[#F4F6F7] text-[#231F20]/70"}`}
                 >
                   {workspaceStatusLabel(option)}
                 </button>
@@ -115,7 +115,7 @@ function EditorForm({ project }: { project: WorkspaceProject }) {
             onChange={(event) => setGoal(event.target.value)}
             inputMode="decimal"
             placeholder="Funding goal"
-            className="h-11 w-full rounded-2xl border border-[#231F20]/10 bg-[#F4F6F7] px-3 text-sm outline-none focus:ring-2 focus:ring-[#FAE704]"
+            className="h-11 w-full rounded-2xl border border-[#231F20]/10 bg-[#F4F6F7] px-3 text-sm outline-none focus:ring-2 focus:ring-[#C4B5FD]"
           />
         </Field>
         <Field label="Details">
@@ -124,7 +124,7 @@ function EditorForm({ project }: { project: WorkspaceProject }) {
             onChange={(event) => setDetails(event.target.value)}
             rows={6}
             placeholder="Story, rewards, and what this project needs."
-            className="w-full rounded-2xl border border-[#231F20]/10 bg-[#F4F6F7] px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-[#FAE704]"
+            className="w-full rounded-2xl border border-[#231F20]/10 bg-[#F4F6F7] px-3 py-3 text-sm outline-none focus:ring-2 focus:ring-[#C4B5FD]"
           />
         </Field>
         <p className="text-xs text-[#231F20]/50">This shell holds the project. Saving and the rest of editing come next.</p>
@@ -136,7 +136,7 @@ function EditorForm({ project }: { project: WorkspaceProject }) {
 function EditorCover({ project, title }: { project: WorkspaceProject; title: string }) {
   if (!project.cover) {
     return (
-      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_46%),linear-gradient(165deg,#231F20_10%,#3a3436_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FDE68A_0%,#F9A8D4_24%,#C4B5FD_40%,transparent_62%),linear-gradient(165deg,#231F20_10%,#3a3436_100%)]" />
     );
   }
   const fit = workspaceCoverFit(project.cover);

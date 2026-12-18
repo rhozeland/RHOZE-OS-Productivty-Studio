@@ -42,13 +42,13 @@ export function WorkspaceProjectCard({ project }: { project: WorkspaceProject })
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-[#231F20]/92 via-[#231F20]/55 to-transparent" />
 
       <div className="pointer-events-none absolute left-3 top-3 z-20 flex max-w-[68%] items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 shadow-sm ring-1 ring-white backdrop-blur-md">
-        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#FAE704] text-[10px] font-semibold text-[#231F20] ring-2 ring-white">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full rhoze-gradient text-[10px] font-semibold text-[#231F20] ring-2 ring-white">
           {workspaceInitials(creator)}
         </span>
         <span className="truncate text-xs font-medium text-[#231F20]">{creator}</span>
       </div>
       {project.sample && (
-        <span className="pointer-events-none absolute right-3 top-3 z-20 rounded-full bg-[#FAE704] px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#231F20]">
+        <span className="pointer-events-none absolute right-3 top-3 z-20 rounded-full rhoze-gradient px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#231F20]">
           Sample
         </span>
       )}
@@ -101,7 +101,7 @@ export function WorkspaceProjectCard({ project }: { project: WorkspaceProject })
 function Cover({ project, title }: { project: WorkspaceProject; title: string }) {
   if (!project.cover) {
     return (
-      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FAE704_0%,transparent_46%),linear-gradient(165deg,#231F20_10%,#3a3436_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FDE68A_0%,#F9A8D4_24%,#C4B5FD_40%,transparent_62%),linear-gradient(165deg,#231F20_10%,#3a3436_100%)]" />
     );
   }
   const fit = workspaceCoverFit(project.cover);

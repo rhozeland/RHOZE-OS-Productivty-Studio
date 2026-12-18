@@ -39,7 +39,7 @@ const WorkspaceProjectsPage = () => {
           <Link to="/pitch/new" className="inline-flex h-9 items-center rounded-full bg-[#231F20] px-4 text-sm font-medium text-white">
             Start a Pitch
           </Link>
-          <Link to={workspaceEditPath("new")} className="inline-flex h-9 items-center rounded-full bg-[#FAE704] px-4 text-sm font-medium text-[#231F20]">
+          <Link to={workspaceEditPath("new")} className="inline-flex h-9 items-center rounded-full rhoze-gradient px-4 text-sm font-medium text-[#231F20]">
             New Project
           </Link>
         </div>

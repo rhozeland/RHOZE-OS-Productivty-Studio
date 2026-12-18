@@ -378,7 +378,7 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-4 rounded-full bg-[#FAE704] px-3 py-1 text-center text-xs font-medium">DevNet · Pre-Audit</p>
+                    <p className="mt-4 rounded-full rhoze-gradient px-3 py-1 text-center text-xs font-medium">DevNet · Pre-Audit</p>
                     <p className="mt-3 text-sm text-muted-foreground">
                       Optional bonding-curve launch and the first buy stay on Solana DevNet until the mainnet audit. Come back here and paste the mint.
                     </p>

@@ -164,7 +164,7 @@ const ExploreStudiosPage = () => {
                     <h3 className="font-display font-semibold text-foreground text-base group-hover:text-primary transition-colors line-clamp-1">{studio.name}</h3>
                     {(studio.review_count ?? 0) > 0 && (
                       <div className="flex items-center gap-1 shrink-0">
-                        <Star className="h-3.5 w-3.5 text-warm fill-warm" />
+                        <Star className="h-3.5 w-3.5 rhoze-gradient-fill" />
                         <span className="text-sm font-medium">{Number(studio.rating_avg).toFixed(1)}</span>
                       </div>
                     )}

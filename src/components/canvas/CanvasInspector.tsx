@@ -9,7 +9,7 @@ import { X } from "lucide-react";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
-export const BRAND_SWATCHES = ["#F24CAE", "#7CD5F0", "#F78D11", "#70CDA9", "#FAE704", "#FFFFFF"];
+export const BRAND_SWATCHES = ["#F24CAE", "#7CD5F0", "#F78D11", "#70CDA9", "#F9A8D4", "#C4B5FD", "#FFFFFF"];
 
 export interface InspectorPatch { title?: string; text?: string; color?: string }
 

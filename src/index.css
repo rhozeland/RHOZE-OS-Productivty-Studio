@@ -32,7 +32,16 @@
     --brand-sky: 194 79% 71%;     /* #7CD5F0 */
     --brand-orange: 32 94% 52%;   /* #F78D11 */
     --brand-mint: 157 48% 62%;    /* #70CDA9 */
-    --brand-yellow: 55 97% 50%;   /* #FAE704 */
+    --brand-yellow: 270 76% 80%;  /* lavender stand-in; fills use --rhoze-accent-gradient */
+    --rhoze-accent-gradient: linear-gradient(
+      118deg,
+      #FDE68A 0%,
+      #FBCFE8 22%,
+      #F9A8D4 44%,
+      #C4B5FD 66%,
+      #7DD3FC 84%,
+      #6EE7B7 100%
+    );
     --brand-ink: 345 6% 13%;      /* #231F20 */
     --canvas-top: 183 45% 84%;    /* #C2E6E8 */
     --canvas-base: 200 16% 96%;   /* #F4F6F7 */
@@ -479,7 +488,7 @@
 .rz-desk .rz-desk-section:nth-of-type(3), .rz-desk .backer-card:nth-child(3) { animation-delay: 120ms; }
 .rz-desk .rz-desk-section:nth-of-type(4), .rz-desk .backer-card:nth-child(n+4) { animation-delay: 180ms; }
 .rz-desk .rz-desk-media { border-radius: 18px; overflow: hidden; }
-.rz-desk .rz-desk-media-empty, .rz-cover-fallback { background: radial-gradient(120% 90% at 85% 10%, hsl(var(--brand-yellow) / .55), transparent 55%), linear-gradient(135deg, hsl(var(--rz-a, var(--brand-pink))), hsl(var(--rz-b, var(--brand-sky)))); }
+.rz-desk .rz-desk-media-empty, .rz-cover-fallback { background: radial-gradient(120% 90% at 85% 10%, #F9A8D488, transparent 55%), linear-gradient(135deg, hsl(var(--rz-a, var(--brand-pink))), hsl(var(--rz-b, var(--brand-sky)))); }
 .rz-desk button, .rz-desk a.inline-flex { border-radius: 999px; transition: transform .25s cubic-bezier(.2,.8,.2,1), background-color .18s ease, color .18s ease; }
 .rz-desk button:not(:disabled):hover, .rz-desk a.inline-flex:hover { transform: scale(1.02); }
 .rz-desk .rz-desk-tab { font-size: 12px; height: 36px; }
@@ -521,7 +530,7 @@
   radial-gradient(34% 32% at 82% 18%, hsl(var(--brand-sky)) 0%, transparent 70%),
   radial-gradient(32% 30% at 74% 80%, hsl(var(--brand-orange)) 0%, transparent 70%),
   radial-gradient(36% 34% at 24% 82%, hsl(var(--brand-mint)) 0%, transparent 70%),
-  radial-gradient(26% 24% at 50% 50%, hsl(var(--brand-yellow)) 0%, transparent 70%); }
+  radial-gradient(26% 24% at 50% 50%, #C4B5FD 0%, transparent 70%); }
 @keyframes rz-canvas-drift { 0% { transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1); } 50% { transform: translate3d(4%, 2%, 0) rotate(8deg) scale(1.08); } 100% { transform: translate3d(-2%, 4%, 0) rotate(-6deg) scale(1.03); } }
 .rz-liquid { background-color: hsl(var(--glass)); backdrop-filter: blur(10px) saturate(1.25); -webkit-backdrop-filter: blur(10px) saturate(1.25); border-color: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), -1.5px 0 0 0 hsl(var(--brand-pink) / .28), 1.5px 0 0 0 hsl(var(--brand-sky) / .34), 0 22px 44px -22px hsl(var(--brand-ink) / .35); }
 .rz-liquid::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.08) 26%, transparent 46%); }
@@ -542,7 +551,7 @@
     radial-gradient(38% 34% at 96% 4%, #7CD5F038, transparent 70%),
     radial-gradient(36% 32% at 88% 92%, #F78D1128, transparent 68%),
     radial-gradient(34% 30% at 6% 90%, #70CDA92e, transparent 70%),
-    radial-gradient(26% 22% at 48% 42%, #FAE70422, transparent 70%),
+    radial-gradient(26% 22% at 48% 42%, #C4B5FD33, transparent 70%),
     linear-gradient(180deg, #f7f4ef 0%, #eef4f7 46%, #f6f1ea 100%);
 }
 .rhoze-spectral {
@@ -551,7 +560,7 @@
     radial-gradient(36% 32% at 88% 16%, #7CD5F055, transparent 70%),
     radial-gradient(34% 30% at 80% 82%, #F78D1155, transparent 70%),
     radial-gradient(38% 34% at 16% 84%, #70CDA955, transparent 70%),
-    radial-gradient(28% 24% at 50% 48%, #FAE70444, transparent 70%);
+    radial-gradient(28% 24% at 50% 48%, #F9A8D455, transparent 70%);
   background-size: 140% 140%;
   animation: rhoze-spectral 22s ease-in-out infinite alternate;
 }
@@ -575,7 +584,7 @@
   .rhoze-spectral { animation: none; }
 }
 
-/* Collab board: ink, paper, and yellow. No spectral colour. */
+/* Collab board: ink, paper, and the iridescent accent. */
 .collab-stage {
   perspective: 1400px;
   align-items: stretch;
@@ -671,8 +680,9 @@
   right: 16px; top: 16px;
   width: 16px; height: 16px;
   border-radius: 5px;
-  background: #FAE704;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 6px 10px -6px rgba(35, 31, 32, 0.65);
+  background-color: transparent;
+  background-image: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%), var(--rhoze-accent-gradient);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), 0 6px 10px -6px rgba(35, 31, 32, 0.65);
 }
 .collab-badge,
 .collab-intent,
@@ -686,10 +696,11 @@
   line-height: 1.3;
 }
 .collab-badge {
-  background: #FAE704;
+  background-color: transparent;
+  background-image: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%), var(--rhoze-accent-gradient);
   color: #231F20;
   padding: 4px 9px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 1px 0 rgba(35, 31, 32, 0.18);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), 0 1px 0 rgba(35, 31, 32, 0.18);
 }
 .collab-intent,
 .collab-own {
@@ -739,7 +750,8 @@
 .collab-idle {
   width: 8px; height: 8px;
   border-radius: 999px;
-  background: #FAE704;
+  background-color: transparent;
+  background-image: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%), var(--rhoze-accent-gradient);
   box-shadow: 0 0 0 1px rgba(35, 31, 32, 0.4);
 }
 .collab-live { animation: collab-pulse 1.8s ease-out infinite; }
@@ -765,10 +777,11 @@
   transition: transform .18s cubic-bezier(.2, .8, .2, 1), background-color .18s ease, box-shadow .18s ease;
 }
 .collab-pill[aria-pressed="true"] {
-  background: #FAE704;
+  background-color: transparent;
+  background-image: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%), var(--rhoze-accent-gradient);
   color: #231F20;
   border-color: #231F20;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 1px 0 rgba(35, 31, 32, 0.25), 0 8px 16px -12px rgba(35, 31, 32, 0.55);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), 0 1px 0 rgba(35, 31, 32, 0.25), 0 8px 16px -12px rgba(35, 31, 32, 0.55);
 }
 .collab-count {
   min-width: 1.25rem;
@@ -802,7 +815,8 @@
 .dark .collab-post,
 .dark .collab-submit,
 .dark .collab-cta-solid {
-  background: #FAE704;
+  background-color: transparent;
+  background-image: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%), var(--rhoze-accent-gradient);
   color: #231F20;
   border-color: #231F20;
 }
@@ -863,8 +877,8 @@
 }
 @keyframes collab-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes collab-pulse {
-  0% { box-shadow: 0 0 0 1px rgba(35, 31, 32, 0.4), 0 0 0 0 rgba(250, 231, 4, 0.75); }
-  100% { box-shadow: 0 0 0 1px rgba(35, 31, 32, 0.4), 0 0 0 8px rgba(250, 231, 4, 0); }
+  0% { box-shadow: 0 0 0 1px rgba(35, 31, 32, 0.4), 0 0 0 0 rgba(196, 181, 253, 0.75); }
+  100% { box-shadow: 0 0 0 1px rgba(35, 31, 32, 0.4), 0 0 0 8px rgba(196, 181, 253, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .collab-card,
@@ -885,20 +899,47 @@
 .rhoze-glass-dock {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.84) 0%,
-    rgba(255, 255, 255, 0.72) 52%,
-    rgba(255, 255, 255, 0.8) 100%
+    rgba(255, 255, 255, 0.5) 0%,
+    rgba(255, 255, 255, 0.36) 48%,
+    rgba(255, 255, 255, 0.46) 100%
   );
-  -webkit-backdrop-filter: blur(24px) saturate(160%);
-  backdrop-filter: blur(24px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.05);
+  backdrop-filter: blur(28px) saturate(185%) brightness(1.05);
+  border: 1px solid rgba(255, 255, 255, 0.78);
   box-shadow:
-    inset 0 1px 1.5px rgba(255, 255, 255, 0.95),
-    inset 0 -2px 5px rgba(35, 31, 32, 0.05),
-    inset 1px 0 1px rgba(255, 255, 255, 0.78),
-    inset -1px 0 1px rgba(255, 255, 255, 0.55),
-    0 1px 0 rgba(255, 255, 255, 0.9),
-    0 20px 44px -12px rgba(35, 31, 32, 0.26),
-    0 8px 18px -6px rgba(35, 31, 32, 0.14),
-    0 2px 5px rgba(35, 31, 32, 0.08);
+    inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -1.5px 3px rgba(255, 255, 255, 0.35),
+    inset 0 0 14px rgba(255, 255, 255, 0.25),
+    0 24px 50px -12px rgba(35, 31, 32, 0.24),
+    0 12px 24px -8px rgba(35, 31, 32, 0.14),
+    0 4px 10px -2px rgba(35, 31, 32, 0.08);
+}
+
+/* Iridescent accent. Unlayered so it paints over leftover solid fills. */
+.rhoze-gradient,
+.rhoze-gradient-active[data-state="active"] {
+  background-color: transparent;
+  background-image:
+    radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%),
+    var(--rhoze-accent-gradient);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65);
+  color: #231F20;
+}
+.rhoze-gradient-soft {
+  background-color: transparent;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.55)),
+    var(--rhoze-accent-gradient);
+}
+.rhoze-gradient-text {
+  background-image: var(--rhoze-accent-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.rhoze-gradient-fill {
+  fill: url(#rhoze-accent-paint);
+  stroke: url(#rhoze-accent-paint);
+  color: #C4B5FD;
 }

@@ -212,7 +212,7 @@ export function SectionBody({
                   <p className="text-sm font-medium text-foreground">{service.title}</p>
                   {service.available && (
                     <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wide text-[#231F20]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#FAE704]" /> Open
+                      <span className="h-1.5 w-1.5 rounded-full rhoze-gradient" /> Open
                     </span>
                   )}
                 </div>

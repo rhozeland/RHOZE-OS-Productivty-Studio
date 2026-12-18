@@ -33,7 +33,7 @@ interface MilestoneTrackerProps {
 
 const statusConfig: Record<string, { label: string; color: string; icon: typeof Circle }> = {
   pending: { label: "Pending", color: "bg-muted text-muted-foreground", icon: Circle },
-  submitted: { label: "Submitted", color: "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400", icon: Send },
+  submitted: { label: "Submitted", color: "rhoze-gradient-soft text-[#231F20]", icon: Send },
   approved: { label: "Approved", color: "bg-green-500/15 text-green-600 dark:text-green-400", icon: CheckCircle2 },
   rejected: { label: "Revision Needed", color: "bg-destructive/15 text-destructive", icon: XCircle },
 };
