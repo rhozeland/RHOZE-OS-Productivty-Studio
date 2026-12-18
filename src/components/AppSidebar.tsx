@@ -11,11 +11,10 @@ import {
 } from "lucide-react";
 
 import { motion } from "framer-motion";
-import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { useCreatorXP } from "@/hooks/useCreatorXP";
-import { supabase } from "@/integrations/supabase/client";
+import { useInboxUnread } from "@/hooks/useInboxUnread";
 import { resolveNavLink } from "@/hooks/useNavLink";
 import { PRIMARY_NAV, isPrimaryNavActive, type PrimaryNavId } from "@/config/primary-nav";
 import {
@@ -32,29 +31,6 @@ import {
 import SidebarRoleSwitcher from "@/components/SidebarRoleSwitcher";
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
 
-// NOTE: Standalone InboxNavLink removed — "Connect" in the main nav is the
-// single entry point to /messages. The unread badge is wired into the
-// main render path via badgeKey="inbox_unread".
-const useInboxUnread = () => {
-  const { user } = useAuth();
-  return useQuery({
-    queryKey: ["sidebar-inbox-unread", user?.id],
-    enabled: !!user,
-    refetchInterval: 30000,
-    queryFn: async () => {
-      const sb: any = supabase;
-      const [msgs, inq] = await Promise.all([
-        sb.from("messages").select("id", { count: "exact", head: true })
-          .eq("receiver_id", user!.id).eq("read", false),
-        sb.from("listing_inquiries").select("id", { count: "exact", head: true })
-          .eq("receiver_id", user!.id).eq("status", "pending"),
-      ]);
-      return (msgs.count ?? 0) + (inq.count ?? 0);
-    },
-  });
-};
-
-
 type NavSpec = {
   id?: PrimaryNavId;
   icon: LucideIcon;
@@ -65,7 +41,7 @@ type NavSpec = {
 };
 
 // Home, Discover, Directory, Workspace, Feed.
-// Discover is Pitch in Flow Mode. Workspace is the project list.
+// Discover is Pitch in Flow Mode. Workspace is the person's project grid.
 // Boards still open from a project, not this list.
 const PRIMARY_ITEMS: NavSpec[] = PRIMARY_NAV.map((item) => ({
   ...item,

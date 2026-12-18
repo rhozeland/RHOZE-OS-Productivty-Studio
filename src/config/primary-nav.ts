@@ -6,7 +6,7 @@ import { Compass, FolderKanban, Gem, Home, Rss, type LucideIcon } from "lucide-r
  * Home        → /home          the Toronto project OS
  * Discover    → /pitch         Pitch in Flow Mode (swipe deck, grid on the same page)
  * Directory   → /directory     public directory. /backer is the same page
- * Workspace   → /workspace     project workspace (the Projects inbox)
+ * Workspace   → /workspace     the signed-in person's projects
  * Feed        → /feed          the works feed (Flow Mode)
  */
 export type PrimaryNavId = "home" | "discover" | "directory" | "workspace" | "feed";
@@ -35,14 +35,10 @@ export const isPrimaryNavActive = (
   pathname: string,
   search = "",
 ): boolean => {
+  void search;
   if (id === "home") return under(pathname, "/home");
   if (id === "discover") return under(pathname, "/pitch");
   if (id === "directory") return under(pathname, "/directory") || pathname === "/backer";
   if (id === "feed") return under(pathname, "/feed");
-  const tab = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get("tab");
-  return (
-    under(pathname, "/workspace")
-    || under(pathname, "/projects")
-    || (pathname === "/messages" && tab === "projects")
-  );
+  return under(pathname, "/workspace") || under(pathname, "/projects");
 };

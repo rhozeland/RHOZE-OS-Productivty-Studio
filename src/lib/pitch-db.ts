@@ -233,6 +233,15 @@ export async function listLivePitches(): Promise<PitchRow[]> {
   return [...missing, ...live];
 }
 
+/** Pitches the signed-in person created, newest first. */
+export async function listPitchesByCreator(userId: string): Promise<PitchRow[]> {
+  const data = await rows(
+    table("pitches").select(PITCH_COLUMNS).eq("creator_id", userId).order("created_at", { ascending: false }).limit(60),
+  );
+  const names = await namesFor(data.map((row) => String(row.creator_id)));
+  return data.map((row) => pitchFrom(row, names)).filter((pitch) => !isOoakPitch(pitch));
+}
+
 const PITCH_REF = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Square sends people back to /pitch/<slug>, so this accepts a slug or an id. */

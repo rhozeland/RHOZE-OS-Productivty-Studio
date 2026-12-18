@@ -53,8 +53,9 @@ export const NAV_ITEMS: NavItem[] = [
   // "Inbox" since this is now the canonical place for every back-and-forth
   // (incl. group DMs that absorbed Circles).
   { id: "messages", label: "Conversations", icon: MessageSquare, path: "/messages" },
-  // Projects bare-root redirects into Conversations → Projects tab.
-  // The sidebar calls that same inbox Workspace and links through /workspace.
+  // /projects still opens Conversations → Projects. The sidebar Workspace
+  // is the person's own project grid at /workspace. Inbox in the top bar
+  // opens this same conversations tab.
   { id: "projects", label: "Projects", icon: FolderKanban, path: "/projects" },
   { id: "workspace", label: "Workspace", icon: FolderKanban, path: "/workspace" },
   // Pitch opens Flow Mode. The sidebar labels this Discover.
