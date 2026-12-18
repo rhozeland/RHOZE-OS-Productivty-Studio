@@ -44,3 +44,8 @@ project_id = "puielauovddatgqvgxdy"
     verify_jwt = false
   [functions.holder-gate]
     verify_jwt = false
+  # Distribute checks the signed-in user inside the function, then calls rhozeland.com.
+  [functions.receive-rhozeland-handoff]
+    verify_jwt = false
+  [functions.publish-rhozeland-handoff]
+    verify_jwt = false

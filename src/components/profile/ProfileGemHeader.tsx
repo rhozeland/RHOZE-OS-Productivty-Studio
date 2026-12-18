@@ -18,6 +18,7 @@ import ProfileBadges from "@/components/profile/ProfileBadges";
 import PinnedAnnouncementCard from "@/components/profile/PinnedAnnouncementCard";
 import VerifiedProBadge from "@/components/profile/VerifiedProBadge";
 import ProfileTierBadge from "@/components/profile/ProfileTierBadge";
+import { RhozelandAccountBadge } from "@/components/handoff/RhozelandConnectedCard";
 import ArchetypeChip from "@/components/profile/ArchetypeChip";
 import NoteBubble from "@/components/notes/NoteBubble";
 import SaveButton from "@/components/saved/SaveButton";
@@ -169,6 +170,8 @@ export const ProfileGemHeader = ({
             )}
             <ProfileBadges userId={id} compact />
             <ProfileTierBadge userId={id} isOwnProfile={isOwnProfile} />
+            {/* Connected rhozeland.com account, only on your own profile. */}
+            {isOwnProfile && <RhozelandAccountBadge />}
           </div>
           {p.username && (
             <p className="text-sm text-muted-foreground mt-1">@{p.username}</p>

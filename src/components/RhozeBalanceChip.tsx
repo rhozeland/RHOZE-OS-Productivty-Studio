@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/sheet";
 import ClaimRhozeButton from "@/components/ClaimRhozeButton";
 import { RhozeInfoPopover } from "@/components/RhozeInfoPopover";
+import { useRhozelandRewards } from "@/hooks/useRhozelandRewards";
 
 const formatBalance = (n: number) => {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n % 1_000_000 === 0 ? 0 : 1)}M`;
@@ -33,6 +34,7 @@ const RhozeBalanceChip = () => {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
 
+  const { view: rhozeland } = useRhozelandRewards();
   const { data: balance } = useQuery({
     queryKey: ["rhoze-balance-chip", user?.id],
     queryFn: async () => {
@@ -95,6 +97,12 @@ const RhozeBalanceChip = () => {
               </span>
               <span className="text-sm text-muted-foreground font-body">Credits</span>
             </div>
+            {rhozeland && (
+              <p className="mt-3 text-xs text-muted-foreground font-body">
+                Together with rhozeland.com: {Math.round(rhozeland.combined).toLocaleString()}
+                {" "}({Math.round(rhozeland.pointsBalance).toLocaleString()} points on rhozeland.com)
+              </p>
+            )}
           </div>
 
           <div className="mt-5 space-y-3">

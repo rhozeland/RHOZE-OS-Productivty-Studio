@@ -1,5 +1,6 @@
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { RhozelandConnectedCard } from "@/components/handoff/RhozelandConnectedCard";
 
 /**
  * `/profile` resolves to the current user's profile page.
@@ -8,6 +9,17 @@ import { useAuth } from "@/contexts/AuthContext";
  */
 export const ProfileRedirect = () => {
   const { user, loading } = useAuth();
+  const [params] = useSearchParams();
+  const demo = params.get("demo") === "1";
+  // Preview the connected profile before a real login exists.
+  if (!loading && !user && demo) {
+    return (
+      <div className="mx-auto max-w-xl space-y-4 py-8">
+        <h1 className="font-display text-3xl">Profile preview</h1>
+        <RhozelandConnectedCard forceDemo />
+      </div>
+    );
+  }
   if (loading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -16,5 +28,5 @@ export const ProfileRedirect = () => {
     );
   }
   if (!user) return <Navigate to="/auth" replace />;
-  return <Navigate to={`/profiles/${user.id}`} replace />;
+  return <Navigate to={`/profiles/${user.id}${demo ? "?demo=1" : ""}`} replace />;
 };

@@ -19,11 +19,12 @@ import {
   ArrowUpRight,
   ArrowRight,
 } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import CreatorPassCard from "@/components/creators/CreatorPassCard";
 import TierProgressCard from "@/components/creators/TierProgressCard";
+import { RhozelandConnectedCard } from "@/components/handoff/RhozelandConnectedCard";
 
 const EARN_WAYS = [
   {
@@ -50,6 +51,8 @@ const EARN_WAYS = [
 
 const FanRewardsPage = () => {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const demo = searchParams.get("demo") === "1";
 
   if (!user) {
     return (
@@ -58,6 +61,7 @@ const FanRewardsPage = () => {
           <h1 className="font-display text-3xl font-bold text-foreground">Rewards</h1>
           <p className="text-muted-foreground">Earn $RHOZE for showing up.</p>
         </div>
+        {demo && <RhozelandConnectedCard forceDemo />}
         <div className="surface-card text-center py-12 space-y-3">
           <p className="text-sm text-muted-foreground">
             Sign in to track your rewards.
@@ -79,6 +83,7 @@ const FanRewardsPage = () => {
       </div>
 
       {/* Balance + tier — exactly the components used on Creator Pass */}
+      <RhozelandConnectedCard />
       <div className="space-y-4">
         <CreatorPassCard />
         <TierProgressCard />

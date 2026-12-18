@@ -24,7 +24,7 @@ const PitchCardPage = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("projects")
-        .select("id, title, description, pitch_ask_cad, pitch_media_url, cover_image_url, linked_token_mint, linked_token_ticker, backer_tokenized")
+        .select("id, title, description, pitch_ask_cad, pitch_deadline_at, pitch_backers_get, pitch_media_url, cover_image_url, linked_token_mint, linked_token_ticker, backer_tokenized, rhozeland_creator_name")
         .eq("id", projectId!)
         .maybeSingle();
       if (error) throw error;
@@ -102,7 +102,9 @@ const PitchCardPage = () => {
           )}
           <div className="space-y-4 p-5">
             <h2 className="font-display text-3xl leading-tight">{title}</h2>
-            {handoff?.creator_name && <p className="text-sm text-neutral-500">{handoff.creator_name}</p>}
+            {(handoff?.creator_name || project?.rhozeland_creator_name) && (
+              <p className="text-sm text-neutral-500">{handoff?.creator_name || project?.rhozeland_creator_name}</p>
+            )}
             {story && <p className="text-sm text-neutral-600">{story}</p>}
 
             <div className="rounded-2xl bg-neutral-50 px-4 py-4">
@@ -111,6 +113,11 @@ const PitchCardPage = () => {
                 {hasGoal ? formatCad(goal) : "No CAD goal yet"}
               </p>
               <p className="mt-1 text-xs text-neutral-500">CAD first. USD and SOL use the same live rates as the desk.</p>
+              {project?.pitch_deadline_at && (
+                <p className="mt-2 text-xs text-neutral-500">
+                  Deadline {new Date(project.pitch_deadline_at).toLocaleDateString()}
+                </p>
+              )}
               {/* The goal conversion is a price, so the credit sits on the card. */}
               <CoinGeckoCredit className="mt-2" />
             </div>

@@ -41,6 +41,7 @@ import TicketCollection from "@/components/credits/TicketCollection";
 import CreatorEarningsTab from "@/components/credits/CreatorEarningsTab";
 
 import { cn } from "@/lib/utils";
+import { RhozelandConnectedCard } from "@/components/handoff/RhozelandConnectedCard";
 
 const CAT_ICONS: Record<string, any> = {
   music: Music, design: Palette, photo: Camera, video: Video, writing: PenTool,
@@ -48,6 +49,8 @@ const CAT_ICONS: Record<string, any> = {
 
 const CreditShopPage = () => {
   const { user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const demo = searchParams.get("demo") === "1";
   if (!user) {
     return (
       <div className="space-y-8">
@@ -55,6 +58,7 @@ const CreditShopPage = () => {
           <h1 className="font-display text-3xl font-bold text-foreground">Creator Pass</h1>
           <p className="text-muted-foreground">Tiers unlock by holding $RHOZE or showing up — no subscriptions.</p>
         </div>
+        {demo && <RhozelandConnectedCard forceDemo />}
         <TierMatrix />
         <div className="text-center">
           <Link to="/auth"><Button>Sign in to start earning</Button></Link>
@@ -121,6 +125,9 @@ const AuthenticatedCreditShopPage = ({ user }: { user: NonNullable<ReturnType<ty
           </div>
         </div>
       </div>
+
+      {/* Linked rhozeland.com profile and the combined rewards number. */}
+      <RhozelandConnectedCard />
 
       <Tabs value={activeTab} onValueChange={setTab}>
         <TabsList className="flex-wrap h-auto">
