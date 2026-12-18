@@ -180,7 +180,7 @@
   }
 
   html {
-    background-color: #f6f3fb;
+    background-color: #f7f8fa;
     overflow-x: clip;
   }
 
@@ -1007,7 +1007,9 @@
 .rhoze-glass-dock:not(.absolute):not(.fixed):not(.sticky):not(.relative),
 .collab-pill:not(.absolute):not(.fixed):not(.sticky):not(.relative),
 .collab-badge:not(.absolute):not(.fixed):not(.sticky):not(.relative),
-.rz-liquid:not(.absolute):not(.fixed):not(.sticky):not(.relative) {
+.rz-liquid:not(.absolute):not(.fixed):not(.sticky):not(.relative),
+.rhoze-liquid-btn:not(.absolute):not(.fixed):not(.sticky):not(.relative):not(:disabled),
+[data-liquid-glass="on"]:not(.absolute):not(.fixed):not(.sticky):not(.relative):not(:disabled) {
   position: relative;
 }
 
@@ -1017,7 +1019,9 @@
 .rhoze-glass-dock::after,
 .collab-pill::after,
 .collab-badge::after,
-.rz-liquid::after {
+.rz-liquid::after,
+.rhoze-liquid-btn:not(:disabled):not([aria-disabled="true"])::after,
+[data-liquid-glass="on"]:not(:disabled):not([aria-disabled="true"])::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -1070,38 +1074,197 @@
   .rhoze-glass-dock::after,
   .collab-pill::after,
   .collab-badge::after,
-  .rz-liquid::after {
+  .rz-liquid::after,
+  .rhoze-liquid-btn::after,
+  [data-liquid-glass="on"]::after {
     transition: none;
   }
 }
 
-/* One wash behind every page. It lives on the body, so route changes do not restart it. */
+/*
+ * Same cursor-tracked pearl as the sidebar lens, on every real button.
+ * Light glass keeps #231F20 ink. Ink buttons (#231F20, primary, destructive)
+ * keep white type and only a translucent sheen. Checkbox, radio, and switch
+ * keep their own stroke (data-liquid-keep="native").
+ * Flat on the plane: spotlight and rim only, no tilt.
+ */
+.rhoze-liquid-btn:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not(.rhoze-gradient):not(.rhoze-glass-dock):not(.rhoze-liquid-ink):not([data-liquid-tone="ink"]):not([data-liquid-keep="native"]),
+[data-liquid-glass="on"][data-liquid-tone="glass"]:not(:disabled):not([aria-disabled="true"]):not([data-liquid-keep="native"]) {
+  background-image: radial-gradient(
+    140% 120% at var(--mx, 28%) var(--my, 18%),
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(186, 230, 253, 0.34) 30%,
+    rgba(249, 168, 212, 0.15) 52%,
+    transparent 74%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.82);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 0 0 1px rgba(186, 230, 253, 0.22),
+    0 0 16px -6px rgba(196, 181, 253, calc(0.18 + var(--pointer-active, 0) * 0.38)),
+    0 10px 18px -14px rgba(35, 31, 32, 0.2);
+}
+.rhoze-liquid-ink:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not([data-liquid-keep="native"]),
+[data-liquid-glass="on"][data-liquid-tone="ink"]:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not([data-liquid-keep="native"]) {
+  background-image: radial-gradient(
+    150px 96px at var(--mx, 50%) var(--my, 38%),
+    rgba(255, 255, 255, 0.3),
+    rgba(186, 230, 253, 0.16) 36%,
+    rgba(249, 168, 212, 0.08) 54%,
+    transparent 74%
+  );
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+    0 0 0 1px rgba(186, 230, 253, 0.18),
+    0 0 16px -6px rgba(196, 181, 253, calc(0.2 + var(--pointer-active, 0) * 0.36));
+}
+[data-liquid-glass="on"][data-liquid-keep="native"]:not([data-liquid-tone="ink"]) {
+  background-image: radial-gradient(
+    120% 120% at var(--mx, 30%) var(--my, 20%),
+    rgba(255, 255, 255, 0.72) 0%,
+    rgba(186, 230, 253, 0.28) 42%,
+    transparent 72%
+  );
+}
+[data-liquid-glass="on"][data-liquid-keep="native"][data-liquid-tone="ink"] {
+  background-image: radial-gradient(
+    120% 120% at var(--mx, 40%) var(--my, 30%),
+    rgba(255, 255, 255, 0.28),
+    rgba(186, 230, 253, 0.12) 46%,
+    transparent 74%
+  );
+}
+.rhoze-liquid-btn:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not(.rhoze-liquid-ink):not([data-liquid-tone="ink"]):not([data-liquid-keep="native"]):not([class*="text-white"]):not([class*="text-black"]):not([class*="text-primary"]):not([class*="text-foreground"]):not([class*="text-background"]):not([class*="text-muted"]):not([class*="text-destructive"]):not([class*="text-[#"]):not([class*="text-red"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-blue"]):not([class*="text-orange"]):not([class*="text-pink"]):not([class*="text-yellow"]):not([class*="text-slate"]):not([class*="text-neutral"]):not([class*="text-zinc"]):not([class*="text-stone"]):not([class*="text-gray"]):not([class*="text-current"]):not([class*="text-inherit"]):not([class*="text-secondary"]),
+[data-liquid-glass="on"][data-liquid-tone="glass"]:not(:disabled):not([aria-disabled="true"]):not([data-liquid-keep="native"]):not([class*="text-white"]):not([class*="text-black"]):not([class*="text-primary"]):not([class*="text-foreground"]):not([class*="text-background"]):not([class*="text-muted"]):not([class*="text-destructive"]):not([class*="text-[#"]):not([class*="text-red"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-blue"]):not([class*="text-orange"]):not([class*="text-pink"]):not([class*="text-yellow"]):not([class*="text-slate"]):not([class*="text-neutral"]):not([class*="text-zinc"]):not([class*="text-stone"]):not([class*="text-gray"]):not([class*="text-current"]):not([class*="text-inherit"]):not([class*="text-secondary"]) {
+  color: #231f20;
+}
+.rhoze-liquid-ink:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not([data-liquid-keep="native"]):not([class*="text-white"]):not([class*="text-black"]):not([class*="text-primary"]):not([class*="text-foreground"]):not([class*="text-background"]):not([class*="text-muted"]):not([class*="text-destructive"]):not([class*="text-[#"]):not([class*="text-current"]):not([class*="text-inherit"]),
+[data-liquid-glass="on"][data-liquid-tone="ink"]:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not([data-liquid-keep="native"]):not([class*="text-white"]):not([class*="text-black"]):not([class*="text-primary"]):not([class*="text-foreground"]):not([class*="text-background"]):not([class*="text-muted"]):not([class*="text-destructive"]):not([class*="text-[#"]):not([class*="text-current"]):not([class*="text-inherit"]) {
+  color: #fff;
+}
+.collab-pill:not([aria-pressed="true"]) {
+  background-color: #f4f6f7;
+  background-image: radial-gradient(
+    140% 120% at var(--mx, 28%) var(--my, 18%),
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(186, 230, 253, 0.3) 32%,
+    rgba(249, 168, 212, 0.12) 52%,
+    transparent 74%
+  );
+  color: #231f20;
+}
+
+/* Static pearl base. The moving light lives on .rhoze-living-wash so route changes never restart it. */
 body::before {
   content: "";
   position: fixed;
-  inset: -18%;
+  inset: 0;
   z-index: 0;
   pointer-events: none;
   background:
-    radial-gradient(40% 46% at 10% 16%, rgba(251, 207, 232, 0.95), transparent 68%),
-    radial-gradient(36% 42% at 90% 8%, rgba(186, 230, 253, 0.9), transparent 66%),
-    radial-gradient(34% 40% at 72% 82%, rgba(196, 181, 253, 0.55), transparent 70%),
-    radial-gradient(42% 48% at 22% 86%, rgba(255, 255, 255, 0.92), transparent 72%),
-    linear-gradient(125deg, #fdeff6 0%, #f7f4fb 40%, #eef7fc 72%, #f8f4ff 100%);
-  background-size: 170% 170%;
-  animation: rhoze-canvas-flow 36s ease-in-out infinite alternate;
+    radial-gradient(40% 46% at 10% 16%, rgba(251, 207, 232, 0.55), transparent 68%),
+    radial-gradient(36% 42% at 90% 8%, rgba(186, 230, 253, 0.5), transparent 66%),
+    radial-gradient(34% 40% at 72% 82%, rgba(196, 181, 253, 0.32), transparent 70%),
+    radial-gradient(42% 48% at 22% 86%, rgba(255, 255, 255, 0.75), transparent 72%),
+    linear-gradient(125deg, #ffffff 0%, #f7f8fa 42%, #f4f7fb 74%, #f8f6ff 100%);
 }
 #root {
   position: relative;
   z-index: 1;
   background: transparent;
 }
-@keyframes rhoze-canvas-flow {
-  from { background-position: 0% 20%; }
-  to { background-position: 100% 80%; }
+
+/* Full-viewport pearlescent drift. GPU layers only: translate3d + scale. */
+.rhoze-living-wash {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: transparent;
+}
+.rhoze-living-blob,
+.rhoze-living-mesh {
+  position: absolute;
+  display: block;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+.rhoze-living-blob {
+  width: 62vmax;
+  height: 62vmax;
+  border-radius: 999px;
+  filter: blur(52px);
+  opacity: 0.92;
+}
+.rhoze-living-ice {
+  left: -16%;
+  top: -22%;
+  background: radial-gradient(circle, rgba(186, 230, 253, 0.95) 0%, rgba(224, 242, 254, 0.42) 46%, transparent 72%);
+  animation: rhoze-drift-ice 16s ease-in-out infinite;
+}
+.rhoze-living-blush {
+  right: -18%;
+  top: -12%;
+  background: radial-gradient(circle, rgba(251, 207, 232, 0.9) 0%, rgba(252, 231, 243, 0.38) 48%, transparent 72%);
+  animation: rhoze-drift-blush 19s ease-in-out infinite;
+}
+.rhoze-living-lavender {
+  right: -10%;
+  bottom: -24%;
+  background: radial-gradient(circle, rgba(196, 181, 253, 0.78) 0%, rgba(237, 233, 254, 0.34) 50%, transparent 74%);
+  animation: rhoze-drift-lavender 22s ease-in-out infinite;
+}
+.rhoze-living-pearl {
+  left: -12%;
+  bottom: -20%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.96) 0%, rgba(254, 243, 199, 0.42) 42%, transparent 70%);
+  animation: rhoze-drift-pearl 24s ease-in-out infinite;
+}
+.rhoze-living-mesh {
+  inset: -22%;
+  opacity: 0.8;
+  filter: blur(10px);
+  background:
+    radial-gradient(36% 42% at 18% 24%, rgba(186, 230, 253, 0.5), transparent 70%),
+    radial-gradient(32% 36% at 82% 16%, rgba(251, 207, 232, 0.42), transparent 68%),
+    radial-gradient(30% 34% at 76% 78%, rgba(196, 181, 253, 0.36), transparent 70%),
+    radial-gradient(28% 32% at 20% 82%, rgba(254, 243, 199, 0.3), transparent 70%);
+  animation: rhoze-drift-mesh 18s ease-in-out infinite;
+}
+@keyframes rhoze-drift-ice {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  35% { transform: translate3d(12vw, 8vh, 0) scale(1.14); }
+  70% { transform: translate3d(5vw, 16vh, 0) scale(0.94); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes rhoze-drift-blush {
+  0% { transform: translate3d(0, 0, 0) scale(1.04); }
+  40% { transform: translate3d(-14vw, 9vh, 0) scale(0.92); }
+  75% { transform: translate3d(-6vw, -7vh, 0) scale(1.12); }
+  100% { transform: translate3d(0, 0, 0) scale(1.04); }
+}
+@keyframes rhoze-drift-lavender {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-15vw, -11vh, 0) scale(1.16); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes rhoze-drift-pearl {
+  0% { transform: translate3d(0, 0, 0) scale(0.96); }
+  45% { transform: translate3d(11vw, -12vh, 0) scale(1.1); }
+  100% { transform: translate3d(0, 0, 0) scale(0.96); }
+}
+@keyframes rhoze-drift-mesh {
+  0% { transform: translate3d(-4%, -3%, 0) scale(1); }
+  50% { transform: translate3d(6%, 5%, 0) scale(1.08); }
+  100% { transform: translate3d(-4%, -3%, 0) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  body::before { animation: none; }
+  .rhoze-living-blob,
+  .rhoze-living-mesh {
+    animation: none;
+  }
 }
 
 /* Panels sit on the wash as soft glass, not boxed slabs. */

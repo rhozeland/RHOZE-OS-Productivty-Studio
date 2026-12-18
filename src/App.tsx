@@ -87,10 +87,21 @@ const RootEntry = () => {
 };
 
 
+const LivingWash = () => (
+  <div className="rhoze-living-wash" aria-hidden="true">
+    <span className="rhoze-living-blob rhoze-living-ice" />
+    <span className="rhoze-living-blob rhoze-living-blush" />
+    <span className="rhoze-living-blob rhoze-living-lavender" />
+    <span className="rhoze-living-blob rhoze-living-pearl" />
+    <span className="rhoze-living-mesh" />
+  </div>
+);
+
 const App = () => {
   useEffect(() => startLiquidGlassPointer(), []);
   return (
   <QueryClientProvider client={queryClient}>
+    <LivingWash />
     <ThemeProvider>
     <SolanaWalletProvider>
     <TooltipProvider>
