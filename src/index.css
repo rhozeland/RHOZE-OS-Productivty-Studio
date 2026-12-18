@@ -33,14 +33,18 @@
     --brand-orange: 32 94% 52%;   /* #F78D11 */
     --brand-mint: 157 48% 62%;    /* #70CDA9 */
     --brand-yellow: 270 76% 80%;  /* lavender stand-in; fills use --rhoze-accent-gradient */
+    /* Pearlescent Liquid Glass. Milky white with a whisper of ice, blush, lavender, and warm pearl. */
+    --mx: 32%;
+    --my: 18%;
+    --pointer-active: 0;
+    --border-angle: 140deg;
     --rhoze-accent-gradient: linear-gradient(
       118deg,
-      #FDE68A 0%,
-      #FBCFE8 22%,
-      #F9A8D4 44%,
-      #C4B5FD 66%,
-      #7DD3FC 84%,
-      #6EE7B7 100%
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(224, 242, 254, 0.82) 26%,
+      rgba(252, 231, 243, 0.7) 50%,
+      rgba(237, 233, 254, 0.74) 74%,
+      rgba(254, 243, 199, 0.48) 100%
     );
     --brand-ink: 345 6% 13%;      /* #231F20 */
     --canvas-top: 330 80% 94%;
@@ -100,7 +104,7 @@
     --archetype-builder: var(--archetype-producer);
     --archetype-influencer: var(--archetype-visual);
 
-    --gradient-hero: linear-gradient(135deg, hsl(325 86% 86%), hsl(32 94% 84%), hsl(157 48% 82%), hsl(194 79% 84%));
+    --gradient-hero: linear-gradient(135deg, #fbf7f8, #f4f7fb, #f7f4ef, #f3eef8);
     --gradient-hero-accent: linear-gradient(135deg, hsl(var(--brand-pink)), hsl(var(--brand-orange)));
 
     --sidebar-background: 188 40% 95%;
@@ -176,13 +180,13 @@
   }
 
   html {
-    background-color: #f7f4ef;
+    background-color: #f7f5f3;
     background-image:
-      radial-gradient(46% 52% at 6% 16%, rgba(242, 76, 174, 0.30), transparent 68%),
-      radial-gradient(40% 46% at 94% 6%, rgba(124, 213, 240, 0.42), transparent 70%),
-      radial-gradient(34% 40% at 82% 92%, rgba(253, 230, 138, 0.32), transparent 68%),
-      radial-gradient(28% 34% at 14% 88%, rgba(125, 211, 252, 0.24), transparent 70%),
-      linear-gradient(118deg, #fdeef6 0%, #f7f4ef 46%, #eef6fb 100%);
+      radial-gradient(46% 52% at 6% 16%, rgba(249, 168, 212, 0.16), transparent 68%),
+      radial-gradient(40% 46% at 94% 6%, rgba(186, 230, 253, 0.22), transparent 70%),
+      radial-gradient(34% 40% at 82% 92%, rgba(254, 243, 199, 0.12), transparent 68%),
+      radial-gradient(28% 34% at 14% 88%, rgba(196, 181, 253, 0.14), transparent 70%),
+      linear-gradient(118deg, #fbf8f7 0%, #f7f5f3 48%, #f4f7fb 100%);
     background-attachment: fixed;
     overflow-x: clip;
   }
@@ -494,7 +498,7 @@
 .rz-desk .rz-desk-section:nth-of-type(3), .rz-desk .backer-card:nth-child(3) { animation-delay: 120ms; }
 .rz-desk .rz-desk-section:nth-of-type(4), .rz-desk .backer-card:nth-child(n+4) { animation-delay: 180ms; }
 .rz-desk .rz-desk-media { border-radius: 18px; overflow: hidden; }
-.rz-desk .rz-desk-media-empty, .rz-cover-fallback { background: radial-gradient(120% 90% at 85% 10%, #F9A8D488, transparent 55%), linear-gradient(135deg, hsl(var(--rz-a, var(--brand-pink))), hsl(var(--rz-b, var(--brand-sky)))); }
+.rz-desk .rz-desk-media-empty, .rz-cover-fallback { background: radial-gradient(120% 90% at var(--mx, 85%) var(--my, 10%), rgba(186, 230, 253, 0.34), transparent 55%), radial-gradient(80% 70% at 0% 100%, rgba(249, 168, 212, 0.2), transparent 60%), linear-gradient(165deg, #2c2829, #3a3436); }
 .rz-desk button, .rz-desk a.inline-flex { border-radius: 999px; transition: transform .25s cubic-bezier(.2,.8,.2,1), background-color .18s ease, color .18s ease; }
 .rz-desk button:not(:disabled):hover, .rz-desk a.inline-flex:hover { transform: scale(1.02); }
 .rz-desk .rz-desk-tab { font-size: 12px; height: 36px; }
@@ -531,14 +535,13 @@
 
 /* ── Canvas studio: dotted grid, drifting glow, liquid-glass selection ── */
 .rz-canvas { position: relative; isolation: isolate; overflow: clip; background-color: hsl(var(--canvas-base)); background-image: radial-gradient(circle, hsl(var(--foreground) / .17) 1px, transparent 1px); background-size: 20px 20px; }
-.rz-canvas-glow { position: absolute; inset: -25%; z-index: -1; pointer-events: none; opacity: .2; will-change: transform; animation: rz-canvas-drift 52s ease-in-out infinite alternate; background:
-  radial-gradient(38% 34% at 18% 22%, hsl(var(--brand-pink)) 0%, transparent 70%),
-  radial-gradient(34% 32% at 82% 18%, hsl(var(--brand-sky)) 0%, transparent 70%),
-  radial-gradient(32% 30% at 74% 80%, hsl(var(--brand-orange)) 0%, transparent 70%),
-  radial-gradient(36% 34% at 24% 82%, hsl(var(--brand-mint)) 0%, transparent 70%),
-  radial-gradient(26% 24% at 50% 50%, #C4B5FD 0%, transparent 70%); }
+.rz-canvas-glow { position: absolute; inset: -25%; z-index: -1; pointer-events: none; opacity: .14; will-change: transform; animation: rz-canvas-drift 52s ease-in-out infinite alternate; background:
+  radial-gradient(38% 34% at 18% 22%, rgba(249, 168, 212, 0.55) 0%, transparent 70%),
+  radial-gradient(34% 32% at 82% 18%, rgba(186, 230, 253, 0.6) 0%, transparent 70%),
+  radial-gradient(32% 30% at 74% 80%, rgba(254, 243, 199, 0.4) 0%, transparent 70%),
+  radial-gradient(36% 34% at 24% 82%, rgba(196, 181, 253, 0.45) 0%, transparent 70%); }
 @keyframes rz-canvas-drift { 0% { transform: translate3d(-4%, -3%, 0) rotate(0deg) scale(1); } 50% { transform: translate3d(4%, 2%, 0) rotate(8deg) scale(1.08); } 100% { transform: translate3d(-2%, 4%, 0) rotate(-6deg) scale(1.03); } }
-.rz-liquid { background-color: hsl(var(--glass)); backdrop-filter: blur(10px) saturate(1.25); -webkit-backdrop-filter: blur(10px) saturate(1.25); border-color: transparent; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7), -1.5px 0 0 0 hsl(var(--brand-pink) / .28), 1.5px 0 0 0 hsl(var(--brand-sky) / .34), 0 22px 44px -22px hsl(var(--brand-ink) / .35); }
+.rz-liquid { background-color: hsl(var(--glass)); backdrop-filter: blur(10px) saturate(1.25); -webkit-backdrop-filter: blur(10px) saturate(1.25); border-color: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.78), 0 0 0 1px rgba(186, 230, 253, 0.22), 0 0 18px -8px rgba(196, 181, 253, 0.32), 0 22px 44px -22px hsl(var(--brand-ink) / .28); }
 .rz-liquid::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(255,255,255,.42) 0%, rgba(255,255,255,.08) 26%, transparent 46%); }
 .rz-sel { position: absolute; inset: -5px; z-index: 30; pointer-events: none; border: 1px solid #fff; box-shadow: 0 0 0 1px hsl(var(--brand-ink) / .3); }
 .rz-sel-handle { position: absolute; width: 8px; height: 8px; background: #fff; box-shadow: 0 0 0 1px hsl(var(--brand-ink) / .5); pointer-events: auto; touch-action: none; }
@@ -556,13 +559,13 @@
 }
 .rhoze-spectral {
   background:
-    radial-gradient(40% 36% at 12% 20%, #F24CAE55, transparent 70%),
-    radial-gradient(36% 32% at 88% 16%, #7CD5F055, transparent 70%),
-    radial-gradient(34% 30% at 80% 82%, #F78D1155, transparent 70%),
-    radial-gradient(38% 34% at 16% 84%, #70CDA955, transparent 70%),
-    radial-gradient(28% 24% at 50% 48%, #F9A8D455, transparent 70%);
+    radial-gradient(42% 38% at 12% 18%, rgba(249, 168, 212, 0.2), transparent 70%),
+    radial-gradient(38% 34% at 88% 12%, rgba(186, 230, 253, 0.26), transparent 70%),
+    radial-gradient(34% 32% at 80% 84%, rgba(254, 243, 199, 0.14), transparent 70%),
+    radial-gradient(36% 34% at 16% 86%, rgba(196, 181, 253, 0.18), transparent 70%),
+    radial-gradient(28% 24% at 50% 48%, rgba(255, 255, 255, 0.32), transparent 70%);
   background-size: 140% 140%;
-  animation: rhoze-spectral 22s ease-in-out infinite alternate;
+  animation: rhoze-spectral 32s ease-in-out infinite alternate;
 }
 .rhoze-sphere {
   background:
@@ -680,8 +683,8 @@
   right: 16px; top: 16px;
   width: 16px; height: 16px;
   border-radius: 5px;
-  background-color: transparent;
-  background-image: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%), var(--rhoze-accent-gradient);
+  background-color: rgba(255, 252, 250, 0.92);
+  background-image: radial-gradient(120% 90% at var(--mx, 24%) var(--my, 12%), rgba(255, 255, 255, 0.78), rgba(186, 230, 253, 0.28) 34%, transparent 70%), var(--rhoze-accent-gradient);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), 0 6px 10px -6px rgba(35, 31, 32, 0.65);
 }
 .collab-badge,
@@ -696,11 +699,12 @@
   line-height: 1.3;
 }
 .collab-badge {
-  background-color: transparent;
-  background-image: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%), var(--rhoze-accent-gradient);
+  background-color: rgba(255, 252, 250, 0.82);
+  background-image: radial-gradient(120% 90% at var(--mx, 24%) var(--my, 12%), rgba(255, 255, 255, 0.78), rgba(186, 230, 253, 0.28) 34%, transparent 70%), var(--rhoze-accent-gradient);
   color: #231F20;
   padding: 4px 9px;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), 0 1px 0 rgba(35, 31, 32, 0.18);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.75), 0 0 14px -8px rgba(186, 230, 253, 0.55);
 }
 .collab-intent,
 .collab-own {
@@ -750,8 +754,8 @@
 .collab-idle {
   width: 8px; height: 8px;
   border-radius: 999px;
-  background-color: transparent;
-  background-image: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%), var(--rhoze-accent-gradient);
+  background-color: rgba(255, 252, 250, 0.92);
+  background-image: radial-gradient(120% 90% at var(--mx, 24%) var(--my, 12%), rgba(255, 255, 255, 0.78), rgba(186, 230, 253, 0.28) 34%, transparent 70%), var(--rhoze-accent-gradient);
   box-shadow: 0 0 0 1px rgba(35, 31, 32, 0.4);
 }
 .collab-live { animation: collab-pulse 1.8s ease-out infinite; }
@@ -759,7 +763,7 @@
 .collab-post,
 .collab-cta,
 .collab-submit {
-  border: 1px solid rgba(35, 31, 32, 0.12);
+  border: 1.5px solid rgba(35, 31, 32, 0.1);
   background: #F4F6F7;
   color: #231F20;
   font-weight: 500;
@@ -777,11 +781,11 @@
   transition: transform .18s cubic-bezier(.2, .8, .2, 1), background-color .18s ease, box-shadow .18s ease;
 }
 .collab-pill[aria-pressed="true"] {
-  background-color: transparent;
-  background-image: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%), var(--rhoze-accent-gradient);
+  background-color: rgba(255, 252, 250, 0.86);
+  background-image: radial-gradient(120% 90% at var(--mx, 24%) var(--my, 12%), rgba(255, 255, 255, 0.78), rgba(186, 230, 253, 0.28) 34%, transparent 70%), var(--rhoze-accent-gradient);
   color: #231F20;
-  border-color: #231F20;
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65), 0 1px 0 rgba(35, 31, 32, 0.25), 0 8px 16px -12px rgba(35, 31, 32, 0.55);
+  border-color: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.8), 0 0 16px -8px rgba(196, 181, 253, 0.45), 0 8px 16px -12px rgba(35, 31, 32, 0.28);
 }
 .collab-count {
   min-width: 1.25rem;
@@ -816,7 +820,7 @@
 .dark .collab-submit,
 .dark .collab-cta-solid {
   background-color: transparent;
-  background-image: radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%), var(--rhoze-accent-gradient);
+  background-image: radial-gradient(120% 90% at var(--mx, 24%) var(--my, 12%), rgba(255, 255, 255, 0.78), rgba(186, 230, 253, 0.28) 34%, transparent 70%), var(--rhoze-accent-gradient);
   color: #231F20;
   border-color: #231F20;
 }
@@ -877,8 +881,8 @@
 }
 @keyframes collab-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes collab-pulse {
-  0% { box-shadow: 0 0 0 1px rgba(35, 31, 32, 0.4), 0 0 0 0 rgba(196, 181, 253, 0.75); }
-  100% { box-shadow: 0 0 0 1px rgba(35, 31, 32, 0.4), 0 0 0 8px rgba(196, 181, 253, 0); }
+  0% { box-shadow: 0 0 0 1px rgba(35, 31, 32, 0.28), 0 0 0 0 rgba(186, 230, 253, 0.45); }
+  100% { box-shadow: 0 0 0 1px rgba(35, 31, 32, 0.28), 0 0 0 8px rgba(186, 230, 253, 0); }
 }
 @media (prefers-reduced-motion: reduce) {
   .collab-card,
@@ -895,44 +899,66 @@
   }
 }
 
-/* Milky white frosted capsule. Unlayered so it wins over the grey sidebar fill. */
+/* Milky frosted capsule. Spotlight sits in the fill; the rim is a 1.5px specular flare. */
 .rhoze-glass-dock {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.5) 0%,
-    rgba(255, 255, 255, 0.36) 48%,
-    rgba(255, 255, 255, 0.46) 100%
-  );
-  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.05);
-  backdrop-filter: blur(28px) saturate(185%) brightness(1.05);
-  border: 1px solid rgba(255, 255, 255, 0.78);
+  background-color: rgba(255, 255, 255, 0.42);
+  background-image:
+    radial-gradient(
+      240px 180px at var(--mx, 50%) var(--my, 28%),
+      rgba(255, 255, 255, 0.62),
+      rgba(186, 230, 253, 0.2) 34%,
+      rgba(249, 168, 212, 0.08) 52%,
+      transparent 72%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.58) 0%,
+      rgba(255, 255, 255, 0.34) 48%,
+      rgba(255, 255, 255, 0.48) 100%
+    );
+  -webkit-backdrop-filter: blur(28px) saturate(165%) brightness(1.04);
+  backdrop-filter: blur(28px) saturate(165%) brightness(1.04);
+  border: 1.5px solid rgba(255, 255, 255, 0.72);
   box-shadow:
     inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
     inset 0 -1.5px 3px rgba(255, 255, 255, 0.35),
-    inset 0 0 14px rgba(255, 255, 255, 0.25),
-    0 24px 50px -12px rgba(35, 31, 32, 0.24),
-    0 12px 24px -8px rgba(35, 31, 32, 0.14),
-    0 4px 10px -2px rgba(35, 31, 32, 0.08);
+    inset 0 0 14px rgba(255, 255, 255, 0.22),
+    0 0 22px -10px rgba(186, 230, 253, calc(0.22 + var(--pointer-active) * 0.4)),
+    0 24px 50px -12px rgba(35, 31, 32, 0.2),
+    0 12px 24px -8px rgba(35, 31, 32, 0.12),
+    0 4px 10px -2px rgba(35, 31, 32, 0.06);
 }
 
-/* Iridescent accent. Unlayered so it paints over leftover solid fills. */
+/* Pearlescent accent. Unlayered so it paints over leftover solid fills. Ink stays #231F20. */
 .rhoze-gradient,
 .rhoze-gradient-active[data-state="active"] {
-  background-color: transparent;
+  background-color: rgba(255, 252, 250, 0.84);
   background-image:
-    radial-gradient(120% 90% at 18% 0%, rgba(255, 255, 255, 0.62), transparent 46%),
+    radial-gradient(
+      130% 110% at var(--mx, 28%) var(--my, 16%),
+      rgba(255, 255, 255, 0.92) 0%,
+      rgba(186, 230, 253, 0.34) 30%,
+      rgba(249, 168, 212, 0.16) 52%,
+      transparent 74%
+    ),
     var(--rhoze-accent-gradient);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.65);
   color: #231F20;
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(186, 230, 253, 0.22),
+    0 0 16px -6px rgba(196, 181, 253, calc(0.2 + var(--pointer-active) * 0.35)),
+    0 10px 18px -14px rgba(35, 31, 32, 0.22);
 }
 .rhoze-gradient-soft {
-  background-color: transparent;
+  background-color: rgba(255, 252, 250, 0.62);
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.55)),
+    linear-gradient(rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.58)),
     var(--rhoze-accent-gradient);
+  color: #231F20;
 }
 .rhoze-gradient-text {
-  background-image: var(--rhoze-accent-gradient);
+  background-image: linear-gradient(118deg, #8eafbf 0%, #c7a3b4 40%, #aea6cc 72%, #cbbfa2 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -941,7 +967,116 @@
 .rhoze-gradient-fill {
   fill: url(#rhoze-accent-paint);
   stroke: url(#rhoze-accent-paint);
-  color: #C4B5FD;
+  color: #9aa8b5;
+}
+.rhoze-gradient-ring {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(rgba(255, 252, 250, 0.88), rgba(255, 252, 250, 0.88)) padding-box,
+    var(--rhoze-accent-gradient) border-box;
+  box-shadow: 0 0 14px -8px rgba(186, 230, 253, 0.55);
+}
+.rhoze-cover-wash {
+  background-color: #231f20;
+  background-image:
+    radial-gradient(120% 80% at 80% 0%, rgba(186, 230, 253, 0.34) 0%, rgba(249, 168, 212, 0.22) 30%, rgba(196, 181, 253, 0.16) 52%, transparent 70%),
+    linear-gradient(165deg, #231f20 8%, #3a3436 100%);
+}
+.rhoze-nav-lens {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -10px 16px rgba(186, 230, 253, 0.14),
+    0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 8px 18px -12px rgba(196, 181, 253, 0.48),
+    0 10px 20px -16px rgba(35, 31, 32, 0.2);
+}
+
+/* Dark chrome keeps its own fill. Only a thin pearlescent rim and a soft specular follow the pointer. */
+.rhoze-glass-interactive:not(.rhoze-gradient):not(.rhoze-glass-dock) {
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  background-image: radial-gradient(
+    140px 90px at var(--mx, 50%) var(--my, 40%),
+    rgba(255, 255, 255, 0.26),
+    rgba(186, 230, 253, 0.12) 38%,
+    transparent 72%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 0 0 1px rgba(186, 230, 253, 0.16),
+    0 0 16px -6px rgba(196, 181, 253, calc(0.18 + var(--pointer-active) * 0.32));
+}
+
+.rhoze-gradient:not(.absolute):not(.fixed):not(.sticky):not(.relative),
+.rhoze-glass-interactive:not(.absolute):not(.fixed):not(.sticky):not(.relative):not(.rhoze-glass-dock),
+.rhoze-glass-dock:not(.absolute):not(.fixed):not(.sticky):not(.relative),
+.collab-pill:not(.absolute):not(.fixed):not(.sticky):not(.relative),
+.collab-badge:not(.absolute):not(.fixed):not(.sticky):not(.relative),
+.rz-liquid:not(.absolute):not(.fixed):not(.sticky):not(.relative) {
+  position: relative;
+}
+
+.rhoze-gradient::after,
+.rhoze-gradient-active[data-state="active"]::after,
+.rhoze-glass-interactive::after,
+.rhoze-glass-dock::after,
+.collab-pill::after,
+.collab-badge::after,
+.rz-liquid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      72px 72px at var(--mx, 30%) var(--my, 20%),
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(186, 230, 253, 0.55) 26%,
+      rgba(249, 168, 212, 0.28) 46%,
+      transparent 72%
+    ),
+    conic-gradient(
+      from calc(var(--border-angle, 140deg) - 22deg),
+      transparent 0deg,
+      rgba(255, 255, 255, 0.92) 18deg,
+      rgba(186, 230, 253, 0.5) 32deg,
+      rgba(196, 181, 253, 0.22) 46deg,
+      transparent 68deg,
+      transparent 360deg
+    );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: calc(0.42 + var(--pointer-active, 0) * 0.58);
+}
+
+.dark .rhoze-gradient,
+.dark .rhoze-gradient-active[data-state="active"] {
+  color: #231F20;
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    0 0 0 1px rgba(186, 230, 253, 0.28),
+    0 0 20px -8px rgba(196, 181, 253, 0.42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rhoze-gradient::after,
+  .rhoze-gradient-active[data-state="active"]::after,
+  .rhoze-glass-interactive::after,
+  .rhoze-glass-dock::after,
+  .collab-pill::after,
+  .collab-badge::after,
+  .rz-liquid::after {
+    transition: none;
+  }
 }
 
 /* One wash behind every page. Panels sit on it as soft glass, not boxed slabs. */

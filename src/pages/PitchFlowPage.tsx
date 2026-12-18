@@ -306,8 +306,8 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
       onWheel={onWheel}
       data-flow-panel={panel}
     >
-      <div className="pointer-events-none absolute -left-24 top-8 h-64 w-64 rounded-full bg-[#F24CAE]/20 blur-3xl" />
-      <div className="pointer-events-none absolute -right-10 bottom-8 h-64 w-64 rounded-full bg-[#7CD5F0]/30 blur-3xl" />
+      <div className="pointer-events-none absolute -left-24 top-8 h-64 w-64 rounded-full bg-[#F9A8D4]/15 blur-3xl" />
+      <div className="pointer-events-none absolute -right-10 bottom-8 h-64 w-64 rounded-full bg-[#BAE6FD]/20 blur-3xl" />
       <header className="relative shrink-0 px-4 py-3 md:px-8">
         <FlowViewToggle view="flow" onChange={(next) => { if (next === "grid") onGrid(); }} />
       </header>
@@ -489,7 +489,7 @@ function PitchFace({
       {pitch.cover ? (
         <FlowCover title={pitch.title} src={pitch.cover} />
       ) : (
-        <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FDE68A_0%,#F9A8D4_22%,#C4B5FD_38%,transparent_58%),linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
+        <div className="rhoze-cover-wash absolute inset-0" />
       )}
       {/* Soft dark fade so the title stays readable on a light cover. */}
       <div className="absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-[#231F20]/90 via-[#231F20]/55 to-transparent" />
@@ -756,7 +756,7 @@ function Avatar({ person, name, large = false }: { person: FlowPerson | undefine
   }
   const letters = name.split(/[^A-Za-z]+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase()).join("") || "R";
   return (
-    <span className={`grid ${size} shrink-0 place-items-center rounded-full bg-[linear-gradient(145deg,#F24CAE,#7CD5F0)] font-medium text-[#231F20] ring-2 ring-white`}>
+    <span className={`grid ${size} shrink-0 place-items-center rounded-full rhoze-gradient font-medium text-[#231F20] ring-2 ring-white`}>
       {letters}
     </span>
   );
