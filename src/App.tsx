@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
+import { startLiquidGlassPointer } from "@/lib/liquidGlassPointer";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -85,7 +87,9 @@ const RootEntry = () => {
 };
 
 
-const App = () => (
+const App = () => {
+  useEffect(() => startLiquidGlassPointer(), []);
+  return (
   <QueryClientProvider client={queryClient}>
     <ThemeProvider>
     <SolanaWalletProvider>
@@ -95,12 +99,10 @@ const App = () => (
       <svg aria-hidden="true" width="0" height="0" className="pointer-events-none absolute">
         <defs>
           <linearGradient id="rhoze-accent-paint" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#FDE68A" />
-            <stop offset="22%" stopColor="#FBCFE8" />
-            <stop offset="44%" stopColor="#F9A8D4" />
-            <stop offset="66%" stopColor="#C4B5FD" />
-            <stop offset="84%" stopColor="#7DD3FC" />
-            <stop offset="100%" stopColor="#6EE7B7" />
+            <stop offset="0%" stopColor="#E0F2FE" />
+            <stop offset="34%" stopColor="#FCE7F3" />
+            <stop offset="68%" stopColor="#EDE9FE" />
+            <stop offset="100%" stopColor="#FEF3C7" />
           </linearGradient>
         </defs>
       </svg>
@@ -164,6 +166,7 @@ const App = () => (
     </SolanaWalletProvider>
     </ThemeProvider>
   </QueryClientProvider>
-);
+  );
+};
 
 export default App;

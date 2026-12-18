@@ -101,7 +101,7 @@ export function WorkspaceProjectCard({ project }: { project: WorkspaceProject })
 function Cover({ project, title }: { project: WorkspaceProject; title: string }) {
   if (!project.cover) {
     return (
-      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_80%_0%,#FDE68A_0%,#F9A8D4_24%,#C4B5FD_40%,transparent_62%),linear-gradient(165deg,#231F20_10%,#3a3436_100%)]" />
+      <div className="rhoze-cover-wash absolute inset-0" />
     );
   }
   const fit = workspaceCoverFit(project.cover);

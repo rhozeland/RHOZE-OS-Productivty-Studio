@@ -29,19 +29,19 @@ const FEATURES = [
     icon: Lightbulb,
     title: "Pitch your idea",
     copy: "Share the story, the goal, and what backers receive.",
-    color: "bg-brand-pink/15",
+    color: "bg-[#FCE7F3]",
   },
   {
     icon: Heart,
     title: "Back work you believe in",
     copy: "Support creators and brands in ordinary money. No crypto needed.",
-    color: "bg-brand-sky/25",
+    color: "bg-[#E0F2FE]",
   },
   {
     icon: Layers,
     title: "Stay close to the process",
     copy: "Follow updates and progress from idea to finished work.",
-    color: "bg-brand-mint/20",
+    color: "bg-[#EDE9FE]",
   },
 ];
 
@@ -210,9 +210,9 @@ const WaitlistWelcomeDialog = () => {
           className="surface-card z-[100] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[560px] gap-0 overflow-y-auto rounded-3xl border-glass-border bg-background/90 p-0 shadow-2xl [&>button]:right-5 [&>button]:top-5 [&>button]:flex [&>button]:h-9 [&>button]:w-9 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:bg-background/70 [&>button]:text-foreground [&>button]:opacity-80"
         >
           <div className="relative h-28 overflow-hidden bg-secondary/70">
-            <div aria-hidden className="absolute -left-8 -top-16 h-44 w-44 rounded-full bg-brand-pink/45 blur-3xl" />
-            <div aria-hidden className="absolute left-1/3 top-4 h-32 w-32 rounded-full bg-brand-yellow/35 blur-3xl" />
-            <div aria-hidden className="absolute -bottom-20 right-0 h-48 w-48 rounded-full bg-brand-sky/55 blur-3xl" />
+            <div aria-hidden className="absolute -left-8 -top-16 h-44 w-44 rounded-full bg-[#F9A8D4]/28 blur-3xl" />
+            <div aria-hidden className="absolute left-1/3 top-4 h-32 w-32 rounded-full bg-[#EDE9FE]/50 blur-3xl" />
+            <div aria-hidden className="absolute -bottom-20 right-0 h-48 w-48 rounded-full bg-[#BAE6FD]/35 blur-3xl" />
             <div className="relative flex h-full items-end p-6 sm:px-8">
               <div className="flex items-center gap-3 rounded-full border border-glass-border bg-background/70 py-2 pl-2 pr-4 backdrop-blur-xl">
                 <img src={rhozelandLogo} alt="" className="h-9 w-9 object-contain" />
@@ -281,9 +281,9 @@ const WaitlistWelcomeDialog = () => {
           className="surface-card z-[100] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-[420px] gap-0 overflow-y-auto rounded-3xl border-glass-border bg-background/90 p-0 shadow-2xl [&>button]:right-4 [&>button]:top-4 [&>button]:flex [&>button]:h-8 [&>button]:w-8 [&>button]:items-center [&>button]:justify-center [&>button]:rounded-full [&>button]:bg-background/70 [&>button]:text-foreground [&>button]:opacity-80"
         >
           <div className="relative h-16 overflow-hidden bg-secondary/70">
-            <div aria-hidden className="absolute -left-6 -top-10 h-28 w-28 rounded-full bg-brand-pink/45 blur-3xl" />
-            <div aria-hidden className="absolute left-1/2 top-0 h-20 w-20 rounded-full bg-brand-yellow/35 blur-3xl" />
-            <div aria-hidden className="absolute -bottom-12 right-0 h-32 w-32 rounded-full bg-brand-sky/55 blur-3xl" />
+            <div aria-hidden className="absolute -left-6 -top-10 h-28 w-28 rounded-full bg-[#F9A8D4]/28 blur-3xl" />
+            <div aria-hidden className="absolute left-1/2 top-0 h-20 w-20 rounded-full bg-[#EDE9FE]/50 blur-3xl" />
+            <div aria-hidden className="absolute -bottom-12 right-0 h-32 w-32 rounded-full bg-[#BAE6FD]/35 blur-3xl" />
             <div className="relative flex h-full items-center px-5">
               <div className="flex items-center gap-2.5 rounded-full border border-glass-border bg-background/70 py-1.5 pl-1.5 pr-3.5 backdrop-blur-xl">
                 <img src={rhozelandLogo} alt="" className="h-7 w-7 object-contain" />

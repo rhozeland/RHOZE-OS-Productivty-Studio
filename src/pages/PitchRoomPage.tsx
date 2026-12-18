@@ -171,7 +171,7 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
             {art.src ? (
               <img src={art.src} alt="" className={`h-full w-full ${art.position}`} />
             ) : (
-              <div className="h-full w-full bg-[linear-gradient(160deg,#F24CAE,#7CD5F0)]" />
+              <div className="rhoze-cover-wash h-full w-full" />
             )}
           </div>
         </Link>

@@ -78,19 +78,25 @@ const AppSidebar = () => {
         aria-current={active ? "page" : undefined}
         onClick={handleNavClick}
         className={cn(
-          "group/item flex items-center rounded-full text-sm font-medium text-[#231F20] transition-all duration-200",
+          "group/item relative flex items-center rounded-full text-sm font-medium text-[#231F20] transition-colors duration-200",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#231F20]/25",
           collapsed ? "h-11 w-11 justify-center" : "h-11 w-full justify-start gap-3 px-3",
-          active
-            ? "rhoze-gradient"
-            : "opacity-75 hover:bg-white/75 hover:opacity-100 hover:-translate-y-px",
+          active ? "opacity-100" : "opacity-75 hover:bg-white/55 hover:opacity-100",
         )}
       >
+        {active && (
+          <motion.span
+            layoutId="rhoze-nav-lens-desktop"
+            aria-hidden
+            className="rhoze-nav-lens rhoze-gradient pointer-events-none absolute inset-0 z-0 rounded-full"
+            transition={{ type: "spring", stiffness: 460, damping: 36, mass: 0.75 }}
+          />
+        )}
         <item.icon
-          className={cn("h-[18px] w-[18px] shrink-0 text-[#231F20]", active && "opacity-100")}
+          className="relative z-10 h-[18px] w-[18px] shrink-0 text-[#231F20]"
         />
         {!collapsed && (
-          <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+          <span className="relative z-10 flex min-w-0 flex-1 items-center justify-between gap-2">
             <span className="truncate">{item.label}</span>
             {badge > 0 && (
               <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1.5 text-[10px] font-semibold text-destructive-foreground">

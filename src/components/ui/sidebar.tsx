@@ -161,7 +161,7 @@ const Sidebar = React.forwardRef<
           data-presentation="dock"
           side={side}
           overlayClassName="bg-[#231F20]/20"
-          className="rhoze-glass-dock flex flex-col gap-0 overflow-hidden p-0 text-[#231F20] shadow-none [&>button]:right-3 [&>button]:top-3 [&>button]:rounded-full [&>button]:text-[#231F20]"
+          className="rhoze-glass-dock rhoze-glass-interactive flex flex-col gap-0 overflow-hidden p-0 text-[#231F20] shadow-none [&>button]:right-3 [&>button]:top-3 [&>button]:rounded-full [&>button]:text-[#231F20]"
           style={
             {
               top: 12,
@@ -231,7 +231,7 @@ const Sidebar = React.forwardRef<
         >
           <div
             data-sidebar="sidebar"
-            className="rhoze-glass-dock flex w-full flex-col rounded-[28px] transition-[border-radius] duration-300 ease-out group-data-[collapsible=icon]:rounded-full"
+            className="rhoze-glass-dock rhoze-glass-interactive flex w-full flex-col rounded-[28px] transition-[border-radius] duration-300 ease-out group-data-[collapsible=icon]:rounded-full"
           >
             <div className="flex max-h-[calc(100svh-2.5rem)] w-full flex-col overflow-x-hidden overflow-y-auto py-3 [scrollbar-width:none] group-data-[collapsible=icon]:py-2.5 [&::-webkit-scrollbar]:hidden">
               {children}

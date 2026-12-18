@@ -148,7 +148,7 @@ const ProjectStudioPage = () => {
         {row.cover ? (
           <img src={row.cover} alt="" className="h-64 w-full object-cover sm:h-80" />
         ) : (
-          <div className="h-64 w-full bg-[linear-gradient(160deg,#231F20,#F24CAE)] sm:h-80" />
+          <div className="rhoze-cover-wash h-64 w-full sm:h-80" />
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">

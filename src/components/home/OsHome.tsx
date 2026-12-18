@@ -11,14 +11,14 @@ import { saveWaitlist, type WaitStatus } from "@/lib/waitlist";
 import { SHOWCASE_PROJECTS, type ShowcaseProject } from "@/lib/rhozeland-projects";
 
 const HALO: Record<string, [string, string]> = {
-  "solstalgia-mall": ["#F24CAE", "#7CD5F0"],
-  "server-incognito": ["#7CD5F0", "#F78D11"],
-  cozal: ["#7CD5F0", "#F24CAE"],
+  "solstalgia-mall": ["rgba(249, 168, 212, 0.42)", "rgba(186, 230, 253, 0.38)"],
+  "server-incognito": ["rgba(186, 230, 253, 0.4)", "rgba(254, 243, 199, 0.32)"],
+  cozal: ["rgba(186, 230, 253, 0.38)", "rgba(196, 181, 253, 0.34)"],
 };
 
 function halo(id: string) {
-  const [a, b] = HALO[id] ?? ["#F24CAE", "#7CD5F0"];
-  return `radial-gradient(circle at 18% 16%, ${a}, transparent 62%), radial-gradient(circle at 84% 84%, ${b}, transparent 58%)`;
+  const [a, b] = HALO[id] ?? ["rgba(249, 168, 212, 0.36)", "rgba(186, 230, 253, 0.34)"];
+  return `radial-gradient(circle at 18% 16%, ${a}, transparent 64%), radial-gradient(circle at 84% 84%, ${b}, transparent 60%)`;
 }
 
 const PINS = [
@@ -34,19 +34,19 @@ const Ways = [
     kicker: "01",
     title: "Pitch the idea",
     copy: "Open Pitch and swipe the work in Flow Mode. The story, the goal, and the people are on the card.",
-    wash: "radial-gradient(80% 80% at 0% 0%, #F24CAE55, transparent 70%)",
+    wash: "radial-gradient(80% 80% at 0% 0%, rgba(249, 168, 212, 0.22), transparent 70%)",
   },
   {
     kicker: "02",
     title: "Back it in ordinary money",
     copy: "Traditional backing comes first. CAD on the pitch. No coin is required to take part.",
-    wash: "radial-gradient(80% 80% at 100% 0%, #7CD5F066, transparent 70%)",
+    wash: "radial-gradient(80% 80% at 100% 0%, rgba(186, 230, 253, 0.28), transparent 70%)",
   },
   {
     kicker: "03",
     title: "Stay with the work",
     copy: "Updates, phases, and what backers receive live on the pitch. The page stays about the project.",
-    wash: "radial-gradient(80% 80% at 50% 100%, #F9A8D455, transparent 70%)",
+    wash: "radial-gradient(80% 80% at 50% 100%, rgba(196, 181, 253, 0.2), transparent 70%)",
   },
 ];
 
@@ -83,7 +83,7 @@ const GtaMap = () => (
       <defs>
         <linearGradient id="rhoze-lake" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#e7f7fc" />
-          <stop offset="100%" stopColor="#7CD5F0" />
+          <stop offset="100%" stopColor="#D7EEF6" />
         </linearGradient>
         <radialGradient id="rhoze-land" cx="48%" cy="42%" r="68%">
           <stop offset="0%" stopColor="#fff6df" />
@@ -174,8 +174,8 @@ const WaitlistCard = ({
   onSubmit: (event: FormEvent) => void;
 }) => (
   <form onSubmit={onSubmit} className="relative overflow-hidden rounded-[1.7rem] rz-liquid p-5 sm:p-6">
-      <div aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#F24CAE]/40 blur-2xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-10 -left-6 h-28 w-28 rounded-full bg-[#7CD5F0]/50 blur-2xl" />
+      <div aria-hidden className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-[#F9A8D4]/25 blur-2xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-10 -left-6 h-28 w-28 rounded-full bg-[#BAE6FD]/35 blur-2xl" />
       <p className="relative text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/60">Stay in the loop</p>
       <h2 className="relative mt-2 text-2xl font-medium tracking-tight">Join the waitlist</h2>
       <p className="relative mt-2 text-sm font-light leading-relaxed text-[#231F20]/75">
