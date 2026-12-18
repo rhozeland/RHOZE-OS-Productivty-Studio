@@ -18,6 +18,7 @@ import { StudioMarket } from "@/components/pitch/StudioMarket";
 import { AllocationDesk } from "@/components/pitch/AllocationDesk";
 import { IncomeDesk } from "@/components/pitch/IncomeDesk";
 import { MilestoneDesk } from "@/components/pitch/MilestoneDesk";
+import { QuestionInbox } from "@/components/pitch/QuestionInbox";
 import { solscanTokenUrl } from "@/lib/solana-explorer";
 import {
   canOpenStudio,
@@ -247,31 +248,5 @@ const ProjectStudioPage = () => {
     </div>
   );
 };
-
-function QuestionInbox({ pitchId }: { pitchId: string }) {
-  const questions = useQuery({
-    queryKey: ["pitch-questions", pitchId],
-    queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke("pitch-question", { body: { action: "list", pitchId } });
-      if (error || !data?.questions) return [];
-      return data.questions as { id: string; asker_email: string; question: string; door: string }[];
-    },
-  });
-  const rows = questions.data ?? [];
-  return (
-    <section className="rounded-[28px] bg-white p-6 shadow-sm ring-1 ring-[#231F20]/10">
-      <h2 className="font-display text-2xl">Questions</h2>
-      {rows.length === 0 && <p className="mt-3 text-sm font-light text-[#231F20]/60">No questions yet.</p>}
-      <ul className="mt-4 space-y-3">
-        {rows.map((row) => (
-          <li key={row.id} className="rounded-2xl bg-[#F4F6F7] px-4 py-3 text-sm">
-            <p>{row.question}</p>
-            <p className="mt-1 text-xs text-[#231F20]/50">{row.asker_email} · {row.door}</p>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
 
 export default ProjectStudioPage;
