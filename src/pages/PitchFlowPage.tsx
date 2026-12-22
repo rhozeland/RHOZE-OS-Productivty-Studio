@@ -315,11 +315,11 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
   return (
     <main
       ref={frame}
-      className="relative -mx-4 -mt-4 flex h-[calc(100dvh-var(--flow-top,7rem)-max(6.25rem,calc(env(safe-area-inset-bottom)+5.5rem)))] min-h-[22rem] flex-col overflow-hidden bg-transparent text-[#231F20] md:-mx-8 md:-mt-8 md:h-[calc(100dvh-var(--flow-top,4.5rem)-1rem)]"
+      className="relative flex h-[calc(100dvh-var(--flow-top,7rem)-max(6.25rem,calc(env(safe-area-inset-bottom)+5.5rem)))] min-h-[22rem] flex-col overflow-hidden bg-transparent text-foreground md:h-[calc(100dvh-var(--flow-top,4.5rem)-1rem)]"
       onWheel={onWheel}
       data-flow-panel={panel}
     >
-      <header className="relative shrink-0 px-4 py-3 md:px-8">
+      <header className="relative shrink-0 pb-3">
         <FlowViewToggle view="flow" onChange={(next) => { if (next === "grid") onGrid(); }} />
       </header>
       <div className="relative min-h-0 flex-1 px-3 pb-3 md:px-6">
