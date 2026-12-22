@@ -28,6 +28,8 @@ import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
 import QuickMessageDialog from "@/components/messages/QuickMessageDialog";
 import { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
+import { HoverProjectVideo } from "@/components/pitch/HoverProjectVideo";
+import { projectPreviewVideo } from "@/lib/project-preview-video";
 
 type Side = "artists" | "brands";
 
@@ -154,6 +156,8 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
   const [pledgeOpen, setPledgeOpen] = useState(false);
   const [messageOpen, setMessageOpen] = useState(false);
   const [rev, setRev] = useState(0);
+  const [previewActive, setPreviewActive] = useState(false);
+  const preview = projectPreviewVideo(pitch.id);
   const raised = useMemo(() => shownRaised(pitch.id, pitch.raisedCad), [pitch.id, pitch.raisedCad, rev]);
   const own = !!user && user.id === pitch.creatorId;
   const art = cardArt(pitch);
@@ -165,14 +169,15 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
   return (
     <li className="flex min-w-0 flex-col">
       {/* One light card: photo on top, the facts underneath, actions inside. */}
-      <article className="flex h-full flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_18px_40px_-28px_rgba(35,31,32,0.45)] ring-1 ring-[#231F20]/10">
+      <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className="flex h-full flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_18px_40px_-28px_rgba(35,31,32,0.45)] ring-1 ring-[#231F20]/10">
         <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className="block">
-          <div className="aspect-[3/2] bg-[#F4F6F7]">
+          <div className="relative aspect-[3/2] overflow-hidden bg-[#F4F6F7]">
             {art.src ? (
               <img src={art.src} alt="" className={`h-full w-full ${art.position}`} />
             ) : (
               <div className="rhoze-cover-wash h-full w-full" />
             )}
+            {preview && <HoverProjectVideo src={preview} active={previewActive} className={`h-full w-full ${art.position}`} />}
           </div>
         </Link>
         <div className="flex flex-1 flex-col px-5 pb-5 pt-4 text-[#231F20]">
