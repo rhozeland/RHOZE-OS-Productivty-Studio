@@ -20,6 +20,16 @@ describe("SmartBoard inspiration", () => {
     expect(inspirationUrl(" https://example.com/idea ")).toBe("https://example.com/idea");
     expect(() => inspirationUrl("javascript:alert(1)")).toThrow();
   });
+  it("adds HTTPS when a website address has no scheme", () => {
+    expect(inspirationUrl("www.rhozeland.com")).toBe("https://www.rhozeland.com/");
+    expect(inspirationUrl(" rhozeland.com/inspiration ")).toBe("https://rhozeland.com/inspiration");
+    expect(inspirationUrl("http://example.com/idea")).toBe("http://example.com/idea");
+  });
+  it("rejects empty, invalid and non-web addresses", () => {
+    for (const value of ["", "not a website", "hello", "ftp://example.com", "data:text/html,hi"]) {
+      expect(() => inspirationUrl(value)).toThrow("Enter a website address");
+    }
+  });
   it("keeps arranged cards inside the canvas", () => {
     expect(boardRect({ position_x: -20, position_y: 2000, item_width: 300, item_height: 200 })).toEqual({ x: 0, y: 1600, w: 300, h: 200 });
     expect(boardRect({}, 1)).toEqual({ x: 360, y: 40, w: 280, h: 300 });

@@ -20,9 +20,15 @@ export function boardRect(item: Partial<BoardItem>, index = 0) {
     y: Math.max(0, Math.min(BOARD_SIZE.height - h, item.position_y ?? 40 + Math.floor(index / 5) * 340)), w, h };
 }
 export function inspirationUrl(input: string) {
-  const url = new URL(input.trim());
-  if (!["https:", "http:"].includes(url.protocol)) throw new Error("Use an https or http inspiration link.");
-  return url.href;
+  const value = input.trim();
+  try {
+    const hasScheme = /^[a-z][a-z\d+.-]*:/i.test(value);
+    const url = new URL(hasScheme ? value : `https://${value}`);
+    if (!["https:", "http:"].includes(url.protocol) || !url.hostname.includes(".") || /\s/.test(value)) throw new Error();
+    return url.href;
+  } catch {
+    throw new Error("Enter a website address, like www.rhozeland.com or https://rhozeland.com.");
+  }
 }
 export function boardMediaType(file: File) {
   const verdict = validateUpload(file, { ...MEDIA_ALLOWLIST, maxBytes: 20 * 1024 * 1024 });
