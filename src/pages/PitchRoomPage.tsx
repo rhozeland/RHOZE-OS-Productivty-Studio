@@ -26,7 +26,6 @@ import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
-import QuickMessageDialog from "@/components/messages/QuickMessageDialog";
 import { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
 import { HoverProjectVideo } from "@/components/pitch/HoverProjectVideo";
 import { projectPreviewVideo } from "@/lib/project-preview-video";
@@ -151,15 +150,11 @@ function cardArt(pitch: ArtistPitch): { src: string | null; position: string } {
 }
 
 const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boolean }) => {
-  const { user } = useAuth();
-  const { requireAuth } = useAuthGate();
   const [pledgeOpen, setPledgeOpen] = useState(false);
-  const [messageOpen, setMessageOpen] = useState(false);
   const [rev, setRev] = useState(0);
   const [previewActive, setPreviewActive] = useState(false);
   const preview = projectPreviewVideo(pitch.id);
   const raised = useMemo(() => shownRaised(pitch.id, pitch.raisedCad), [pitch.id, pitch.raisedCad, rev]);
-  const own = !!user && user.id === pitch.creatorId;
   const art = cardArt(pitch);
   const pct = pitch.goalCad > 0 ? progressPercent(raised, pitch.goalCad) : 0;
   const deadline = formatDeadline(pitch.offer.deadline);
@@ -206,19 +201,8 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
               ))}
             </div>
           )}
-          <div className="mt-4 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+          <div className="mt-4">
             <Button type="button" className="w-full rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full rounded-full px-2 text-xs sm:px-4 sm:text-sm"
-              disabled={!pitch.creatorId || own}
-              onClick={() => {
-                if (requireAuth("Sign in to message the creator.")) setMessageOpen(true);
-              }}
-            >
-              Message creator
-            </Button>
           </div>
           {canManage && (
             <div className="mt-3">
@@ -235,14 +219,6 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
         offer={pitch.offer}
         onRecorded={() => setRev((value) => value + 1)}
       />
-      {pitch.creatorId && (
-        <QuickMessageDialog
-          open={messageOpen}
-          onOpenChange={setMessageOpen}
-          recipientId={pitch.creatorId}
-          recipientName={pitch.creator || "Creator"}
-        />
-      )}
     </li>
   );
 };
