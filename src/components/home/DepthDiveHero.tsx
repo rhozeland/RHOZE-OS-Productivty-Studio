@@ -126,9 +126,6 @@ export function DepthDiveGate() {
   return createPortal(
     <div className="fixed inset-0 z-[80] overflow-hidden bg-[#F4F6F7] text-[#231F20]">
       <div className="rhoze-spectral pointer-events-none absolute inset-0" aria-hidden />
-      <button type="button" onClick={skip} className="absolute right-4 top-4 z-20 inline-flex min-h-11 items-center rounded-full bg-white/90 px-4 text-sm font-medium">
-        Enter RhozeOS
-      </button>
       <motion.div
         className="relative flex h-full flex-col items-center justify-between px-6 pb-10 pt-24"
         animate={phase === "dive" ? { scale: 2.4, opacity: 0 } : { scale: 1, opacity: 1 }}
@@ -144,7 +141,7 @@ export function DepthDiveGate() {
           <p className="text-[11px] font-medium uppercase tracking-[0.22em]">RhozeOS</p>
           <div className="mt-4"><HeadlineCarousel /></div>
         </div>
-        <button type="button" onClick={enter} aria-label="Swipe up to enter" className="relative grid h-40 w-40 place-items-center overflow-visible">
+        <button type="button" onClick={enter} aria-label="Swipe up to enter" data-liquid-glass="off" className="relative grid h-40 w-40 place-items-center overflow-visible rounded-full border-0 bg-transparent shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground">
           {/* Shallow arc with padding in the viewBox so every letter stays inside the box. */}
           <svg viewBox="0 0 280 84" className="pointer-events-none absolute left-1/2 top-1 w-64 -translate-x-1/2 overflow-visible" aria-hidden>
             <path id="rhoze-enter-arc" d="M 16 68 Q 140 22 264 68" fill="none" />

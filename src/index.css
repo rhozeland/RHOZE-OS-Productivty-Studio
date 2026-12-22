@@ -1122,6 +1122,12 @@
   }
 }
 
+/* Unstyled button frames get a pill shape; explicit radii and native controls
+ * retain their own shape. The rim inherits this radius rather than a square. */
+:where([data-liquid-glass="on"]:not([class*="rounded"]):not([data-liquid-keep="native"])) {
+  border-radius: 999px;
+}
+
 /*
  * Same cursor-tracked pearl as the sidebar lens, on every real button.
  * Light glass keeps #231F20 ink. Ink buttons (#231F20, primary, destructive)
