@@ -1,0 +1,1 @@
+ALTER POLICY pitch_board_owner_read ON public.pitch_smartboards USING (EXISTS(SELECT 1 FROM public.pitches p WHERE p.id=pitch_id AND p.creator_id=(select auth.uid())));

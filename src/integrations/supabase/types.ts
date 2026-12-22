@@ -4013,6 +4013,43 @@ export type Database = {
         }
         Relationships: []
       }
+      pitch_smartboards: {
+        Row: {
+          created_at: string
+          linked_by: string
+          pitch_id: string
+          smartboard_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          linked_by: string
+          pitch_id: string
+          smartboard_id: string
+        }
+        Update: {
+          created_at?: string
+          linked_by?: string
+          pitch_id?: string
+          smartboard_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pitch_smartboards_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pitch_smartboards_smartboard_id_fkey"
+            columns: ["smartboard_id"]
+            isOneToOne: false
+            referencedRelation: "smartboards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pitch_updates: {
         Row: {
           audience: string
@@ -8074,6 +8111,10 @@ export type Database = {
               isSetofReturn: false
             }
           }
+      create_workspace_smartboard: {
+        Args: { _kind: string; _project_id: string }
+        Returns: string
+      }
       decline_project_proposal: {
         Args: { _proposal_id: string; _reason?: string }
         Returns: undefined

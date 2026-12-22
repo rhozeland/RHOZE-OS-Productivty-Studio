@@ -8,6 +8,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import { WorkspaceRoadmap } from "@/components/workspace/WorkspaceRoadmap";
 import { WorkspaceTeamAccess } from "@/components/workspace/WorkspaceTeamAccess";
+import { WorkspaceSmartBoard } from "@/components/workspace/WorkspaceSmartBoard";
 import { spring } from "@/lib/motion";
 import { loadWorkspaceProject, type WorkspaceProject } from "@/lib/workspace-projects";
 import {
@@ -36,6 +37,7 @@ const TABS = [
   { key: "overview", label: "Overview" },
   { key: "details", label: "Details" },
   { key: "team", label: "Team" },
+  { key: "smartboard", label: "SmartBoard" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
 
@@ -258,6 +260,9 @@ function Workspace({ project }: { project: WorkspaceProject }) {
             onToggle={(person, on) => accessChange.mutate({ person, on })}
           />
         </div>
+      )}
+      {tab === "smartboard" && (
+        <WorkspaceSmartBoard project={project} editable={access.isOwner && editing} />
       )}
     </div>
   );

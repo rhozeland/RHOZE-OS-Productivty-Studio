@@ -54,3 +54,8 @@
 - [x] Owner can switch editing on or off per collaborator or brand (Team tab); the database enforces it.
 - [ ] Unchecked in the browser: a collaborator or brand actually editing after being switched on, and the switch itself with a real team member (needs a second account).
 - [ ] "New Project" in Workspace still cannot save: creating a project needs cover art, which this page does not collect yet.
+
+# Workspace SmartBoard
+- [x] Add a SmartBoard section linked to each saved project or pitch, private and editable by its creator.
+- [x] Support pictures, videos, notes and inspiration links in a masonry gallery and draggable/resizable canvas.
+- [x] Checked real project-board creation, uploads, video playback, title edits, dragged/resized persistence, zoom, non-owner rejection and 320px/393px layouts. Temporary check boards and files removed. Existing SmartBoards retained.
