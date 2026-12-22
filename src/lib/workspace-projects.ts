@@ -21,6 +21,10 @@ export type WorkspaceProject = {
   story: string;
   sample: boolean;
   kind: WorkspaceKind;
+  /** Who owns it. Null for house samples and an unsaved draft. */
+  ownerId: string | null;
+  /** True when someone else owns it and it was opened up to this person. */
+  shared: boolean;
 };
 
 export type WorkspaceGrid = {
@@ -28,10 +32,11 @@ export type WorkspaceGrid = {
   usingSamples: boolean;
 };
 
-const PROJECT_COLUMNS = "id, title, description, status, cover_image_url, featured_visual_url, pitch_ask_cad, public_slug, vision";
+const PROJECT_COLUMNS = "id, user_id, title, description, status, cover_image_url, featured_visual_url, pitch_ask_cad, public_slug, vision";
 
 type ProjectRow = {
   id: string;
+  user_id: string | null;
   title: string | null;
   description: string | null;
   status: string | null;
@@ -100,11 +105,13 @@ export function fromPitch(pitch: PitchRow): WorkspaceProject {
     story: pitch.story || "",
     sample: pitch.is_demo,
     kind: "pitch",
+    ownerId: pitch.creator_id || null,
+    shared: false,
   };
 }
 
 export function sampleWorkspaceProjects(): WorkspaceProject[] {
-  return HOUSE_PITCHES.map((pitch) => ({ ...fromPitch(pitch), sample: true }));
+  return HOUSE_PITCHES.map((pitch) => ({ ...fromPitch(pitch), sample: true, ownerId: null }));
 }
 
 export function blankWorkspaceProject(): WorkspaceProject {
@@ -120,6 +127,8 @@ export function blankWorkspaceProject(): WorkspaceProject {
     story: "",
     sample: false,
     kind: "draft",
+    ownerId: null,
+    shared: false,
   };
 }
 
@@ -154,6 +163,8 @@ function fromProject(row: ProjectRow, creator: string): WorkspaceProject {
     story: row.vision || "",
     sample: false,
     kind: "project",
+    ownerId: row.user_id,
+    shared: false,
   };
 }
 
@@ -176,13 +187,37 @@ async function listOwnedProjectRows(userId: string): Promise<ProjectRow[]> {
   return (data ?? []) as ProjectRow[];
 }
 
+/** Projects and pitches other people own and added this person to. */
+async function listSharedWorkspaceProjects(userId: string): Promise<WorkspaceProject[]> {
+  const [links, grants] = await Promise.all([
+    supabase.from("project_collaborators").select("project_id").eq("user_id", userId),
+    supabase.from("pitch_edit_grants").select("pitch_id").eq("user_id", userId),
+  ]);
+  const projectIds = (links.data ?? []).map((row) => row.project_id);
+  const pitchIds = (grants.data ?? []).map((row) => row.pitch_id);
+  const [projects, pitches] = await Promise.all([
+    projectIds.length
+      ? supabase.from("projects").select(PROJECT_COLUMNS).in("id", projectIds).neq("user_id", userId).order("updated_at", { ascending: false })
+      : Promise.resolve({ data: [] as unknown[] }),
+    Promise.all(pitchIds.map((id) => getPitch(id).catch(() => null))),
+  ]);
+  return [
+    ...pitches.filter((pitch): pitch is PitchRow => !!pitch).map(fromPitch),
+    ...((projects.data ?? []) as ProjectRow[]).map((row) => fromProject(row, "Shared with you")),
+  ].map((item) => ({ ...item, sample: false, shared: true }));
+}
+
 export async function loadOwnedWorkspaceProjects(userId: string): Promise<WorkspaceProject[]> {
-  const [pitches, projects, name] = await Promise.all([
+  const [pitches, projects, name, shared] = await Promise.all([
     listPitchesByCreator(userId).catch(() => [] as PitchRow[]),
     listOwnedProjectRows(userId).catch(() => [] as ProjectRow[]),
     creatorLabel(userId).catch(() => "You"),
+    listSharedWorkspaceProjects(userId).catch(() => [] as WorkspaceProject[]),
   ]);
-  return mergeOwnedProjects(pitches.map(fromPitch), projects.map((row) => fromProject(row, name)));
+  return mergeOwnedProjects(
+    pitches.map(fromPitch),
+    [...projects.map((row) => fromProject(row, name)), ...shared],
+  );
 }
 
 async function findProjectRow(id: string): Promise<ProjectRow | null> {

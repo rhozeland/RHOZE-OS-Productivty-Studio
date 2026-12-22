@@ -37,3 +37,10 @@
 - [ ] Saving a full Brand or Investor run, document upload and submit-for-review are unchecked in the browser: a throwaway test account was declined.
 - [ ] No admin screen to approve or reject Brand / Investor verification yet (waits on the owner's go-ahead).
 - [ ] Brand and Investor "dashboards" point at existing pages (Pitch Room, Backer directory, pledges, portfolio, messages); dedicated dashboards are not built.
+
+# Workspace project page with edit access
+- [x] Project opened from Workspace shows tabs, status steps, Next card and Roadmap phase cards in the app style.
+- [x] Owner edits details, status and phases; checked in the preview with a temporary project (removed afterwards).
+- [x] Owner can switch editing on or off per collaborator or brand (Team tab); the database enforces it.
+- [ ] Unchecked in the browser: a collaborator or brand actually editing after being switched on, and the switch itself with a real team member (needs a second account).
+- [ ] "New Project" in Workspace still cannot save: creating a project needs cover art, which this page does not collect yet.

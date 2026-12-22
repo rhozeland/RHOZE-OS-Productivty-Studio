@@ -47,6 +47,11 @@ export function WorkspaceProjectCard({ project }: { project: WorkspaceProject })
         </span>
         <span className="truncate text-xs font-medium text-[#231F20]">{creator}</span>
       </div>
+      {project.shared && (
+        <span className="pointer-events-none absolute right-3 top-3 z-20 rounded-full rhoze-gradient px-2 py-1 text-[10px] font-medium uppercase tracking-[0.14em]">
+          Shared with you
+        </span>
+      )}
       {project.sample && (
         <span className="pointer-events-none absolute right-3 top-3 z-20 rounded-full rhoze-gradient px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#231F20]">
           Sample
@@ -91,7 +96,7 @@ export function WorkspaceProjectCard({ project }: { project: WorkspaceProject })
           className="ml-auto inline-flex h-8 items-center gap-1 rounded-full bg-[#231F20] px-3 text-xs font-medium text-white"
         >
           <Pencil className="h-3.5 w-3.5" />
-          Edit
+          {project.shared ? "Open" : "Edit"}
         </Link>
       </div>
     </article>

@@ -50,6 +50,13 @@
       "when": 1797901105685,
       "tag": "0006_narrow_public_read_packages_and_agreements",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797902010627,
+      "tag": "0007_workspace_edit_access",
+      "breakpoints": true
     }
   ]
 }

@@ -3742,6 +3742,36 @@ export type Database = {
         }
         Relationships: []
       }
+      pitch_edit_grants: {
+        Row: {
+          created_at: string
+          granted_by: string
+          pitch_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          granted_by?: string
+          pitch_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string
+          pitch_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pitch_edit_grants_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pitch_follows: {
         Row: {
           created_at: string
@@ -4838,6 +4868,7 @@ export type Database = {
       }
       project_collaborators: {
         Row: {
+          can_edit: boolean
           created_at: string
           id: string
           invited_by: string
@@ -4848,6 +4879,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          can_edit?: boolean
           created_at?: string
           id?: string
           invited_by: string
@@ -4857,6 +4889,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          can_edit?: boolean
           created_at?: string
           id?: string
           invited_by?: string
@@ -7817,6 +7850,10 @@ export type Database = {
         Returns: boolean
       }
       can_edit_pitch: { Args: { target: string }; Returns: boolean }
+      can_edit_project: {
+        Args: { _project_id: string; _user_id: string }
+        Returns: boolean
+      }
       can_manage_event: {
         Args: { _event_id: string; _user_id: string }
         Returns: boolean
@@ -8381,6 +8418,7 @@ export type Database = {
         }
         Returns: number
       }
+      my_pitch_edit_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
       notify_artist_followers: {
         Args: {
           _artist_id: string
