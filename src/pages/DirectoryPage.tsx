@@ -4,6 +4,7 @@
  */
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { ArrowUpRight, UserPlus } from "lucide-react";
 import { useAuthGate } from "@/components/AuthGateDialog";
 import { SelectPill } from "@/components/motion/Tactile";
 import { DIRECTORY_CATEGORIES, DIRECTORY_ENTRIES } from "@/lib/rhozeland-projects";
@@ -44,41 +45,49 @@ const DirectoryPage = () => {
           </SelectPill>
         ))}
       </div>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2">
+      <ul className="mt-6 grid gap-6 sm:grid-cols-2">
         {rows.map((entry) => (
-          <li key={entry.id} className="rounded-3xl border border-border bg-white/80 p-5">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted-foreground">{entry.category}</p>
-            <h2 className="mt-1 text-2xl font-medium">{entry.name}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">{entry.blurb}</p>
-            <div className="mt-4 flex flex-wrap gap-2">
+          <li key={entry.id} className="rz-directory-card flex min-w-0 items-center gap-4 rounded-3xl p-5 sm:p-6">
+            <span aria-hidden="true" className="rz-directory-monogram flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-xl font-medium">
+              {entry.name.split(" ").slice(0, 2).map((word) => word[0]).join("")}
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="break-words text-xl font-medium tracking-tight sm:text-2xl">{entry.name}</h2>
+              <p className="mt-2 text-xs text-muted-foreground">{entry.category}</p>
+            </div>
+            <div className="flex shrink-0 flex-col gap-2">
               {entry.href.startsWith("http") ? (
-                <a href={entry.href} className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
-                  Visit the creative house
+                <a href={entry.href} aria-label="Visit the creative house" title="Visit the creative house" className="rz-directory-action">
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </a>
               ) : (
-                <Link to={entry.href} className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
-                  Collaborate
+                <Link to={entry.href} aria-label="Collaborate" title="Collaborate" className="rz-directory-action">
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               )}
               {entry.href.startsWith("http") ? (
                 <a
                   href={entry.href}
-                  className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm"
+                  aria-label="Connect"
+                  title="Connect"
+                  className="rz-directory-action"
                   onClick={(event) => {
                     if (!requireAuth("Sign in to connect")) event.preventDefault();
                   }}
                 >
-                  Connect
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
                 </a>
               ) : (
                 <Link
                   to={entry.href}
-                  className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm"
+                  aria-label="Connect"
+                  title="Connect"
+                  className="rz-directory-action"
                   onClick={(event) => {
                     if (!requireAuth("Sign in to connect")) event.preventDefault();
                   }}
                 >
-                  Connect
+                  <UserPlus className="h-4 w-4" aria-hidden="true" />
                 </Link>
               )}
             </div>
