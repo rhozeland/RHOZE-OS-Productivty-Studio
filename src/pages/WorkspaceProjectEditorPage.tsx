@@ -150,7 +150,7 @@ function Workspace({ project }: { project: WorkspaceProject }) {
       </div>
 
       <div className="mt-4 flex justify-center">
-        <nav aria-label="Project sections" className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-brand-ink p-1.5 text-white shadow-lg">
+        <nav aria-label="Project sections" className="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-3xl bg-brand-ink p-1.5 text-primary-foreground shadow-lg sm:rounded-full">
           {!isNew && TABS.map((item) => {
             const on = item.key === tab;
             return (
