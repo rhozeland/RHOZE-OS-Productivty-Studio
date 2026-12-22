@@ -4427,22 +4427,7 @@ export type Database = {
           upcoming_links: NonNullable<Json>
           updated_at: string
           user_id: string
-          account_type: string | null
-          availability_note: string | null
-          experience: Json
-          industry: string | null
-          interests: string[]
-          introduction: string | null
-          investment_interests: string[]
-          investor_kind: string | null
-          looking_for: Json
-          mission: string | null
-          preferred_stages: string[]
-          section_visibility: Json
-          services: Json
           user_type: string | null
-          website_url: string | null
-          work_preferences: string | null
           username: string | null
           verification_status: string
           verified_at: string | null
@@ -4523,22 +4508,7 @@ export type Database = {
           upcoming_links?: NonNullable<Json>
           updated_at?: string
           user_id: string
-          account_type?: string | null
-          availability_note?: string | null
-          experience?: Json
-          industry?: string | null
-          interests?: string[]
-          introduction?: string | null
-          investment_interests?: string[]
-          investor_kind?: string | null
-          looking_for?: Json
-          mission?: string | null
-          preferred_stages?: string[]
-          section_visibility?: Json
-          services?: Json
           user_type?: string | null
-          website_url?: string | null
-          work_preferences?: string | null
           username?: string | null
           verification_status?: string
           verified_at?: string | null
@@ -4618,22 +4588,7 @@ export type Database = {
           upcoming_links?: NonNullable<Json>
           updated_at?: string
           user_id?: string
-          account_type?: string | null
-          availability_note?: string | null
-          experience?: Json
-          industry?: string | null
-          interests?: string[]
-          introduction?: string | null
-          investment_interests?: string[]
-          investor_kind?: string | null
-          looking_for?: Json
-          mission?: string | null
-          preferred_stages?: string[]
-          section_visibility?: Json
-          services?: Json
           user_type?: string | null
-          website_url?: string | null
-          work_preferences?: string | null
           username?: string | null
           verification_status?: string
           verified_at?: string | null
@@ -7795,16 +7750,6 @@ export type Database = {
         }
         Returns: undefined
       }
-      app_contribution_standings: {
-        Args: never
-        Returns: {
-          avatar_url: string | null
-          display_name: string
-          points: number
-          user_id: string
-          username: string | null
-        }[]
-      }
       approve_pending_reward: {
         Args: { _admin_id: string; _note?: string; _reward_id: string }
         Returns: undefined
@@ -8251,65 +8196,35 @@ export type Database = {
       get_public_profile: {
         Args: { _user_id: string }
         Returns: {
-          account_type: string
-          archetype: string
-          availability_note: string
           available: boolean
           avatar_url: string
-          bandcamp_url: string
           banner_gradient: string
           banner_url: string
           bio: string
           created_at: string
-          creator_roles: string[]
           display_name: string
-          dm_subscribers_only: boolean
-          experience: Json
           headline: string
           id: string
-          industry: string
           instagram_url: string
-          interests: string[]
-          introduction: string
-          investment_interests: string[]
-          investor_kind: string
           is_public: boolean
           location: string
-          looking_for: Json
           mediums: string[]
-          mission: string
           portfolio_url: string
-          preferred_stages: string[]
-          primary_role: string
           profile_background: string
           profile_layout: Json
-          region_code: string
-          section_visibility: Json
-          services: Json
           show_flow_posts: boolean
           show_offerings: boolean
           show_public_boards: boolean
           show_seller_stats: boolean
           skills: string[]
-          soundcloud_url: string
-          spotify_url: string
           tiktok_url: string
           twitter_url: string
           updated_at: string
           user_id: string
-          user_type: string
           username: string
-          verification_status: string
-          verified_at: string
-          verified_pro_at: string
-          website_url: string
-          work_preferences: string
+          wallet_address: string
           youtube_url: string
         }[]
-      }
-      can_manage_profile: {
-        Args: { _profile_user_id: string }
-        Returns: boolean
       }
       get_user_badge_ids: {
         Args: { _user: string }
