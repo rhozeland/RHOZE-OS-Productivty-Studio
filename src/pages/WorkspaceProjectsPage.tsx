@@ -6,26 +6,23 @@ import { loadOwnedWorkspaceProjects, resolveWorkspaceGrid, workspaceEditPath } f
 
 /**
  * Workspace. The signed-in person's projects, as compact Flow pitch cards.
- * Guests and empty accounts see the house samples plus a way to start one.
+ * Only owned projects appear here; empty accounts never see demo cards.
  */
 const WorkspaceProjectsPage = () => {
   const { user } = useAuth();
   const grid = useQuery({
     queryKey: ["workspace-projects", user?.id ?? "guest"],
     queryFn: async () => {
-      if (!user) return resolveWorkspaceGrid([]);
+      if (!user) return resolveWorkspaceGrid([], null);
       const owned = await loadOwnedWorkspaceProjects(user.id);
-      return resolveWorkspaceGrid(owned);
+      return resolveWorkspaceGrid(owned, user.id);
     },
   });
 
   const items = grid.data?.items ?? [];
-  const usingSamples = grid.data?.usingSamples ?? !user;
-  const countLabel = usingSamples
-    ? user
-      ? "You don't have a project yet. Start a pitch, or open one of these samples."
-      : "Sign in to see the projects you own. These samples show the card."
-    : `${items.length} ${items.length === 1 ? "project" : "projects"}`;
+  const countLabel = !user
+    ? "Sign in to see your projects."
+    : `${items.length} ${items.length === 1 ? "project" : "projects"} owned by you`;
 
   return (
     <div className="mx-auto max-w-6xl text-[#231F20]">
@@ -53,7 +50,23 @@ const WorkspaceProjectsPage = () => {
         </div>
       )}
 
-      {grid.isSuccess && (
+      {grid.isError && (
+        <div role="alert" className="mt-6 rounded-[24px] border border-border bg-card/70 p-6">
+          <p className="text-sm">We couldn't load your projects. Please try again.</p>
+          <button type="button" onClick={() => grid.refetch()} className="mt-3 text-sm font-medium underline">Try again</button>
+        </div>
+      )}
+
+      {grid.isSuccess && items.length === 0 && (
+        <div className="mt-6 rounded-[24px] border border-border bg-card/70 p-8">
+          <h2 className="text-xl font-medium">{user ? "No projects yet" : "Your personal Workspace"}</h2>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {user ? "Projects you create will appear here. Start a pitch to get going." : "Sign in to see the projects you own. No public or sample projects are shown here."}
+          </p>
+        </div>
+      )}
+
+      {grid.isSuccess && items.length > 0 && (
         <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {items.map((project) => (
             <li key={project.id}>

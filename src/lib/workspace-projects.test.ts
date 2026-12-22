@@ -11,11 +11,10 @@ import {
 } from "@/lib/workspace-projects";
 
 describe("workspace projects", () => {
-  it("shows house samples when the person has no projects", () => {
-    const grid = resolveWorkspaceGrid([]);
-    expect(grid.usingSamples).toBe(true);
-    expect(grid.items.map((item) => item.title)).toContain("Solstalgia Mall");
-    expect(grid.items.every((item) => item.sample)).toBe(true);
+  it("keeps an empty account empty rather than showing house samples", () => {
+    const grid = resolveWorkspaceGrid([], "owner");
+    expect(grid.usingSamples).toBe(false);
+    expect(grid.items).toEqual([]);
   });
 
   it("keeps owned projects and hides the samples", () => {
@@ -24,10 +23,22 @@ describe("workspace projects", () => {
       id: "mine",
       title: "My record",
       sample: false,
+      ownerId: "owner",
     };
-    const grid = resolveWorkspaceGrid([owned]);
+    const grid = resolveWorkspaceGrid([owned], "owner");
     expect(grid.usingSamples).toBe(false);
     expect(grid.items).toEqual([owned]);
+  });
+
+  it("excludes public samples and projects shared by other owners", () => {
+    const shared = { ...blankWorkspaceProject(), id: "shared", ownerId: "other", shared: true };
+    expect(resolveWorkspaceGrid([...sampleWorkspaceProjects(), shared], "owner").items).toEqual([]);
+  });
+
+  it("shows no projects when signed out or after changing accounts", () => {
+    const owned = { ...blankWorkspaceProject(), id: "mine", ownerId: "owner" };
+    expect(resolveWorkspaceGrid([owned], null).items).toEqual([]);
+    expect(resolveWorkspaceGrid([owned], "other").items).toEqual([]);
   });
 
   it("opens the editor for a project, including a new draft", () => {

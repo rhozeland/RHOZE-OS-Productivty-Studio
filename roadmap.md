@@ -39,6 +39,7 @@
 - [ ] Brand and Investor "dashboards" point at existing pages (Pitch Room, Backer directory, pledges, portfolio, messages); dedicated dashboards are not built.
 
 # Workspace project page with edit access
+- [x] Workspace lists only the signed-in owner's projects, with no sample or shared-project fallback. Verified all six owned cards and reload in the preview, simulated empty/error responses and retry, and all 13 Workspace tests.
 - [x] Project opened from Workspace shows tabs, status steps, Next card and Roadmap phase cards in the app style.
 - [x] Owner edits details, status and phases; checked in the preview with a temporary project (removed afterwards).
 - [x] Owner can switch editing on or off per collaborator or brand (Team tab); the database enforces it.

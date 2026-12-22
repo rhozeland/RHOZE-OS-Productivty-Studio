@@ -1,7 +1,7 @@
 /**
  * The signed-in person's projects for the Workspace grid.
- * Pitches and project rows are merged. An empty result falls back to the
- * house samples so the page still shows the card, with a clear sample label.
+ * Owned pitches and project rows are merged. Empty accounts stay empty;
+ * public samples and other people's collaborations never fill this grid.
  */
 import { supabase } from "@/integrations/supabase/client";
 import { HOUSE_PITCHES } from "@/lib/pitch-demos";
@@ -143,10 +143,12 @@ export function mergeOwnedProjects(pitches: WorkspaceProject[], projects: Worksp
   return merged;
 }
 
-/** Real rows win. An empty list shows the sample pitches. */
-export function resolveWorkspaceGrid(owned: WorkspaceProject[]): WorkspaceGrid {
-  if (owned.length > 0) return { items: owned, usingSamples: false };
-  return { items: sampleWorkspaceProjects(), usingSamples: true };
+/** Only projects owned by the current person belong in their Workspace. */
+export function resolveWorkspaceGrid(owned: WorkspaceProject[], userId: string | null): WorkspaceGrid {
+  return {
+    items: userId ? owned.filter((item) => item.ownerId === userId && !item.shared) : [],
+    usingSamples: false,
+  };
 }
 
 function fromProject(row: ProjectRow, creator: string): WorkspaceProject {
@@ -187,36 +189,15 @@ async function listOwnedProjectRows(userId: string): Promise<ProjectRow[]> {
   return (data ?? []) as ProjectRow[];
 }
 
-/** Projects and pitches other people own and added this person to. */
-async function listSharedWorkspaceProjects(userId: string): Promise<WorkspaceProject[]> {
-  const [links, grants] = await Promise.all([
-    supabase.from("project_collaborators").select("project_id").eq("user_id", userId),
-    supabase.from("pitch_edit_grants").select("pitch_id").eq("user_id", userId),
-  ]);
-  const projectIds = (links.data ?? []).map((row) => row.project_id);
-  const pitchIds = (grants.data ?? []).map((row) => row.pitch_id);
-  const [projects, pitches] = await Promise.all([
-    projectIds.length
-      ? supabase.from("projects").select(PROJECT_COLUMNS).in("id", projectIds).neq("user_id", userId).order("updated_at", { ascending: false })
-      : Promise.resolve({ data: [] as unknown[] }),
-    Promise.all(pitchIds.map((id) => getPitch(id).catch(() => null))),
-  ]);
-  return [
-    ...pitches.filter((pitch): pitch is PitchRow => !!pitch).map(fromPitch),
-    ...((projects.data ?? []) as ProjectRow[]).map((row) => fromProject(row, "Shared with you")),
-  ].map((item) => ({ ...item, sample: false, shared: true }));
-}
-
 export async function loadOwnedWorkspaceProjects(userId: string): Promise<WorkspaceProject[]> {
-  const [pitches, projects, name, shared] = await Promise.all([
-    listPitchesByCreator(userId).catch(() => [] as PitchRow[]),
-    listOwnedProjectRows(userId).catch(() => [] as ProjectRow[]),
+  const [pitches, projects, name] = await Promise.all([
+    listPitchesByCreator(userId),
+    listOwnedProjectRows(userId),
     creatorLabel(userId).catch(() => "You"),
-    listSharedWorkspaceProjects(userId).catch(() => [] as WorkspaceProject[]),
   ]);
   return mergeOwnedProjects(
     pitches.map(fromPitch),
-    [...projects.map((row) => fromProject(row, name)), ...shared],
+    projects.map((row) => fromProject(row, name)),
   );
 }
 
