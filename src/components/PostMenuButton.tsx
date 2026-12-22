@@ -58,8 +58,8 @@ const PostMenuButton = ({ trigger, intent = "post" }: PostMenuButtonProps = {}) 
   const start = () => navigate("/pitch/new");
   if (trigger) return <span onClick={start} className="contents">{trigger}</span>;
   return (
-    <button type="button" onClick={start} aria-label="Start a Pitch" title="Start a Pitch" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
-      <Plus className="h-5 w-5" aria-hidden="true" />
+    <button type="button" onClick={start} className="inline-flex min-h-11 max-w-full shrink-0 items-center justify-center rounded-full bg-foreground px-5 py-2 text-sm font-medium text-background">
+      Start pitch
     </button>
   );
 };

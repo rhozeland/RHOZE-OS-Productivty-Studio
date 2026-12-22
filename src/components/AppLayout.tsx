@@ -417,7 +417,7 @@ const AppLayout = () => {
 
             <div className="rhoze-glass-dock flex h-12 shrink-0 items-center gap-0 rounded-full px-1 md:h-14 md:gap-2 md:px-2.5">
 
-              <StartPitchButton />
+              <StartPitchButton iconOnly />
               <InboxNavButton />
               {user && <NotificationsBell />}
               {user && <div className="hidden md:block"><WalletButton /></div>}

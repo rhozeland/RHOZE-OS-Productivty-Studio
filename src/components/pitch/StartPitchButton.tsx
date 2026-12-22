@@ -2,17 +2,17 @@ import { Plus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { cn } from "@/lib/utils";
 
-/** Compact create action; the accessible name keeps its purpose clear. */
-export function StartPitchButton({ className, onClick }: { className?: string; onClick?: () => void }) {
+/** Page actions show their label; navigation can opt into a compact plus. */
+export function StartPitchButton({ className, onClick, iconOnly = false }: { className?: string; onClick?: () => void; iconOnly?: boolean }) {
   return (
     <Link
       to="/pitch/new"
-      aria-label="Start a Pitch"
-      title="Start a Pitch"
+      aria-label="Start pitch"
+      title="Start pitch"
       onClick={onClick}
-      className={cn("inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", className)}
+      className={cn("inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", iconOnly ? "h-11 w-11" : "max-w-full px-5 py-2 text-sm font-medium", className)}
     >
-      <Plus className="h-5 w-5" aria-hidden="true" />
+      {iconOnly ? <Plus className="h-5 w-5" aria-hidden="true" /> : "Start pitch"}
     </Link>
   );
 }
