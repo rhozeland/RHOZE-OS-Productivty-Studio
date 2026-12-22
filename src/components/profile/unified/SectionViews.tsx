@@ -17,7 +17,7 @@ import type { PreviewSectionData } from "@/lib/profile/preview";
 
 function Panel({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="rounded-3xl border border-border/50 bg-card/80 px-5 py-5 sm:px-6">
+    <section className="rz-profile-panel rounded-3xl px-5 py-5 sm:px-6">
       <h2 className="font-display text-xl text-foreground">{title}</h2>
       {hint && <p className="mt-1 text-sm text-muted-foreground max-w-2xl">{hint}</p>}
       <div className="mt-4">{children}</div>

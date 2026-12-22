@@ -22,6 +22,35 @@
 @tailwind utilities;
 
 @layer components {
+  .rz-profile-identity, .rz-profile-panel, .rz-profile-tabs {
+    border: 1px solid hsl(var(--glass-border));
+    background: hsl(var(--glass));
+    backdrop-filter: blur(28px) saturate(1.15);
+    -webkit-backdrop-filter: blur(28px) saturate(1.15);
+    box-shadow: inset 0 1px 0 hsl(var(--primary-foreground) / .6),
+      0 5px 10px -6px hsl(var(--brand-ink) / .2),
+      0 24px 44px -22px hsl(var(--brand-ink) / .3);
+  }
+  .rz-profile-cover { background: hsl(var(--canvas-base)); }
+  .rz-profile-cover-light {
+    background: radial-gradient(ellipse at 15% 20%, hsl(var(--brand-sky) / .4), transparent 65%),
+      radial-gradient(ellipse at 85% 25%, hsl(var(--brand-pink) / .25), transparent 65%),
+      radial-gradient(ellipse at 50% 100%, hsl(var(--brand-mint) / .25), transparent 70%);
+  }
+  .rz-profile-cover::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(transparent 45%, hsl(var(--canvas-base) / .8));
+  }
+  .rz-profile-avatar {
+    position: relative; z-index: 1;
+    box-shadow: 0 0 0 5px hsl(var(--canvas-base) / .8), 0 12px 24px -8px hsl(var(--brand-ink) / .35);
+  }
+  .rz-profile-identity button { border-radius: 999px; }
+  .rz-profile-signals { border: 1px solid hsl(var(--glass-border)); background: hsl(var(--background)); }
+  .rz-profile-stat {
+    border: 1px solid hsl(var(--glass-border)); background: hsl(var(--glass));
+    box-shadow: inset 0 1px 0 hsl(var(--primary-foreground) / .45), 0 8px 16px -10px hsl(var(--brand-ink) / .24);
+  }
   .rz-project-depth {
     position: relative;
     isolation: isolate;
