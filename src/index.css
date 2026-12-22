@@ -21,6 +21,47 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  .rz-feed-glass {
+    background: linear-gradient(145deg, hsl(var(--card)), hsl(var(--background)));
+    border: 1px solid hsl(var(--border));
+    border-radius: 24px;
+    backdrop-filter: blur(22px);
+    box-shadow: inset 0 1px 0 hsl(var(--primary-foreground) / 0.35),
+      0 4px 7px -5px hsl(var(--brand-ink) / 0.16),
+      0 20px 36px -24px hsl(var(--brand-ink) / 0.35);
+  }
+  .rz-feed-media {
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 12px 20px -12px hsl(var(--brand-ink) / 0.35);
+  }
+  .dark .rz-personal-feed {
+    background: hsl(var(--brand-ink) / 0.94);
+    border-radius: 28px;
+    padding: 20px;
+  }
+  .dark .rz-personal-feed button[data-liquid-keep="native"] {
+    background: hsl(var(--secondary)) !important;
+    color: hsl(var(--foreground)) !important;
+  }
+  .dark .rz-personal-feed button[data-liquid-keep="native"][aria-pressed="true"] {
+    background: hsl(var(--primary)) !important;
+    color: hsl(var(--primary-foreground)) !important;
+  }
+  .rz-feed-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    color: hsl(var(--brand-pink));
+    background: hsl(var(--secondary));
+    border: 1px solid hsl(var(--border));
+    box-shadow: 0 8px 15px -10px hsl(var(--brand-ink) / 0.35);
+  }
+}
+
 @layer base {
   :root {
     --font-sans: "Neue Haas Grotesk Display Pro", "Helvetica Neue", Inter, system-ui, sans-serif;

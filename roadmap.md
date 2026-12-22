@@ -1,3 +1,8 @@
+# Personalized Feed
+- [x] Replace global Feed with a chronological timeline of followed and supported creators’ works and shared project updates, including backer updates only for paid supported pitches.
+- [x] Match transparent reference cards with subtle outlines and dimensional shadows; keep phone controls comfortable.
+- [x] Ten Feed tests passed; checked guest sign-in, the real account's empty network, and simulated followed/support activity, filters, older posts, and error retry at phone/desktop sizes. No account data changed.
+
 # Mobile layout polish
 - [x] Compact plus-button pitch actions, comfortable mobile controls, visible directory filters, and pitch actions clear of the bottom navigation and waitlist shortcut.
 - [x] Verified 320px, 393px, tablet and desktop: Flow/Grid, backing sheet, plus navigation, filters, popup bounds and signed-in header. 43 existing tests pass; project ownership and payment logic unchanged.
