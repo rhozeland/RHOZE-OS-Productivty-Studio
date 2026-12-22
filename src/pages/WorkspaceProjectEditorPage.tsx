@@ -120,7 +120,7 @@ function Workspace({ project }: { project: WorkspaceProject }) {
   const stepAt = lifecycleIndex(project);
   const stepsEditable = edit && canSetStatus(project, access);
   const next = nextPhase(phaseList);
-  const fullPage = project.kind === "project" ? `/projects/${project.id}` : project.kind === "pitch" ? `/pitch/${project.slug || project.id}` : null;
+  const fullPage = project.kind === "pitch" ? `/pitch/${project.slug || project.id}` : null;
 
   return (
     <div className="rz-canvas mx-auto max-w-5xl rounded-3xl p-4 text-foreground md:p-8">

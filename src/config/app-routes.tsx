@@ -21,7 +21,6 @@ import StudioApplicationPage from "@/pages/StudioApplicationPage";
 import StudioManagePage from "@/pages/StudioManagePage";
 import ServicesPage from "@/pages/ServicesPage";
 import StudioPage from "@/pages/StudioPage";
-import ProjectDetailPage from "@/pages/ProjectDetailPage";
 import BackerDeskPage from "@/pages/BackerDeskPage";
 import DirectoryPage from "@/pages/DirectoryPage";
 import ProjectShowcasePage from "@/pages/ProjectShowcasePage";
@@ -108,7 +107,7 @@ export const APP_ROUTES: AppRoute[] = [
   // Old project create page now starts a pitch.
   { path: "/projects-legacy", element: <Navigate to="/pitch/new" replace /> },
   { path: "/projects/new", element: <Navigate to="/pitch/new" replace /> },
-  { path: "/projects/:id", element: <ProjectDetailPage /> },
+  { path: "/projects/:id", element: <WorkspaceProjectEditorPage /> },
   // Rhozeland distribution. rhozeland.com sends a project_id to these two URLs.
   { path: "/pitch/new", element: <PitchGuidePage /> },
   { path: "/pitch/pledges", element: <MyPledgesPage /> },
