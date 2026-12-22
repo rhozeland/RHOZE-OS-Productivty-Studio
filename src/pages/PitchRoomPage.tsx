@@ -201,12 +201,12 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
               ))}
             </div>
           )}
-          <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="mt-4 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
             <Button type="button" className="w-full rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>
             <Button
               type="button"
               variant="outline"
-              className="w-full rounded-full"
+              className="w-full rounded-full px-2 text-xs sm:px-4 sm:text-sm"
               disabled={!pitch.creatorId || own}
               onClick={() => {
                 if (requireAuth("Sign in to message the creator.")) setMessageOpen(true);

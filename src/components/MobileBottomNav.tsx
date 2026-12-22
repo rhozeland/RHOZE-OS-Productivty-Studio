@@ -25,7 +25,7 @@ const MobileBottomNav = () => {
             aria-label={t.label}
             title={t.label}
             className={cn(
-              "flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors",
+              "flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] font-medium transition-colors",
               active ? "text-[#231F20]" : "text-[#231F20]/70 hover:text-[#231F20]",
             )}
             aria-current={active ? "page" : undefined}

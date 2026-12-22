@@ -22,7 +22,7 @@ const InboxNavButton = () => {
           title="Inbox"
           aria-current={active ? "page" : undefined}
           className={cn(
-            "relative flex h-10 w-10 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-muted/50",
+            "relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground transition-opacity hover:bg-muted/50",
             unread === 0 && !active && "opacity-60 hover:opacity-100",
             active && "rhoze-gradient-soft text-[#231F20] opacity-100",
           )}

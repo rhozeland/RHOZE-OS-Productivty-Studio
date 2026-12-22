@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import CoverCard from "@/components/CoverCard";
 import { FollowPill } from "@/components/motion/Tactile";
 import { RHOZELAND_CAMPAIGNS } from "@/lib/public-showcase";
+import { StartPitchButton } from "./StartPitchButton";
 
 const StudioCampaigns = () => (
   <section className="mt-8" aria-label="Creative house projects">
@@ -46,7 +47,7 @@ export const PitchRoomIntro = () => (
       Pitch an idea and raise backing in Canadian dollars. The portfolio is at <a href="https://www.rhozeland.com" className="underline underline-offset-4">rhozeland.com</a>.
     </p>
     <div className="mt-4">
-      <Link to="/pitch/new" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm font-medium text-white">Start a Pitch</Link>
+      <StartPitchButton />
     </div>
   </>
 );

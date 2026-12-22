@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+import { StartPitchButton } from "@/components/pitch/StartPitchButton";
 import { spring } from "@/lib/motion";
 import { saveWaitlist, type WaitStatus } from "@/lib/waitlist";
 import { SHOWCASE_PROJECTS, type ShowcaseProject } from "@/lib/rhozeland-projects";
@@ -229,7 +230,7 @@ const OsHome = () => {
               <a href="https://www.rhozeland.com" className="underline decoration-[#F24CAE] decoration-2 underline-offset-4">rhozeland.com</a>.
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Link to="/pitch/new" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm font-medium text-white">Start a Pitch</Link>
+              <StartPitchButton />
               <Link to="/pitch" className="inline-flex min-h-11 items-center rounded-full border border-white/80 bg-white/45 px-4 text-sm font-medium text-[#231F20] shadow-[0_10px_24px_-18px_rgba(35,31,32,0.4)] backdrop-blur-xl">Open Pitch</Link>
             </div>
           </div>

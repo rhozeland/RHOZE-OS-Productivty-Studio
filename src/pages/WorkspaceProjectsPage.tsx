@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
 import { WorkspaceProjectCard } from "@/components/workspace/WorkspaceProjectCard";
+import { StartPitchButton } from "@/components/pitch/StartPitchButton";
 import { loadOwnedWorkspaceProjects, resolveWorkspaceGrid, workspaceEditPath } from "@/lib/workspace-projects";
 
 /**
@@ -33,10 +34,8 @@ const WorkspaceProjectsPage = () => {
           <p className="mt-2 max-w-xl text-sm text-[#231F20]/70">{grid.isLoading ? "Loading your projects." : countLabel}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/pitch/new" className="inline-flex h-9 items-center rounded-full bg-[#231F20] px-4 text-sm font-medium text-white">
-            Start a Pitch
-          </Link>
-          <Link to={workspaceEditPath("new")} className="inline-flex h-9 items-center rounded-full rhoze-gradient px-4 text-sm font-medium text-[#231F20]">
+          <StartPitchButton />
+          <Link to={workspaceEditPath("new")} className="inline-flex min-h-11 items-center rounded-full rhoze-gradient px-4 text-sm font-medium text-[#231F20]">
             New Project
           </Link>
         </div>

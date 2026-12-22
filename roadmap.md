@@ -1,3 +1,7 @@
+# Mobile layout polish
+- [x] Compact plus-button pitch actions, comfortable mobile controls, visible directory filters, and pitch actions clear of the bottom navigation and waitlist shortcut.
+- [x] Verified 320px, 393px, tablet and desktop: Flow/Grid, backing sheet, plus navigation, filters, popup bounds and signed-in header. 43 existing tests pass; project ownership and payment logic unchanged.
+
 # First-visit waitlist welcome
 - [x] Popup included across all pages for guests and signed-in visitors; verified first entry, 15-second reminder, reload, and manual reopening on home and fan onboarding. All 23 waitlist tests pass.
 - [x] Add a one-time, dismissible guest popup with simple RhozeOS feature explanations.

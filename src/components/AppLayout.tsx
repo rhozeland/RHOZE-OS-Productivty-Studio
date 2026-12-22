@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link, NavLink, useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
 import AppSidebar from "@/components/AppSidebar";
+import { StartPitchButton } from "@/components/pitch/StartPitchButton";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
@@ -414,14 +415,12 @@ const AppLayout = () => {
             </button>
             </div>
 
-            <div className="rhoze-glass-dock flex h-12 max-w-[62%] shrink-0 items-center gap-1 overflow-x-auto rounded-full px-1.5 md:h-14 md:max-w-none md:gap-2 md:px-2.5">
+            <div className="rhoze-glass-dock flex h-12 shrink-0 items-center gap-0 rounded-full px-1 md:h-14 md:gap-2 md:px-2.5">
 
-              <Link to="/pitch/new" className="inline-flex h-9 items-center rounded-full bg-foreground px-3 text-xs font-medium text-background">
-                Start a Pitch
-              </Link>
+              <StartPitchButton />
               <InboxNavButton />
               {user && <NotificationsBell />}
-              {user && <WalletButton />}
+              {user && <div className="hidden md:block"><WalletButton /></div>}
 
 
 
@@ -430,7 +429,7 @@ const AppLayout = () => {
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button
-                      className="group inline-flex items-center gap-1 rounded-full pl-0.5 pr-1.5 py-0.5 hover:bg-muted/40 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="group inline-flex h-11 shrink-0 items-center gap-1 rounded-full pl-0.5 pr-1.5 py-0.5 hover:bg-muted/40 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       aria-label="Account menu"
                     >
                       <span className="block h-8 w-8 rounded-full overflow-hidden border border-border ring-0 group-hover:ring-2 group-hover:ring-white/60 transition-all">
@@ -510,7 +509,7 @@ const AppLayout = () => {
                   <button
                     type="button"
                     onClick={() => navigate("/auth")}
-                    className="text-xs font-body text-muted-foreground hover:text-foreground transition-colors px-2 py-1.5 cursor-pointer"
+                    className="h-11 shrink-0 whitespace-nowrap rounded-full px-2 text-xs font-body text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                   >
                     Sign in
                   </button>

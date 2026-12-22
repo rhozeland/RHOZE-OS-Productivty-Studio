@@ -152,10 +152,9 @@ const AppSidebar = () => {
             aria-label="Start a Pitch"
             title="Start a Pitch"
             onClick={handleNavClick}
-            className="flex h-10 w-full items-center justify-start gap-2 rounded-full bg-[#231F20] px-3 text-sm font-medium text-white shadow-[0_8px_16px_-8px_rgba(35,31,32,0.45)] transition-transform hover:-translate-y-px"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-foreground text-background shadow-[0_8px_16px_-8px_rgba(35,31,32,0.45)] transition-transform hover:-translate-y-px"
           >
-            <Plus className="h-4 w-4 shrink-0" />
-            <span>Start a Pitch</span>
+            <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
           </Link>
         )}
 

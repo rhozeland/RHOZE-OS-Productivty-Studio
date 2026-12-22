@@ -20,7 +20,7 @@ export function FlowViewToggle({
             type="button"
             aria-pressed={view === key}
             onClick={() => onChange(key)}
-            className={`h-8 rounded-full px-3 text-xs font-medium ${view === key ? "bg-[#231F20] text-white" : "text-[#231F20]/70"}`}
+            className={`h-11 rounded-full px-3 text-xs font-medium sm:h-8 ${view === key ? "bg-[#231F20] text-white" : "text-[#231F20]/70"}`}
           >
             {key === "flow" ? "Flow" : "Grid"}
           </button>

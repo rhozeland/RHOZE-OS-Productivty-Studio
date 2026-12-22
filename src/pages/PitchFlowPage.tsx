@@ -105,6 +105,18 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
   const [note, setNote] = useState("");
   const lock = useRef(0);
   const lastTap = useRef(0);
+  const frame = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const fit = () => element.style.setProperty("--flow-top", `${element.getBoundingClientRect().top + window.scrollY}px`);
+    fit();
+    const observer = new ResizeObserver(fit);
+    const header = element.parentElement?.previousElementSibling;
+    if (header) observer.observe(header);
+    window.addEventListener("resize", fit);
+    return () => { observer.disconnect(); window.removeEventListener("resize", fit); };
+  }, []);
   const jumped = useRef("");
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-180, 180], [-5, 5]);
@@ -302,7 +314,8 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
 
   return (
     <main
-      className="relative -mx-4 -mt-4 flex h-[calc(100dvh-8.75rem)] flex-col overflow-hidden bg-transparent text-[#231F20] md:-mx-8 md:-mt-8 md:h-[calc(100dvh-4.5rem)]"
+      ref={frame}
+      className="relative -mx-4 -mt-4 flex h-[calc(100dvh-var(--flow-top,7rem)-max(6.25rem,calc(env(safe-area-inset-bottom)+5.5rem)))] min-h-[22rem] flex-col overflow-hidden bg-transparent text-[#231F20] md:-mx-8 md:-mt-8 md:h-[calc(100dvh-var(--flow-top,4.5rem)-1rem)]"
       onWheel={onWheel}
       data-flow-panel={panel}
     >
@@ -493,19 +506,19 @@ function PitchFace({
       <div className="absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-[#231F20]/90 via-[#231F20]/55 to-transparent" />
       <button
         type="button"
-        className="absolute left-4 top-16 z-10 flex max-w-[70%] items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 text-left shadow-sm ring-1 ring-white backdrop-blur-md"
+        className="absolute right-4 top-16 z-10 flex max-w-[42%] items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 text-left shadow-sm ring-1 ring-white backdrop-blur-md sm:left-4 sm:right-auto sm:max-w-[70%]"
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => { event.stopPropagation(); onPeople(); }}
       >
         <Avatar person={creator} name={chipName(creator, pitch)} />
         <span className="truncate text-sm font-medium">{chipName(creator, pitch)}</span>
       </button>
-      <div className="absolute inset-x-5 bottom-24 text-white">
+      <div className="absolute inset-x-4 bottom-20 text-white sm:inset-x-5 sm:bottom-24">
         {pitch.goal_cad > 0 && (
-          <div className="mb-3 inline-block max-w-[10.5rem] rounded-2xl bg-[#231F20]/80 px-3 py-2 backdrop-blur-sm">
+          <div className="mb-2 inline-block max-w-[48%] rounded-2xl bg-[#231F20]/80 px-2 py-2 backdrop-blur-sm min-[360px]:px-3 sm:mb-3 sm:max-w-[10.5rem]">
             {/* A dark chip keeps the CAD goal readable and clear of the cover type. */}
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/80">Goal, CAD</p>
-            <p className="font-display text-2xl tabular-nums leading-none">{formatCad(pitch.goal_cad)}</p>
+            <p className="font-display text-lg tabular-nums leading-none min-[360px]:text-xl sm:text-2xl">{formatCad(pitch.goal_cad)}</p>
             <Link to={`/pitch/${pitch.slug || pitch.id}`} onClick={(event) => event.stopPropagation()} className="mt-1 block text-[11px] underline underline-offset-4">Open the deal room</Link>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/30">
               <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
@@ -513,7 +526,7 @@ function PitchFace({
             <p className="mt-1 text-xs tabular-nums text-white/80">{formatCad(raised)} pledged</p>
           </div>
         )}
-        <h1 className="font-display text-4xl font-medium leading-[0.95] tracking-tight drop-shadow-[0_2px_16px_rgba(35,31,32,0.9)]">{pitch.title}</h1>
+        <h1 className="line-clamp-2 font-display text-[28px] font-medium leading-[0.95] tracking-tight drop-shadow-[0_2px_16px_rgba(35,31,32,0.9)] sm:text-4xl">{pitch.title}</h1>
       </div>
       <AnimatePresence>
         {burst && (
@@ -548,10 +561,10 @@ function ActionRail({
 }) {
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
   return (
-    <div className="absolute inset-x-3 bottom-3 z-20 flex items-center gap-2 rounded-full bg-white/80 p-2 shadow-sm ring-1 ring-white backdrop-blur-xl">
+    <div className="absolute inset-x-2 bottom-3 z-20 grid grid-cols-[repeat(4,minmax(0,1fr))_auto] items-center gap-0.5 rounded-full bg-white/80 p-1.5 shadow-sm ring-1 ring-white backdrop-blur-xl sm:inset-x-3 sm:gap-2 sm:p-2">
       <RailButton label={`Like, ${likeCount}`} onClick={onLike} onPointerDown={stop}>
         <Heart className={`h-4 w-4 ${liked ? "fill-[#F24CAE] text-[#F24CAE]" : ""}`} />
-        <span className="tabular-nums">{likeCount}</span>
+        <span className="max-w-[4ch] truncate text-xs tabular-nums">{likeCount}</span>
       </RailButton>
       <RailButton label={following ? "Following" : "Follow creator"} onClick={onFollow} onPointerDown={stop}>
         <UserRound className={`h-4 w-4 ${following ? "text-[#F24CAE]" : ""}`} />
@@ -566,7 +579,7 @@ function ActionRail({
         type="button"
         onPointerDown={stop}
         onClick={(event) => { event.stopPropagation(); onPledge(); }}
-        className="ml-auto h-11 shrink-0 rounded-full bg-[#231F20] px-4 text-sm font-medium text-white"
+        className="h-11 shrink-0 rounded-full bg-[#231F20] px-3 text-xs font-medium text-white sm:px-4 sm:text-sm"
       >
         Back this
       </button>
@@ -588,7 +601,7 @@ function RailButton({
       aria-label={label}
       onPointerDown={onPointerDown}
       onClick={(event) => { event.stopPropagation(); onClick(); }}
-      className="inline-flex h-11 items-center gap-1 rounded-full px-2 text-sm text-[#231F20]"
+      className="inline-flex h-11 min-w-0 items-center justify-center gap-1 rounded-full text-sm text-[#231F20]"
     >
       {children}
     </button>
