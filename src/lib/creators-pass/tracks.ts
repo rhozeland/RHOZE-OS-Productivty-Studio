@@ -512,8 +512,10 @@ export function getPassTrack(id: PassTrackId): PassTrack {
 }
 
 /** Highest-value tracked actions, for the short list on My Pass. */
-export function highlightActions(trackId: PassTrackId, count = 3): PassAction[] {
-  return [...getPassTrack(trackId).actions]
+export function highlightActions(trackId: PassTrackId | null | undefined, count = 3): PassAction[] {
+  const track = trackId ? getPassTrack(trackId) : undefined;
+  if (!track) return [];
+  return [...track.actions]
     .filter((action) => action.tracked && action.points > 0)
     .sort((a, b) => b.points * b.cap - a.points * a.cap)
     .slice(0, count);

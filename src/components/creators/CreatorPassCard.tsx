@@ -167,7 +167,7 @@ const CreatorPassCard = ({ hideBalanceClaim = false }: { hideBalanceClaim?: bool
           .eq("user_id", user!.id),
         supabase
           .from("projects")
-          .select("id, name, status, updated_at")
+          .select("id, title, status, updated_at")
           .eq("user_id", user!.id)
           .eq("status", "completed")
           .order("updated_at", { ascending: false })
@@ -385,7 +385,7 @@ const CreatorPassCard = ({ hideBalanceClaim = false }: { hideBalanceClaim?: bool
                         <ul className="space-y-1.5">
                           {completed.map((p: any) => (
                             <li key={p.id} className="flex items-center justify-between gap-2 text-xs">
-                              <span className="font-medium text-foreground truncate">{p.name}</span>
+                              <span className="font-medium text-foreground truncate">{p.title}</span>
                               <span className="text-[10px] text-muted-foreground shrink-0 capitalize">
                                 {p.status}
                               </span>

@@ -80,7 +80,7 @@ const NextMoveSection = () => {
   ];
 
   const pass = useCreatorsPass();
-  const actions = pass.data
+  const actions = pass.data?.track
     ? highlightActions(pass.data.track, 3).map((action) => ({
         label: action.label,
         amount: action.cap > 1 && action.mode === "per_unit"

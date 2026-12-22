@@ -205,4 +205,9 @@ describe("evaluateTrack", () => {
     expect(highlightActions("supporter", 3)).toHaveLength(3);
     expect(highlightActions("supporter", 3).every((action) => action.tracked)).toBe(true);
   });
+
+  it("keeps accounts without a selected track safe without assigning them another track", () => {
+    expect(highlightActions(null)).toEqual([]);
+    expect(highlightActions(undefined)).toEqual([]);
+  });
 });

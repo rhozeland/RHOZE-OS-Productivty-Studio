@@ -38,7 +38,6 @@ type ProfileRow = PassAccountFields & {
 
 const PROFILE_COLUMNS = [
   "id",
-  "account_type",
   "user_type",
   "primary_role",
   "creator_roles",
