@@ -103,8 +103,11 @@ function asAppStanding(row: {
 }
 
 async function fetchAppBoard(): Promise<{ rows: AppStanding[]; available: boolean }> {
-  const { data, error } = await supabase.rpc("app_contribution_standings");
-  if (error || !data) return { rows: [], available: false };
+  // The standings function is not in the generated database types yet, so the call is typed here.
+  const { data, error } = await (supabase as unknown as {
+    rpc: (fn: string) => Promise<{ data: Parameters<typeof asAppStanding>[0][] | null; error: unknown }>;
+  }).rpc("app_contribution_standings");
+  if (error || !Array.isArray(data)) return { rows: [], available: false };
   return {
     available: true,
     rows: data.flatMap((row) => {
