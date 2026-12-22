@@ -22,6 +22,34 @@
 @tailwind utilities;
 
 @layer components {
+  .rz-auth-backdrop { position: fixed; inset: 0; overflow: hidden; pointer-events: none; background: hsl(var(--canvas-base)); }
+  .rz-auth-collage { position: absolute; left: 50%; top: -32%; display: flex; gap: 18px; width: max(130vw, 1180px); height: 180%; transform: translateX(-50%) rotate(-12deg); }
+  .rz-auth-track { flex: 1; min-width: 0; align-self: flex-start; animation: rz-auth-project-drift 96s linear infinite; will-change: transform; }
+  .rz-auth-track:nth-child(even) { animation-direction: reverse; animation-duration: 112s; }
+  .rz-auth-track:nth-child(3) { animation-delay: -24s; }
+  .rz-auth-track:nth-child(5) { animation-delay: -48s; }
+  .rz-auth-track-group { display: flex; flex-direction: column; gap: 18px; padding-bottom: 18px; }
+  .rz-auth-poster { position: relative; aspect-ratio: 3 / 4; margin: 0; overflow: hidden; border-radius: 22px; border: 1px solid hsl(var(--primary-foreground) / .3); background: hsl(var(--brand-ink)); box-shadow: 0 14px 28px -14px hsl(var(--brand-ink) / .45); }
+  .rz-auth-poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .rz-auth-poster figcaption { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; gap: 3px; padding: 36px 14px 16px; color: hsl(var(--primary-foreground)); background: linear-gradient(transparent, hsl(var(--brand-ink) / .88)); font-size: 12px; font-weight: 500; }
+  .rz-auth-poster figcaption span + span { font-size: 10px; font-weight: 300; opacity: .85; }
+  .rz-auth-backdrop-wash { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, hsl(var(--canvas-base) / .75), hsl(var(--canvas-base) / .25) 60%, hsl(var(--canvas-base) / .12)), linear-gradient(hsl(var(--canvas-base) / .5), transparent 25%, transparent 75%, hsl(var(--canvas-base) / .65)); }
+  .rz-auth-card { border: 1px solid hsl(var(--border)); background: hsl(var(--canvas-base) / .96); backdrop-filter: blur(28px) saturate(1.2); box-shadow: inset 0 1px 0 hsl(var(--primary-foreground) / .65), 0 28px 80px -24px hsl(var(--brand-ink) / .35); }
+  .rz-auth-content > p, .rz-auth-content > div:last-child { color: hsl(var(--foreground) / .75); }
+  .rz-auth-google { --google-fill: 0 0% 100%; --google-text: 0 0% 12%; --google-border: 140 1% 46%; background: hsl(var(--google-fill)); color: hsl(var(--google-text)); border: 1px solid hsl(var(--google-border)); box-shadow: none; }
+  .rz-auth-google:hover { background: hsl(var(--google-fill)); filter: brightness(.97); }
+  .dark .rz-auth-google { --google-fill: 240 3% 8%; --google-text: 120 4% 89%; --google-border: 140 1% 56%; }
+  .rz-auth-backdrop[data-paused="true"] .rz-auth-track { animation-play-state: paused; }
+  @media (max-width: 639px) {
+    .rz-auth-page { align-items: flex-start; padding-top: 230px; }
+    .rz-auth-collage { width: 850px; top: -24%; gap: 12px; }
+    .rz-auth-track-group { gap: 12px; padding-bottom: 12px; }
+    .rz-auth-poster { border-radius: 16px; }
+    .rz-auth-backdrop-wash { background: linear-gradient(hsl(var(--canvas-base) / .4), hsl(var(--canvas-base) / .12) 160px, hsl(var(--canvas-base) / .8) 340px, hsl(var(--canvas-base) / .96)); }
+  }
+  @media (prefers-reduced-motion: reduce) { .rz-auth-track { animation: none; will-change: auto; } }
+  @keyframes rz-auth-project-drift { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+
   .rz-feed-glass {
     background: linear-gradient(145deg, hsl(var(--card)), hsl(var(--background)));
     border: 1px solid hsl(var(--border));
@@ -1345,3 +1373,11 @@ hr,
   background-color: rgba(255, 255, 255, 0.45);
   border-color: transparent;
 }
+
+/* Authentication controls keep their explicit accessible colors rather than
+   inheriting the global decorative glass-button paint. */
+.rz-auth-page .rz-auth-google { background: hsl(var(--google-fill)) !important; background-image: none !important; color: hsl(var(--google-text)) !important; border: 1px solid hsl(var(--google-border)) !important; box-shadow: none !important; }
+.rz-auth-page .rz-auth-google::before, .rz-auth-page .rz-auth-google::after { content: none; }
+.rz-auth-page .rz-auth-card button:not(.rz-auth-google) { color: hsl(var(--foreground)) !important; }
+.rz-auth-page .rz-auth-content > p, .rz-auth-page .rz-auth-content > div:last-child { background: hsl(var(--canvas-base) / .94); border-radius: 16px; padding: 10px; }
+.rz-auth-header > a:first-child { background: hsl(var(--canvas-base) / .94); border-radius: 999px; padding: 8px 14px; }
