@@ -22,6 +22,33 @@
 @tailwind utilities;
 
 @layer components {
+  .rz-project-depth {
+    position: relative;
+    isolation: isolate;
+    border: 1px solid hsl(var(--glass-border));
+    background: linear-gradient(145deg, hsl(var(--canvas-base)), hsl(var(--card)));
+    backdrop-filter: blur(22px);
+    box-shadow: inset 0 1px 0 hsl(var(--primary-foreground) / .7),
+      inset 0 -2px 3px hsl(var(--brand-ink) / .08),
+      0 5px 0 -1px hsl(var(--canvas-base)),
+      0 6px 0 -1px hsl(var(--foreground) / .18),
+      0 12px 18px -9px hsl(var(--brand-ink) / .3),
+      0 30px 48px -18px hsl(var(--brand-ink) / .28);
+    transition: transform .25s ease, box-shadow .25s ease;
+  }
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .rz-project-depth:hover, .rz-project-depth:focus-within {
+      transform: translateY(-5px);
+      box-shadow: inset 0 1px 0 hsl(var(--primary-foreground) / .7),
+        0 5px 0 -1px hsl(var(--canvas-base)),
+        0 6px 0 -1px hsl(var(--foreground) / .18),
+        0 18px 24px -10px hsl(var(--brand-ink) / .35),
+        0 38px 58px -18px hsl(var(--brand-ink) / .32);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rz-project-depth { transition: none; }
+  }
   .rz-auth-backdrop { position: fixed; inset: 0; overflow: hidden; pointer-events: none; background: hsl(var(--canvas-base)); }
   .rz-auth-collage { position: absolute; left: 50%; top: -32%; display: flex; gap: 18px; width: max(130vw, 1180px); height: 180%; transform: translateX(-50%) rotate(-12deg); }
   .rz-auth-track { flex: 1; min-width: 0; align-self: flex-start; animation: rz-auth-project-drift 96s linear infinite; will-change: transform; }

@@ -164,9 +164,9 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
   return (
     <li className="flex min-w-0 flex-col">
       {/* One light card: photo on top, the facts underneath, actions inside. */}
-      <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className="flex h-full flex-col overflow-hidden rounded-[24px] bg-white shadow-[0_18px_40px_-28px_rgba(35,31,32,0.45)] ring-1 ring-[#231F20]/10">
+      <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className="rz-project-depth flex h-full flex-col overflow-hidden rounded-[24px]">
         <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className="block">
-          <div className="relative aspect-[3/2] overflow-hidden bg-[#F4F6F7]">
+          <div className="relative aspect-[3/2] overflow-hidden bg-muted">
             {art.src ? (
               <img src={art.src} alt="" className={`h-full w-full ${art.position}`} />
             ) : (
@@ -175,29 +175,29 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
             {preview && <HoverProjectVideo src={preview} active={previewActive} className={`h-full w-full ${art.position}`} />}
           </div>
         </Link>
-        <div className="flex flex-1 flex-col px-5 pb-5 pt-4 text-[#231F20]">
+        <div className="flex flex-1 flex-col px-5 pb-5 pt-4 text-foreground">
           <h2 className="font-display text-2xl font-medium leading-tight">{displayTitle(pitch.title)}</h2>
-          {line && <p className="mt-2 line-clamp-1 text-sm text-[#231F20]/70">{line}</p>}
+          {line && <p className="mt-2 line-clamp-1 text-sm text-muted-foreground">{line}</p>}
           {pitch.goalCad > 0 && (
             <div className="mt-4">
               <p className="font-display text-3xl tabular-nums leading-none">{formatCad(pitch.goalCad)}</p>
               <div
-                className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#231F20]/15"
+                className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/15"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(pct)}
                 aria-label={`${formatCad(raised)} pledged of ${formatCad(pitch.goalCad)}`}
               >
-                <div className="h-full rounded-full bg-[#231F20]" style={{ width: `${pct}%` }} />
+                <div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} />
               </div>
             </div>
           )}
-          {deadline && <p className="mt-3 text-xs font-medium uppercase tracking-[0.14em] text-[#231F20]/55">{deadline}</p>}
+          {deadline && <p className="mt-3 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{deadline}</p>}
           {tiers.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {tiers.map((tier) => (
-                <span key={tier.key} className="rounded-full bg-[#F4F6F7] px-2.5 py-1 text-[11px] font-medium text-[#231F20]">{tier.label}</span>
+                <span key={tier.key} className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">{tier.label}</span>
               ))}
             </div>
           )}
