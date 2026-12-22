@@ -46,6 +46,7 @@ import ArchetypePicker from "@/components/profile/ArchetypePicker";
 import type { Archetype } from "@/lib/archetypes";
 import { useActiveRole, ROLE_HOME, type ActiveRole } from "@/hooks/useActiveRole";
 import AccountDetailsLink from "@/components/settings/AccountDetailsLink";
+import { LEGAL_LINKS } from "@/components/legal/LegalLinks";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -78,6 +79,7 @@ const SECTIONS = [
   { id: "notifications", label: "Notifications", icon: Bell },
   { id: "security", label: "Security", icon: Lock },
   { id: "account", label: "Account", icon: AlertTriangle },
+  { id: "legal", label: "Legal & Support", icon: Globe },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]["id"];
@@ -1370,6 +1372,27 @@ const SettingsPage = () => {
     notifications: renderNotifications,
     security: renderSecurity,
     account: renderAccount,
+    legal: () => (
+      <div className="space-y-6">
+        <div>
+          <p className="mb-3 text-sm text-muted-foreground">Policies</p>
+          <div className="space-y-2">
+            {LEGAL_LINKS.map(({ to, label }) => (
+              <Link key={to} to={to} className="flex min-h-11 items-center justify-between rounded-2xl border border-border bg-background/40 px-4 py-3 text-sm text-foreground hover:bg-muted/50">
+                {label}<ChevronRight className="h-4 w-4" />
+              </Link>
+            ))}
+          </div>
+        </div>
+        <Separator />
+        <div>
+          <p className="mb-3 text-sm text-muted-foreground">Support</p>
+          <a href="mailto:support@rhozeland.com" className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-border bg-background/40 px-4 py-3 text-sm text-foreground hover:bg-muted/50">
+            <span className="break-all">support@rhozeland.com</span><ChevronRight className="h-4 w-4 shrink-0" />
+          </a>
+        </div>
+      </div>
+    ),
   };
 
   const activeItem = SECTIONS.find((s) => s.id === activeSection)!;

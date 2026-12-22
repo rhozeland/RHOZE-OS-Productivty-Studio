@@ -5,7 +5,6 @@ import { HeartHandshake, Image, UsersRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import rhozelandMark from "@/assets/logo.png";
 import CoinGeckoCredit from "./CoinGeckoCredit";
-import { LegalLinks } from "@/components/legal/LegalLinks";
 
 import { coverPalette } from "@/components/CoverCard";
 
@@ -39,7 +38,6 @@ const BackerShell = ({ children, hasPrice = false, wide = false }: { children: R
         <div className="rz-desk-body">{children}</div>
         <footer className="rz-desk-footer mt-8 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card/70 px-5 py-4 text-xs text-muted-foreground">
           <a href="https://rhozeland.com" className="transition-colors hover:text-foreground">Created with Rhozeland</a>
-          <LegalLinks always />
           {hasPrice && <CoinGeckoCredit />}
         </footer>
       </div>

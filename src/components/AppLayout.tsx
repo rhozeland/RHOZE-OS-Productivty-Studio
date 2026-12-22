@@ -4,7 +4,6 @@ import { useNavigate, Link, NavLink, useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
 import AppSidebar from "@/components/AppSidebar";
 import { StartPitchButton } from "@/components/pitch/StartPitchButton";
-import { LegalLinks } from "@/components/legal/LegalLinks";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 
 import { PaymentTestModeBanner } from "@/components/PaymentTestModeBanner";
@@ -519,7 +518,6 @@ const AppLayout = () => {
           </header>
           <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-28 md:p-8 md:pb-12">
             <Outlet />
-            <LegalLinks />
           </main>
 
         </div>
