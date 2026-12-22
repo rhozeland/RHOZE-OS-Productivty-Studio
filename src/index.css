@@ -1378,6 +1378,6 @@ hr,
    inheriting the global decorative glass-button paint. */
 .rz-auth-page .rz-auth-google { background: hsl(var(--google-fill)) !important; background-image: none !important; color: hsl(var(--google-text)) !important; border: 1px solid hsl(var(--google-border)) !important; box-shadow: none !important; }
 .rz-auth-page .rz-auth-google::before, .rz-auth-page .rz-auth-google::after { content: none; }
-.rz-auth-page .rz-auth-card button:not(.rz-auth-google) { color: hsl(var(--foreground)) !important; }
+#root .rz-auth-page .rz-auth-card button:not(.rz-auth-google) { color: hsl(var(--foreground)) !important; }
 .rz-auth-page .rz-auth-content > p, .rz-auth-page .rz-auth-content > div:last-child { background: hsl(var(--canvas-base) / .94); border-radius: 16px; padding: 10px; }
 .rz-auth-header > a:first-child { background: hsl(var(--canvas-base) / .94); border-radius: 999px; padding: 8px 14px; }
