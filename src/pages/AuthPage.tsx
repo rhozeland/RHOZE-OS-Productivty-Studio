@@ -123,7 +123,7 @@ const AuthPage = () => {
   };
 
   return (
-    <div className="rz-auth-page relative flex min-h-[100dvh] items-center justify-center overflow-x-clip bg-background px-4 pb-8 pt-28 sm:px-6">
+    <div className="rz-auth-page relative flex min-h-[100dvh] items-center justify-center overflow-x-clip px-4 pb-8 pt-28 sm:px-6">
       <AuthProjectBackdrop paused={imagesPaused || !!reduceMotion} />
 
       {/* Top nav */}

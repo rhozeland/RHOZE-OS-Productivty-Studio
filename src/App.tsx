@@ -91,7 +91,7 @@ const LivingWash = () => (
   <div className="rhoze-living-wash" aria-hidden="true">
     <span className="rhoze-living-blob rhoze-living-ice" />
     <span className="rhoze-living-blob rhoze-living-blush" />
-    <span className="rhoze-living-blob rhoze-living-lavender" />
+    <span className="rhoze-living-blob rhoze-living-mint" />
     <span className="rhoze-living-blob rhoze-living-pearl" />
     <span className="rhoze-living-mesh" />
   </div>
