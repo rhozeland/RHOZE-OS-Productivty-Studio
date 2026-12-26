@@ -206,7 +206,6 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
             amount={amount}
             setAmount={setAmount}
             amountCad={amountCad}
-            amountOk={amountOk}
             agreed={agreed}
             setAgreed={setAgreed}
             agreement={agreement}
