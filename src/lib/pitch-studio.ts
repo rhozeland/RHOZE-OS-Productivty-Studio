@@ -23,6 +23,26 @@ export function pitchShareUrl(slugOrId: string, location: { hostname: string; or
   return `${origin}/pitch/${slugOrId}`;
 }
 
+/** Scan-to-back link. The pitch page opens the Back sheet when `back=1` is present. */
+export function pitchBackUrl(slugOrId: string, location: { hostname: string; origin: string }): string {
+  return `${pitchShareUrl(slugOrId, location)}?back=1`;
+}
+
+/** True when a shared pitch URL asked to open the Back / Pledge sheet. */
+export function wantsPledgeFromSearch(search: { get: (name: string) => string | null }): boolean {
+  return search.get("back") === "1" || search.get("pledge") === "1";
+}
+
+/** True when this row is the Cozal Live Run house pitch. */
+export function isCozalPitch(pitch: { slug?: string | null; title?: string | null }): boolean {
+  return /cozal/i.test(pitch.slug ?? "") || /cozal/i.test(pitch.title ?? "");
+}
+
+/** Puts Cozal first and leaves the rest of the list in place. */
+export function leadWithCozal<T extends { slug?: string | null; title?: string | null }>(pitches: T[]): T[] {
+  return [...pitches].sort((a, b) => Number(isCozalPitch(b)) - Number(isCozalPitch(a)));
+}
+
 /** Owner, manager, and editor may open Manage. A viewer may not. The pitch creator may. */
 export function canOpenStudio(role: string | null | undefined, isCreator = false): boolean {
   if (isCreator) return true;
@@ -39,7 +59,7 @@ export function publicTokenTicker(slug: string, remoteSymbol?: string | null): s
 }
 
 export function formatMarketValue(usd: number | null | undefined): string {
-  if (usd == null || !Number.isFinite(usd)) return "Not available";
+  if (usd == null || !Number.isFinite(usd) || usd === 0) return "Not available";
   return `$${Math.round(usd).toLocaleString("en-CA")}`;
 }
 

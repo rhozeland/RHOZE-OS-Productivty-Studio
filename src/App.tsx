@@ -26,7 +26,6 @@ import RoleSelectPage from "@/pages/RoleSelectPage";
 import FanOnboardingPage from "@/pages/FanOnboardingPage";
 import MusicianOnboardingPage from "@/pages/MusicianOnboardingPage";
 import BrandOnboardingPage from "@/pages/BrandOnboardingPage";
-import InvestorOnboardingPage from "@/pages/InvestorOnboardingPage";
 // ChartsPage retired — /charts redirects to /home.
 import CardPage from "@/pages/CardPage";
 
@@ -132,7 +131,8 @@ const App = () => {
               <Route path="/onboarding/fan" element={<ProtectedRoute><FanOnboardingPage /></ProtectedRoute>} />
               <Route path="/onboarding/musician" element={<ProtectedRoute><MusicianOnboardingPage /></ProtectedRoute>} />
               <Route path="/onboarding/brand" element={<ProtectedRoute><BrandOnboardingPage /></ProtectedRoute>} />
-              <Route path="/onboarding/investor" element={<ProtectedRoute><InvestorOnboardingPage /></ProtectedRoute>} />
+              {/* Investor onboarding stays in the tree as a file and is no longer a public route. */}
+              <Route path="/onboarding/investor" element={<Navigate to="/welcome" replace />} />
               <Route path="/welcome" element={<ProtectedRoute><RoleSelectPage /></ProtectedRoute>} />
 
               {/* Legacy landing — kept mounted but no longer the front door. */}

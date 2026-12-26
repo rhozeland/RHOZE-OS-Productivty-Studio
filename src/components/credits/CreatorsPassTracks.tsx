@@ -13,6 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useCreatorsPass } from "@/hooks/useCreatorsPass";
 import {
   PASS_TRACKS,
+  PUBLIC_PASS_TRACKS,
   emptySignals,
   evaluateTrack,
   parsePassTrack,
@@ -38,11 +39,12 @@ const CreatorsPassTracks = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = parsePassTrack(searchParams.get("track"));
   const accountTrack = pass.data?.track ?? null;
-  const shown: PassTrackId = requested ?? accountTrack ?? "supporter";
+  const ownTrack = accountTrack === "investor" ? "supporter" : accountTrack;
+  const shown: PassTrackId = requested ?? ownTrack ?? "supporter";
   const waiting = !!user && pass.isLoading && !requested && !pass.data;
   const live = !!pass.data && shown === pass.data.track && !pass.isError;
   const evaluation = evaluateTrack(shown, pass.data?.signals ?? emptySignals(), live);
-  const track = PASS_TRACKS.find((item) => item.id === shown) ?? PASS_TRACKS[0];
+  const track = PUBLIC_PASS_TRACKS.find((item) => item.id === shown) ?? PUBLIC_PASS_TRACKS[0];
   const earnedBadges = evaluation.badges.filter((badge) => badge.earned).length;
 
   const selectTrack = (id: PassTrackId) => {
@@ -88,8 +90,8 @@ const CreatorsPassTracks = () => {
         )}
       </header>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2" role="tablist" aria-label="Creator's Pass tracks">
-        {PASS_TRACKS.map((item) => {
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-2" role="tablist" aria-label="Creator's Pass tracks">
+        {PUBLIC_PASS_TRACKS.map((item) => {
           const Icon = TRACK_ICON[item.id];
           const selected = item.id === shown;
           const yours = accountTrack === item.id;

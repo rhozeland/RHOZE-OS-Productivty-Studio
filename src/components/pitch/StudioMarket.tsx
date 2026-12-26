@@ -6,13 +6,21 @@ import { useQuery } from "@tanstack/react-query";
 import { STUDIO_TOKENS, loadStudioToken, money, type StudioToken } from "@/lib/studio-market";
 
 export function StudioMarket({ slug }: { slug: string }) {
-  const mine = STUDIO_TOKENS.find((item) => item.slug === slug) ?? STUDIO_TOKENS[0];
-  const token = useQuery({ queryKey: ["studio-token", mine.mint], queryFn: () => loadStudioToken(mine), retry: 4 });
+  // A pitch with no studio token (Cozal) must not borrow another coin or print $0.
+  const mine = STUDIO_TOKENS.find((item) => item.slug === slug);
+  const token = useQuery({
+    queryKey: ["studio-token", mine?.mint],
+    queryFn: () => loadStudioToken(mine!),
+    enabled: !!mine,
+    retry: 4,
+  });
   const all = useQuery({
     queryKey: ["studio-compare"],
     queryFn: () => Promise.all(STUDIO_TOKENS.map((item) => loadStudioToken(item))),
+    enabled: !!mine,
     retry: 4,
   });
+  if (!mine) return null;
   return (
     <div className="space-y-6">
       <TokenCard token={token.data} pending={token.isPending} title={mine.label} />

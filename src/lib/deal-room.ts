@@ -7,6 +7,12 @@ import type { PitchRow } from "@/lib/pitch-db";
 
 export type DealDoor = "fans" | "brands" | "investors";
 
+/** Public doors. Investors stay in the data model and stay off the tabs. */
+export const PUBLIC_DEAL_DOORS: { id: Exclude<DealDoor, "investors">; label: string }[] = [
+  { id: "fans", label: "Fans" },
+  { id: "brands", label: "Brands" },
+];
+
 export type SourcedNumber = {
   label: string;
   value: string;
@@ -50,7 +56,8 @@ export type DealContent = {
 };
 
 export function doorFromQuery(value: string | null): DealDoor {
-  if (value === "brands" || value === "investors") return value;
+  // Old investor links land on Fans so a shared URL still opens a real door.
+  if (value === "brands") return "brands";
   return "fans";
 }
 

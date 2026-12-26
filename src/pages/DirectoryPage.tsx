@@ -27,7 +27,7 @@ const DirectoryPage = () => {
     <div className="mx-auto max-w-5xl">
       <h1 className="text-4xl font-medium tracking-tight sm:text-5xl">Directory</h1>
       <p className="mt-3 max-w-xl text-base text-muted-foreground">
-        Brands, artists, businesses, and investors in Rhozeland. Look around freely.
+        Brands, artists, and businesses in Rhozeland. Look around freely.
       </p>
       <label className="mt-6 block">
         <span className="sr-only">Search the directory</span>

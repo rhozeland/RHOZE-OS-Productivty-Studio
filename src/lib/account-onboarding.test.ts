@@ -19,8 +19,8 @@ import {
 } from "@/lib/account-onboarding";
 
 describe("account types", () => {
-  it("offers Creator, Supporter / Fan, Brand / Organization and Investor", () => {
-    expect(ACCOUNT_TYPES.map((type) => type.title)).toEqual(["Creator", "Supporter / Fan", "Brand / Organization", "Investor"]);
+  it("offers Creator, Supporter / Fan, and Brand / Organization", () => {
+    expect(ACCOUNT_TYPES.map((type) => type.title)).toEqual(["Creator", "Supporter / Fan", "Brand / Organization"]);
   });
 
   it("sends each account type to its own onboarding steps", () => {
@@ -28,7 +28,7 @@ describe("account types", () => {
     expect(onboardingRoute("musician")).toBe("/onboarding/musician");
     expect(onboardingRoute("fan")).toBe("/onboarding/fan");
     expect(onboardingRoute("brand")).toBe("/onboarding/brand");
-    expect(onboardingRoute("investor")).toBe("/onboarding/investor");
+    expect(onboardingRoute("investor")).toBe("/welcome");
   });
 
   it("lands each account type on its own dashboard", () => {

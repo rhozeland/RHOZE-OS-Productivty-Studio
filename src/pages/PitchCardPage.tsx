@@ -2,7 +2,7 @@
  * Pitch card for a project that arrived from rhozeland.com.
  * The link is /pitch/:projectId. The CAD goal is the number on the card.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
@@ -22,6 +22,7 @@ import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 import { OwnedPitchRecord } from "@/components/pitch/DraftPublish";
 import { getPitch, listProgress } from "@/lib/pitch-db";
+import { wantsPledgeFromSearch } from "@/lib/pitch-studio";
 
 /** Server Incognito and any INDO ticker stay off the card. */
 function showTicker(ticker: string | null | undefined): string {
@@ -36,7 +37,11 @@ const PitchCardPage = () => {
   const [search] = useSearchParams();
   const { user } = useAuth();
   const { requireAuth } = useAuthGate();
-  const [pledgeOpen, setPledgeOpen] = useState(false);
+  const [pledgeOpen, setPledgeOpen] = useState(() => wantsPledgeFromSearch(search));
+  // A scan-to-back visit can land after the first paint of this card.
+  useEffect(() => {
+    if (wantsPledgeFromSearch(search)) setPledgeOpen(true);
+  }, [search]);
   const [messageOpen, setMessageOpen] = useState(false);
   const [rev, setRev] = useState(0);
   const handoffDraft = readRhozelandHandoff(search);
@@ -133,7 +138,7 @@ const PitchCardPage = () => {
       <OwnedPitchRecord
         pitch={recordQuery.data}
         raised={recordRaised.data ?? 0}
-        openPledge={search.get("pledge") === "1"}
+        openPledge={wantsPledgeFromSearch(search)}
         viewer={user}
       />
     );

@@ -1327,11 +1327,11 @@ const SettingsPage = () => {
           <ChevronRight className="h-3.5 w-3.5" />
         </Link>
 
-        {/* Investor signal — why verification matters + how it's coming along */}
+        {/* Creator signal — why verification matters + how it's coming along */}
         {user && (
           <div className="pt-2">
             <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">
-              Investor signal
+              Creator signal
             </p>
             <CreatorReadinessCard creatorId={user.id} />
           </div>

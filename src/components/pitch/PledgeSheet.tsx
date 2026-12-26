@@ -15,7 +15,7 @@ import { LegalLinks } from "@/components/legal/LegalLinks";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSolCadQuote } from "@/hooks/useCoinGecko";
 import { formatCad } from "@/lib/backer-format";
-import { BackingSwitch, BrandBacking, InvestorBacking, type BackingMode } from "@/components/pitch/BackingModes";
+import { BackingSwitch, BrandBacking, type BackingMode } from "@/components/pitch/BackingModes";
 import { attachDevnetReceipt, loadAgreement, loadPointsBalance, recordPledge, startSquareCheckout, type PledgeReceipt } from "@/lib/pitch-db";
 import { assertDevnetOnly, pledgeTreasuryAddress, sendDevnetPledge, solLamports } from "@/lib/pitch-devnet";
 import { getSolanaConnectionConfig } from "@/lib/solana-config";
@@ -189,15 +189,12 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
           <SheetDescription>
             {mode === "fan"
               ? `Back ${title || "this pitch"} in Canadian dollars. Your card is charged when you continue. If the goal isn't met, you're fully refunded.`
-              : mode === "investor"
-                ? "Register interest only. No money is taken here."
-                : `Ask to sponsor ${title || "this pitch"}. Nothing is charged until the creator accepts.`}
+              : `Ask to sponsor ${title || "this pitch"}. Nothing is charged until the creator accepts.`}
           </SheetDescription>
         </SheetHeader>
-        {/* Fan is the pledge. Brand and Investor are separate and take no payment. */}
+        {/* Fan is the pledge. Brand is a separate request and takes no payment. */}
         <BackingSwitch mode={mode} onChange={setMode} />
         {mode === "brand" && <BrandBacking pitchId={projectId} userId={user?.id ?? null} />}
-        {mode === "investor" && <InvestorBacking pitchId={projectId} userId={user?.id ?? null} />}
 
         {mode === "fan" && (receipt ? (
           <div className="mt-6 space-y-4" role="status">

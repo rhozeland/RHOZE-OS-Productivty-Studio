@@ -21,9 +21,6 @@ const RefundsPage = () => (
         Brand sponsorships are invoiced in full upfront. The invoice is emailed when the creator accepts the request. Nothing is invoiced before that.
       </p>
     </LegalSection>
-    <LegalSection title="Investor interest">
-      <p>Registering interest does not take money, so there is nothing to refund.</p>
-    </LegalSection>
     <LegalSection title="Need a hand">
       <p>Email support@rhozeland.com and include the project name. Rhozeland Manifesto Design Inc., Toronto, Ontario, operates RhozeOS.</p>
     </LegalSection>

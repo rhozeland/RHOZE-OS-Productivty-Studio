@@ -213,6 +213,8 @@ function faqOf(item: Raw): { q: string; a: string }[] {
   const q = plain(item.q);
   const a = plain(item.a);
   if (!q || !a) return [];
+  // Investor questions stay in the source file and stay off the public room.
+  if (/investor/i.test(q) || /investor/i.test(a)) return [];
   return [{ q, a }];
 }
 

@@ -161,7 +161,7 @@ export const DIRECTORY_ENTRIES = [
   { id: "solstalgia-mall", name: "Solstalgia Mall", category: "Brands", blurb: "A playable 90s mall in the browser, produced by Rhozeland.", href: "/project/solstalgia-mall" },
   { id: "server-incognito", name: "Server Incognito", category: "Brands", blurb: "A Rhozeland installation at Vector Festival 2025, Toronto.", href: "/project/server-incognito" },
   { id: "cozal", name: "Cozal", category: "Artists", blurb: "Corrado Salonia. Holy Water and Sefra, with Rhozeland.", href: "/project/cozal" },
-  { id: "michael-le", name: "Michael Lé", category: "Investors", blurb: "Rhozeland founder. Server Incognito is his installation.", href: "/project/server-incognito" },
+  { id: "michael-le", name: "Michael Lé", category: "Artists", blurb: "Rhozeland founder. Server Incognito is his installation.", href: "/project/server-incognito" },
 ] as const;
 
-export const DIRECTORY_CATEGORIES = ["All", "Brands", "Artists", "Businesses", "Investors"] as const;
+export const DIRECTORY_CATEGORIES = ["All", "Brands", "Artists", "Businesses"] as const;

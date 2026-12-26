@@ -511,6 +511,9 @@ export function getPassTrack(id: PassTrackId): PassTrack {
   return BY_ID[id];
 }
 
+/** Tracks shown on Creator's Pass. Investor stays in PASS_TRACKS and is not offered. */
+export const PUBLIC_PASS_TRACKS = PASS_TRACKS.filter((track) => track.id !== "investor");
+
 /** Highest-value tracked actions, for the short list on My Pass. */
 export function highlightActions(trackId: PassTrackId | null | undefined, count = 3): PassAction[] {
   const track = trackId ? getPassTrack(trackId) : undefined;

@@ -96,7 +96,7 @@ const WelcomeModal = () => {
   const [step, setStep] = useState(0);
   const [needsUsername, setNeedsUsername] = useState(false);
   const [needsRole, setNeedsRole] = useState(false);
-  const [chosenRole, setChosenRole] = useState<"creator" | "investor" | null>(null);
+  const [chosenRole, setChosenRole] = useState<"creator" | "fan" | null>(null);
   const [savingRole, setSavingRole] = useState(false);
 
   // Username form state
@@ -178,7 +178,7 @@ const WelcomeModal = () => {
   const isLast = step === TOUR.length;
   const tour = step > 0 ? TOUR[step - 1] : null;
 
-  const saveRole = async (role: "creator" | "investor") => {
+  const saveRole = async (role: "creator" | "fan") => {
     if (!user) return;
     setSavingRole(true);
     setChosenRole(role);
@@ -190,7 +190,7 @@ const WelcomeModal = () => {
       if (error) throw error;
       await supabase
         .from("profiles")
-        .update({ account_type: role === "investor" ? "investor" : "creator" } as any)
+        .update({ account_type: role === "fan" ? "supporter" : "creator" } as any)
         .eq("user_id", user.id);
       setNeedsRole(false);
       // Advance: username step if still needed, else welcome.
@@ -282,7 +282,7 @@ const WelcomeModal = () => {
                 >
                   <DialogHeader className="space-y-1.5">
                     <DialogTitle className="font-display text-2xl font-semibold leading-tight text-center">
-                      Are you here to <span className="bg-gradient-to-r from-primary via-fuchsia-500 to-amber-500 bg-clip-text text-transparent">create</span> or <span className="bg-gradient-to-r from-emerald-500 via-cyan-500 to-blue-500 bg-clip-text text-transparent">invest</span>?
+                      Are you here to <span className="bg-gradient-to-r from-primary via-fuchsia-500 to-amber-500 bg-clip-text text-transparent">create</span> or <span className="bg-gradient-to-r from-emerald-500 via-cyan-500 to-blue-500 bg-clip-text text-transparent">back</span>?
                     </DialogTitle>
                     <DialogDescription className="text-center text-sm">
                       We'll set up your home room. You can switch any time.
@@ -298,10 +298,10 @@ const WelcomeModal = () => {
                         chip: "Lands in Connect",
                       },
                       {
-                        role: "investor" as const,
+                        role: "fan" as const,
                         Icon: TrendingUp,
-                        title: "Invest",
-                        body: "Discover artists, back their coins, earn $RHOZE.",
+                        title: "Back",
+                        body: "Discover artists, back their work, earn $RHOZE.",
                         chip: "Lands in Today",
                       },
                     ]).map(({ role, Icon, title, body, chip }) => {

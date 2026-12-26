@@ -30,6 +30,7 @@ describe("resolvePassTrack", () => {
     expect(parsePassTrack("brand")).toBe("brand");
     expect(parsePassTrack("fan")).toBe("supporter");
     expect(parsePassTrack("ADMIN")).toBeNull();
+    expect(parsePassTrack("investor")).toBeNull();
     expect(parsePassTrack(null)).toBeNull();
   });
 });

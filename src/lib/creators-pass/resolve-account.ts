@@ -17,5 +17,7 @@ export function parsePassTrack(value: string | null | undefined): PassTrackId | 
   if (!value) return null;
   const id = value.trim().toLowerCase();
   if (id === "fan") return "supporter";
+  // Investor track data stays in the catalog. The public URL no longer opens it.
+  if (id === "investor") return null;
   return (PASS_TRACK_IDS as readonly string[]).includes(id) ? (id as PassTrackId) : null;
 }

@@ -16,19 +16,19 @@ const AccountDetailsLink = () => {
     enabled: !!user,
     queryFn: () => loadAccountDetails(user!.id),
   });
-  if (!data || (data.account_type !== "brand" && data.account_type !== "investor")) return null;
-  const brand = data.account_type === "brand";
+  // Investor details stay stored. The settings door for them is closed.
+  if (!data || data.account_type !== "brand") return null;
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-background/40 p-4">
       <div className="space-y-1.5">
-        <p className="text-sm font-medium text-foreground">{brand ? "Organization details" : "Investor details"}</p>
+        <p className="text-sm font-medium text-foreground">Organization details</p>
         <VerificationBadge status={data.verification_status} />
       </div>
       <Link
         to={onboardingRoute(data.account_type)}
         className="inline-flex items-center gap-1.5 text-sm text-foreground underline underline-offset-2 hover:opacity-80"
       >
-        {brand ? "Edit organization & verification" : "Edit preferences & verification"}
+        Edit organization & verification
         <ArrowRight className="w-4 h-4" />
       </Link>
     </div>

@@ -2,7 +2,7 @@
  * A real pitch: goal, phases, feed, and the supporter panel.
  * Creators see backers and can post an update or mark a phase delivered.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -22,7 +22,6 @@ import {
   isFollowing,
   listMembers,
   listMilestones,
-  listInvestorInterest,
   listPitchPledges,
   listReceipts,
   listSponsorRequests,
@@ -53,6 +52,10 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
   const { connected, publicKey } = useWallet();
   const { setVisible } = useWalletModal();
   const [pledgeOpen, setPledgeOpen] = useState(openPledge);
+  // Scan-to-back links arrive with ?back=1 after the pitch has loaded.
+  useEffect(() => {
+    if (openPledge) setPledgeOpen(true);
+  }, [openPledge]);
   const [supportOpen, setSupportOpen] = useState(false);
   const [walletPhase, setWalletPhase] = useState<WalletPhase>(connected ? "connected" : "disconnected");
   const [updateBody, setUpdateBody] = useState("");
@@ -161,7 +164,6 @@ function PledgeReturnNote() {
 function BackingLists({ pitchId }: { pitchId: string }) {
   const queryClient = useQueryClient();
   const requests = useQuery({ queryKey: ["sponsor-requests", pitchId], queryFn: () => listSponsorRequests(pitchId) });
-  const interest = useQuery({ queryKey: ["investor-interest", pitchId], queryFn: () => listInvestorInterest(pitchId) });
   const decide = useMutation({
     mutationFn: ({ id, status }: { id: string; status: "accepted" | "declined" }) => (
       status === "accepted" ? invoiceBrandRequest(id) : setSponsorStatus(id, status)
@@ -189,19 +191,6 @@ function BackingLists({ pitchId }: { pitchId: string }) {
         </ul>
         {requests.data?.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No sponsorship requests yet.</p>}
         {decide.isError && <p className="mt-2 text-sm text-destructive">{decide.error instanceof Error ? decide.error.message : "That request could not be updated."}</p>}
-      </section>
-      <section>
-        <h2 className="font-display text-2xl">Investor interest</h2>
-        <ul className="mt-2 space-y-2">
-          {(interest.data ?? []).map((row) => (
-            <li key={row.id} className="rounded-2xl border px-4 py-3 text-sm">
-              <p className="font-medium">{row.name}</p>
-              <p className="text-muted-foreground">{row.email} · {row.amount_range} · {row.accredited === "not_sure" ? "Not sure" : row.accredited}</p>
-              {row.note && <p className="mt-1 font-light">{row.note}</p>}
-            </li>
-          ))}
-        </ul>
-        {interest.data?.length === 0 && <p className="mt-2 text-sm text-muted-foreground">No investor interest yet.</p>}
       </section>
     </div>
   );

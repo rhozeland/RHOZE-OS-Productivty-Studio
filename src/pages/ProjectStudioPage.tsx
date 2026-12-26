@@ -23,6 +23,7 @@ import {
   canOpenStudio,
   formatHolders,
   formatMarketValue,
+  pitchBackUrl,
   pitchShareUrl,
   publicTokenTicker,
 } from "@/lib/pitch-studio";
@@ -86,6 +87,8 @@ const ProjectStudioPage = () => {
   const ownerDesk = localOwner || (!demo && (isCreator || myRole === "owner"));
   const canInvite = isCreator || myRole === "owner" || myRole === "manager";
   const shareUrl = row ? pitchShareUrl(row.slug || row.id, window.location) : "";
+  // The QR is the scan-to-back door. Copy link stays the plain pitch URL.
+  const backUrl = row ? pitchBackUrl(row.slug || row.id, window.location) : "";
   const announcement = row
     ? `${row.title} is open for backing in Canadian dollars on RhozeOS. ${shareUrl}`
     : "";
@@ -210,8 +213,8 @@ const ProjectStudioPage = () => {
             </div>
           </div>
           <img
-            src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=12&data=${encodeURIComponent(shareUrl)}`}
-            alt="QR code for the pitch link"
+            src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=12&data=${encodeURIComponent(backUrl)}`}
+            alt="QR code to scan and back this pitch"
             className="h-36 w-36 rounded-2xl bg-white ring-1 ring-[#231F20]/10"
           />
         </div>

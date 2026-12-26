@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/sheet";
 import {
   ACCOUNT_LABEL,
-  ACCOUNT_TYPES,
+  PUBLIC_ACCOUNT_TYPES,
   SECTION_LABEL,
   SECTIONS_BY_ACCOUNT,
   asExperience,
@@ -212,7 +212,7 @@ export default function ProfilePublicEditor({
             <fieldset className="space-y-2">
               <legend className="text-xs font-medium text-foreground">Account type</legend>
               <div className="grid grid-cols-2 gap-2">
-                {ACCOUNT_TYPES.map((type) => (
+                {PUBLIC_ACCOUNT_TYPES.map((type) => (
                   <button
                     key={type}
                     type="button"
@@ -288,32 +288,9 @@ export default function ProfilePublicEditor({
               )}
             </>
           )}
-          {account === "investor" && (
-            <>
-              <Field label="Designation">
-                <div className="flex gap-2">
-                  {(["individual", "organization"] as const).map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      onClick={() => setInvestorKind(kind)}
-                      className={`rounded-full border px-3 py-1 text-xs ${investorKind === kind ? "border-[#231F20] bg-[#231F20] text-white" : "border-border"}`}
-                    >
-                      {kind}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-              <Field label="Interests, comma separated">
-                <Input value={investmentInterests} onChange={(e) => setInvestmentInterests(e.target.value)} />
-              </Field>
-              <Field label="Stages, comma separated">
-                <Input value={stages} onChange={(e) => setStages(e.target.value)} />
-              </Field>
-            </>
-          )}
-          {(account === "investor" || account === "brand" || account === "supporter") && (
-            <Field label={account === "investor" ? "Disclosed investment" : "Disclosed supported project"}>
+          {/* Investor editor fields stay in state for stored rows and stay off the form. */}
+          {(account === "brand" || account === "supporter") && (
+            <Field label="Disclosed supported project">
               <Input value={disclosureTitle} onChange={(e) => setDisclosureTitle(e.target.value)} placeholder="Project title" />
               <Textarea className="mt-2" value={disclosureSummary} onChange={(e) => setDisclosureSummary(e.target.value)} rows={2} placeholder="Public note. No amounts or terms." />
               <Button
@@ -321,7 +298,7 @@ export default function ProfilePublicEditor({
                 variant="outline"
                 size="sm"
                 className="mt-2"
-                onClick={() => addDisclosure(account === "investor" ? "investment" : "supported")}
+                onClick={() => addDisclosure("supported")}
               >
                 Share publicly
               </Button>

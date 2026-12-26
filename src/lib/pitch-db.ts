@@ -10,6 +10,7 @@ import { invokeEdge } from "@/lib/backer-api";
 import { AGREEMENT_V2, AGREEMENT_VERSION, type PitchStatus } from "@/lib/pitch-status";
 import { noteSavedPledge } from "@/lib/pitch-intake";
 import { isBlockedPublicCopy, publicHouseLine } from "@/lib/public-showcase";
+import { leadWithCozal } from "@/lib/pitch-studio";
 
 type Query = {
   select: (columns: string) => Query;
@@ -230,8 +231,11 @@ export async function listLivePitches(): Promise<PitchRow[]> {
   const live = data.map((row) => pitchFrom(row, names)).filter((pitch) => !isOoakPitch(pitch));
   const seen = new Set(live.map((pitch) => pitch.id));
   const missing = HOUSE_PITCHES.filter((pitch) => !seen.has(pitch.id));
-  return [...missing, ...live];
+  // Cozal Live Run leads Flow and Grid. Other pitches keep their published order.
+  return leadWithCozal([...missing, ...live]);
 }
+
+export { isCozalPitch, leadWithCozal } from "@/lib/pitch-studio";
 
 /** Pitches the signed-in person created, newest first. */
 export async function listPitchesByCreator(userId: string): Promise<PitchRow[]> {

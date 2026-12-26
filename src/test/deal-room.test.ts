@@ -3,10 +3,10 @@ import { doorFromQuery, missingToPublish } from "@/lib/deal-room";
 import { fileContent, isSecretLine, scrubText } from "@/lib/dealroom-file";
 
 describe("deal room doors", () => {
-  it("opens fans unless the link names brands or investors", () => {
+  it("opens fans unless the link names brands, and sends investor links to fans", () => {
     expect(doorFromQuery(null)).toBe("fans");
     expect(doorFromQuery("brands")).toBe("brands");
-    expect(doorFromQuery("investors")).toBe("investors");
+    expect(doorFromQuery("investors")).toBe("fans");
     expect(doorFromQuery("other")).toBe("fans");
   });
 
@@ -46,6 +46,7 @@ describe("deal room doors", () => {
     expect(blob).not.toContain("210000");
     expect(house?.gated.funds).toHaveLength(3);
     expect(scrubText({ text: "It grew. It sits inside Rhozeland's broader $350,000 pre-seed raise." })).not.toContain("350");
+    expect(house?.public.faq.some((item) => /investor/i.test(item.q) || /investor/i.test(item.a))).toBe(false);
   });
 
   it("drops the Server Incognito livestream date and prints the window", () => {

@@ -172,8 +172,7 @@ export const ProfileGemHeader = ({
             </h1>
             {account !== "legacy" && (
               <span className="inline-flex items-center rounded-full border border-border bg-secondary px-3 py-1 text-[10px] font-medium uppercase tracking-wide text-secondary-foreground">
-                {ACCOUNT_LABEL[account]}
-                {account === "investor" && p.investor_kind ? ` · ${p.investor_kind === "organization" ? "Organization" : "Individual"}` : ""}
+                {account === "investor" ? "Supporter" : ACCOUNT_LABEL[account]}
               </span>
             )}
             {p.verified_pro_at && <VerifiedProBadge size="md" />}

@@ -9,6 +9,7 @@ export type AccountType = "creator" | "fan" | "brand" | "investor";
 export type DetailedAccountType = Exclude<AccountType, "creator">;
 export type VerificationStatus = "not_submitted" | "pending" | "approved" | "rejected";
 
+/** Sign-up cards. Investor stays a stored type and is not offered here. */
 export const ACCOUNT_TYPES: { id: AccountType; title: string; blurb: string; bullets: string[]; cta: string }[] = [
   {
     id: "creator",
@@ -31,20 +32,14 @@ export const ACCOUNT_TYPES: { id: AccountType; title: string; blurb: string; bul
     bullets: ["Meet creators and open calls", "Sponsor and partner on projects", "Track applications and spending"],
     cta: "Continue as Brand",
   },
-  {
-    id: "investor",
-    title: "Investor",
-    blurb: "See creative projects early. Follow their progress. Back the ones you believe in.",
-    bullets: ["Browse eligible opportunities", "Save projects and follow funding", "Keep your portfolio in view"],
-    cta: "Continue as Investor",
-  },
 ];
 
 const ONBOARDING_ROUTES: Record<AccountType, string> = {
   creator: "/onboarding/musician",
   fan: "/onboarding/fan",
   brand: "/onboarding/brand",
-  investor: "/onboarding/investor",
+  // Investor onboarding stays in the codebase and is no longer a public door.
+  investor: "/welcome",
 };
 
 const ACCOUNT_HOMES: Record<AccountType, string> = {
