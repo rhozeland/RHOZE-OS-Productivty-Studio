@@ -81,13 +81,24 @@ async function loadCoin(admin: Admin, projectId: string) {
   return data;
 }
 
-async function checkCoin(
-  wallet: string | null,
-  coin: { mint: string; enabled: boolean; network: string | null } | null,
-): Promise<boolean> {
-  if (!wallet || !coin?.enabled || !coin.mint) return false;
-  const network = configuredNetwork();
-  return walletHoldsMint(wallet, coin.mint, coin.network === "mainnet" || network === "mainnet");
+type CoinRow = { mint: string; enabled: boolean; network: string | null };
+
+function coinReady(wallet: string | null, coin: CoinRow | null): wallet is string {
+  if (!wallet) return false;
+  if (!coin) return false;
+  if (!coin.enabled) return false;
+  return !!coin.mint;
+}
+
+function coinOnMainnet(coin: CoinRow): boolean {
+  if (coin.network === "mainnet") return true;
+  return configuredNetwork() === "mainnet";
+}
+
+async function checkCoin(wallet: string | null, coin: CoinRow | null): Promise<boolean> {
+  if (!coin) return false;
+  if (!coinReady(wallet, coin)) return false;
+  return walletHoldsMint(wallet, coin.mint, coinOnMainnet(coin));
 }
 
 async function walletHoldsMint(wallet: string, mint: string, mainnet: boolean): Promise<boolean> {

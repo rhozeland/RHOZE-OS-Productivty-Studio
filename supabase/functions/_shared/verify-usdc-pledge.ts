@@ -57,40 +57,83 @@ export async function loadUsdcTransfer(signature: string): Promise<UsdcTransferL
   const mint = usdcMintFor(network);
   const treasury = pledgeTreasuryAddress();
   const connection = new Connection(passRpcUrl(network), "confirmed");
-  // Refuse a RPC that is not on the cluster this function is configured for.
-  let clusterOk = true;
-  try {
-    await verifySolanaCluster(connection, clusterForNetwork(network));
-  } catch {
-    clusterOk = false;
-  }
-  const empty: UsdcTransferLoad = {
-    network, mint, treasury, received: 0, payer: null, sender: null, memos: [], failed: false, missing: true, clusterOk,
-  };
+  const clusterOk = await rpcMatchesCluster(connection, network);
+  const empty = emptyTransfer({ network, mint, treasury, clusterOk });
   if (!clusterOk) return empty;
   const tx = await connection.getParsedTransaction(signature, {
     commitment: "confirmed",
     maxSupportedTransactionVersion: 0,
   });
   if (!tx) return empty;
-  const keys = tx.transaction.message.accountKeys ?? [];
-  const first = keys[0] as { pubkey?: { toBase58?: () => string } } | string | undefined;
-  const payer = typeof first === "string" ? first : first?.pubkey?.toBase58?.() ?? null;
-  const instructions = [
-    ...(tx.transaction.message.instructions ?? []),
-    ...((tx.meta?.innerInstructions ?? []).flatMap((row) => row.instructions ?? [])),
-  ];
+  return filledTransfer(empty, tx);
+}
+
+async function rpcMatchesCluster(connection: Connection, network: UsdcNetwork): Promise<boolean> {
+  try {
+    await verifySolanaCluster(connection, clusterForNetwork(network));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function emptyTransfer(input: {
+  network: UsdcNetwork;
+  mint: string;
+  treasury: string;
+  clusterOk: boolean;
+}): UsdcTransferLoad {
   return {
-    network,
-    mint,
-    treasury,
-    received: usdcReceivedByTreasury(tx.meta, treasury, mint),
-    payer,
-    sender: usdcSenderFromBalances(tx.meta, treasury, mint),
-    memos: memoTextsFromParsed(instructions as { program?: string; parsed?: unknown }[]),
+    network: input.network,
+    mint: input.mint,
+    treasury: input.treasury,
+    received: 0,
+    payer: null,
+    sender: null,
+    memos: [],
+    failed: false,
+    missing: true,
+    clusterOk: input.clusterOk,
+  };
+}
+
+function payerFromTx(tx: { transaction: { message: { accountKeys?: unknown[] } } }): string | null {
+  const first = (tx.transaction.message.accountKeys ?? [])[0] as { pubkey?: { toBase58?: () => string } } | string | undefined;
+  if (!first) return null;
+  if (typeof first === "string") return first;
+  return first.pubkey?.toBase58?.() ?? null;
+}
+
+function instructionsFromTx(tx: {
+  transaction: { message: { instructions?: unknown[] } };
+  meta?: { innerInstructions?: { instructions?: unknown[] }[] | null } | null;
+}): { program?: string; parsed?: unknown }[] {
+  const outer = tx.transaction.message.instructions ?? [];
+  const inner = (tx.meta?.innerInstructions ?? []).flatMap((row) => row.instructions ?? []);
+  return [...outer, ...inner] as { program?: string; parsed?: unknown }[];
+}
+
+function filledTransfer(
+  empty: UsdcTransferLoad,
+  tx: {
+    transaction: { message: { accountKeys?: unknown[]; instructions?: unknown[] } };
+    meta?: {
+      err?: unknown;
+      preTokenBalances?: unknown[];
+      postTokenBalances?: unknown[];
+      innerInstructions?: { instructions?: unknown[] }[] | null;
+    } | null;
+  },
+): UsdcTransferLoad {
+  const accounts = { treasury: empty.treasury, mint: empty.mint };
+  return {
+    ...empty,
+    received: usdcReceivedByTreasury(tx.meta, empty.treasury, empty.mint),
+    payer: payerFromTx(tx),
+    sender: usdcSenderFromBalances(tx.meta, accounts),
+    memos: memoTextsFromParsed(instructionsFromTx(tx)),
     failed: !!tx.meta?.err,
     missing: false,
-    clusterOk,
   };
 }
 

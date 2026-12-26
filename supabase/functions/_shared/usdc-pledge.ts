@@ -141,29 +141,56 @@ type ParsedMemoIx = {
   parsed?: unknown;
 };
 
+type TokenMeta = { preTokenBalances?: TokenBalance[]; postTokenBalances?: TokenBalance[] } | null | undefined;
+
+type MintAccounts = { treasury: string; mint: string };
+
+function memoFromIx(ix: ParsedMemoIx): string | null {
+  if (ix.program !== "spl-memo") return null;
+  if (typeof ix.parsed !== "string") return null;
+  const text = ix.parsed.trim();
+  return text || null;
+}
+
 /** Pull memo strings out of a parsed Solana transaction. */
 export function memoTextsFromParsed(instructions: ParsedMemoIx[] | undefined): string[] {
   const memos: string[] = [];
   for (const ix of instructions ?? []) {
-    if (ix.program !== "spl-memo") continue;
-    if (typeof ix.parsed === "string" && ix.parsed.trim()) memos.push(ix.parsed.trim());
+    const memo = memoFromIx(ix);
+    if (memo) memos.push(memo);
   }
   return memos;
 }
 
-/** Wallet whose USDC balance dropped in this transfer. */
-export function usdcSenderFromBalances(
-  meta: { preTokenBalances?: TokenBalance[]; postTokenBalances?: TokenBalance[] } | null | undefined,
-  treasury: string,
-  mint: string,
-): string | null {
-  const owners = new Set<string>();
-  for (const row of [...(meta?.preTokenBalances ?? []), ...(meta?.postTokenBalances ?? [])]) {
-    if (row.mint === mint && row.owner && row.owner !== treasury) owners.add(row.owner);
+function tokenRows(meta: TokenMeta): TokenBalance[] {
+  return [...(meta?.preTokenBalances ?? []), ...(meta?.postTokenBalances ?? [])];
+}
+
+function isSenderRow(row: TokenBalance, accounts: MintAccounts): boolean {
+  if (row.mint !== accounts.mint) return false;
+  if (!row.owner) return false;
+  return row.owner !== accounts.treasury;
+}
+
+function senderOwners(meta: TokenMeta, accounts: MintAccounts): string[] {
+  const owners: string[] = [];
+  for (const row of tokenRows(meta)) {
+    if (!isSenderRow(row, accounts)) continue;
+    if (!owners.includes(row.owner as string)) owners.push(row.owner as string);
   }
-  for (const owner of owners) {
-    const sent = sumOwnerMint(meta?.preTokenBalances, owner, mint) - sumOwnerMint(meta?.postTokenBalances, owner, mint);
-    if (sent > 0) return owner;
+  return owners;
+}
+
+function ownerSent(meta: TokenMeta, owner: string, mint: string): number {
+  const before = sumOwnerMint(meta?.preTokenBalances, owner, mint);
+  const after = sumOwnerMint(meta?.postTokenBalances, owner, mint);
+  return before - after;
+}
+
+/** Wallet whose USDC balance dropped in this transfer. */
+export function usdcSenderFromBalances(meta: TokenMeta, accounts: MintAccounts): string | null {
+  for (const owner of senderOwners(meta, accounts)) {
+    if (ownerSent(meta, owner, accounts.mint) > 0) return owner;
   }
   return null;
 }

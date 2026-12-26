@@ -120,25 +120,44 @@ async function fillQuote(job: SettleJob): Promise<Response | null> {
 }
 
 async function rejectBadTransfer(job: SettleJob): Promise<Response | null> {
+  const chainError = await rejectChainState(job);
+  if (chainError) return chainError;
+  return rejectBinding(job) ?? rejectAmount(job);
+}
+
+async function rejectChainState(job: SettleJob): Promise<Response | null> {
   const chain = job.chain!;
   if (!chain.clusterOk) {
     return jsonResponse({ error: "The Solana RPC is not on the configured cluster." }, 503);
   }
-  if (chain.missing) return jsonResponse({ error: "Transaction not found yet. Wait a moment and try again." }, 400);
-  if (chain.failed) {
-    await job.admin.from("pledges").update({ status: "cancelled", tx_signature: job.signature }).eq("id", job.pledgeId);
-    return jsonResponse({ error: "Transaction failed on Solana" }, 400);
+  if (chain.missing) {
+    return jsonResponse({ error: "Transaction not found yet. Wait a moment and try again." }, 400);
   }
+  if (!chain.failed) return null;
+  await job.admin.from("pledges").update({ status: "cancelled", tx_signature: job.signature }).eq("id", job.pledgeId);
+  return jsonResponse({ error: "Transaction failed on Solana" }, 400);
+}
+
+function senderMatchesPayer(chain: ChainTx): boolean {
+  if (!chain.sender) return false;
+  if (!chain.payer) return true;
+  return chain.sender === chain.payer;
+}
+
+function rejectBinding(job: SettleJob): Response | null {
+  const chain = job.chain!;
   if (!memoBindsPledge(chain.memos, job.pledgeId)) {
     return jsonResponse({ error: "This transaction is not marked for this pledge." }, 400);
   }
-  if (!chain.sender || (chain.payer && chain.sender !== chain.payer)) {
-    return jsonResponse({ error: "The USDC sender does not match the wallet that signed this payment." }, 400);
-  }
-  if (!usdcSettled(chain.received, job.quoted!)) {
-    return jsonResponse({ error: `USDC transfer did not match the quote. Expected about ${usdcUnitsToUsd(job.quoted!)} USDC.` }, 400);
-  }
-  return null;
+  if (senderMatchesPayer(chain)) return null;
+  return jsonResponse({ error: "The USDC sender does not match the wallet that signed this payment." }, 400);
+}
+
+function rejectAmount(job: SettleJob): Response | null {
+  if (usdcSettled(job.chain!.received, job.quoted!)) return null;
+  return jsonResponse({
+    error: `USDC transfer did not match the quote. Expected about ${usdcUnitsToUsd(job.quoted!)} USDC.`,
+  }, 400);
 }
 
 async function markPaid(job: SettleJob): Promise<Response> {

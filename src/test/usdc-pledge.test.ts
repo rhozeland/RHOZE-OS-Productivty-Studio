@@ -91,7 +91,7 @@ describe("USDC pledge math", () => {
         { mint, owner: sender, uiTokenAmount: { amount: "30000" } },
         { mint, owner: treasury, uiTokenAmount: { amount: "51000" } },
       ],
-    }, treasury, mint)).toBe(sender);
+    }, { treasury, mint })).toBe(sender);
   });
 });
 
