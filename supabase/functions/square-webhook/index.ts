@@ -7,6 +7,7 @@
 import { jsonResponse } from "../_shared/cors.ts";
 import { serviceClient } from "../_shared/edge-auth.ts";
 import { squareNotificationUrl, squareWebhookOk } from "../_shared/square.ts";
+import { issuePassForPaidPledge } from "../_shared/issue-backer-pass.ts";
 
 const SECRET_NAME = "SQUARE_WEBHOOK_SIGNATURE_KEY";
 let cachedSignatureKey = "";
@@ -54,6 +55,8 @@ Deno.serve(async (req) => {
       }).eq("square_order_id", payment.order_id).in("status", ["pending", "paid"]);
       // A failed email must not undo a paid pledge.
       await sendPledgeReceipt(db, payment.order_id).catch(() => undefined);
+      // Square fans still get a Backer Pass. A pass miss must not undo the card charge.
+      await issuePassAfterSquare(db, payment.order_id).catch(() => undefined);
     }
   }
 
@@ -123,6 +126,13 @@ async function postReceipt(key: string, letter: ReceiptLetter): Promise<void> {
       text: letter.body,
     }),
   });
+}
+
+/** Issues a Backer Pass after Square marks the pledge paid. */
+async function issuePassAfterSquare(db: ReturnType<typeof serviceClient>, orderId: string): Promise<void> {
+  const { data: pledge } = await db.from("pledges").select("id, status").eq("square_order_id", orderId).maybeSingle();
+  if (!pledge?.id || pledge.status !== "paid") return;
+  await issuePassForPaidPledge(db, pledge.id, null);
 }
 
 /** Emails the signed agreement after Square marks the pledge paid. Skips quietly if mail is not configured. */

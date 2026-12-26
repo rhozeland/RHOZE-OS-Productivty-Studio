@@ -69,11 +69,13 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
   const pledges = useQuery({ queryKey: ["pitch-pledges", pitch.id], queryFn: () => listPitchPledges(pitch.id), enabled: own });
   const following = useQuery({ queryKey: ["pitch-follow", pitch.id, user?.id], queryFn: () => isFollowing(pitch.id), enabled: !!user });
   const holder = useQuery({
-    queryKey: ["pitch-holder", pitch.id, publicKey?.toBase58()],
-    enabled: !!publicKey && pitch.tokenize_interest,
+    queryKey: ["pitch-holder", pitch.id, publicKey?.toBase58(), user?.id],
+    // Cozal has no coin. A signed-in backer or a connected wallet can still hold a pass.
+    enabled: !!user || !!publicKey,
     queryFn: () => invokeEdge<{ via_coin?: boolean; unlocked?: boolean }>("holder-gate", {
       project_id: pitch.id,
-      wallet: publicKey?.toBase58(),
+      pitch_id: pitch.id,
+      wallet: publicKey?.toBase58() ?? "",
     }),
   });
 
@@ -115,8 +117,18 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
 
   return (
     <div className="pb-8">
-      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={() => setPledgeOpen(true)} />
-      <PledgeSheet open={pledgeOpen} onOpenChange={setPledgeOpen} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
+      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={() => setPledgeOpen(true)} backstageOpen={!!holder.data?.unlocked} />
+      <PledgeSheet
+        open={pledgeOpen}
+        onOpenChange={setPledgeOpen}
+        projectId={pitch.id}
+        title={pitch.title}
+        tiers={pitch.rewards}
+        onRecorded={() => {
+          void queryClient.invalidateQueries({ queryKey: ["pitch-progress", pitch.id] });
+          void queryClient.invalidateQueries({ queryKey: ["pitch-holder", pitch.id] });
+        }}
+      />
     </div>
   );
 };

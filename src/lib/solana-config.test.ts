@@ -28,6 +28,22 @@ describe("resolveSolanaConfig", () => {
     });
   });
 
+  it("treats mainnet-beta as Mainnet so production Vite configs stay valid", () => {
+    expect(
+      resolveSolanaConnectionConfig(
+        {
+          environment: "mainnet-beta",
+          rpcUrl: "https://api.mainnet-beta.solana.com",
+        },
+        "production",
+      ),
+    ).toEqual({
+      environment: "mainnet",
+      cluster: "mainnet-beta",
+      rpcUrl: "https://api.mainnet-beta.solana.com",
+    });
+  });
+
   it("routes an explicitly configured production profile to Mainnet", () => {
     expect(
       resolveSolanaConnectionConfig(

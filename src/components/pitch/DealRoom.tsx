@@ -12,12 +12,14 @@ import { formatCad } from "@/lib/backer-format";
 import { dealContentFor, doorFromQuery, PUBLIC_DEAL_DOORS, type DealContent, type DealDoor } from "@/lib/deal-room";
 import { fileContent } from "@/lib/dealroom-file";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
-import { listPitchMedia, type PitchRow } from "@/lib/pitch-db";
+import { listPitchMedia, listProgress, type PitchRow } from "@/lib/pitch-db";
+import { backerSeatLabel } from "@/lib/usdc-pledge";
+import { BackstageCut } from "@/components/pitch/BackstageCut";
 import { daysLeftLabel, progressPercent } from "@/lib/pitch-status";
 import type { PitchMediaItem } from "@/lib/pitch-demos";
 
 export function DealRoom({
-  pitch, raised, canManage, onBack, contentOverride, mediaOverride,
+  pitch, raised, canManage, onBack, contentOverride, mediaOverride, backstageOpen = false,
 }: {
   pitch: PitchRow;
   raised: number;
@@ -25,10 +27,18 @@ export function DealRoom({
   onBack: () => void;
   contentOverride?: ReturnType<typeof dealContentFor>;
   mediaOverride?: PitchMediaItem[];
+  backstageOpen?: boolean;
 }) {
   const [params, setParams] = useSearchParams();
   const door = doorFromQuery(params.get("for"));
   const media = useQuery({ queryKey: ["pitch-media", pitch.id], queryFn: () => listPitchMedia(pitch.id), enabled: mediaOverride == null });
+  // Live paid-pledge totals. Token volume is never shown on this page.
+  const progress = useQuery({
+    queryKey: ["pitch-progress", pitch.id],
+    queryFn: async () => (await listProgress([pitch.id])).get(pitch.id) ?? null,
+  });
+  const backerCount = progress.data?.backer_count ?? 0;
+  const liveRaised = progress.data?.total_pledged ?? raised;
   const clips = orderedClips(mediaOverride, media.data);
   const hero = clips.find((item) => item.hero) ?? clips[0];
   const gallery = clips.filter((item) => item.id !== hero?.id);
@@ -40,10 +50,11 @@ export function DealRoom({
     <article className="mx-auto max-w-5xl pb-28 text-[#231F20]">
       <PaidNote show={confirmed} />
       <DealHero pitch={pitch} hero={hero} tagline={picked.content.tagline} />
-      <GoalBar pitch={pitch} raised={raised} canManage={canManage} onBack={onBack} />
+      <GoalBar pitch={pitch} raised={liveRaised} backerCount={backerCount} canManage={canManage} onBack={onBack} />
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
       <DoorTabs door={door} onChoose={(next) => setParams((prev) => nextDoorParams(prev, next), { replace: true })} />
       <DoorBody door={door} content={picked.content} gallery={gallery} pitch={pitch} onOpen={setOpen} onBack={onBack} />
+      {pitch.slug === "cozal-live-run" && door === "fans" && <BackstageCut unlocked={backstageOpen} onBack={onBack} />}
       <FaqList faq={picked.content.faq} />
       <Light item={open} onClose={() => setOpen(null)} />
     </article>
@@ -104,14 +115,15 @@ function HeroStill({ hero }: { hero?: PitchMediaItem }) {
   return <img src={hero.url} alt="" className="absolute inset-0 h-full w-full object-cover" />;
 }
 
-function GoalBar({ pitch, raised, canManage, onBack }: { pitch: PitchRow; raised: number; canManage: boolean; onBack: () => void }) {
+function GoalBar({ pitch, raised, backerCount, canManage, onBack }: { pitch: PitchRow; raised: number; backerCount: number; canManage: boolean; onBack: () => void }) {
   const pct = progressPercent(raised, pitch.goal_cad);
   return (
     <div className="mt-8 flex flex-wrap items-end justify-between gap-8 rounded-[28px] bg-white/75 px-8 py-8 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl">
       <div className="min-w-[12rem] flex-1">
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Goal</p>
         <p className="mt-2 font-display text-5xl tabular-nums tracking-tight">{formatCad(pitch.goal_cad)}</p>
-        <p className="mt-2 text-sm font-light text-[#231F20]/60">{formatCad(raised)} pledged · {daysLeftLabel(pitch.deadline)}</p>
+        {/* Live CAD raised and Backer #N. Cozal has no coin, so no $0 token stats. */}
+        <p className="mt-2 text-sm font-light text-[#231F20]/60">{formatCad(raised)} pledged · {backerSeatLabel(backerCount)} · {daysLeftLabel(pitch.deadline)}</p>
         <div className="mt-4 h-1 overflow-hidden rounded-full bg-[#231F20]/10"><div className="h-full rounded-full bg-[#231F20]" style={{ width: `${pct}%` }} /></div>
       </div>
       <div className="flex gap-3">

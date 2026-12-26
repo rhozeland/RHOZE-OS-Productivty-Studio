@@ -17,7 +17,9 @@ import {
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { CoinGeckoError, getSolRates } from "../_shared/coingecko.ts";
 import { coinGeckoKey, requireUser, serviceClient } from "../_shared/edge-auth.ts";
-import { issueBackerPass } from "../_shared/issue-backer-pass.ts";
+import { issueBackerPass, issuePassForPaidPledge } from "../_shared/issue-backer-pass.ts";
+import { loadUsdcTransfer, quoteUnitsFromUsd, usdcSettled } from "../_shared/verify-usdc-pledge.ts";
+import { usdcUnitsToUsd } from "../_shared/usdc-pledge.ts";
 
 const SIGNATURE_RE = /^[1-9A-HJ-NP-Za-km-z]{64,128}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,12 +55,17 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const backingId = String(body.backing_id ?? "");
+    const pledgeId = String(body.pledge_id ?? "");
     const signature = String(body.signature ?? "").trim();
-    if (!UUID_RE.test(backingId)) {
-      return jsonResponse({ error: "backing_id is required" }, 400);
-    }
     if (!SIGNATURE_RE.test(signature)) {
       return jsonResponse({ error: "signature is not a Solana transaction signature" }, 400);
+    }
+    // USDC pitch pledges settle here. The DevNet SOL backing path below stays unchanged.
+    if (UUID_RE.test(pledgeId)) {
+      return await settleUsdcPledge(auth.userId, pledgeId, signature);
+    }
+    if (!UUID_RE.test(backingId)) {
+      return jsonResponse({ error: "backing_id is required" }, 400);
     }
 
     const admin = serviceClient();
@@ -232,4 +239,72 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Could not verify the Devnet payment" }, 500);
   }
 });
+
+/** Mark a USDC pledge paid after the treasury actually received the tokens. */
+async function settleUsdcPledge(userId: string, pledgeId: string, signature: string): Promise<Response> {
+  const admin = serviceClient();
+  const { data: pledge, error: loadError } = await admin
+    .from("pledges")
+    .select("id, pitch_id, backer_id, amount_cad, status, tx_signature, cad_sol_rate")
+    .eq("id", pledgeId)
+    .maybeSingle();
+  if (loadError || !pledge) return jsonResponse({ error: "Pledge not found" }, 404);
+  if (pledge.backer_id !== userId) return jsonResponse({ error: "This pledge belongs to another account" }, 403);
+  if (pledge.status === "paid" && pledge.tx_signature === signature) {
+    const pass = await issuePassForPaidPledge(admin, pledgeId, null);
+    return jsonResponse({ success: true, status: "paid", already: true, pledge_id: pledgeId, signature, pass_id: pass.pass_id });
+  }
+  if (pledge.status === "paid") return jsonResponse({ error: "This pledge is already paid" }, 409);
+
+  const { data: used } = await admin.from("pledges").select("id").eq("tx_signature", signature).neq("id", pledgeId).maybeSingle();
+  if (used) return jsonResponse({ error: "This transaction was already used" }, 409);
+
+  const apiKey = coinGeckoKey();
+  if (!apiKey) {
+    return jsonResponse({ error: "CoinGecko is not configured. Set the COINGECKO_API_KEY secret on this Supabase project." }, 503);
+  }
+  const rates = await getSolRates(admin, apiKey);
+  const fresh = convertQuote({ amount: Number(pledge.amount_cad), currency: "cad" }, { solCad: rates.solCad, solUsd: rates.solUsd });
+  const quoted = quoteUnitsFromUsd(fresh.amountUsd);
+  if (!quoted) return jsonResponse({ error: "The live USDC quote is unavailable." }, 503);
+
+  const chain = await loadUsdcTransfer(signature);
+  if (chain.missing) {
+    return jsonResponse({ error: "Transaction not found yet. Wait a moment and try again." }, 400);
+  }
+  if (chain.failed) {
+    await admin.from("pledges").update({ status: "cancelled", tx_signature: signature }).eq("id", pledgeId);
+    return jsonResponse({ error: "Transaction failed on Solana" }, 400);
+  }
+  if (!usdcSettled(chain.received, quoted)) {
+    return jsonResponse({
+      error: `USDC transfer did not match the quote. Expected about ${usdcUnitsToUsd(quoted)} USDC.`,
+    }, 400);
+  }
+
+  const { error: updateError } = await admin.from("pledges").update({
+    status: "paid",
+    tx_signature: signature,
+    cluster: chain.network === "mainnet" ? "mainnet-beta" : "devnet",
+    cad_sol_rate: rates.solCad,
+    rate_at: rates.quotedAt,
+  }).eq("id", pledgeId);
+  if (updateError) {
+    if (updateError.code === "23505") return jsonResponse({ error: "This transaction was already used" }, 409);
+    throw updateError;
+  }
+
+  const pass = await issuePassForPaidPledge(admin, pledgeId, chain.payer);
+  return jsonResponse({
+    success: true,
+    status: "paid",
+    pledge_id: pledgeId,
+    signature,
+    amount_cad: Number(pledge.amount_cad),
+    amount_usdc: usdcUnitsToUsd(chain.received),
+    network: chain.network,
+    pass_id: pass.pass_id,
+    on_chain_mint: pass.on_chain_mint,
+  });
+}
 

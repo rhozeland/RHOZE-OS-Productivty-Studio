@@ -1,6 +1,7 @@
 /**
  * Back this opens a pledge sheet. The amount is CAD.
- * Continue to secure payment opens Square. The pledge stays pending until Square confirms it.
+ * Pay with Card opens Square. Pay with USDC sends Solana USDC beside it.
+ * The pledge stays pending until Square or verify-backer-settlement confirms it.
  * DevNet stays a tiny link at the bottom. It does not charge a card.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -20,6 +21,7 @@ import { attachDevnetReceipt, loadAgreement, loadPointsBalance, recordPledge, st
 import { assertDevnetOnly, pledgeTreasuryAddress, sendDevnetPledge, solLamports } from "@/lib/pitch-devnet";
 import { getSolanaConnectionConfig } from "@/lib/solana-config";
 import type { RewardTier } from "@/lib/pitch-db";
+import { UsdcPayPanel, UsdcReceipt } from "@/components/pitch/UsdcPayPanel";
 
 interface PledgeSheetProps {
   open: boolean;
@@ -188,7 +190,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
           <SheetTitle className="font-display text-2xl">Back this</SheetTitle>
           <SheetDescription>
             {mode === "fan"
-              ? `Back ${title || "this pitch"} in Canadian dollars. Your card is charged when you continue. If the goal isn't met, you're fully refunded.`
+              ? `Back ${title || "this pitch"} in Canadian dollars. Pay with a card through Square, or with USDC on Solana. If the goal isn't met, you're fully refunded.`
               : `Ask to sponsor ${title || "this pitch"}. Nothing is charged until the creator accepts.`}
           </SheetDescription>
         </SheetHeader>
@@ -200,12 +202,13 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
           <div className="mt-6 space-y-4" role="status">
             <div className="rounded-2xl bg-muted px-4 py-4 text-sm">
               <p className="font-display text-3xl tabular-nums">{formatCad(receipt.amountCad)}</p>
-              <p className="mt-1 text-sm">Pledge recorded. No payment was taken.</p>
-              {/* Fan backing stays in Canadian dollars. No SOL conversion on this sheet. */}
+              <p className="mt-1 text-sm">{receipt.txSignature && !devnetNote ? "USDC pledge confirmed. Your Backer Pass is issued." : "Pledge recorded. No payment was taken."}</p>
+              {/* Fan backing stays in Canadian dollars. USDC is a second rail beside Square. */}
               <dl className="mt-3 space-y-1 text-xs tabular-nums text-muted-foreground">
                 <div className="flex justify-between gap-3"><dt>Agreement</dt><dd>{agreement.data?.version}</dd></div>
-                {receipt.txSignature && <div className="flex justify-between gap-3"><dt>Test transfer</dt><dd className="truncate">{receipt.txSignature.slice(0, 8)}</dd></div>}
+                {receipt.txSignature && <div className="flex justify-between gap-3"><dt>Transfer</dt><dd className="truncate">{receipt.txSignature.slice(0, 8)}</dd></div>}
               </dl>
+              {receipt.txSignature && !devnetNote && <p className="mt-2 text-sm"><UsdcReceipt signature={receipt.txSignature} /></p>}
               {devnetNote && <p className="mt-3 text-sm">{devnetNote}</p>}
             </div>
             <Button type="button" className="w-full rounded-full" onClick={() => close(false)}>Close</Button>
@@ -251,9 +254,30 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
             </label>
             <p className="text-sm text-muted-foreground">If the goal isn't met, you're fully refunded. <a className="underline underline-offset-4" href="/agreements/backer">Read the agreement</a></p>
             {error && <p className="text-sm text-destructive">{error}</p>}
+            {/* Square stays the card rail. USDC is the second rail, not a replacement. */}
             <Button type="submit" className="w-full rounded-full" disabled={busy || !amountOk || !agreed || !agreement.data}>
-              {busy ? "Opening checkout..." : "Continue to secure payment"}
+              {busy ? "Opening checkout..." : "Pay with Card (Square)"}
             </Button>
+            <UsdcPayPanel
+              pitchId={projectId}
+              amountCad={amountCad}
+              rewardTier={tier?.name ?? null}
+              disabled={busy || !amountOk || !agreed || !agreement.data}
+              onError={setError}
+              onPaid={(paid) => {
+                setReceipt({
+                  id: paid.pledgeId,
+                  amountCad: paid.amountCad,
+                  solCad: quote.data?.solCad ?? null,
+                  amountSol: null,
+                  quotedAt: quote.data?.quotedAt ?? null,
+                  txSignature: paid.signature,
+                });
+                onRecorded?.();
+                void queryClient.invalidateQueries({ queryKey: ["pitch-raised", projectId] });
+                void queryClient.invalidateQueries({ queryKey: ["pitch-progress", projectId] });
+              }}
+            />
             {/* DevNet stays a quiet link. It is not part of the card charge. */}
             <button type="button" className="text-[11px] text-muted-foreground underline underline-offset-4" onClick={() => setMoreWays((open) => !open)}>
               More ways to back
