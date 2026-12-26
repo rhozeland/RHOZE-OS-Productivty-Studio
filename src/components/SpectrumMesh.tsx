@@ -36,104 +36,118 @@ const FRAG = [
   "}",
 ].join("\n");
 
+function markFallback(canvas: HTMLCanvasElement) {
+  canvas.dataset.fallback = "true";
+}
+
+function readContext(canvas: HTMLCanvasElement) {
+  try {
+    return canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
+  } catch {
+    return null;
+  }
+}
+
+function compile(gl: WebGLRenderingContext, type: number, src: string) {
+  const shader = gl.createShader(type);
+  if (!shader) return null;
+  gl.shaderSource(shader, src);
+  gl.compileShader(shader);
+  return gl.getShaderParameter(shader, gl.COMPILE_STATUS) ? shader : null;
+}
+
+function linkProgram(gl: WebGLRenderingContext) {
+  const vs = compile(gl, gl.VERTEX_SHADER, VERT);
+  const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
+  const prog = gl.createProgram();
+  if (!vs || !fs || !prog) return null;
+  gl.attachShader(prog, vs);
+  gl.attachShader(prog, fs);
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  return prog;
+}
+
+function bindQuad(gl: WebGLRenderingContext) {
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(gl.getParameter(gl.CURRENT_PROGRAM), "p");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+}
+
+function startSpectrum(canvas: HTMLCanvasElement) {
+  const gl = readContext(canvas);
+  if (!gl || !linkProgram(gl)) {
+    markFallback(canvas);
+    return () => {};
+  }
+  bindQuad(gl);
+  const uRes = gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), "uRes");
+  const uTime = gl.getUniformLocation(gl.getParameter(gl.CURRENT_PROGRAM), "uTime");
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const scale = coarse ? 0.75 : 0.85;
+  const fpsCap = coarse ? 30 : 45;
+  const t0 = performance.now();
+  let raf = 0;
+  let last = 0;
+  let visible = true;
+
+  const draw = (now: number) => {
+    gl.uniform2f(uRes, canvas.width, canvas.height);
+    gl.uniform1f(uTime, (now - t0) / 1000);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const resize = () => {
+    const w = Math.max(1, Math.round(innerWidth * scale));
+    const h = Math.max(1, Math.round(innerHeight * scale));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    }
+    if (reduce) draw(t0 + 12000);
+  };
+  const loop = (now: number) => {
+    raf = 0;
+    if (!visible) return;
+    raf = requestAnimationFrame(loop);
+    if (now - last < 1000 / fpsCap - 1) return;
+    last = now;
+    draw(now);
+  };
+  const onVis = () => {
+    visible = !document.hidden;
+    if (visible && !reduce && !raf) loop(performance.now());
+  };
+  const onLost = (event: Event) => {
+    event.preventDefault();
+    visible = false;
+    markFallback(canvas);
+  };
+
+  resize();
+  addEventListener("resize", resize);
+  document.addEventListener("visibilitychange", onVis);
+  canvas.addEventListener("webglcontextlost", onLost);
+  if (!reduce) loop(performance.now());
+  return () => {
+    cancelAnimationFrame(raf);
+    removeEventListener("resize", resize);
+    document.removeEventListener("visibilitychange", onVis);
+    canvas.removeEventListener("webglcontextlost", onLost);
+  };
+}
+
 export default function SpectrumMesh() {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    let gl: WebGLRenderingContext | null = null;
-    try {
-      gl = canvas.getContext("webgl", { antialias: false, alpha: false, powerPreference: "low-power" });
-    } catch {
-      gl = null;
-    }
-    if (!gl) {
-      canvas.dataset.fallback = "true";
-      return;
-    }
-    const compile = (type: number, src: string) => {
-      const shader = gl!.createShader(type);
-      if (!shader) return null;
-      gl!.shaderSource(shader, src);
-      gl!.compileShader(shader);
-      return gl!.getShaderParameter(shader, gl!.COMPILE_STATUS) ? shader : null;
-    };
-    const vs = compile(gl.VERTEX_SHADER, VERT);
-    const fs = compile(gl.FRAGMENT_SHADER, FRAG);
-    const prog = gl.createProgram();
-    if (!vs || !fs || !prog) {
-      canvas.dataset.fallback = "true";
-      return;
-    }
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
-      canvas.dataset.fallback = "true";
-      return;
-    }
-    gl.useProgram(prog);
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(prog, "p");
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    const uRes = gl.getUniformLocation(prog, "uRes");
-    const uTime = gl.getUniformLocation(prog, "uTime");
-    const scale = coarse ? 0.75 : 0.85;
-    const fpsCap = coarse ? 30 : 45;
-    let raf = 0;
-    let last = 0;
-    const t0 = performance.now();
-    let visible = true;
-    const draw = (now: number) => {
-      gl!.uniform2f(uRes, canvas.width, canvas.height);
-      gl!.uniform1f(uTime, (now - t0) / 1000);
-      gl!.drawArrays(gl!.TRIANGLES, 0, 3);
-    };
-    const resize = () => {
-      const w = Math.max(1, Math.round(innerWidth * scale));
-      const h = Math.max(1, Math.round(innerHeight * scale));
-      if (canvas.width !== w || canvas.height !== h) {
-        canvas.width = w;
-        canvas.height = h;
-        gl!.viewport(0, 0, w, h);
-      }
-      if (reduce) draw(t0 + 12000);
-    };
-    const loop = (now: number) => {
-      raf = 0;
-      if (!visible) return;
-      raf = requestAnimationFrame(loop);
-      if (now - last < 1000 / fpsCap - 1) return;
-      last = now;
-      draw(now);
-    };
-    const onVis = () => {
-      visible = !document.hidden;
-      if (visible && !reduce && !raf) loop(performance.now());
-    };
-    const onLost = (event: Event) => {
-      event.preventDefault();
-      visible = false;
-      canvas.dataset.fallback = "true";
-    };
-    resize();
-    addEventListener("resize", resize);
-    document.addEventListener("visibilitychange", onVis);
-    canvas.addEventListener("webglcontextlost", onLost);
-    if (reduce) draw(t0 + 12000);
-    else loop(performance.now());
-    return () => {
-      cancelAnimationFrame(raf);
-      removeEventListener("resize", resize);
-      document.removeEventListener("visibilitychange", onVis);
-      canvas.removeEventListener("webglcontextlost", onLost);
-    };
+    return startSpectrum(canvas);
   }, []);
 
   return <canvas ref={ref} className="spectrum-bg" aria-hidden="true" />;
