@@ -1,11 +1,10 @@
 /**
- * CreatorReadinessCard — investor-readable signal card.
+ * CreatorReadinessCard — creator signal card.
  *
- * Surfaces the signals an investor would actually use to decide whether
- * to back a creator's coin: Verified IP count, events hosted/attended,
- * anchored contributions, tenure, and recent activity. Renders inline
- * above the bonding curve so the Coin tab makes "what's investable"
- * obvious at a glance.
+ * Surfaces the signals a fan or brand would use to see whether a creator
+ * is shipping: Verified IP count, events hosted/attended, anchored
+ * contributions, tenure, and recent activity. Renders inline above the
+ * bonding curve so the Coin tab makes proof of work obvious at a glance.
  *
  * All counts are read-only aggregations — no business logic changes.
  */
@@ -96,7 +95,7 @@ const CreatorReadinessCard = ({ creatorId, memberSince }: Props) => {
 
   const tenureMonths = memberSince ? monthsBetween(new Date(memberSince), new Date()) : 0;
 
-  // Lightweight readiness score (0–100). Investors see signal weight, not a black box.
+  // Lightweight readiness score (0–100). The card shows signal weight, not a black box.
   const score = Math.min(
     100,
     data.verifiedWorks * 12 +
@@ -150,7 +149,8 @@ const CreatorReadinessCard = ({ creatorId, memberSince }: Props) => {
     <div className="rounded-2xl bg-card/80 backdrop-blur-sm border border-border/50 p-5 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Investor signal</p>
+          {/* Same card chrome; the label now names the creator, not an investor. */}
+          <p className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">Creator signal</p>
           <h3 className="font-display text-lg font-semibold mt-1">
             <span className={tier.tone}>{tier.label}</span>
             <span className="text-muted-foreground font-normal ml-2 text-sm">

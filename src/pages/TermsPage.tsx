@@ -3,7 +3,7 @@
  */
 import { Link } from "react-router-dom";
 import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
-import { AGREEMENT_V2, INVESTOR_INTEREST_COPY } from "@/lib/pitch-status";
+import { AGREEMENT_V2 } from "@/lib/pitch-status";
 
 const TermsPage = () => (
   <LegalPage title="Terms">
@@ -18,9 +18,6 @@ const TermsPage = () => (
       </p>
       <p>Deliverables are the ones written on the package. A brand package is not equity and it is not a security.</p>
       <p><Link className="underline underline-offset-4" to="/agreements/sponsor">Read the sponsorship agreement</Link></p>
-    </LegalSection>
-    <LegalSection title="Investor interest">
-      <p>{INVESTOR_INTEREST_COPY}</p>
     </LegalSection>
     <LegalSection title="Who runs RhozeOS">
       <p>

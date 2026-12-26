@@ -1,4 +1,4 @@
-export { PASS_TRACKS, getPassTrack, highlightActions } from "./tracks";
+export { PASS_TRACKS, PUBLIC_PASS_TRACKS, getPassTrack, highlightActions } from "./tracks";
 export { resolvePassTrack, parsePassTrack } from "./resolve-account";
 export type { PassAccountFields } from "./resolve-account";
 export {

@@ -1,5 +1,5 @@
 /**
- * One pitch, three doors. Fans, brands, and investors share the film and the goal.
+ * One pitch, two doors. Fans and brands share the film and the goal.
  */
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -7,20 +7,14 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
-import { BrandDoor, FanDoor, InvestorDoor, openMediaKit } from "@/components/pitch/DealDoors";
+import { BrandDoor, FanDoor, openMediaKit } from "@/components/pitch/DealDoors";
 import { formatCad } from "@/lib/backer-format";
-import { dealContentFor, doorFromQuery, type DealContent, type DealDoor } from "@/lib/deal-room";
-import { fileContent, type GatedDeal } from "@/lib/dealroom-file";
+import { dealContentFor, doorFromQuery, PUBLIC_DEAL_DOORS, type DealContent, type DealDoor } from "@/lib/deal-room";
+import { fileContent } from "@/lib/dealroom-file";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
 import { listPitchMedia, type PitchRow } from "@/lib/pitch-db";
 import { daysLeftLabel, progressPercent } from "@/lib/pitch-status";
 import type { PitchMediaItem } from "@/lib/pitch-demos";
-
-const DOORS: { id: DealDoor; label: string }[] = [
-  { id: "fans", label: "Fans" },
-  { id: "brands", label: "Brands" },
-  { id: "investors", label: "Investors" },
-];
 
 export function DealRoom({
   pitch, raised, canManage, onBack, contentOverride, mediaOverride,
@@ -49,7 +43,7 @@ export function DealRoom({
       <GoalBar pitch={pitch} raised={raised} canManage={canManage} onBack={onBack} />
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
       <DoorTabs door={door} onChoose={(next) => setParams((prev) => nextDoorParams(prev, next), { replace: true })} />
-      <DoorBody door={door} content={picked.content} gallery={gallery} pitch={pitch} gated={picked.gated} onOpen={setOpen} onBack={onBack} />
+      <DoorBody door={door} content={picked.content} gallery={gallery} pitch={pitch} onOpen={setOpen} onBack={onBack} />
       <FaqList faq={picked.content.faq} />
       <Light item={open} onClose={() => setOpen(null)} />
     </article>
@@ -61,11 +55,11 @@ function orderedClips(override: PitchMediaItem[] | undefined, data: PitchMediaIt
   return source.slice().sort((a, b) => a.sort - b.sort);
 }
 
-function roomCopy(pitch: PitchRow, override: DealContent | undefined): { content: DealContent; gated?: GatedDeal } {
+function roomCopy(pitch: PitchRow, override: DealContent | undefined): { content: DealContent } {
   if (override) return { content: override };
   const loaded = fileContent({ slug: pitch.slug });
   if (!loaded) return { content: dealContentFor(pitch) };
-  return { content: loaded.public, gated: loaded.gated };
+  return { content: loaded.public };
 }
 
 function nextDoorParams(prev: URLSearchParams, next: DealDoor): URLSearchParams {
@@ -131,8 +125,9 @@ function GoalBar({ pitch, raised, canManage, onBack }: { pitch: PitchRow; raised
 function DoorTabs({ door, onChoose }: { door: DealDoor; onChoose: (next: DealDoor) => void }) {
   return (
     <div className="sticky top-14 z-20 mt-8 flex justify-center">
-      <div role="tablist" aria-label="Who is this for" className="grid w-full max-w-md grid-cols-3 rounded-full bg-white/80 p-1 shadow-sm ring-1 ring-white backdrop-blur-xl">
-        {DOORS.map((item) => (
+      {/* Two columns: Fans and Brands. Investor links already fell back to Fans. */}
+      <div role="tablist" aria-label="Who is this for" className="grid w-full max-w-md grid-cols-2 rounded-full bg-white/80 p-1 shadow-sm ring-1 ring-white backdrop-blur-xl">
+        {PUBLIC_DEAL_DOORS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={door === item.id} onClick={() => onChoose(item.id)} className={`h-11 rounded-full text-sm transition ${door === item.id ? "bg-[#231F20] text-white" : "text-[#231F20]/60"}`}>{item.label}</button>
         ))}
       </div>
@@ -140,9 +135,8 @@ function DoorTabs({ door, onChoose }: { door: DealDoor; onChoose: (next: DealDoo
   );
 }
 
-function DoorBody({ door, content, gallery, pitch, gated, onOpen, onBack }: { door: DealDoor; content: DealContent; gallery: PitchMediaItem[]; pitch: PitchRow; gated?: GatedDeal; onOpen: (item: PitchMediaItem) => void; onBack: () => void }) {
+function DoorBody({ door, content, gallery, pitch, onOpen, onBack }: { door: DealDoor; content: DealContent; gallery: PitchMediaItem[]; pitch: PitchRow; onOpen: (item: PitchMediaItem) => void; onBack: () => void }) {
   if (door === "brands") return <BrandDoor content={content} pitch={pitch} onKit={() => openMediaKit(pitch, content)} />;
-  if (door === "investors") return <InvestorDoor content={content} pitch={pitch} gated={gated} />;
   return <FanDoor content={content} gallery={gallery} onOpen={onOpen} onBack={onBack} />;
 }
 

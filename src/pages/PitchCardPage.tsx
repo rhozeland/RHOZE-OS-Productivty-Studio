@@ -22,6 +22,7 @@ import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 import { OwnedPitchRecord } from "@/components/pitch/DraftPublish";
 import { getPitch, listProgress } from "@/lib/pitch-db";
+import { wantsPledgeFromSearch } from "@/lib/pitch-studio";
 
 /** Server Incognito and any INDO ticker stay off the card. */
 function showTicker(ticker: string | null | undefined): string {
@@ -36,7 +37,8 @@ const PitchCardPage = () => {
   const [search] = useSearchParams();
   const { user } = useAuth();
   const { requireAuth } = useAuthGate();
-  const [pledgeOpen, setPledgeOpen] = useState(false);
+  // Scan-to-back links open the sheet on first paint.
+  const [pledgeOpen, setPledgeOpen] = useState(() => wantsPledgeFromSearch(search));
   const [messageOpen, setMessageOpen] = useState(false);
   const [rev, setRev] = useState(0);
   const handoffDraft = readRhozelandHandoff(search);
@@ -133,7 +135,7 @@ const PitchCardPage = () => {
       <OwnedPitchRecord
         pitch={recordQuery.data}
         raised={recordRaised.data ?? 0}
-        openPledge={search.get("pledge") === "1"}
+        openPledge={wantsPledgeFromSearch(search)}
         viewer={user}
       />
     );

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ACCOUNT_TYPES,
+  PUBLIC_ACCOUNT_TYPES,
   PRIVATE_PROFILE_KEYS,
   PUBLIC_PROFILE_COLUMNS,
   SECTIONS_BY_ACCOUNT,
@@ -17,6 +18,7 @@ import {
 describe("unified profile account types", () => {
   it("keeps four account types on one section map", () => {
     expect(ACCOUNT_TYPES).toEqual(["creator", "supporter", "brand", "investor"]);
+    expect(PUBLIC_ACCOUNT_TYPES).toEqual(["creator", "supporter", "brand"]);
     expect(SECTIONS_BY_ACCOUNT.creator).toEqual([
       "overview", "portfolio", "projects", "looking_for", "services", "achievements",
     ]);

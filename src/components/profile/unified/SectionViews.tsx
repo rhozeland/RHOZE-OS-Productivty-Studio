@@ -79,16 +79,7 @@ export function SectionBody({
           <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-wrap">
             {profile.introduction || profile.bio || "No introduction yet."}
           </p>
-          {account === "investor" && profile.investor_kind && (
-            <p className="mt-3 text-xs uppercase tracking-wide text-muted-foreground">
-              {profile.investor_kind === "organization" ? "Organization" : "Individual"}
-            </p>
-          )}
-          {account === "investor" && (
-            <div className="mt-4">
-              <Chips items={[...(profile.investment_interests ?? []), ...(profile.preferred_stages ?? [])]} />
-            </div>
-          )}
+          {/* Investor overview chips stay in the profile row and stay off the public page. */}
           {account === "brand" && data.opportunities.length > 0 && (
             <ul className="mt-5 space-y-2">
               {data.opportunities.slice(0, 2).map((item) => (
@@ -135,11 +126,8 @@ export function SectionBody({
 
   if (section === "portfolio") {
     if (account === "investor") {
-      return (
-        <Panel title="Portfolio" hint="Investments this profile has chosen to share. Terms and amounts stay private.">
-          <DisclosureList rows={data.disclosures} />
-        </Panel>
-      );
+      // Investor portfolio stays stored. The public profile does not open that door.
+      return <EmptyState icon={Briefcase} title="No portfolio pieces yet" description="Published images, video, and releases show up here." size="sm" />;
     }
     if (!data.works.length) {
       return <EmptyState icon={Briefcase} title="No portfolio pieces yet" description="Published images, video, and releases show up here." size="sm" />;
@@ -359,7 +347,7 @@ export function SectionBody({
   if (section === "interests") {
     const interests = [...(profile.investment_interests ?? []), ...(profile.preferred_stages ?? [])];
     return (
-      <Panel title="Interests" hint="Industries, categories, and stages this investor wants to see.">
+      <Panel title="Interests" hint="Categories this profile has chosen to share.">
         <Chips items={interests} />
       </Panel>
     );

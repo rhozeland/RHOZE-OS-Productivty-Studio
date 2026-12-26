@@ -33,7 +33,8 @@ function num(value: unknown): number | null {
 }
 
 export function money(value: number | null): string {
-  if (value == null) return "";
+  // Zero is an empty feed, not a real price. Hide it instead of printing $0.
+  if (value == null || value === 0) return "";
   if (value >= 1000) return `$${Math.round(value).toLocaleString("en-CA")}`;
   if (value >= 1) return `$${value.toFixed(2)}`;
   return `$${value.toPrecision(3)}`;

@@ -49,6 +49,7 @@ import {
   type FlowPanel,
 } from "@/lib/pitch-flow";
 import { showcaseProject } from "@/lib/rhozeland-projects";
+import { leadWithCozal } from "@/lib/pitch-studio";
 
 const PANELS: { id: FlowPanel; label: string }[] = [
   { id: "project", label: "Project" },
@@ -126,7 +127,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
   // Manage stays hidden until we know this person runs the project.
   const manageable = useManageablePitches();
   // Cozal is the flagship tour, so it leads the deck.
-  const deck = [...(pitches.data ?? [])].sort((a, b) => Number(b.slug.toLowerCase().includes("cozal")) - Number(a.slug.toLowerCase().includes("cozal")));
+  const deck = leadWithCozal(pitches.data ?? []);
   const pitch = deck.length ? deck[((index % deck.length) + deck.length) % deck.length] : null;
   const ids = deck.map((item) => item.id).join(",");
 

@@ -7,7 +7,7 @@
  * Contains:
  *   • Avatar, display name, role/headline, verified badge
  *   • Bio snippet
- *   • CreatorReadinessCard (investor signal)
+ *   • CreatorReadinessCard (creator signal)
  *   • Embedded ProfileCoinTab (support / speculate)
  *   • "More works by …" mini grid (latest 6 flow_items by this creator)
  *   • CTA → open full profile
@@ -185,10 +185,10 @@ const FlowCreatorPeek = ({ open, onOpenChange, creatorId, initial }: Props) => {
                 </p>
               )}
 
-              {/* Investor signal — verified IP, events, contributions, activity */}
+              {/* Creator signal — verified IP, events, contributions, activity */}
               <div className="mb-5">
                 <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground/70 mb-2">
-                  Investor signal
+                  Creator signal
                 </p>
                 <CreatorReadinessCard creatorId={creatorId} memberSince={profile?.created_at} />
               </div>

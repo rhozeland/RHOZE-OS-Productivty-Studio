@@ -6,6 +6,7 @@ import {
   rememberWaitlistReminder,
   rememberWaitlistWelcome,
   saveWaitlist,
+  skipWaitlistWelcome,
   WAITLIST_REMINDER_DELAY_MS,
   WAITLIST_REMINDER_KEY,
   WAITLIST_WELCOME_KEY,
@@ -78,5 +79,11 @@ describe("waitlist visit memory", () => {
     expect(hasSeenWaitlistReminder()).toBe(true);
     expect(window.localStorage.getItem(WAITLIST_REMINDER_KEY)).toBe("seen");
     expect(window.localStorage.getItem(WAITLIST_WELCOME_KEY)).toBeNull();
+  });
+
+  it("skips the welcome on scan-to-back and pledge return links", () => {
+    expect(skipWaitlistWelcome("?back=1")).toBe(true);
+    expect(skipWaitlistWelcome("pledge=1")).toBe(true);
+    expect(skipWaitlistWelcome("?for=brands")).toBe(false);
   });
 });

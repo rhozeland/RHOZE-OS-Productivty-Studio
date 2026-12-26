@@ -14,7 +14,6 @@ const PrivacyPage = () => (
       <p>
         When a brand asks to sponsor a project we keep the company name, the contact email, the package, and the note. If the creator accepts, we also keep the Square invoice id.
       </p>
-      <p>Investor interest stores the name, email, amount range, and whether you said you are accredited. No card is taken on that form.</p>
     </LegalSection>
     <LegalSection title="Your card">
       <p>

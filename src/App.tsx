@@ -12,7 +12,7 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthGateProvider } from "@/components/AuthGateDialog";
 import AppLayout from "@/components/AppLayout";
 import SpectrumMesh from "@/components/SpectrumMesh";
-import WaitlistWelcomeDialog from "@/components/waitlist/WaitlistWelcomeDialog";
+import ScanToBackWaitlist from "@/components/waitlist/ScanToBackWaitlist";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AuthPage from "@/pages/AuthPage";
 import AccessGatePage from "@/pages/AccessGatePage";
@@ -27,7 +27,6 @@ import RoleSelectPage from "@/pages/RoleSelectPage";
 import FanOnboardingPage from "@/pages/FanOnboardingPage";
 import MusicianOnboardingPage from "@/pages/MusicianOnboardingPage";
 import BrandOnboardingPage from "@/pages/BrandOnboardingPage";
-import InvestorOnboardingPage from "@/pages/InvestorOnboardingPage";
 // ChartsPage retired — /charts redirects to /home.
 import CardPage from "@/pages/CardPage";
 
@@ -113,7 +112,8 @@ const App = () => {
         <AuthProvider>
           <AuthGateWrapper>
             <PrivateBuildGate>
-            <WaitlistWelcomeDialog />
+            {/* Scan-to-back QR visits skip the waitlist so the pledge sheet stays open. */}
+            <ScanToBackWaitlist />
             <Routes>
               {/* Private-build access gate — code entry + waitlist. */}
               <Route path="/gate" element={<AccessGatePage />} />
@@ -124,7 +124,8 @@ const App = () => {
               <Route path="/onboarding/fan" element={<ProtectedRoute><FanOnboardingPage /></ProtectedRoute>} />
               <Route path="/onboarding/musician" element={<ProtectedRoute><MusicianOnboardingPage /></ProtectedRoute>} />
               <Route path="/onboarding/brand" element={<ProtectedRoute><BrandOnboardingPage /></ProtectedRoute>} />
-              <Route path="/onboarding/investor" element={<ProtectedRoute><InvestorOnboardingPage /></ProtectedRoute>} />
+              {/* Investor onboarding stays in the tree as a file and is no longer a public route. */}
+              <Route path="/onboarding/investor" element={<Navigate to="/welcome" replace />} />
               <Route path="/welcome" element={<ProtectedRoute><RoleSelectPage /></ProtectedRoute>} />
 
               {/* Legacy landing — kept mounted but no longer the front door. */}

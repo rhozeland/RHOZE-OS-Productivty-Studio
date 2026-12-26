@@ -4,8 +4,12 @@ import {
   canOpenStudio,
   formatHolders,
   formatMarketValue,
+  pitchBackUrl,
+  pitchQrUrl,
   pitchShareUrl,
   publicTokenTicker,
+  wantsPledgeFromSearch,
+  leadWithCozal,
 } from "@/lib/pitch-studio";
 import { parsePublicToken } from "@/lib/token-public";
 
@@ -26,6 +30,30 @@ describe("project page rules", () => {
     expect(pitchShareUrl("fus", { hostname: "rhozeland.lovable.app", origin: "https://rhozeland.lovable.app" })).toBe(
       "https://rhozeland.lovable.app/pitch/fus",
     );
+  });
+
+  it("turns the share QR into a scan-to-back link", () => {
+    expect(pitchBackUrl("cozal-live-run", { hostname: "rhozeland.app", origin: "https://rhozeland.app" })).toBe(
+      "https://rhozeland.app/pitch/cozal-live-run?back=1",
+    );
+    expect(pitchQrUrl("https://rhozeland.app/pitch/cozal-live-run")).toBe(
+      "https://rhozeland.app/pitch/cozal-live-run?back=1",
+    );
+    expect(wantsPledgeFromSearch(new URLSearchParams("back=1"))).toBe(true);
+    expect(wantsPledgeFromSearch(new URLSearchParams("pledge=1"))).toBe(true);
+    expect(wantsPledgeFromSearch(new URLSearchParams(""))).toBe(false);
+  });
+
+  it("puts Cozal Live Run first", () => {
+    expect(leadWithCozal([
+      { slug: "solstalgia-mall", title: "Solstalgia Mall" },
+      { slug: "cozal-live-run", title: "Cozal: Live Run" },
+      { slug: "fus-freestyles-season-2", title: "FUS Freestyles: Season 2" },
+    ]).map((pitch) => pitch.slug)).toEqual([
+      "cozal-live-run",
+      "solstalgia-mall",
+      "fus-freestyles-season-2",
+    ]);
   });
 
   it("opens Manage for owner, manager, editor, and the creator", () => {
@@ -55,6 +83,7 @@ describe("project page rules", () => {
 
   it("does not invent a market figure", () => {
     expect(formatMarketValue(null)).toBe("Not available");
+    expect(formatMarketValue(0)).toBe("Not available");
     expect(formatHolders(undefined)).toBe("Not available");
     expect(formatMarketValue(1397.4)).toBe("$1,397");
     expect(formatHolders(15)).toBe("15");

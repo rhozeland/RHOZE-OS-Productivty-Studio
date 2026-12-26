@@ -8,6 +8,9 @@
 
 export const ACCOUNT_TYPES = ["creator", "supporter", "brand", "investor"] as const;
 
+/** Account types a person can pick on a public profile. Investor stays stored. */
+export const PUBLIC_ACCOUNT_TYPES = ["creator", "supporter", "brand"] as const;
+
 export type AccountType = (typeof ACCOUNT_TYPES)[number];
 
 export type ProfileSectionId =

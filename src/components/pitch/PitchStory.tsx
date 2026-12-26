@@ -15,7 +15,6 @@ import { listMilestones, listPackages, listPitchMedia, listUpdates, loadPitchTru
 import { daysLeftLabel } from "@/lib/pitch-status";
 import { DEFAULT_RAISE, parseRaiseConfig, type RaiseConfig } from "@/lib/raise-config";
 import { supabase } from "@/integrations/supabase/client";
-import { InvestOffer } from "@/components/pitch/InvestOffer";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
 
 const MAIL = "collab@rhozeland.com";
@@ -38,7 +37,7 @@ export function PitchStory({
   const clips = sortedClips(media.data);
   const hero = pickHero(clips);
   const [open, setOpen] = useState<PitchMediaItem | null>(null);
-  const [give, setGive] = useState<"fan" | "brand" | "investor">("fan");
+  const [give, setGive] = useState<"fan" | "brand">("fan");
   const terms = config.data ?? DEFAULT_RAISE;
 
   return (
@@ -52,7 +51,7 @@ export function PitchStory({
       <StoryAsk pitch={pitch} funded={fundedOf(milestones.data)} />
       <StorySafety phases={milestones.data ?? []} notes={updates.data ?? []} />
       <StoryTeam cast={houseCast(pitch.id)} />
-      <StoryOffer give={give} setGive={setGive} pitch={pitch} kits={packages.data ?? []} track={proofTrack(trust.data)} terms={terms} />
+      <StoryOffer give={give} setGive={setGive} pitch={pitch} kits={packages.data ?? []} track={proofTrack(trust.data)} />
       <StoryTerms terms={terms} />
       <StoryLight item={open} onClose={() => setOpen(null)} />
     </article>
@@ -258,25 +257,24 @@ function StoryTeam({ cast }: { cast: { name: string; role: string; bio: string }
 }
 
 function StoryOffer({
-  give, setGive, pitch, kits, track, terms,
+  give, setGive, pitch, kits, track,
 }: {
-  give: "fan" | "brand" | "investor";
-  setGive: (value: "fan" | "brand" | "investor") => void;
+  give: "fan" | "brand";
+  setGive: (value: "fan" | "brand") => void;
   pitch: PitchRow;
   kits: SponsorPackage[];
   track: TrackWork[];
-  terms: RaiseConfig;
 }) {
   return (
     <Section kicker="What you get">
-      <div className="flex gap-2 rounded-full bg-[#F4F6F7] p-1">
-        {(["fan", "brand", "investor"] as const).map((key) => (
-          <button key={key} type="button" onClick={() => setGive(key)} className={`h-10 flex-1 rounded-full text-sm capitalize transition ${give === key ? "bg-[#231F20] text-white" : "text-[#231F20]/60"}`}>{key}</button>
+      {/* Two columns: fan rewards and brand packages. Investor offer stays off this panel. */}
+      <div className="grid grid-cols-2 gap-2 rounded-full bg-[#F4F6F7] p-1">
+        {(["fan", "brand"] as const).map((key) => (
+          <button key={key} type="button" onClick={() => setGive(key)} className={`h-10 rounded-full text-sm capitalize transition ${give === key ? "bg-[#231F20] text-white" : "text-[#231F20]/60"}`}>{key}</button>
         ))}
       </div>
       {give === "fan" && <FanGifts rewards={pitch.rewards} />}
       {give === "brand" && <BrandGifts pitch={pitch} kits={kits} track={track} />}
-      {give === "investor" && <InvestOffer pitch={pitch} track={track} terms={terms} />}
     </Section>
   );
 }

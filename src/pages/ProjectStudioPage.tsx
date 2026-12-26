@@ -23,6 +23,7 @@ import {
   canOpenStudio,
   formatHolders,
   formatMarketValue,
+  pitchQrUrl,
   pitchShareUrl,
   publicTokenTicker,
 } from "@/lib/pitch-studio";
@@ -210,8 +211,8 @@ const ProjectStudioPage = () => {
             </div>
           </div>
           <img
-            src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=12&data=${encodeURIComponent(shareUrl)}`}
-            alt="QR code for the pitch link"
+            src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=12&data=${encodeURIComponent(pitchQrUrl(shareUrl))}`}
+            alt="QR code to scan and back this pitch"
             className="h-36 w-36 rounded-2xl bg-white ring-1 ring-[#231F20]/10"
           />
         </div>

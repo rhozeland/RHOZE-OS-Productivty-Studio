@@ -22,7 +22,7 @@ describe("resolvePassTrack", () => {
     expect(resolvePassTrack({ user_type: "fan" })).toBe("supporter");
     expect(resolvePassTrack({ user_type: "creator" })).toBe("creator");
     expect(resolvePassTrack({ account_type: "brand", user_type: "fan" })).toBe("brand");
-    expect(resolvePassTrack({ primary_role: "investor" })).toBe("investor");
+    expect(resolvePassTrack({ primary_role: "investor" })).toBe("supporter");
     expect(resolvePassTrack({ user_type: "creator", primary_role: "investor" })).toBe("creator");
   });
 
@@ -30,6 +30,7 @@ describe("resolvePassTrack", () => {
     expect(parsePassTrack("brand")).toBe("brand");
     expect(parsePassTrack("fan")).toBe("supporter");
     expect(parsePassTrack("ADMIN")).toBeNull();
+    expect(parsePassTrack("investor")).toBeNull();
     expect(parsePassTrack(null)).toBeNull();
   });
 });

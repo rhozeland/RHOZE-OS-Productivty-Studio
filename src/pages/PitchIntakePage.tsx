@@ -24,7 +24,7 @@ import {
   takePitchPrefill,
   type PitchDraft,
 } from "@/lib/pitch-intake";
-import { publishPitch, replacePackages, savePitchDraft as saveServerDraft, setInvestorInterestFlag } from "@/lib/pitch-db";
+import { publishPitch, replacePackages, savePitchDraft as saveServerDraft } from "@/lib/pitch-db";
 
 const STEPS = ["The pitch", "What it is", "The goal", "What backers get", "Ways to be backed", "Files", "Review"] as const;
 
@@ -229,7 +229,6 @@ const PitchIntakePage = () => {
         }));
       // Tables may not be applied yet. The pitch still publishes.
       await replacePackages(id, packages).catch(() => undefined);
-      await setInvestorInterestFlag(id, draft.investorOpen).catch(() => undefined);
       toast.success("Pitch published");
       navigate(draft.tokenizeLater ? `/pitch/${id}/studio` : `/pitch/${id}`);
     } catch (err) {
@@ -410,7 +409,7 @@ function WaysStep({ draft, patch }: { draft: PitchDraft; patch: (next: Partial<P
   const addPackage = () => patch({ sponsorPackages: [...draft.sponsorPackages, { name: "", amountCad: "", deliverables: "" }] });
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted-foreground">Optional. Fans, brands, and investors can all be offered. Leave a list empty if you are not ready.</p>
+      <p className="text-sm text-muted-foreground">Optional. Fans and brands can both be offered. Leave a list empty if you are not ready.</p>
       <section className="space-y-2">
         <h2 className="text-sm font-medium">Fan rewards</h2>
         {draft.rewardTiers.map((tier, index) => (
@@ -457,10 +456,6 @@ function WaysStep({ draft, patch }: { draft: PitchDraft; patch: (next: Partial<P
         ))}
         <Button type="button" variant="outline" className="rounded-full" onClick={addPackage}>Add a package</Button>
       </section>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={draft.investorOpen} onChange={(event) => patch({ investorOpen: event.target.checked })} />
-        Open investor interest
-      </label>
     </div>
   );
 }

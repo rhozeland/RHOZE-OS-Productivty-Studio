@@ -101,7 +101,7 @@ const InvestorSignalStrip = ({ creatorId, memberSince, isOwnProfile }: Props) =>
         <div className="flex-1 min-w-0">
           <p className={cn("text-[11px] font-semibold leading-none", tier.text)}>
             <span className="font-display">{tier.label}</span>
-            <span className="text-muted-foreground font-normal ml-1.5">· Investor signal</span>
+            <span className="text-muted-foreground font-normal ml-1.5">· Creator signal</span>
           </p>
           <div className="mt-1.5 h-1 rounded-full bg-muted/50 overflow-hidden">
             <div className={cn("h-full transition-all", tier.bar)} style={{ width: `${score}%` }} />
