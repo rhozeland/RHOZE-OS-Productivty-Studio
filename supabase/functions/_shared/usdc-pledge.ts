@@ -104,3 +104,66 @@ export function passMemo(input: { pitchId: string; pledgeId: string; amountCad: 
     `ts:${Math.floor(Date.now() / 1000)}`,
   ].join("|");
 }
+
+/** Unique memo that binds one USDC transfer to one pledge id. */
+export function usdcPledgeMemo(pledgeId: string): string {
+  return `rhoze:usdc-pledge|${pledgeId}`;
+}
+
+/** True when the confirmed transaction carries this pledge's memo. */
+export function memoBindsPledge(memos: string[], pledgeId: string): boolean {
+  const expected = usdcPledgeMemo(pledgeId);
+  return memos.some((memo) => memo.trim() === expected);
+}
+
+/** Cluster string Phase 2 writes on the pledge row. */
+export function clusterForNetwork(network: UsdcNetwork): "devnet" | "mainnet-beta" {
+  return network === "mainnet" ? "mainnet-beta" : "devnet";
+}
+
+/** True when a stored cluster belongs to the live USDC network. Null is a Square row. */
+export function clusterMatchesNetwork(cluster: string | null | undefined, network: UsdcNetwork): boolean {
+  if (!cluster) return true;
+  if (network === "mainnet") return cluster === "mainnet" || cluster === "mainnet-beta";
+  return cluster === "devnet";
+}
+
+/** True when the browser and the edge function named the same cluster. */
+export function claimedNetworkMatches(claimed: string | null | undefined, network: UsdcNetwork): boolean {
+  const raw = (claimed ?? "").trim().toLowerCase();
+  if (raw !== "devnet" && raw !== "mainnet" && raw !== "mainnet-beta") return false;
+  return usdcNetworkFromEnv(raw) === network;
+}
+
+type ParsedMemoIx = {
+  program?: string;
+  programId?: string;
+  parsed?: unknown;
+};
+
+/** Pull memo strings out of a parsed Solana transaction. */
+export function memoTextsFromParsed(instructions: ParsedMemoIx[] | undefined): string[] {
+  const memos: string[] = [];
+  for (const ix of instructions ?? []) {
+    if (ix.program !== "spl-memo") continue;
+    if (typeof ix.parsed === "string" && ix.parsed.trim()) memos.push(ix.parsed.trim());
+  }
+  return memos;
+}
+
+/** Wallet whose USDC balance dropped in this transfer. */
+export function usdcSenderFromBalances(
+  meta: { preTokenBalances?: TokenBalance[]; postTokenBalances?: TokenBalance[] } | null | undefined,
+  treasury: string,
+  mint: string,
+): string | null {
+  const owners = new Set<string>();
+  for (const row of [...(meta?.preTokenBalances ?? []), ...(meta?.postTokenBalances ?? [])]) {
+    if (row.mint === mint && row.owner && row.owner !== treasury) owners.add(row.owner);
+  }
+  for (const owner of owners) {
+    const sent = sumOwnerMint(meta?.preTokenBalances, owner, mint) - sumOwnerMint(meta?.postTokenBalances, owner, mint);
+    if (sent > 0) return owner;
+  }
+  return null;
+}

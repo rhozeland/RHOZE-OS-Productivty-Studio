@@ -52,6 +52,7 @@ After a fan pays, Square sends them back to `/pitch/<slug>?pledged=1`. The page 
 Square stays the card path. Fans can also pay USDC from the same Back sheet.
 
 1. Run `docs/apply_phase2_backer_pass.sql` once.
-2. Deploy `usdc-pledge-start`, `verify-backer-settlement`, `holder-gate`, and `square-webhook`.
-3. Set production Vite env: `VITE_SOLANA_ENV=mainnet-beta` and a mainnet `VITE_SOLANA_RPC_URL`.
-4. Set Edge secrets: `SOLANA_ENV=mainnet`, `SOLANA_RPC_URL`, `BACKER_USDC_TREASURY` (or `SOLANA_TREASURY_WALLET`), and `BACKER_PASS_SIGNER_SECRET` for the memo receipt. If the signer secret is missing, the pass row still issues and Backstage still unlocks.
+2. Run `docs/apply_mainnet_payment_security.sql` once. It allows mainnet cluster strings, binds each USDC signature to one pledge, and stops browsers from writing settlement columns.
+3. Deploy `usdc-pledge-start`, `verify-backer-settlement`, `holder-gate`, and `square-webhook`.
+4. Set production Vite env: `VITE_SOLANA_ENV=mainnet-beta` and a mainnet `VITE_SOLANA_RPC_URL`.
+5. Set Edge secrets: `SOLANA_ENV=mainnet`, `SOLANA_RPC_URL`, `BACKER_USDC_TREASURY` (or `SOLANA_TREASURY_WALLET`), and `BACKER_PASS_SIGNER_SECRET` for the memo receipt. If the signer secret is missing, the pass row still issues and Backstage still unlocks.

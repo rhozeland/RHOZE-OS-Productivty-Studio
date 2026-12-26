@@ -56,12 +56,13 @@ Deno.serve(async (req) => {
     const backingId = String(body.backing_id ?? "");
     const pledgeId = String(body.pledge_id ?? "");
     const signature = String(body.signature ?? "").trim();
+    const claimedNetwork = String(body.network ?? body.cluster ?? "");
     if (!SIGNATURE_RE.test(signature)) {
       return jsonResponse({ error: "signature is not a Solana transaction signature" }, 400);
     }
     // USDC pitch pledges settle here. The DevNet SOL backing path below stays unchanged.
     if (UUID_RE.test(pledgeId)) {
-      return await settleUsdcPledge(auth.userId, pledgeId, signature);
+      return await settleUsdcPledge(auth.userId, pledgeId, signature, claimedNetwork);
     }
     if (!UUID_RE.test(backingId)) {
       return jsonResponse({ error: "backing_id is required" }, 400);

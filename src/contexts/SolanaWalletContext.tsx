@@ -1,8 +1,11 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type FC, type ReactNode } from "react";
 import {
   ConnectionProvider,
   WalletProvider,
 } from "@solana/wallet-adapter-react";
+
+// Wallet-adapter's provider type collides with the React 18 JSX checker.
+const SolanaConnectionProvider = ConnectionProvider as FC<{ endpoint: string; children: ReactNode }>;
 import { WalletModalProvider } from "@solana/wallet-adapter-react-ui";
 import { PhantomWalletAdapter } from "@solana/wallet-adapter-phantom";
 import { SolflareWalletAdapter } from "@solana/wallet-adapter-solflare";
@@ -22,10 +25,10 @@ export const SolanaWalletProvider = ({ children }: { children: ReactNode }) => {
   );
 
   return (
-    <ConnectionProvider endpoint={endpoint}>
+    <SolanaConnectionProvider endpoint={endpoint}>
       <WalletProvider wallets={wallets} autoConnect>
         <WalletModalProvider>{children}</WalletModalProvider>
       </WalletProvider>
-    </ConnectionProvider>
+    </SolanaConnectionProvider>
   );
 };

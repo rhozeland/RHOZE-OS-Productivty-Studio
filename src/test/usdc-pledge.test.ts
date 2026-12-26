@@ -6,10 +6,17 @@ import {
   usdcMintFor,
   usdcNetworkFromEnv,
   usdcPaymentWithinQuote,
+  usdcPledgeMemo,
   usdcReceivedByTreasury,
+  usdcSenderFromBalances,
+  claimedNetworkMatches,
+  clusterMatchesNetwork,
+  memoBindsPledge,
+  memoTextsFromParsed,
   MAINNET_USDC_MINT,
   DEVNET_USDC_MINT,
 } from "../../supabase/functions/_shared/usdc-pledge";
+import { passBelongsToUser, verifiedWallet } from "../../supabase/functions/_shared/holder-gate-access";
 import { signatureToBase58 } from "@/lib/usdc-pledge";
 
 describe("USDC pledge math", () => {
@@ -49,9 +56,54 @@ describe("USDC pledge math", () => {
     expect(passMemo({
       pitchId: "33333333-3333-4333-8333-333333333333",
       pledgeId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
-      backerId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
       amountCad: 25,
     })).toContain("rhoze:backer-pass");
     expect(signatureToBase58(new Uint8Array([1, 2, 3])).length).toBeGreaterThan(0);
+  });
+
+  it("binds a USDC transfer memo to one pledge and rejects a reused signature memo", () => {
+    const pledgeId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const memo = usdcPledgeMemo(pledgeId);
+    expect(memoBindsPledge([memo], pledgeId)).toBe(true);
+    expect(memoBindsPledge([memo], "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")).toBe(false);
+    expect(memoTextsFromParsed([{ program: "spl-memo", parsed: memo }])).toEqual([memo]);
+  });
+
+  it("requires the browser, pledge, and server to name the same cluster", () => {
+    expect(claimedNetworkMatches("mainnet-beta", "mainnet")).toBe(true);
+    expect(claimedNetworkMatches("devnet", "mainnet")).toBe(false);
+    expect(claimedNetworkMatches("", "devnet")).toBe(false);
+    expect(claimedNetworkMatches("foo", "devnet")).toBe(false);
+    expect(clusterMatchesNetwork("mainnet-beta", "mainnet")).toBe(true);
+    expect(clusterMatchesNetwork("devnet", "mainnet")).toBe(false);
+  });
+
+  it("reads the wallet that sent the USDC", () => {
+    const mint = MAINNET_USDC_MINT;
+    const treasury = "Treasury111111111111111111111111111111111";
+    const sender = "Sender1111111111111111111111111111111111";
+    expect(usdcSenderFromBalances({
+      preTokenBalances: [
+        { mint, owner: sender, uiTokenAmount: { amount: "80000" } },
+        { mint, owner: treasury, uiTokenAmount: { amount: "1000" } },
+      ],
+      postTokenBalances: [
+        { mint, owner: sender, uiTokenAmount: { amount: "30000" } },
+        { mint, owner: treasury, uiTokenAmount: { amount: "51000" } },
+      ],
+    }, treasury, mint)).toBe(sender);
+  });
+});
+
+describe("Backstage holder access", () => {
+  it("unlocks a pass only for the signed-in owner", () => {
+    const pass = { id: "p1", backer_id: "user-a", network: "mainnet", on_chain_mint: null };
+    expect(passBelongsToUser(pass, "user-a")).toBe(true);
+    expect(passBelongsToUser(pass, "user-b")).toBe(false);
+  });
+
+  it("uses a coin wallet only after that wallet is verified and locked", () => {
+    expect(verifiedWallet({ wallet_address: "Wallet111", wallet_locked: true })).toBe("Wallet111");
+    expect(verifiedWallet({ wallet_address: "Wallet111", wallet_locked: false })).toBeNull();
   });
 });
