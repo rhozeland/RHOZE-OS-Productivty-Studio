@@ -1307,8 +1307,19 @@
 [data-liquid-glass="on"][data-liquid-tone="glass"]:not(:disabled):not([aria-disabled="true"]):not([data-liquid-keep="native"]):not([class*="text-white"]):not([class*="text-black"]):not([class*="text-primary"]):not([class*="text-foreground"]):not([class*="text-background"]):not([class*="text-muted"]):not([class*="text-destructive"]):not([class*="text-[#"]):not([class*="text-red"]):not([class*="text-emerald"]):not([class*="text-green"]):not([class*="text-blue"]):not([class*="text-orange"]):not([class*="text-pink"]):not([class*="text-yellow"]):not([class*="text-slate"]):not([class*="text-neutral"]):not([class*="text-zinc"]):not([class*="text-stone"]):not([class*="text-gray"]):not([class*="text-current"]):not([class*="text-inherit"]):not([class*="text-secondary"]) {
   color: #231f20;
 }
-.rhoze-liquid-ink:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not([data-liquid-keep="native"]):not([class*="text-white"]):not([class*="text-black"]):not([class*="text-primary"]):not([class*="text-foreground"]):not([class*="text-background"]):not([class*="text-muted"]):not([class*="text-destructive"]):not([class*="text-[#"]):not([class*="text-current"]):not([class*="text-inherit"]),
-[data-liquid-glass="on"][data-liquid-tone="ink"]:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not([data-liquid-keep="native"]):not([class*="text-white"]):not([class*="text-black"]):not([class*="text-primary"]):not([class*="text-foreground"]):not([class*="text-background"]):not([class*="text-muted"]):not([class*="text-destructive"]):not([class*="text-[#"]):not([class*="text-current"]):not([class*="text-inherit"]) {
+.rhoze-liquid-ink:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not([data-liquid-keep="native"]):not([class*="text-white"]):not([class*="text-black"]):not([class*="text-primary"]):not([class*="text-foreground"]):not([class*="text-muted"]):not([class*="text-destructive"]):not([class*="text-[#"]):not([class*="text-current"]):not([class*="text-inherit"]),
+[data-liquid-glass="on"][data-liquid-tone="ink"]:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not([data-liquid-keep="native"]):not([class*="text-white"]):not([class*="text-black"]):not([class*="text-primary"]):not([class*="text-foreground"]):not([class*="text-muted"]):not([class*="text-destructive"]):not([class*="text-[#"]):not([class*="text-current"]):not([class*="text-inherit"]) {
+  color: #fff;
+}
+/* --background is a translucent glass fill. Dark buttons that use text-background
+   were painting their labels at 42% white and looking disabled. */
+:is(a, button, [role="button"]).bg-foreground.text-background,
+:is(a, button, [role="button"]).bg-primary.text-background,
+:is(a, button, [role="button"]).bg-black.text-background,
+:is(a, button, [role="button"])[data-liquid-tone="ink"].text-background {
+  color: #fff;
+}
+:is(a, button, [role="button"]):hover.hover\:bg-foreground.hover\:text-background {
   color: #fff;
 }
 .collab-pill:not([aria-pressed="true"]) {
