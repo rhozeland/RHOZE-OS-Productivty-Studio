@@ -1,6 +1,7 @@
 
 
 - The global `Buffer` in `src/main.tsx` comes from `safe-buffer`, never a direct `"buffer"` import: the preview dev server treats `buffer*` specifiers in app code as an empty Node built-in, which breaks the Solana libraries at startup.
+- The site ground is the moving brand-colour blobs in `.rhoze-living-wash`, kept light and defined enough to read as separate shapes rather than a flat wash.
 - Typography and colour come only from the tokens in `src/index.css` (`--font-sans`, `--brand-*`, `--canvas-*`, `--glass`); `tailwind.config.ts` maps every font family to the one sans and every weight above medium to 500, so brand rules hold even where old classes remain.
 - Full-bleed cards with white text over art use `src/components/CoverCard.tsx` (stable per-id fallback gradient, scrim, spring motion): one implementation keeps contrast and motion consistent across Pitch Room, Backer and SmartBoards. Project cards sink under the pointer through `src/components/SinkTilt.tsx`, so the hovered point goes back instead of rising.
 - Browsing routes carry no auth guard; a write action calls `useAuthGate().requireAuth("Sign in to …")`, which opens the inline dialog and returns the visitor to the same URL after sign-in.

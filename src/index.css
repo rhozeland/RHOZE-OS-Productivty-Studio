@@ -1359,45 +1359,45 @@ body::before {
   transform: translate3d(0, 0, 0);
 }
 .rhoze-living-blob {
-  width: 62vmax;
-  height: 62vmax;
-  border-radius: 999px;
-  filter: blur(52px);
-  opacity: 0.42;
+  width: 58vmax;
+  height: 58vmax;
+  border-radius: 46% 54% 52% 48%;
+  filter: blur(28px);
+  opacity: 0.72;
 }
 .rhoze-living-ice {
-  left: -16%;
-  top: -22%;
-  background: radial-gradient(circle, hsl(var(--brand-sky) / .55) 0%, hsl(var(--brand-sky) / .18) 46%, transparent 72%);
+  left: -14%;
+  top: -18%;
+  background: radial-gradient(circle, hsl(var(--brand-sky) / .78) 0%, hsl(var(--brand-sky) / .34) 42%, transparent 68%);
   animation: rhoze-drift-ice 42s ease-in-out infinite;
 }
 .rhoze-living-blush {
-  right: -18%;
-  top: -12%;
-  background: radial-gradient(circle, hsl(var(--brand-pink) / .4) 0%, hsl(var(--brand-pink) / .12) 48%, transparent 72%);
+  right: -16%;
+  top: -10%;
+  background: radial-gradient(circle, hsl(var(--brand-pink) / .62) 0%, hsl(var(--brand-pink) / .26) 44%, transparent 68%);
   animation: rhoze-drift-blush 48s ease-in-out infinite;
 }
 .rhoze-living-mint {
-  right: -10%;
-  bottom: -24%;
-  background: radial-gradient(circle, hsl(var(--brand-mint) / .45) 0%, hsl(var(--brand-mint) / .14) 50%, transparent 74%);
+  right: -8%;
+  bottom: -20%;
+  background: radial-gradient(circle, hsl(var(--brand-mint) / .66) 0%, hsl(var(--brand-mint) / .28) 46%, transparent 70%);
   animation: rhoze-drift-mint 54s ease-in-out infinite;
 }
 .rhoze-living-pearl {
-  left: -12%;
-  bottom: -20%;
-  background: radial-gradient(circle, hsl(var(--brand-yellow) / .24) 0%, hsl(var(--brand-orange) / .12) 42%, transparent 70%);
+  left: -10%;
+  bottom: -16%;
+  background: radial-gradient(circle, hsl(var(--brand-yellow) / .42) 0%, hsl(var(--brand-orange) / .22) 40%, transparent 66%);
   animation: rhoze-drift-pearl 60s ease-in-out infinite;
 }
 .rhoze-living-mesh {
-  inset: -22%;
-  opacity: 0.35;
-  filter: blur(10px);
+  inset: -18%;
+  opacity: 0.55;
+  filter: blur(6px);
   background:
-    radial-gradient(36% 42% at 18% 24%, hsl(var(--brand-sky) / .3), transparent 70%),
-    radial-gradient(32% 36% at 82% 16%, hsl(var(--brand-pink) / .22), transparent 68%),
-    radial-gradient(30% 34% at 76% 78%, hsl(var(--brand-mint) / .24), transparent 70%),
-    radial-gradient(28% 32% at 20% 82%, hsl(var(--brand-orange) / .12), transparent 70%);
+    radial-gradient(28% 32% at 18% 24%, hsl(var(--brand-sky) / .42), transparent 64%),
+    radial-gradient(26% 30% at 82% 16%, hsl(var(--brand-pink) / .34), transparent 62%),
+    radial-gradient(24% 28% at 76% 78%, hsl(var(--brand-mint) / .36), transparent 64%),
+    radial-gradient(22% 26% at 20% 82%, hsl(var(--brand-orange) / .22), transparent 60%);
   animation: rhoze-drift-mesh 52s ease-in-out infinite;
 }
 @keyframes rhoze-drift-ice {
