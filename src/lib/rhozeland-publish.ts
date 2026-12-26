@@ -42,24 +42,35 @@ function deadlineOf(snapshot: RhozelandSnapshot) {
   return next.toISOString().slice(0, 10);
 }
 
-export function draftFromSnapshot(snapshot: RhozelandSnapshot): PitchWrite {
-  const cover = snapshot.project?.cover_url && /^https:\/\//i.test(snapshot.project.cover_url) ? snapshot.project.cover_url : null;
+function httpsCover(url: string | null | undefined) {
+  return url && /^https:\/\//i.test(url) ? url : null;
+}
+
+function goalOf(snapshot: RhozelandSnapshot) {
   const goal = Number(snapshot.pitch?.goal_cad);
+  return Number.isFinite(goal) && goal > 0 ? goal : 1;
+}
+
+function milestonesOf(snapshot: RhozelandSnapshot): PitchWrite["milestones"] {
+  return (snapshot.roadmap || []).map((row) => ({
+    phase: "Production",
+    title: String(row.title || "Milestone").slice(0, 120),
+    targetDate: String(row.due_on || "").slice(0, 10),
+    amountCad: "",
+    percent: "",
+  }));
+}
+
+export function draftFromSnapshot(snapshot: RhozelandSnapshot): PitchWrite {
   return {
     title: String(snapshot.project?.title || "Untitled project").slice(0, 120),
     summary: String(snapshot.project?.summary || snapshot.pitch?.backers_get || "").slice(0, 4000),
-    cover,
-    goalCad: Number.isFinite(goal) && goal > 0 ? goal : 1,
+    cover: httpsCover(snapshot.project?.cover_url),
+    goalCad: goalOf(snapshot),
     deadline: deadlineOf(snapshot),
     rewards: [],
     tokenizeInterest: false,
-    milestones: (snapshot.roadmap || []).map((row) => ({
-      phase: "Production",
-      title: String(row.title || "Milestone").slice(0, 120),
-      targetDate: String(row.due_on || "").slice(0, 10),
-      amountCad: "",
-      percent: "",
-    })),
+    milestones: milestonesOf(snapshot),
   };
 }
 
@@ -72,6 +83,24 @@ export async function exportHandoff(token: string): Promise<RhozelandSnapshot> {
     throw new Error("This handoff expired. Open the project again from rhozeland.com.");
   }
   return body.snapshot as RhozelandSnapshot;
+}
+
+export async function prepareHandoff(token: string) {
+  if (!token) return readStashedSnapshot();
+  const snapshot = await exportHandoff(token);
+  stashSnapshot(snapshot);
+  history.replaceState(null, "", "/handoff");
+  return snapshot;
+}
+
+export async function finishHandoff(token: string, email: string | null | undefined, userId: string) {
+  const snapshot = await prepareHandoff(token);
+  if (!snapshot) throw new Error("Open this project from rhozeland.com so your account can come with it.");
+  if (!sameAccount(snapshot, email)) {
+    const expected = snapshot.account?.email || "the same email";
+    throw new Error(`Sign in to RhozeOS with ${expected} to publish this project on your account.`);
+  }
+  return openPublishDraft(userId, snapshot);
 }
 
 export async function openPublishDraft(userId: string, snapshot: RhozelandSnapshot) {

@@ -42,7 +42,7 @@ const PitchCardPage = () => {
   const handoffDraft = readRhozelandHandoff(search);
 
   const recordQuery = useQuery({
-    queryKey: ["pitch-record", projectId, user?.id],
+    queryKey: ["pitch-record", projectId],
     // A Square return uses the slug, so this is not limited to a project id.
     enabled: !!projectId,
     queryFn: async () => getPitch(projectId as string),

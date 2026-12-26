@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { exportHandoff, openPublishDraft, readStashedSnapshot, sameAccount, stashSnapshot } from "@/lib/rhozeland-publish";
+import { finishHandoff, prepareHandoff } from "@/lib/rhozeland-publish";
 
 export default function HandoffPage() {
   const { user, loading } = useAuth();
@@ -16,30 +16,20 @@ export default function HandoffPage() {
   useEffect(() => {
     if (loading) return;
     let live = true;
-    (async () => {
-      try {
-        const token = params.get("token") || "";
-        let snapshot = readStashedSnapshot();
-        if (token) {
-          snapshot = await exportHandoff(token);
-          stashSnapshot(snapshot);
-          history.replaceState(null, "", "/handoff");
-        }
-        if (!snapshot) throw new Error("Open this project from rhozeland.com so your account can come with it.");
-        if (!user) {
-          navigate(`/auth?redirect=${encodeURIComponent("/handoff")}`, { replace: true });
-          return;
-        }
-        if (!sameAccount(snapshot, user.email)) {
-          const email = snapshot.account?.email || "the same email";
-          throw new Error(`Sign in to RhozeOS with ${email} to publish this project on your account.`);
-        }
-        const id = await openPublishDraft(user.id, snapshot);
-        if (live) navigate(`/pitch/${id}?publish=1`, { replace: true });
-      } catch (err) {
-        if (live) setError(err instanceof Error ? err.message : "The handoff did not finish.");
-      }
-    })();
+    const token = params.get("token") || "";
+    if (!user) {
+      prepareHandoff(token)
+        .then((snapshot) => {
+          if (!live) return;
+          if (!snapshot) setError("Open this project from rhozeland.com so your account can come with it.");
+          else navigate(`/auth?redirect=${encodeURIComponent("/handoff")}`, { replace: true });
+        })
+        .catch((err: unknown) => { if (live) setError(err instanceof Error ? err.message : "The handoff did not finish."); });
+      return () => { live = false; };
+    }
+    finishHandoff(token, user.email, user.id)
+      .then((id) => { if (live) navigate(`/pitch/${id}?publish=1`, { replace: true }); })
+      .catch((err: unknown) => { if (live) setError(err instanceof Error ? err.message : "The handoff did not finish."); });
     return () => { live = false; };
   }, [loading, user, params, navigate]);
 
