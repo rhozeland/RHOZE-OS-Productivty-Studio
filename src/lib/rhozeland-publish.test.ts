@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { draftFromSnapshot, sameAccount } from "./rhozeland-publish";
+import { draftFromSnapshot } from "./rhozeland-draft";
+import { sameAccount } from "./rhozeland-snapshot";
 
 describe("rhozeland publish handoff", () => {
   it("keeps the project on the same verified email", () => {

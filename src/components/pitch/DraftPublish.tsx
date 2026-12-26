@@ -1,6 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { User } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
-import { publishPitch } from "@/lib/pitch-db";
+import PitchRecordView from "@/components/pitch/PitchRecordView";
+import { publishPitch, type PitchRow } from "@/lib/pitch-db";
 
 export function DraftPublish({ pitchId }: { pitchId: string }) {
   const queryClient = useQueryClient();
@@ -17,5 +19,30 @@ export function DraftPublish({ pitchId }: { pitchId: string }) {
       </Button>
       {publish.isError && <p className="mt-2 text-sm" role="alert">The pitch did not publish. Try again.</p>}
     </div>
+  );
+}
+
+function ownsDraft(pitch: PitchRow, viewer: User | null) {
+  if (!viewer) return false;
+  if (pitch.status !== "draft") return false;
+  return viewer.id === pitch.creator_id;
+}
+
+export function OwnedPitchRecord({
+  pitch,
+  raised,
+  openPledge,
+  viewer,
+}: {
+  pitch: PitchRow;
+  raised: number;
+  openPledge: boolean;
+  viewer: User | null;
+}) {
+  return (
+    <>
+      {ownsDraft(pitch, viewer) ? <DraftPublish pitchId={pitch.id} /> : null}
+      <PitchRecordView pitch={pitch} raised={raised} openPledge={openPledge} />
+    </>
   );
 }

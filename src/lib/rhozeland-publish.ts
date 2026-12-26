@@ -2,88 +2,41 @@
  * Turns a rhozeland.com handoff snapshot into a RhozeOS draft the same person can publish.
  * The snapshot is trusted only after handoff-export accepts the one-time token.
  */
-import { getPitch, savePitchDraft, type PitchWrite } from "@/lib/pitch-db";
+import { getPitch, savePitchDraft } from "@/lib/pitch-db";
+import { draftFromSnapshot } from "@/lib/rhozeland-draft";
+import {
+  readStashedSnapshot,
+  sameAccount,
+  stashSnapshot,
+  type RhozelandSnapshot,
+} from "@/lib/rhozeland-snapshot";
 
 export const RHOZELAND_EXPORT = "https://hdlpvcsxyxirywjkhsui.supabase.co/functions/v1/handoff-export";
-const STASH = "rhozeos-handoff-snapshot";
 
-export type RhozelandSnapshot = {
-  source_ref?: string;
-  project?: { title?: string; summary?: string; creator_name?: string; cover_url?: string | null };
-  pitch?: { goal_cad?: number | null; deadline_at?: string | null; backers_get?: string };
-  roadmap?: { title?: string; deliverable?: string; due_on?: string | null }[];
-  account?: { email?: string; user_id?: string; name?: string };
-};
-
-export function stashSnapshot(snapshot: RhozelandSnapshot) {
-  sessionStorage.setItem(STASH, JSON.stringify(snapshot));
-}
-
-export function readStashedSnapshot(): RhozelandSnapshot | null {
-  try {
-    const raw = sessionStorage.getItem(STASH);
-    return raw ? JSON.parse(raw) as RhozelandSnapshot : null;
-  } catch {
-    return null;
-  }
-}
-
-export function sameAccount(snapshot: RhozelandSnapshot, email: string | null | undefined) {
-  const expected = String(snapshot.account?.email || "").trim().toLowerCase();
-  const actual = String(email || "").trim().toLowerCase();
-  return !!expected && expected === actual;
-}
-
-function deadlineOf(snapshot: RhozelandSnapshot) {
-  const raw = String(snapshot.pitch?.deadline_at || "").slice(0, 10);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
-  const next = new Date();
-  next.setDate(next.getDate() + 90);
-  return next.toISOString().slice(0, 10);
-}
-
-function httpsCover(url: string | null | undefined) {
-  return url && /^https:\/\//i.test(url) ? url : null;
-}
-
-function goalOf(snapshot: RhozelandSnapshot) {
-  const goal = Number(snapshot.pitch?.goal_cad);
-  return Number.isFinite(goal) && goal > 0 ? goal : 1;
-}
-
-function milestonesOf(snapshot: RhozelandSnapshot): PitchWrite["milestones"] {
-  return (snapshot.roadmap || []).map((row) => ({
-    phase: "Production",
-    title: String(row.title || "Milestone").slice(0, 120),
-    targetDate: String(row.due_on || "").slice(0, 10),
-    amountCad: "",
-    percent: "",
-  }));
-}
-
-export function draftFromSnapshot(snapshot: RhozelandSnapshot): PitchWrite {
-  return {
-    title: String(snapshot.project?.title || "Untitled project").slice(0, 120),
-    summary: String(snapshot.project?.summary || snapshot.pitch?.backers_get || "").slice(0, 4000),
-    cover: httpsCover(snapshot.project?.cover_url),
-    goalCad: goalOf(snapshot),
-    deadline: deadlineOf(snapshot),
-    rewards: [],
-    tokenizeInterest: false,
-    milestones: milestonesOf(snapshot),
-  };
-}
+export type { RhozelandSnapshot };
+export { draftFromSnapshot, sameAccount };
 
 function exportMessage(code: string) {
   if (code === "token_reused") return "This handoff was already opened. Start again from rhozeland.com.";
   return "This handoff expired. Open the project again from rhozeland.com.";
 }
 
+async function readExport(res: Response) {
+  try {
+    return await res.json();
+  } catch {
+    return {};
+  }
+}
+
+function snapshotFromBody(ok: boolean, body: { snapshot?: RhozelandSnapshot; error?: string }) {
+  if (ok && body.snapshot) return body.snapshot;
+  throw new Error(exportMessage(String(body.error ? body.error : "")));
+}
+
 export async function exportHandoff(token: string): Promise<RhozelandSnapshot> {
   const res = await fetch(`${RHOZELAND_EXPORT}?token=${encodeURIComponent(token)}`);
-  const body = await res.json().catch(() => ({}));
-  if (res.ok && body?.snapshot) return body.snapshot as RhozelandSnapshot;
-  throw new Error(exportMessage(String(body?.error || "")));
+  return snapshotFromBody(res.ok, await readExport(res));
 }
 
 export async function prepareHandoff(token: string) {
@@ -94,25 +47,48 @@ export async function prepareHandoff(token: string) {
   return snapshot;
 }
 
+function requireSnapshot(snapshot: RhozelandSnapshot | null) {
+  if (snapshot) return snapshot;
+  throw new Error("Open this project from rhozeland.com so your account can come with it.");
+}
+
+function requireSameAccount(snapshot: RhozelandSnapshot, email: string | null | undefined) {
+  if (sameAccount(snapshot, email)) return;
+  const account = snapshot.account;
+  const expected = account && account.email ? account.email : "the same email";
+  throw new Error(`Sign in to RhozeOS with ${expected} to publish this project on your account.`);
+}
+
 export async function finishHandoff(token: string, email: string | null | undefined, userId: string) {
-  const snapshot = await prepareHandoff(token);
-  if (!snapshot) throw new Error("Open this project from rhozeland.com so your account can come with it.");
-  if (!sameAccount(snapshot, email)) {
-    const expected = snapshot.account?.email || "the same email";
-    throw new Error(`Sign in to RhozeOS with ${expected} to publish this project on your account.`);
-  }
+  const snapshot = requireSnapshot(await prepareHandoff(token));
+  requireSameAccount(snapshot, email);
   return openPublishDraft(userId, snapshot);
 }
 
-export async function openPublishDraft(userId: string, snapshot: RhozelandSnapshot) {
-  const releaseId = String(snapshot.source_ref || "");
-  const key = releaseId ? `rhozeos-handoff:${releaseId}` : "";
-  const saved = key ? localStorage.getItem(key) : null;
-  if (saved) {
-    const existing = await getPitch(saved);
-    if (existing && existing.creator_id === userId) return existing.id;
-  }
-  const id = await savePitchDraft(userId, draftFromSnapshot(snapshot));
+function draftKey(snapshot: RhozelandSnapshot) {
+  if (!snapshot.source_ref) return "";
+  return `rhozeos-handoff:${snapshot.source_ref}`;
+}
+
+async function existingDraft(userId: string, key: string) {
+  if (!key) return null;
+  const saved = localStorage.getItem(key);
+  if (!saved) return null;
+  const existing = await getPitch(saved);
+  if (!existing) return null;
+  if (existing.creator_id !== userId) return null;
+  return existing.id;
+}
+
+function rememberDraft(key: string, id: string) {
   if (key) localStorage.setItem(key, id);
+}
+
+export async function openPublishDraft(userId: string, snapshot: RhozelandSnapshot) {
+  const key = draftKey(snapshot);
+  const saved = await existingDraft(userId, key);
+  if (saved) return saved;
+  const id = await savePitchDraft(userId, draftFromSnapshot(snapshot));
+  rememberDraft(key, id);
   return id;
 }

@@ -20,8 +20,7 @@ import { readPitchOffer, shownRaised } from "@/lib/pitch-intake";
 import { loadRaisedByProject } from "@/lib/pitch-pledges";
 import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
-import PitchRecordView from "@/components/pitch/PitchRecordView";
-import { DraftPublish } from "@/components/pitch/DraftPublish";
+import { OwnedPitchRecord } from "@/components/pitch/DraftPublish";
 import { getPitch, listProgress } from "@/lib/pitch-db";
 
 /** Server Incognito and any INDO ticker stay off the card. */
@@ -130,16 +129,13 @@ const PitchCardPage = () => {
     return <BackerShell><PitchSkeleton /></BackerShell>;
   }
   if (recordQuery.data) {
-    const draft = recordQuery.data.status === "draft" && user?.id === recordQuery.data.creator_id;
     return (
-      <>
-        {draft && <DraftPublish pitchId={recordQuery.data.id} />}
-        <PitchRecordView
-          pitch={recordQuery.data}
-          raised={recordRaised.data ?? 0}
-          openPledge={search.get("pledge") === "1"}
-        />
-      </>
+      <OwnedPitchRecord
+        pitch={recordQuery.data}
+        raised={recordRaised.data ?? 0}
+        openPledge={search.get("pledge") === "1"}
+        viewer={user}
+      />
     );
   }
 
