@@ -6,16 +6,18 @@ import {
   usdcMintFor,
   usdcNetworkFromEnv,
   usdcPaymentWithinQuote,
-  usdcPledgeMemo,
   usdcReceivedByTreasury,
+  MAINNET_USDC_MINT,
+  DEVNET_USDC_MINT,
+} from "../../supabase/functions/_shared/usdc-pledge";
+import {
+  usdcPledgeMemo,
   usdcSenderFromBalances,
   claimedNetworkMatches,
   clusterMatchesNetwork,
   memoBindsPledge,
   memoTextsFromParsed,
-  MAINNET_USDC_MINT,
-  DEVNET_USDC_MINT,
-} from "../../supabase/functions/_shared/usdc-pledge";
+} from "../../supabase/functions/_shared/usdc-pledge-bind";
 import { passBelongsToUser, verifiedWallet } from "../../supabase/functions/_shared/holder-gate-access";
 import { signatureToBase58 } from "@/lib/usdc-pledge";
 
@@ -63,9 +65,9 @@ describe("USDC pledge math", () => {
 
   it("binds a USDC transfer memo to one pledge and rejects a reused signature memo", () => {
     const pledgeId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-    const memo = usdcPledgeMemo(pledgeId);
-    expect(memoBindsPledge([memo], pledgeId)).toBe(true);
-    expect(memoBindsPledge([memo], "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb")).toBe(false);
+    const memo = usdcPledgeMemo({ pledgeId });
+    expect(memoBindsPledge({ memos: [memo], pledgeId })).toBe(true);
+    expect(memoBindsPledge({ memos: [memo], pledgeId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" })).toBe(false);
     expect(memoTextsFromParsed([{ program: "spl-memo", parsed: memo }])).toEqual([memo]);
   });
 
@@ -74,8 +76,8 @@ describe("USDC pledge math", () => {
     expect(claimedNetworkMatches({ claimed: "devnet", network: "mainnet" })).toBe(false);
     expect(claimedNetworkMatches({ claimed: "", network: "devnet" })).toBe(false);
     expect(claimedNetworkMatches({ claimed: "foo", network: "devnet" })).toBe(false);
-    expect(clusterMatchesNetwork("mainnet-beta", "mainnet")).toBe(true);
-    expect(clusterMatchesNetwork("devnet", "mainnet")).toBe(false);
+    expect(clusterMatchesNetwork({ cluster: "mainnet-beta", network: "mainnet" })).toBe(true);
+    expect(clusterMatchesNetwork({ cluster: "devnet", network: "mainnet" })).toBe(false);
   });
 
   it("reads the wallet that sent the USDC", () => {

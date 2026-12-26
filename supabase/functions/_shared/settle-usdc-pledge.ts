@@ -10,13 +10,13 @@ import { coinGeckoKey, serviceClient } from "./edge-auth.ts";
 import { getSolRates } from "./coingecko.ts";
 import { issuePassForPaidPledge } from "./issue-backer-pass.ts";
 import { configuredNetwork, loadUsdcTransfer, quoteUnitsFromUsd, usdcSettled } from "./verify-usdc-pledge.ts";
+import { usdcUnitsToUsd } from "./usdc-pledge.ts";
 import {
   claimedNetworkMatches,
   clusterForNetwork,
   clusterMatchesNetwork,
   memoBindsPledge,
-  usdcUnitsToUsd,
-} from "./usdc-pledge.ts";
+} from "./usdc-pledge-bind.ts";
 
 type Admin = ReturnType<typeof serviceClient>;
 type ChainTx = Awaited<ReturnType<typeof loadUsdcTransfer>>;
@@ -75,7 +75,7 @@ function clusterAgrees(job: SettleJob): Response | null {
   if (!claimedNetworkMatches({ claimed: job.claimedNetwork, network: live })) {
     return jsonResponse({ error: "This payment is on a different Solana network than the server." }, 409);
   }
-  if (!clusterMatchesNetwork(job.pledge!.cluster, live)) {
+  if (!clusterMatchesNetwork({ cluster: job.pledge!.cluster, network: live })) {
     return jsonResponse({ error: "This pledge was started on a different Solana network." }, 409);
   }
   return null;
@@ -146,7 +146,7 @@ function senderMatchesPayer(chain: ChainTx): boolean {
 
 function rejectBinding(job: SettleJob): Response | null {
   const chain = job.chain!;
-  if (!memoBindsPledge(chain.memos, job.pledgeId)) {
+  if (!memoBindsPledge({ memos: chain.memos, pledgeId: job.pledgeId })) {
     return jsonResponse({ error: "This transaction is not marked for this pledge." }, 400);
   }
   if (senderMatchesPayer(chain)) return null;

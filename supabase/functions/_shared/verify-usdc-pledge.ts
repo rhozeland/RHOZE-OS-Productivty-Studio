@@ -5,16 +5,18 @@
  */
 import { Connection } from "https://esm.sh/@solana/web3.js@1.98.4";
 import {
-  clusterForNetwork,
-  memoTextsFromParsed,
   usdcMintFor,
   usdcNetworkFromEnv,
   usdcPaymentWithinQuote,
   usdcReceivedByTreasury,
-  usdcSenderFromBalances,
   usdToUsdcUnits,
   type UsdcNetwork,
 } from "./usdc-pledge.ts";
+import {
+  clusterForNetwork,
+  memoTextsFromParsed,
+  usdcSenderFromBalances,
+} from "./usdc-pledge-bind.ts";
 import { passRpcUrl } from "./anchor-backer-pass.ts";
 import { verifySolanaCluster } from "./solana-cluster.ts";
 

@@ -20,9 +20,9 @@ import {
   USDC_DECIMALS,
   usdcMintFor,
   usdcNetworkFromEnv,
-  usdcPledgeMemo,
   type UsdcNetwork,
 } from "../../supabase/functions/_shared/usdc-pledge.ts";
+import { usdcPledgeMemo } from "../../supabase/functions/_shared/usdc-pledge-bind.ts";
 
 export {
   backerSeatLabel,
@@ -145,7 +145,7 @@ export async function createUsdcTransfer(options: {
   tx.add(new TransactionInstruction({
     keys: [{ pubkey: options.from, isSigner: true, isWritable: false }],
     programId: MEMO_PROGRAM_ID,
-    data: Buffer.from(usdcPledgeMemo(options.pledgeId), "utf-8"),
+    data: Buffer.from(usdcPledgeMemo({ pledgeId: options.pledgeId }), "utf-8"),
   }));
   const latest = await connection.getLatestBlockhash("confirmed");
   tx.recentBlockhash = latest.blockhash;
