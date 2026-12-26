@@ -25,12 +25,12 @@ Deno.serve(async (req) => {
     }
 
     const admin = serviceClient();
-    const pass = await findOwnedPass(admin, projectId, auth.userId);
+    const pass = await findOwnedPass(admin, { projectId, userId: auth.userId });
     const owned = passBelongsToUser(pass, auth.userId) ? pass : null;
 
     const coin = await loadCoin(admin, projectId);
     const wallet = await loadVerifiedWallet(admin, auth.userId);
-    const holdsCoin = await checkCoin(wallet, coin);
+    const holdsCoin = await checkCoin({ wallet, coin });
 
     const unlocked = !!owned || holdsCoin;
     return jsonResponse({
@@ -51,13 +51,18 @@ Deno.serve(async (req) => {
 
 type Admin = ReturnType<typeof serviceClient>;
 
-async function findOwnedPass(admin: Admin, projectId: string, userId: string): Promise<IssuedPass | null> {
+type PassLookup = { projectId: string; userId: string };
+type CoinRow = { mint: string; enabled: boolean; network: string | null };
+type CoinCheck = { wallet: string | null; coin: CoinRow | null };
+type MintHold = { wallet: string; mint: string; mainnet: boolean };
+
+async function findOwnedPass(admin: Admin, lookup: PassLookup): Promise<IssuedPass | null> {
   const { data } = await admin
     .from("backer_passes")
     .select("id, backer_id, network, on_chain_mint")
     .eq("status", "issued")
-    .eq("backer_id", userId)
-    .or(`project_id.eq.${projectId},pitch_id.eq.${projectId}`)
+    .eq("backer_id", lookup.userId)
+    .or(`project_id.eq.${lookup.projectId},pitch_id.eq.${lookup.projectId}`)
     .limit(1)
     .maybeSingle();
   return data as IssuedPass | null;
@@ -78,16 +83,14 @@ async function loadCoin(admin: Admin, projectId: string) {
     .select("mint, symbol, enabled, network")
     .eq("project_id", projectId)
     .maybeSingle();
-  return data;
+  return data as CoinRow | null;
 }
 
-type CoinRow = { mint: string; enabled: boolean; network: string | null };
-
-function coinReady(wallet: string | null, coin: CoinRow | null): wallet is string {
-  if (!wallet) return false;
-  if (!coin) return false;
-  if (!coin.enabled) return false;
-  return !!coin.mint;
+function coinReady(check: CoinCheck): check is { wallet: string; coin: CoinRow } {
+  if (!check.wallet) return false;
+  if (!check.coin) return false;
+  if (!check.coin.enabled) return false;
+  return !!check.coin.mint;
 }
 
 function coinOnMainnet(coin: CoinRow): boolean {
@@ -95,24 +98,24 @@ function coinOnMainnet(coin: CoinRow): boolean {
   return configuredNetwork() === "mainnet";
 }
 
-async function checkCoin(wallet: string | null, coin: CoinRow | null): Promise<boolean> {
-  if (!coin) return false;
-  if (!coinReady(wallet, coin)) return false;
-  return walletHoldsMint(wallet, coin.mint, coinOnMainnet(coin));
+async function checkCoin(check: CoinCheck): Promise<boolean> {
+  if (!coinReady(check)) return false;
+  return walletHoldsMint({ wallet: check.wallet, mint: check.coin.mint, mainnet: coinOnMainnet(check.coin) });
 }
 
-async function walletHoldsMint(wallet: string, mint: string, mainnet: boolean): Promise<boolean> {
+function tokenAmount(row: { account: { data: { parsed?: { info?: { tokenAmount?: { uiAmount?: number | null } } } } } }): number {
+  return Number(row.account.data.parsed?.info?.tokenAmount?.uiAmount ?? 0);
+}
+
+async function walletHoldsMint(hold: MintHold): Promise<boolean> {
   try {
-    const rpc = mainnet ? passRpcUrl("mainnet") : clusterApiUrl("devnet");
+    const rpc = hold.mainnet ? passRpcUrl("mainnet") : clusterApiUrl("devnet");
     const connection = new Connection(rpc, "confirmed");
     const accounts = await connection.getParsedTokenAccountsByOwner(
-      new PublicKey(wallet),
-      { mint: new PublicKey(mint) },
+      new PublicKey(hold.wallet),
+      { mint: new PublicKey(hold.mint) },
     );
-    return accounts.value.some((row) => {
-      const amount = row.account.data.parsed?.info?.tokenAmount?.uiAmount ?? 0;
-      return Number(amount) > 0;
-    });
+    return accounts.value.some((row) => tokenAmount(row) > 0);
   } catch {
     return false;
   }

@@ -72,7 +72,7 @@ async function loadOwnedPledge(job: SettleJob): Promise<Response | null> {
 /** Browser cluster, stored pledge cluster, and SOLANA_ENV must name the same chain. */
 function clusterAgrees(job: SettleJob): Response | null {
   const live = configuredNetwork();
-  if (!claimedNetworkMatches(job.claimedNetwork, live)) {
+  if (!claimedNetworkMatches({ claimed: job.claimedNetwork, network: live })) {
     return jsonResponse({ error: "This payment is on a different Solana network than the server." }, 409);
   }
   if (!clusterMatchesNetwork(job.pledge!.cluster, live)) {

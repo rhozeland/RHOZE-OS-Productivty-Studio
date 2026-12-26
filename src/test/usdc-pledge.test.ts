@@ -70,10 +70,10 @@ describe("USDC pledge math", () => {
   });
 
   it("requires the browser, pledge, and server to name the same cluster", () => {
-    expect(claimedNetworkMatches("mainnet-beta", "mainnet")).toBe(true);
-    expect(claimedNetworkMatches("devnet", "mainnet")).toBe(false);
-    expect(claimedNetworkMatches("", "devnet")).toBe(false);
-    expect(claimedNetworkMatches("foo", "devnet")).toBe(false);
+    expect(claimedNetworkMatches({ claimed: "mainnet-beta", network: "mainnet" })).toBe(true);
+    expect(claimedNetworkMatches({ claimed: "devnet", network: "mainnet" })).toBe(false);
+    expect(claimedNetworkMatches({ claimed: "", network: "devnet" })).toBe(false);
+    expect(claimedNetworkMatches({ claimed: "foo", network: "devnet" })).toBe(false);
     expect(clusterMatchesNetwork("mainnet-beta", "mainnet")).toBe(true);
     expect(clusterMatchesNetwork("devnet", "mainnet")).toBe(false);
   });

@@ -121,18 +121,36 @@ export function clusterForNetwork(network: UsdcNetwork): "devnet" | "mainnet-bet
   return network === "mainnet" ? "mainnet-beta" : "devnet";
 }
 
+const KNOWN_CLUSTERS = new Set(["devnet", "mainnet", "mainnet-beta"]);
+
+function normalizedCluster(value: string | null | undefined): string {
+  return (value ?? "").trim().toLowerCase();
+}
+
+function isKnownCluster(value: string): boolean {
+  return KNOWN_CLUSTERS.has(value);
+}
+
+function clusterFitsMainnet(cluster: string): boolean {
+  if (cluster === "mainnet") return true;
+  return cluster === "mainnet-beta";
+}
+
 /** True when a stored cluster belongs to the live USDC network. Null is a Square row. */
 export function clusterMatchesNetwork(cluster: string | null | undefined, network: UsdcNetwork): boolean {
   if (!cluster) return true;
-  if (network === "mainnet") return cluster === "mainnet" || cluster === "mainnet-beta";
+  if (network === "mainnet") return clusterFitsMainnet(cluster);
   return cluster === "devnet";
 }
 
 /** True when the browser and the edge function named the same cluster. */
-export function claimedNetworkMatches(claimed: string | null | undefined, network: UsdcNetwork): boolean {
-  const raw = (claimed ?? "").trim().toLowerCase();
-  if (raw !== "devnet" && raw !== "mainnet" && raw !== "mainnet-beta") return false;
-  return usdcNetworkFromEnv(raw) === network;
+export function claimedNetworkMatches(input: {
+  claimed: string | null | undefined;
+  network: UsdcNetwork;
+}): boolean {
+  const raw = normalizedCluster(input.claimed);
+  if (!isKnownCluster(raw)) return false;
+  return usdcNetworkFromEnv(raw) === input.network;
 }
 
 type ParsedMemoIx = {
