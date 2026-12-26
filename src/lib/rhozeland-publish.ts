@@ -74,15 +74,16 @@ export function draftFromSnapshot(snapshot: RhozelandSnapshot): PitchWrite {
   };
 }
 
+function exportMessage(code: string) {
+  if (code === "token_reused") return "This handoff was already opened. Start again from rhozeland.com.";
+  return "This handoff expired. Open the project again from rhozeland.com.";
+}
+
 export async function exportHandoff(token: string): Promise<RhozelandSnapshot> {
   const res = await fetch(`${RHOZELAND_EXPORT}?token=${encodeURIComponent(token)}`);
   const body = await res.json().catch(() => ({}));
-  if (!res.ok || !body?.snapshot) {
-    const code = String(body?.error || "");
-    if (code === "token_reused") throw new Error("This handoff was already opened. Start again from rhozeland.com.");
-    throw new Error("This handoff expired. Open the project again from rhozeland.com.");
-  }
-  return body.snapshot as RhozelandSnapshot;
+  if (res.ok && body?.snapshot) return body.snapshot as RhozelandSnapshot;
+  throw new Error(exportMessage(String(body?.error || "")));
 }
 
 export async function prepareHandoff(token: string) {
