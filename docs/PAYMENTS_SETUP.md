@@ -46,3 +46,12 @@ supabase functions deploy square-brand-invoice --project-ref puielauovddatgqvgxd
 Create a webhook subscription for `payment.updated`, `refund.created`, and `refund.updated`, pointed at the URL above. Copy its signature key into `SQUARE_WEBHOOK_SIGNATURE_KEY`.
 
 After a fan pays, Square sends them back to `/pitch/<slug>?pledged=1`. The page says the charge is being confirmed. The public total moves only when the webhook marks the pledge paid.
+
+## USDC on Solana (second rail)
+
+Square stays the card path. Fans can also pay USDC from the same Back sheet.
+
+1. Run `docs/apply_phase2_backer_pass.sql` once.
+2. Deploy `usdc-pledge-start`, `verify-backer-settlement`, `holder-gate`, and `square-webhook`.
+3. Set production Vite env: `VITE_SOLANA_ENV=mainnet-beta` and a mainnet `VITE_SOLANA_RPC_URL`.
+4. Set Edge secrets: `SOLANA_ENV=mainnet`, `SOLANA_RPC_URL`, `BACKER_USDC_TREASURY` (or `SOLANA_TREASURY_WALLET`), and `BACKER_PASS_SIGNER_SECRET` for the memo receipt. If the signer secret is missing, the pass row still issues and Backstage still unlocks.

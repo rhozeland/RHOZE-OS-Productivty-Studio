@@ -68,6 +68,13 @@ const fillBlank = (value: string | undefined, fallback: string, allow: boolean) 
 
 const PRODUCTION_ENVIRONMENT: SolanaEnvironment = "mainnet";
 
+/** Accept mainnet-beta as the public Solana name for mainnet. */
+const normalizeEnvironment = (value: string | undefined): string | undefined => {
+  const trimmed = value?.trim();
+  if (trimmed === "mainnet-beta") return PRODUCTION_ENVIRONMENT;
+  return trimmed;
+};
+
 const isSolanaEnvironment = (
   value: string | undefined,
 ): value is SolanaEnvironment =>
@@ -121,7 +128,7 @@ const resolveEnvironment = (
   mode: string,
   issues: string[],
 ): SolanaEnvironment => {
-  const environment = value?.trim() || defaultEnvironment(mode);
+  const environment = normalizeEnvironment(value) || defaultEnvironment(mode);
   if (!isSolanaEnvironment(environment)) {
     issues.push('environment must be "devnet" or "mainnet"');
     return "devnet";

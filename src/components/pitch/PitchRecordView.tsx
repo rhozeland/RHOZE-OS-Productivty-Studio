@@ -68,14 +68,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
   const receipts = useQuery({ queryKey: ["pitch-receipts", pitch.id], queryFn: () => listReceipts(pitch.id) });
   const pledges = useQuery({ queryKey: ["pitch-pledges", pitch.id], queryFn: () => listPitchPledges(pitch.id), enabled: own });
   const following = useQuery({ queryKey: ["pitch-follow", pitch.id, user?.id], queryFn: () => isFollowing(pitch.id), enabled: !!user });
-  const holder = useQuery({
-    queryKey: ["pitch-holder", pitch.id, publicKey?.toBase58()],
-    enabled: !!publicKey && pitch.tokenize_interest,
-    queryFn: () => invokeEdge<{ via_coin?: boolean; unlocked?: boolean }>("holder-gate", {
-      project_id: pitch.id,
-      wallet: publicKey?.toBase58(),
-    }),
-  });
+  const holder = usePitchHolder(pitch.id, publicKey?.toBase58() ?? "", user?.id);
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["pitch-milestones", pitch.id] });
@@ -115,8 +108,8 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
 
   return (
     <div className="pb-8">
-      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={() => setPledgeOpen(true)} />
-      <PledgeSheet open={pledgeOpen} onOpenChange={setPledgeOpen} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
+      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={() => setPledgeOpen(true)} backstageOpen={!!holder.data?.unlocked} />
+      <PitchPledgeHost pitch={pitch} open={pledgeOpen} onOpenChange={setPledgeOpen} />
     </div>
   );
 };
@@ -193,6 +186,42 @@ function BackingLists({ pitchId }: { pitchId: string }) {
         {decide.isError && <p className="mt-2 text-sm text-destructive">{decide.error instanceof Error ? decide.error.message : "That request could not be updated."}</p>}
       </section>
     </div>
+  );
+}
+
+function usePitchHolder(pitchId: string, wallet: string, userId?: string) {
+  return useQuery({
+    queryKey: ["pitch-holder", pitchId, wallet, userId],
+    // Cozal has no coin. A signed-in backer or a connected wallet can still hold a pass.
+    enabled: !!userId || !!wallet,
+    queryFn: () => invokeEdge<{ via_coin?: boolean; unlocked?: boolean }>("holder-gate", {
+      project_id: pitchId,
+      pitch_id: pitchId,
+      wallet,
+    }),
+  });
+}
+
+function PitchPledgeHost({
+  pitch, open, onOpenChange,
+}: {
+  pitch: PitchRow;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const queryClient = useQueryClient();
+  return (
+    <PledgeSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      projectId={pitch.id}
+      title={pitch.title}
+      tiers={pitch.rewards}
+      onRecorded={() => {
+        void queryClient.invalidateQueries({ queryKey: ["pitch-progress", pitch.id] });
+        void queryClient.invalidateQueries({ queryKey: ["pitch-holder", pitch.id] });
+      }}
+    />
   );
 }
 

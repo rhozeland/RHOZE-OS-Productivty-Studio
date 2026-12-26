@@ -18,6 +18,7 @@ import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { CoinGeckoError, getSolRates } from "../_shared/coingecko.ts";
 import { coinGeckoKey, requireUser, serviceClient } from "../_shared/edge-auth.ts";
 import { issueBackerPass } from "../_shared/issue-backer-pass.ts";
+import { settleUsdcPledge } from "../_shared/settle-usdc-pledge.ts";
 
 const SIGNATURE_RE = /^[1-9A-HJ-NP-Za-km-z]{64,128}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,12 +54,17 @@ Deno.serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const backingId = String(body.backing_id ?? "");
+    const pledgeId = String(body.pledge_id ?? "");
     const signature = String(body.signature ?? "").trim();
-    if (!UUID_RE.test(backingId)) {
-      return jsonResponse({ error: "backing_id is required" }, 400);
-    }
     if (!SIGNATURE_RE.test(signature)) {
       return jsonResponse({ error: "signature is not a Solana transaction signature" }, 400);
+    }
+    // USDC pitch pledges settle here. The DevNet SOL backing path below stays unchanged.
+    if (UUID_RE.test(pledgeId)) {
+      return await settleUsdcPledge(auth.userId, pledgeId, signature);
+    }
+    if (!UUID_RE.test(backingId)) {
+      return jsonResponse({ error: "backing_id is required" }, 400);
     }
 
     const admin = serviceClient();

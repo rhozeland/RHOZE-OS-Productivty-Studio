@@ -28,19 +28,16 @@ describe("resolveSolanaConfig", () => {
     });
   });
 
-  it("routes an explicitly configured production profile to Mainnet", () => {
+  it.each([
+    ["mainnet", "https://rpc.example.test/mainnet"],
+    ["mainnet-beta", "https://api.mainnet-beta.solana.com"],
+  ] as const)("routes an explicitly configured production profile to Mainnet (%s)", (environment, rpcUrl) => {
     expect(
-      resolveSolanaConnectionConfig(
-        {
-          environment: "mainnet",
-          rpcUrl: "https://rpc.example.test/mainnet",
-        },
-        "production",
-      ),
+      resolveSolanaConnectionConfig({ environment, rpcUrl }, "production"),
     ).toEqual({
       environment: "mainnet",
       cluster: "mainnet-beta",
-      rpcUrl: "https://rpc.example.test/mainnet",
+      rpcUrl,
     });
   });
 

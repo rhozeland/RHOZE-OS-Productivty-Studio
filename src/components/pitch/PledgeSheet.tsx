@@ -1,6 +1,7 @@
 /**
  * Back this opens a pledge sheet. The amount is CAD.
- * Continue to secure payment opens Square. The pledge stays pending until Square confirms it.
+ * Pay with Card opens Square. Pay with USDC sends Solana USDC beside it.
+ * The pledge stays pending until Square or verify-backer-settlement confirms it.
  * DevNet stays a tiny link at the bottom. It does not charge a card.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -8,8 +9,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { useAuth } from "@/contexts/AuthContext";
@@ -20,6 +19,8 @@ import { attachDevnetReceipt, loadAgreement, loadPointsBalance, recordPledge, st
 import { assertDevnetOnly, pledgeTreasuryAddress, sendDevnetPledge, solLamports } from "@/lib/pitch-devnet";
 import { getSolanaConnectionConfig } from "@/lib/solana-config";
 import type { RewardTier } from "@/lib/pitch-db";
+import { UsdcReceipt } from "@/components/pitch/UsdcPayPanel";
+import { PledgeFanForm } from "@/components/pitch/PledgeFanForm";
 
 interface PledgeSheetProps {
   open: boolean;
@@ -188,7 +189,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
           <SheetTitle className="font-display text-2xl">Back this</SheetTitle>
           <SheetDescription>
             {mode === "fan"
-              ? `Back ${title || "this pitch"} in Canadian dollars. Your card is charged when you continue. If the goal isn't met, you're fully refunded.`
+              ? `Back ${title || "this pitch"} in Canadian dollars. Pay with a card through Square, or with USDC on Solana. If the goal isn't met, you're fully refunded.`
               : `Ask to sponsor ${title || "this pitch"}. Nothing is charged until the creator accepts.`}
           </SheetDescription>
         </SheetHeader>
@@ -197,84 +198,42 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
         {mode === "brand" && <BrandBacking pitchId={projectId} userId={user?.id ?? null} />}
 
         {mode === "fan" && (receipt ? (
-          <div className="mt-6 space-y-4" role="status">
-            <div className="rounded-2xl bg-muted px-4 py-4 text-sm">
-              <p className="font-display text-3xl tabular-nums">{formatCad(receipt.amountCad)}</p>
-              <p className="mt-1 text-sm">Pledge recorded. No payment was taken.</p>
-              {/* Fan backing stays in Canadian dollars. No SOL conversion on this sheet. */}
-              <dl className="mt-3 space-y-1 text-xs tabular-nums text-muted-foreground">
-                <div className="flex justify-between gap-3"><dt>Agreement</dt><dd>{agreement.data?.version}</dd></div>
-                {receipt.txSignature && <div className="flex justify-between gap-3"><dt>Test transfer</dt><dd className="truncate">{receipt.txSignature.slice(0, 8)}</dd></div>}
-              </dl>
-              {devnetNote && <p className="mt-3 text-sm">{devnetNote}</p>}
-            </div>
-            <Button type="button" className="w-full rounded-full" onClick={() => close(false)}>Close</Button>
-          </div>
+          <FanReceipt receipt={receipt} version={agreement.data?.version} devnetNote={devnetNote} onClose={() => close(false)} />
         ) : (
-          <form
-            className="mt-6 space-y-4"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void pay();
+          <PledgeFanForm
+            projectId={projectId}
+            tiers={tiers}
+            amount={amount}
+            setAmount={setAmount}
+            amountCad={amountCad}
+            agreed={agreed}
+            setAgreed={setAgreed}
+            agreement={agreement}
+            tier={tier}
+            error={error}
+            busy={busy}
+            payReady={amountOk && agreed && !!agreement.data}
+            moreWays={moreWays}
+            setMoreWays={setMoreWays}
+            connected={connected}
+            devnetOn={devnetOn}
+            onSquare={() => { void pay(); }}
+            onUsdcError={setError}
+            onUsdcPaid={(paid) => {
+              setReceipt({
+                id: paid.pledgeId,
+                amountCad: paid.amountCad,
+                solCad: quote.data?.solCad ?? null,
+                amountSol: null,
+                quotedAt: quote.data?.quotedAt ?? null,
+                txSignature: paid.signature,
+              });
+              onRecorded?.();
+              void queryClient.invalidateQueries({ queryKey: ["pitch-raised", projectId] });
+              void queryClient.invalidateQueries({ queryKey: ["pitch-progress", projectId] });
             }}
-          >
-            {tiers.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {tiers.map((item) => (
-                  <button
-                    key={item.name}
-                    type="button"
-                    onClick={() => setAmount(String(item.min_cad))}
-                    className={`rounded-full px-3 py-2 text-left text-sm ${amount === String(item.min_cad) ? "bg-[#231F20] text-white" : "bg-muted"}`}
-                  >
-                    <span className="block font-medium">{item.name}</span>
-                    <span className="block text-xs opacity-70">{formatCad(item.min_cad)}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-            <label className="block space-y-2">
-              <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Amount in CAD</span>
-              <Input inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="100" className="h-12 rounded-2xl text-lg tabular-nums" />
-            </label>
-            {/* Apply points stays hidden until rhozeland.com answers. The CAD pledge does not wait on it. */}
-            {tier && <p className="text-sm text-muted-foreground">Reward: {tier.name}. {tier.description}</p>}
-            <div className="rounded-2xl bg-muted px-4 py-4">
-              <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Agreement {agreement.data?.version}</p>
-              <p className="mt-2 max-h-40 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed">
-                {agreement.isPending ? "Loading the agreement." : agreement.data?.body || "The agreement could not load. Try again."}
-              </p>
-            </div>
-            <label className="flex items-start gap-3 text-sm">
-              <Checkbox checked={agreed} onCheckedChange={(value) => setAgreed(value === true)} className="mt-0.5" />
-              <span>I agree</span>
-            </label>
-            <p className="text-sm text-muted-foreground">If the goal isn't met, you're fully refunded. <a className="underline underline-offset-4" href="/agreements/backer">Read the agreement</a></p>
-            {error && <p className="text-sm text-destructive">{error}</p>}
-            <Button type="submit" className="w-full rounded-full" disabled={busy || !amountOk || !agreed || !agreement.data}>
-              {busy ? "Opening checkout..." : "Continue to secure payment"}
-            </Button>
-            {/* DevNet stays a quiet link. It is not part of the card charge. */}
-            <button type="button" className="text-[11px] text-muted-foreground underline underline-offset-4" onClick={() => setMoreWays((open) => !open)}>
-              More ways to back
-            </button>
-            {moreWays && (
-              <section className="rounded-[24px] bg-white/70 p-4">
-                <p className="text-xs font-light leading-relaxed text-muted-foreground">
-                  Optional practice transfer. Your pledge in Canadian dollars is already saved.
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="mt-3 w-full rounded-full"
-                  disabled={busy || !amountOk || !agreed || !agreement.data || !devnetOn}
-                  onClick={() => { void submit(true); }}
-                >
-                  {connected ? "Send a test transfer" : "Connect a wallet"}
-                </Button>
-              </section>
-            )}
-          </form>
+            onDevnet={() => { void submit(true); }}
+          />
         ))}
         {/* Terms, privacy, and refunds stay visible on every backing tab. */}
         <div className="mt-6 text-muted-foreground">
@@ -284,5 +243,31 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
     </Sheet>
   );
 };
+
+function FanReceipt({
+  receipt, version, devnetNote, onClose,
+}: {
+  receipt: PledgeReceipt;
+  version?: string;
+  devnetNote: string;
+  onClose: () => void;
+}) {
+  const usdcPaid = !!receipt.txSignature && !devnetNote;
+  return (
+    <div className="mt-6 space-y-4" role="status">
+      <div className="rounded-2xl bg-muted px-4 py-4 text-sm">
+        <p className="font-display text-3xl tabular-nums">{formatCad(receipt.amountCad)}</p>
+        <p className="mt-1 text-sm">{usdcPaid ? "USDC pledge confirmed. Your Backer Pass is issued." : "Pledge recorded. No payment was taken."}</p>
+        <dl className="mt-3 space-y-1 text-xs tabular-nums text-muted-foreground">
+          <div className="flex justify-between gap-3"><dt>Agreement</dt><dd>{version}</dd></div>
+          {receipt.txSignature && <div className="flex justify-between gap-3"><dt>Transfer</dt><dd className="truncate">{receipt.txSignature.slice(0, 8)}</dd></div>}
+        </dl>
+        {usdcPaid && receipt.txSignature && <p className="mt-2 text-sm"><UsdcReceipt signature={receipt.txSignature} /></p>}
+        {devnetNote && <p className="mt-3 text-sm">{devnetNote}</p>}
+      </div>
+      <Button type="button" className="w-full rounded-full" onClick={onClose}>Close</Button>
+    </div>
+  );
+}
 
 export default PledgeSheet;
