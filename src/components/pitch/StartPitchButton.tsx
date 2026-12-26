@@ -10,7 +10,7 @@ export function StartPitchButton({ className, onClick, iconOnly = false }: { cla
       aria-label="Start pitch"
       title="Start pitch"
       onClick={onClick}
-      className={cn("inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-foreground text-background transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", iconOnly ? "h-11 w-11" : "max-w-full px-5 py-2 text-sm font-medium", className)}
+      className={cn("inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-foreground text-white transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2", iconOnly ? "h-11 w-11" : "max-w-full px-5 py-2 text-sm font-medium", className)}
     >
       {iconOnly ? <Plus className="h-5 w-5" aria-hidden="true" /> : "Start pitch"}
     </Link>
