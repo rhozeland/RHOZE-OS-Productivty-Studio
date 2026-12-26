@@ -13,6 +13,7 @@ import { useMemo, useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
+import { SinkTilt } from "@/components/SinkTilt";
 import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -964,6 +965,7 @@ const ProjectCard = ({
   };
 
   return (
+    <SinkTilt>
     <Link
       to={`/projects/${project.id}`}
       onDragOver={onDragOver}
@@ -1042,6 +1044,7 @@ const ProjectCard = ({
         </span>
       )}
     </Link>
+    </SinkTilt>
   );
 };
 

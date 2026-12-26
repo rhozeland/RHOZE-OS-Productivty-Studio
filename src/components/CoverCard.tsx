@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
+import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "framer-motion";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
@@ -75,13 +75,21 @@ const CoverCard = ({ id, to, cover, label, index = 0, wide, className, proof, ch
   const reduce = useReducedMotion();
   const pointerX = useMotionValue(0);
   const pointerY = useMotionValue(0);
-  const rotateY = useSpring(useTransform(pointerX, [-0.5, 0.5], [-9, 9]), spring);
-  const rotateX = useSpring(useTransform(pointerY, [-0.5, 0.5], [7, -7]), spring);
+  const lit = useMotionValue(0);
+  const sx = useSpring(pointerX, spring);
+  const sy = useSpring(pointerY, spring);
+  const glow = useSpring(lit, spring);
+  // Sink: the point under the pointer goes back, and the far edge rises.
+  const rotateY = useTransform(sx, (value) => value * 10);
+  const rotateX = useTransform(sy, (value) => -value * 10);
+  const z = useTransform(glow, (value) => -14 * value);
+  const sheen = useMotionTemplate`radial-gradient(42% 34% at ${useTransform(sx, (v) => ((v + 1) / 2) * 100)}% ${useTransform(sy, (v) => ((v + 1) / 2) * 100)}%, rgba(9, 14, 28, ${useTransform(glow, (v) => 0.33 * v)}) 0%, rgba(9, 14, 28, 0) 100%), radial-gradient(52% 42% at ${useTransform(sx, (v) => (1 - (v + 1) / 2) * 100)}% ${useTransform(sy, (v) => (1 - (v + 1) / 2) * 100)}%, rgba(255, 255, 255, ${useTransform(glow, (v) => 0.2 * v)}) 0%, rgba(255, 255, 255, 0) 100%)`;
 
   const track = (clientX: number, clientY: number, box: DOMRect) => {
     if (reduce) return;
-    pointerX.set((clientX - box.left) / box.width - 0.5);
-    pointerY.set((clientY - box.top) / box.height - 0.5);
+    pointerX.set(((clientX - box.left) / box.width) * 2 - 1);
+    pointerY.set(((clientY - box.top) / box.height) * 2 - 1);
+    lit.set(1);
   };
 
   return (
@@ -92,7 +100,7 @@ const CoverCard = ({ id, to, cover, label, index = 0, wide, className, proof, ch
       aria-label={label}
       data-palette={coverPalette(id)}
       className={cn("rz-cover-card", wide && "rz-cover-card--wide", className)}
-      style={reduce ? undefined : { rotateX, rotateY, transformStyle: "preserve-3d" }}
+      style={reduce ? undefined : { rotateX, rotateY, z, transformStyle: "preserve-3d" }}
       initial={reduce ? false : { opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       whileTap={reduce ? undefined : { scale: 0.99 }}
@@ -101,6 +109,7 @@ const CoverCard = ({ id, to, cover, label, index = 0, wide, className, proof, ch
       onMouseLeave={() => {
         pointerX.set(0);
         pointerY.set(0);
+        lit.set(0);
       }}
       onTouchStart={(event) => {
         const touch = event.touches[0];
@@ -109,6 +118,7 @@ const CoverCard = ({ id, to, cover, label, index = 0, wide, className, proof, ch
       }}
     >
       <CoverArt cover={cover} />
+      {!reduce && <motion.span aria-hidden className="pointer-events-none absolute inset-0 z-[3] rounded-[inherit]" style={{ backgroundImage: sheen }} />}
       <div className="rz-cover-body">
         {children}
         <p className="rz-cover-reveal mt-3 text-xs font-medium tracking-wide">Open</p>

@@ -8,6 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion, useMotionValue, useTransform, type PanInfo } from "framer-motion";
 import { Bookmark, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Heart, Share2, UserRound } from "lucide-react";
 import { FlowViewToggle } from "@/components/pitch/FlowViewToggle";
+import { SinkTilt } from "@/components/SinkTilt";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import { HouseProof } from "@/components/pitch/HouseProof";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
@@ -326,7 +327,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
         {pitches.isError && <p className="px-3 text-sm">Pitches could not load. Try again.</p>}
         {pitches.isSuccess && deck.length === 0 && <p className="px-3 text-sm">No pitches yet.</p>}
         {pitch && (
-          <div className="relative mx-auto h-full w-full max-w-[40rem] lg:max-w-[48rem]">
+          <SinkTilt className="relative mx-auto h-full w-full max-w-[40rem] lg:max-w-[48rem] rounded-[28px]">
           <motion.article
             style={{ x, rotate }}
             drag={panel === "pitch"}
@@ -415,7 +416,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
           </motion.article>
           {/* Arrows sit in the gutter, not on the picture or the title. */}
           <EdgeButtons onDeck={goDeck} onPanel={goPanel} />
-          </div>
+          </SinkTilt>
         )}
         {note && <p className="mt-2 text-center text-xs text-[#231F20]/70">{note}</p>}
       </div>

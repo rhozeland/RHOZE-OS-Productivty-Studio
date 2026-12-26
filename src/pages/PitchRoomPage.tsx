@@ -18,6 +18,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatCad } from "@/lib/backer-format";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
 import { SelectPill } from "@/components/motion/Tactile";
+import { SinkTilt } from "@/components/SinkTilt";
 import { displayTitle, isBlockedPublicCopy, publicHouseLine } from "@/lib/public-showcase";
 import { formatDeadline, progressPercent, shownRaised, type PitchOffer } from "@/lib/pitch-intake";
 import { useManageablePitches } from "@/hooks/useManageablePitches";
@@ -164,6 +165,7 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
   return (
     <li className="flex min-w-0 flex-col">
       {/* One light card: photo on top, the facts underneath, actions inside. */}
+      <SinkTilt className="h-full rounded-[24px]">
       <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className="rz-project-depth flex h-full flex-col overflow-hidden rounded-[24px]">
         <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className="block">
           <div className="relative aspect-[3/2] overflow-hidden bg-muted">
@@ -211,6 +213,7 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
           )}
         </div>
       </article>
+      </SinkTilt>
       <PledgeSheet
         open={pledgeOpen}
         onOpenChange={setPledgeOpen}

@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import { SinkTilt } from "@/components/SinkTilt";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Pencil, Share2 } from "lucide-react";
 import { formatCad } from "@/lib/backer-format";
@@ -34,6 +35,7 @@ export function WorkspaceProjectCard({ project }: { project: WorkspaceProject })
   };
 
   return (
+    <SinkTilt className="rounded-[26px]">
     <article className="group relative h-[24rem] overflow-hidden rounded-[26px] bg-[#231F20] shadow-[0_22px_50px_-32px_rgba(35,31,32,0.55)] ring-1 ring-white sm:h-auto sm:aspect-[3/4]">
       <Link to={href} aria-label={`Edit ${title}`} className="absolute inset-0 z-10">
         <span className="sr-only">Edit {title}</span>
@@ -100,6 +102,7 @@ export function WorkspaceProjectCard({ project }: { project: WorkspaceProject })
         </Link>
       </div>
     </article>
+    </SinkTilt>
   );
 }
 
