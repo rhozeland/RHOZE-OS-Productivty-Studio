@@ -6,6 +6,7 @@ import {
   Connection,
   PublicKey,
   Transaction,
+  TransactionInstruction,
 } from "@solana/web3.js";
 import {
   createAssociatedTokenAccountInstruction,
@@ -21,6 +22,7 @@ import {
   usdcNetworkFromEnv,
   type UsdcNetwork,
 } from "../../supabase/functions/_shared/usdc-pledge.ts";
+import { usdcPledgeMemo } from "../../supabase/functions/_shared/usdc-pledge-bind.ts";
 
 export {
   backerSeatLabel,
@@ -93,12 +95,20 @@ export async function startUsdcPledge(input: {
 }
 
 /** Asks the server to confirm the USDC landed and to issue the Backer Pass. */
-export async function verifyUsdcPledge(pledgeId: string, signature: string): Promise<UsdcSettleResult> {
+export async function verifyUsdcPledge(
+  pledgeId: string,
+  signature: string,
+  network: UsdcNetwork,
+): Promise<UsdcSettleResult> {
   return invokeEdge<UsdcSettleResult>("verify-backer-settlement", {
     pledge_id: pledgeId,
     signature,
+    // The server rejects the settle if this cluster disagrees with SOLANA_ENV.
+    network,
   });
 }
+
+const MEMO_PROGRAM_ID = new PublicKey("MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr");
 
 /** Builds a USDC transfer, creating the treasury token account when it is missing. */
 export async function createUsdcTransfer(options: {
@@ -106,6 +116,7 @@ export async function createUsdcTransfer(options: {
   treasury: string;
   mint: string;
   units: number;
+  pledgeId: string;
   connection?: Connection;
 }): Promise<Transaction> {
   if (!Number.isInteger(options.units) || options.units <= 0) {
@@ -130,6 +141,12 @@ export async function createUsdcTransfer(options: {
     options.units,
     USDC_DECIMALS,
   ));
+  // Unique memo so settlement can bind this transfer to this pledge only.
+  tx.add(new TransactionInstruction({
+    keys: [{ pubkey: options.from, isSigner: true, isWritable: false }],
+    programId: MEMO_PROGRAM_ID,
+    data: Buffer.from(usdcPledgeMemo({ pledgeId: options.pledgeId }), "utf-8"),
+  }));
   const latest = await connection.getLatestBlockhash("confirmed");
   tx.recentBlockhash = latest.blockhash;
   tx.lastValidBlockHeight = latest.lastValidBlockHeight;

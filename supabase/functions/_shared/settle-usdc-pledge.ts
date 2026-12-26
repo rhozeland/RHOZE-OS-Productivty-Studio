@@ -1,14 +1,22 @@
 /**
  * USDC pledge settlement helpers.
  * verify-backer-settlement stays the public entry. These steps keep that file small.
+ * A transfer must carry this pledge's memo, come from one sending wallet, and
+ * match the cluster the browser and the server both named.
  */
 import { convertQuote } from "./backer-math.ts";
 import { jsonResponse } from "./cors.ts";
 import { coinGeckoKey, serviceClient } from "./edge-auth.ts";
 import { getSolRates } from "./coingecko.ts";
 import { issuePassForPaidPledge } from "./issue-backer-pass.ts";
-import { loadUsdcTransfer, quoteUnitsFromUsd, usdcSettled } from "./verify-usdc-pledge.ts";
+import { configuredNetwork, loadUsdcTransfer, quoteUnitsFromUsd, usdcSettled } from "./verify-usdc-pledge.ts";
 import { usdcUnitsToUsd } from "./usdc-pledge.ts";
+import {
+  claimedNetworkMatches,
+  clusterForNetwork,
+  clusterMatchesNetwork,
+  memoBindsPledge,
+} from "./usdc-pledge-bind.ts";
 
 type Admin = ReturnType<typeof serviceClient>;
 type ChainTx = Awaited<ReturnType<typeof loadUsdcTransfer>>;
@@ -20,6 +28,7 @@ type PledgeRow = {
   amount_cad: number;
   status: string;
   tx_signature: string | null;
+  cluster: string | null;
 };
 
 type SettleJob = {
@@ -27,14 +36,20 @@ type SettleJob = {
   userId: string;
   pledgeId: string;
   signature: string;
+  claimedNetwork: string;
   pledge?: PledgeRow;
   chain?: ChainTx;
   rates?: Rates;
   quoted?: number;
 };
 
-export async function settleUsdcPledge(userId: string, pledgeId: string, signature: string): Promise<Response> {
-  const job: SettleJob = { admin: serviceClient(), userId, pledgeId, signature };
+export async function settleUsdcPledge(
+  userId: string,
+  pledgeId: string,
+  signature: string,
+  claimedNetwork: string,
+): Promise<Response> {
+  const job: SettleJob = { admin: serviceClient(), userId, pledgeId, signature, claimedNetwork };
   const loaded = await loadOwnedPledge(job);
   if (loaded) return loaded;
   const already = await paidReplay(job);
@@ -45,12 +60,24 @@ export async function settleUsdcPledge(userId: string, pledgeId: string, signatu
 async function loadOwnedPledge(job: SettleJob): Promise<Response | null> {
   const { data: pledge, error } = await job.admin
     .from("pledges")
-    .select("id, pitch_id, backer_id, amount_cad, status, tx_signature, cad_sol_rate")
+    .select("id, pitch_id, backer_id, amount_cad, status, tx_signature, cad_sol_rate, cluster")
     .eq("id", job.pledgeId)
     .maybeSingle();
   if (error || !pledge) return jsonResponse({ error: "Pledge not found" }, 404);
   if (pledge.backer_id !== job.userId) return jsonResponse({ error: "This pledge belongs to another account" }, 403);
   job.pledge = pledge as PledgeRow;
+  return clusterAgrees(job);
+}
+
+/** Browser cluster, stored pledge cluster, and SOLANA_ENV must name the same chain. */
+function clusterAgrees(job: SettleJob): Response | null {
+  const live = configuredNetwork();
+  if (!claimedNetworkMatches({ claimed: job.claimedNetwork, network: live })) {
+    return jsonResponse({ error: "This payment is on a different Solana network than the server." }, 409);
+  }
+  if (!clusterMatchesNetwork({ cluster: job.pledge!.cluster, network: live })) {
+    return jsonResponse({ error: "This pledge was started on a different Solana network." }, 409);
+  }
   return null;
 }
 
@@ -93,16 +120,44 @@ async function fillQuote(job: SettleJob): Promise<Response | null> {
 }
 
 async function rejectBadTransfer(job: SettleJob): Promise<Response | null> {
+  const chainError = await rejectChainState(job);
+  if (chainError) return chainError;
+  return rejectBinding(job) ?? rejectAmount(job);
+}
+
+async function rejectChainState(job: SettleJob): Promise<Response | null> {
   const chain = job.chain!;
-  if (chain.missing) return jsonResponse({ error: "Transaction not found yet. Wait a moment and try again." }, 400);
-  if (chain.failed) {
-    await job.admin.from("pledges").update({ status: "cancelled", tx_signature: job.signature }).eq("id", job.pledgeId);
-    return jsonResponse({ error: "Transaction failed on Solana" }, 400);
+  if (!chain.clusterOk) {
+    return jsonResponse({ error: "The Solana RPC is not on the configured cluster." }, 503);
   }
-  if (!usdcSettled(chain.received, job.quoted!)) {
-    return jsonResponse({ error: `USDC transfer did not match the quote. Expected about ${usdcUnitsToUsd(job.quoted!)} USDC.` }, 400);
+  if (chain.missing) {
+    return jsonResponse({ error: "Transaction not found yet. Wait a moment and try again." }, 400);
   }
-  return null;
+  if (!chain.failed) return null;
+  await job.admin.from("pledges").update({ status: "cancelled", tx_signature: job.signature }).eq("id", job.pledgeId);
+  return jsonResponse({ error: "Transaction failed on Solana" }, 400);
+}
+
+function senderMatchesPayer(chain: ChainTx): boolean {
+  if (!chain.sender) return false;
+  if (!chain.payer) return true;
+  return chain.sender === chain.payer;
+}
+
+function rejectBinding(job: SettleJob): Response | null {
+  const chain = job.chain!;
+  if (!memoBindsPledge({ memos: chain.memos, pledgeId: job.pledgeId })) {
+    return jsonResponse({ error: "This transaction is not marked for this pledge." }, 400);
+  }
+  if (senderMatchesPayer(chain)) return null;
+  return jsonResponse({ error: "The USDC sender does not match the wallet that signed this payment." }, 400);
+}
+
+function rejectAmount(job: SettleJob): Response | null {
+  if (usdcSettled(job.chain!.received, job.quoted!)) return null;
+  return jsonResponse({
+    error: `USDC transfer did not match the quote. Expected about ${usdcUnitsToUsd(job.quoted!)} USDC.`,
+  }, 400);
 }
 
 async function markPaid(job: SettleJob): Promise<Response> {
@@ -111,13 +166,13 @@ async function markPaid(job: SettleJob): Promise<Response> {
   const { error: updateError } = await job.admin.from("pledges").update({
     status: "paid",
     tx_signature: job.signature,
-    cluster: chain.network === "mainnet" ? "mainnet-beta" : "devnet",
+    cluster: clusterForNetwork(chain.network),
     cad_sol_rate: rates.solCad,
     rate_at: rates.quotedAt,
   }).eq("id", job.pledgeId);
   if (updateError?.code === "23505") return jsonResponse({ error: "This transaction was already used" }, 409);
   if (updateError) throw updateError;
-  const pass = await issuePassForPaidPledge(job.admin, job.pledgeId, chain.payer);
+  const pass = await issuePassForPaidPledge(job.admin, job.pledgeId, chain.sender ?? chain.payer);
   return paidReceipt(job, pass);
 }
 

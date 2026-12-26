@@ -27,6 +27,7 @@ docs/**
 !docs/apply_raise_config.sql
 !docs/apply_acceptance_hash.sql
 !docs/apply_pitch_questions.sql
+!docs/apply_mainnet_payment_security.sql
 
 # Editor directories and files
 .vscode/*

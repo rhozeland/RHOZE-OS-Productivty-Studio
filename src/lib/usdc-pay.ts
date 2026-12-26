@@ -41,9 +41,10 @@ export async function payPitchWithUsdc(input: UsdcPayInput): Promise<{ pledgeId:
     treasury: started.treasury,
     mint: started.usdc_mint,
     units: started.usdc_units,
+    pledgeId: started.pledgeId,
   });
   const signature = await broadcastUsdc(tx, input);
-  await verifyUsdcPledge(started.pledgeId, signature);
+  await verifyUsdcPledge(started.pledgeId, signature, started.network);
   return { pledgeId: started.pledgeId, signature, amountCad: started.amount_cad };
 }
 

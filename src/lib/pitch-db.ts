@@ -411,12 +411,8 @@ export async function recordPledge(input: {
   };
 }
 
-export async function attachDevnetReceipt(pledgeId: string, signature: string): Promise<void> {
-  const { error } = await table("pledges").update({
-    tx_signature: signature,
-    cluster: "devnet",
-  }).eq("id", pledgeId);
-  if (error) throw new Error(error.message);
+export async function attachDevnetReceipt(_pledgeId: string, _signature: string): Promise<void> {
+  // Settlement columns are written only by edge functions. The sheet still shows the local signature.
 }
 
 function pledgeFrom(row: Record<string, unknown>): PledgeRow {
