@@ -4,6 +4,7 @@
  * null and the pass row is still written. Mainnet is used only when configured.
  */
 import { Connection, Keypair, PublicKey, Transaction, TransactionInstruction } from "https://esm.sh/@solana/web3.js@1.98.4";
+import bs58 from "https://esm.sh/bs58@4.0.1";
 import { passMemo, usdcNetworkFromEnv, type PassAnchorInput, type UsdcNetwork } from "./usdc-pledge.ts";
 
 export type { PassAnchorInput };
@@ -31,73 +32,24 @@ export function passRpcUrl(network: UsdcNetwork): string {
   return network === "mainnet" ? "https://api.mainnet-beta.solana.com" : "https://api.devnet.solana.com";
 }
 
+function decodeJsonSecret(raw: string): Uint8Array | null {
+  const parsed = JSON.parse(raw) as number[];
+  if (!Array.isArray(parsed) || parsed.length < 64) return null;
+  return Uint8Array.from(parsed);
+}
+
 function decodeSecret(raw: string): Uint8Array | null {
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
+  if (!raw) return null;
   try {
-    if (trimmed.startsWith("[")) {
-      const parsed = JSON.parse(trimmed) as number[];
-      if (!Array.isArray(parsed) || parsed.length < 64) return null;
-      return Uint8Array.from(parsed);
-    }
-    // Base58 secret keys are 64 bytes once decoded. Keep this tiny and local.
-    return decodeBase58(trimmed);
+    if (raw.startsWith("[")) return decodeJsonSecret(raw);
+    return bs58.decode(raw);
   } catch {
     return null;
   }
 }
 
-const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-
-function decodeBase58(value: string): Uint8Array | null {
-  const bytes = [0];
-  for (const character of value) {
-    const digit = BASE58.indexOf(character);
-    if (digit < 0) return null;
-    let carry = digit;
-    for (let index = 0; index < bytes.length; index += 1) {
-      carry += bytes[index] * 58;
-      bytes[index] = carry & 0xff;
-      carry >>= 8;
-    }
-    while (carry > 0) {
-      bytes.push(carry & 0xff);
-      carry >>= 8;
-    }
-  }
-  for (const character of value) {
-    if (character !== "1") break;
-    bytes.push(0);
-  }
-  return Uint8Array.from(bytes.reverse());
-}
-
-export function encodeBase58(bytes: Uint8Array): string {
-  const digits = [0];
-  for (const byte of bytes) {
-    let carry = byte;
-    for (let index = 0; index < digits.length; index += 1) {
-      carry += digits[index] << 8;
-      digits[index] = carry % 58;
-      carry = (carry / 58) | 0;
-    }
-    while (carry > 0) {
-      digits.push(carry % 58);
-      carry = (carry / 58) | 0;
-    }
-  }
-  let out = "";
-  for (const byte of bytes) {
-    if (byte !== 0) break;
-    out += "1";
-  }
-  for (let index = digits.length - 1; index >= 0; index -= 1) out += BASE58[digits[index]];
-  return out;
-}
-
 function signerFromEnv(): Keypair | null {
-  const raw = envGet("BACKER_PASS_SIGNER_SECRET") || envGet("SOLANA_TREASURY_SECRET");
-  const secret = decodeSecret(raw);
+  const secret = decodeSecret(envGet("BACKER_PASS_SIGNER_SECRET") || envGet("SOLANA_TREASURY_SECRET"));
   if (!secret || secret.length < 64) return null;
   try {
     return Keypair.fromSecretKey(secret);
@@ -113,13 +65,11 @@ function signerFromEnv(): Keypair | null {
 export async function anchorBackerPass(input: PassAnchorInput): Promise<string | null> {
   const signer = signerFromEnv();
   if (!signer) return null;
-  const network = passNetwork();
-  const connection = new Connection(passRpcUrl(network), "confirmed");
-  const memo = passMemo(input);
+  const connection = new Connection(passRpcUrl(passNetwork()), "confirmed");
   const tx = new Transaction().add(new TransactionInstruction({
     keys: [{ pubkey: signer.publicKey, isSigner: true, isWritable: false }],
     programId: MEMO_PROGRAM_ID,
-    data: new TextEncoder().encode(memo),
+    data: new TextEncoder().encode(passMemo(input)),
   }));
   const latest = await connection.getLatestBlockhash("confirmed");
   tx.recentBlockhash = latest.blockhash;

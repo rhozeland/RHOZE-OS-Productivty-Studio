@@ -12,6 +12,7 @@ import {
   createTransferCheckedInstruction,
   getAssociatedTokenAddressSync,
 } from "@solana/spl-token";
+import bs58 from "bs58";
 import { invokeEdge } from "@/lib/backer-api";
 import { getSolanaConnectionConfig } from "@/lib/solana-config";
 import {
@@ -140,31 +141,10 @@ export function encodeTx(tx: Transaction): Uint8Array {
   return tx.serialize({ requireAllSignatures: false, verifySignatures: false });
 }
 
-const BASE58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-
 /** Privy returns a raw signature. The rest of the app stores base58. */
 export function signatureToBase58(signature: Uint8Array | string): string {
   if (typeof signature === "string") return signature;
-  const digits = [0];
-  for (const byte of signature) {
-    let carry = byte;
-    for (let index = 0; index < digits.length; index += 1) {
-      carry += digits[index] << 8;
-      digits[index] = carry % 58;
-      carry = (carry / 58) | 0;
-    }
-    while (carry > 0) {
-      digits.push(carry % 58);
-      carry = (carry / 58) | 0;
-    }
-  }
-  let out = "";
-  for (const byte of signature) {
-    if (byte !== 0) break;
-    out += "1";
-  }
-  for (let index = digits.length - 1; index >= 0; index -= 1) out += BASE58[digits[index]];
-  return out;
+  return bs58.encode(signature);
 }
 
 export function explorerTxUrl(signature: string, network: UsdcNetwork): string {

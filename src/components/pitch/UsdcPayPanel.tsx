@@ -10,29 +10,23 @@ import { Button } from "@/components/ui/button";
 import { invokeEdge } from "@/lib/backer-api";
 import type { BackerQuote } from "@/lib/backer";
 import { formatCad, formatSol, formatUsd } from "@/lib/backer-format";
-import {
-  createUsdcTransfer,
-  currentUsdcNetwork,
-  explorerTxUrl,
-  startUsdcPledge,
-  usdcConnection,
-  verifyUsdcPledge,
-  type UsdcPledgeQuote,
-} from "@/lib/usdc-pledge";
+import { currentUsdcNetwork, explorerTxUrl, type UsdcPledgeQuote } from "@/lib/usdc-pledge";
+import { payPitchWithUsdc, payerKey } from "@/lib/usdc-pay";
 import { PrivyUsdcProvider, usePrivyUsdcWallet } from "@/components/wallet/PrivyUsdcWallet";
-import { asPublicKey } from "@/lib/usdc-pledge";
 import { privyAppId } from "@/lib/loyalty-wallet";
 
 const PrivyBlock = lazy(async () => ({ default: PrivyPayInner }));
 
-export function UsdcPayPanel(props: {
+type PanelProps = {
   pitchId: string;
   amountCad: number;
   rewardTier: string | null;
   disabled: boolean;
   onPaid: (result: { pledgeId: string; signature: string; amountCad: number }) => void;
   onError: (message: string) => void;
-}) {
+};
+
+export function UsdcPayPanel(props: PanelProps) {
   if (!privyAppId()) return <UsdcPayBody {...props} privy={null} />;
   return (
     <PrivyUsdcProvider>
@@ -43,37 +37,60 @@ export function UsdcPayPanel(props: {
   );
 }
 
-function PrivyPayInner(props: {
-  pitchId: string;
-  amountCad: number;
-  rewardTier: string | null;
-  disabled: boolean;
-  onPaid: (result: { pledgeId: string; signature: string; amountCad: number }) => void;
-  onError: (message: string) => void;
-}) {
+function PrivyPayInner(props: PanelProps) {
   const privy = usePrivyUsdcWallet();
   return <UsdcPayBody {...props} privy={privy} />;
 }
 
 function UsdcPayBody({
   pitchId, amountCad, rewardTier, disabled, onPaid, onError, privy,
-}: {
-  pitchId: string;
-  amountCad: number;
-  rewardTier: string | null;
-  disabled: boolean;
-  onPaid: (result: { pledgeId: string; signature: string; amountCad: number }) => void;
-  onError: (message: string) => void;
-  privy: ReturnType<typeof usePrivyUsdcWallet> | null;
-}) {
+}: PanelProps & { privy: ReturnType<typeof usePrivyUsdcWallet> | null }) {
   const { publicKey, sendTransaction, connected } = useWallet();
   const { setVisible } = useWalletModal();
   const [quote, setQuote] = useState<UsdcPledgeQuote | null>(null);
-  const [preview, setPreview] = useState<BackerQuote | null>(null);
+  const preview = useUsdcPreview(amountCad);
   const [busy, setBusy] = useState(false);
-  const network = currentUsdcNetwork();
 
-  // Show the live CAD to USDC/SOL quote before the fan taps pay.
+  const pay = async () => {
+    onError("");
+    setBusy(true);
+    try {
+      const paid = await payPitchWithUsdc({
+        pitchId,
+        amountCad,
+        rewardTier,
+        adapterKey: payerKey(connected, publicKey, privy?.address ?? null),
+        connected,
+        sendTransaction,
+        privySend: privy?.send,
+        onNeedWallet: () => { if (privy) privy.login(); else setVisible(true); },
+        onQuote: setQuote,
+      });
+      onPaid(paid);
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "USDC payment did not finish.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <UsdcPayView
+      quote={quote}
+      preview={preview}
+      busy={busy}
+      disabled={disabled}
+      connected={connected}
+      showPrivyLogin={!!privy && !privy.address}
+      onPay={() => { void pay(); }}
+      onConnect={() => setVisible(true)}
+      onPrivy={() => privy?.login()}
+    />
+  );
+}
+
+function useUsdcPreview(amountCad: number): BackerQuote | null {
+  const [preview, setPreview] = useState<BackerQuote | null>(null);
   useEffect(() => {
     if (!(amountCad > 0)) {
       setPreview(null);
@@ -85,46 +102,23 @@ function UsdcPayBody({
       .catch(() => { if (!cancel) setPreview(null); });
     return () => { cancel = true; };
   }, [amountCad]);
+  return preview;
+}
 
-  const pay = async () => {
-    onError("");
-    setBusy(true);
-    try {
-      await sendUsdc();
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "USDC payment did not finish.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const sendUsdc = async () => {
-    const started = await startUsdcPledge({ pitchId, amountCad, rewardTier });
-    setQuote(started);
-    const adapterKey = connected && publicKey ? publicKey : asPublicKey(privy?.address ?? null);
-    if (!adapterKey) {
-      if (privy) privy.login();
-      else setVisible(true);
-      throw new Error("Connect a Solana wallet, or sign in with email or Google, then try USDC again.");
-    }
-    const tx = await createUsdcTransfer({
-      from: adapterKey,
-      treasury: started.treasury,
-      mint: started.usdc_mint,
-      units: started.usdc_units,
-    });
-    let signature = "";
-    if (connected && publicKey && sendTransaction) {
-      signature = await sendTransaction(tx, usdcConnection());
-    } else if (privy) {
-      signature = await privy.send(tx);
-    } else {
-      throw new Error("Connect a Solana wallet to pay with USDC.");
-    }
-    await verifyUsdcPledge(started.pledgeId, signature);
-    onPaid({ pledgeId: started.pledgeId, signature, amountCad: started.amount_cad });
-  };
-
+function UsdcPayView({
+  quote, preview, busy, disabled, connected, showPrivyLogin, onPay, onConnect, onPrivy,
+}: {
+  quote: UsdcPledgeQuote | null;
+  preview: BackerQuote | null;
+  busy: boolean;
+  disabled: boolean;
+  connected: boolean;
+  showPrivyLogin: boolean;
+  onPay: () => void;
+  onConnect: () => void;
+  onPrivy: () => void;
+}) {
+  const network = currentUsdcNetwork();
   return (
     <section className="rounded-[24px] bg-white/70 p-4">
       <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Pay with USDC (Solana)</p>
@@ -133,19 +127,11 @@ function UsdcPayBody({
       </p>
       {quote ? <QuoteLines quote={quote} /> : preview && <PreviewLines quote={preview} />}
       <div className="mt-3 grid gap-2">
-        <Button type="button" variant="outline" className="w-full rounded-full" disabled={disabled || busy} onClick={() => { void pay(); }}>
+        <Button type="button" variant="outline" className="w-full rounded-full" disabled={disabled || busy} onClick={onPay}>
           {busy ? "Sending USDC..." : "Pay with USDC (Solana)"}
         </Button>
-        {!connected && (
-          <Button type="button" variant="ghost" className="w-full rounded-full" onClick={() => setVisible(true)}>
-            Connect a Solana wallet
-          </Button>
-        )}
-        {privy && !privy.address && (
-          <Button type="button" variant="ghost" className="w-full rounded-full" onClick={privy.login}>
-            Use email or Google wallet
-          </Button>
-        )}
+        {!connected && <Button type="button" variant="ghost" className="w-full rounded-full" onClick={onConnect}>Connect a Solana wallet</Button>}
+        {showPrivyLogin && <Button type="button" variant="ghost" className="w-full rounded-full" onClick={onPrivy}>Use email or Google wallet</Button>}
       </div>
     </section>
   );

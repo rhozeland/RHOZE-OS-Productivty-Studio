@@ -50,10 +50,15 @@ export function usdcUnitsToUsd(units: number): number {
   return units / USDC_UNITS;
 }
 
+function usableUnits(value: number): boolean {
+  return Number.isFinite(value) && value > 0;
+}
+
 /** True when the treasury received at least 99% of the quoted USDC. */
 export function usdcPaymentWithinQuote(receivedUnits: number, quotedUnits: number): boolean {
-  if (!Number.isFinite(receivedUnits) || !Number.isFinite(quotedUnits) || quotedUnits <= 0) return false;
-  return receivedUnits + 1e-9 >= quotedUnits * (1 - USDC_SLIPPAGE);
+  if (!usableUnits(receivedUnits) || !usableUnits(quotedUnits)) return false;
+  const floor = quotedUnits * (1 - USDC_SLIPPAGE);
+  return receivedUnits + 1e-9 >= floor;
 }
 
 /** Live "Backer #N" copy. Zero backers still reads as the first seat, never as a token stat. */
