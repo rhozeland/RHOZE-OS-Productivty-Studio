@@ -124,7 +124,7 @@ export function DepthDiveGate() {
   if (phase === "done" || typeof document === "undefined") return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[80] overflow-hidden bg-[#F4F6F7] text-[#231F20]">
+    <div className="fixed inset-0 z-[80] overflow-hidden bg-transparent text-[#231F20]">
       <div className="rhoze-spectral pointer-events-none absolute inset-0" aria-hidden />
       <motion.div
         className="relative flex h-full flex-col items-center justify-between px-6 pb-10 pt-24"

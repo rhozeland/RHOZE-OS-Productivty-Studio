@@ -211,7 +211,6 @@ const OsHome = () => {
 
   return (
     <div className="rhoze-stage relative overflow-hidden">
-      <div className="rhoze-spectral pointer-events-none absolute inset-0 opacity-80" aria-hidden />
       <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
         <motion.header
           initial={reduce ? false : { opacity: 0, y: 18 }}

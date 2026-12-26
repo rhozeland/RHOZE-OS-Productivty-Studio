@@ -114,7 +114,7 @@
   @media (prefers-reduced-motion: reduce) {
     .rz-project-depth { transition: none; }
   }
-  .rz-auth-backdrop { position: fixed; inset: 0; overflow: hidden; pointer-events: none; background: transparent; }
+  .rz-auth-backdrop { display: none; }
   .rz-auth-collage { position: absolute; left: 50%; top: -32%; display: flex; gap: 18px; width: max(130vw, 1180px); height: 180%; transform: translateX(-50%) rotate(-12deg); }
   .rz-auth-track { flex: 1; min-width: 0; align-self: flex-start; opacity: .32; animation: rz-auth-project-drift 96s linear infinite; will-change: transform; }
   .rz-auth-track:nth-child(even) { animation-direction: reverse; animation-duration: 112s; }
@@ -342,7 +342,11 @@
   }
 
   html {
-    background-color: hsl(var(--canvas-base));
+    background:
+      radial-gradient(58% 64% at 78% 22%, rgba(176,214,234,.55), transparent 70%),
+      radial-gradient(52% 58% at 86% 78%, rgba(244,232,178,.46), transparent 68%),
+      radial-gradient(48% 54% at 62% 48%, rgba(202,226,238,.36), transparent 72%),
+      #FCFDFE;
     overflow-x: clip;
   }
 
@@ -1334,118 +1338,37 @@
   color: #231f20;
 }
 
-/* Static pearl base. The moving light lives on .rhoze-living-wash so route changes never restart it. */
+/* Same light mesh as rhozeland.com Start a project. The canvas paints the moving field. */
 body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(40% 46% at 10% 16%, hsl(var(--brand-pink) / .06), transparent 68%),
-    radial-gradient(36% 42% at 90% 8%, hsl(var(--brand-sky) / .1), transparent 66%),
-    radial-gradient(34% 40% at 72% 82%, hsl(var(--brand-mint) / .06), transparent 70%),
-    linear-gradient(125deg, hsl(var(--canvas-top) / .25), hsl(var(--canvas-base)));
+  content: none;
 }
 #root {
   position: relative;
   z-index: 1;
   background: transparent;
 }
-
-/* Full-viewport pearlescent drift. GPU layers only: translate3d + scale. */
-.rhoze-living-wash {
+.spectrum-bg {
   position: fixed;
   inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  pointer-events: none;
-  background: transparent;
-}
-.rhoze-living-blob,
-.rhoze-living-mesh {
-  position: absolute;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
   display: block;
-  will-change: transform;
-  transform: translate3d(0, 0, 0);
-}
-.rhoze-living-blob {
-  width: 58vmax;
-  height: 58vmax;
-  border-radius: 46% 54% 52% 48%;
-  filter: blur(28px);
-  opacity: 0.72;
-}
-.rhoze-living-ice {
-  left: -14%;
-  top: -18%;
-  background: radial-gradient(circle, hsl(var(--brand-sky) / .78) 0%, hsl(var(--brand-sky) / .34) 42%, transparent 68%);
-  animation: rhoze-drift-ice 42s ease-in-out infinite;
-}
-.rhoze-living-blush {
-  right: -16%;
-  top: -10%;
-  background: radial-gradient(circle, hsl(var(--brand-pink) / .62) 0%, hsl(var(--brand-pink) / .26) 44%, transparent 68%);
-  animation: rhoze-drift-blush 48s ease-in-out infinite;
-}
-.rhoze-living-mint {
-  right: -8%;
-  bottom: -20%;
-  background: radial-gradient(circle, hsl(var(--brand-mint) / .66) 0%, hsl(var(--brand-mint) / .28) 46%, transparent 70%);
-  animation: rhoze-drift-mint 54s ease-in-out infinite;
-}
-.rhoze-living-pearl {
-  left: -10%;
-  bottom: -16%;
-  background: radial-gradient(circle, hsl(var(--brand-yellow) / .42) 0%, hsl(var(--brand-orange) / .22) 40%, transparent 66%);
-  animation: rhoze-drift-pearl 60s ease-in-out infinite;
-}
-.rhoze-living-mesh {
-  inset: -18%;
-  opacity: 0.55;
-  filter: blur(6px);
+  pointer-events: none;
   background:
-    radial-gradient(28% 32% at 18% 24%, hsl(var(--brand-sky) / .42), transparent 64%),
-    radial-gradient(26% 30% at 82% 16%, hsl(var(--brand-pink) / .34), transparent 62%),
-    radial-gradient(24% 28% at 76% 78%, hsl(var(--brand-mint) / .36), transparent 64%),
-    radial-gradient(22% 26% at 20% 82%, hsl(var(--brand-orange) / .22), transparent 60%);
-  animation: rhoze-drift-mesh 52s ease-in-out infinite;
+    radial-gradient(58% 64% at 78% 22%, rgba(176,214,234,.55), transparent 70%),
+    radial-gradient(52% 58% at 86% 78%, rgba(244,232,178,.46), transparent 68%),
+    radial-gradient(48% 54% at 62% 48%, rgba(202,226,238,.36), transparent 72%),
+    #FCFDFE;
 }
-@keyframes rhoze-drift-ice {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  35% { transform: translate3d(12vw, 8vh, 0) scale(1.14); }
-  70% { transform: translate3d(5vw, 16vh, 0) scale(0.94); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
+.spectrum-bg[data-fallback="true"] {
+  background:
+    radial-gradient(58% 64% at 78% 22%, rgba(176,214,234,.55), transparent 70%),
+    radial-gradient(52% 58% at 86% 78%, rgba(244,232,178,.46), transparent 68%),
+    radial-gradient(48% 54% at 62% 48%, rgba(202,226,238,.36), transparent 72%),
+    #FCFDFE;
 }
-@keyframes rhoze-drift-blush {
-  0% { transform: translate3d(0, 0, 0) scale(1.04); }
-  40% { transform: translate3d(-14vw, 9vh, 0) scale(0.92); }
-  75% { transform: translate3d(-6vw, -7vh, 0) scale(1.12); }
-  100% { transform: translate3d(0, 0, 0) scale(1.04); }
-}
-@keyframes rhoze-drift-mint {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-15vw, -11vh, 0) scale(1.16); }
-  100% { transform: translate3d(0, 0, 0) scale(1); }
-}
-@keyframes rhoze-drift-pearl {
-  0% { transform: translate3d(0, 0, 0) scale(0.96); }
-  45% { transform: translate3d(11vw, -12vh, 0) scale(1.1); }
-  100% { transform: translate3d(0, 0, 0) scale(0.96); }
-}
-@keyframes rhoze-drift-mesh {
-  0% { transform: translate3d(-4%, -3%, 0) scale(1); }
-  50% { transform: translate3d(6%, 5%, 0) scale(1.08); }
-  100% { transform: translate3d(-4%, -3%, 0) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .rhoze-living-blob,
-  .rhoze-living-mesh {
-    animation: none;
-  }
-}
-
-/* Panels sit on the wash as soft glass, not boxed slabs. */
+/* Panels sit on the mesh as soft glass, not boxed slabs. */
 #root .min-h-screen,
 #root .min-h-svh {
   background: transparent;
