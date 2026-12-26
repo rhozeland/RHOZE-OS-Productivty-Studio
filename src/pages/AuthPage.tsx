@@ -5,19 +5,17 @@ import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowUpRight, Sparkles, Mail, ArrowLeft, Pause, Play } from "lucide-react";
+import { ArrowUpRight, Sparkles, Mail, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
 import { LegalLinks } from "@/components/legal/LegalLinks";
-import { AuthProjectBackdrop } from "@/components/AuthProjectBackdrop";
 import { spring } from "@/lib/motion";
 
 const REFERRAL_STORAGE_KEY = "pending_referral_code";
 
 const AuthPage = () => {
   const [isSignUp, setIsSignUp] = useState(false);
-  const [imagesPaused, setImagesPaused] = useState(false);
   const reduceMotion = useReducedMotion();
   // Email path is hidden by default — Google is dominant. User opens it via "Use email instead".
   const [showEmail, setShowEmail] = useState(false);
@@ -124,8 +122,6 @@ const AuthPage = () => {
 
   return (
     <div className="rz-auth-page relative flex min-h-[100dvh] items-center justify-center overflow-x-clip px-4 pb-8 pt-28 sm:px-6">
-      <AuthProjectBackdrop paused={imagesPaused || !!reduceMotion} />
-
       {/* Top nav */}
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: -10 }}
@@ -138,9 +134,6 @@ const AuthPage = () => {
           <span className="font-body text-lg font-medium tracking-tight text-foreground">Rhozeland</span>
         </Link>
         <div className="flex items-center gap-2">
-          {!reduceMotion && <button type="button" data-liquid-glass="off" onClick={() => setImagesPaused(!imagesPaused)} aria-label={imagesPaused ? "Play project images" : "Pause project images"} aria-pressed={imagesPaused} className="rz-auth-motion-button inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-card/80 text-foreground backdrop-blur-xl focus-visible:ring-2 focus-visible:ring-ring">
-            {imagesPaused ? <Play className="h-4 w-4" aria-hidden /> : <Pause className="h-4 w-4" aria-hidden />}
-          </button>}
           <Link to="/home" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card/80 px-4 text-xs font-medium text-foreground backdrop-blur-xl">Explore first <ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
         </div>
       </motion.div>
