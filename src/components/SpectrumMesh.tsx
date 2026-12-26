@@ -60,7 +60,9 @@ function linkProgram(gl: WebGLRenderingContext) {
   const vs = compile(gl, gl.VERTEX_SHADER, VERT);
   const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG);
   const prog = gl.createProgram();
-  if (!vs || !fs || !prog) return null;
+  if (!vs) return null;
+  if (!fs) return null;
+  if (!prog) return null;
   gl.attachShader(prog, vs);
   gl.attachShader(prog, fs);
   gl.linkProgram(prog);
@@ -79,7 +81,11 @@ function bindQuad(gl: WebGLRenderingContext) {
 
 function startSpectrum(canvas: HTMLCanvasElement) {
   const gl = readContext(canvas);
-  if (!gl || !linkProgram(gl)) {
+  if (!gl) {
+    markFallback(canvas);
+    return () => {};
+  }
+  if (!linkProgram(gl)) {
     markFallback(canvas);
     return () => {};
   }
@@ -103,7 +109,11 @@ function startSpectrum(canvas: HTMLCanvasElement) {
   const resize = () => {
     const w = Math.max(1, Math.round(innerWidth * scale));
     const h = Math.max(1, Math.round(innerHeight * scale));
-    if (canvas.width !== w || canvas.height !== h) {
+    if (canvas.width !== w) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    } else if (canvas.height !== h) {
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
@@ -120,7 +130,10 @@ function startSpectrum(canvas: HTMLCanvasElement) {
   };
   const onVis = () => {
     visible = !document.hidden;
-    if (visible && !reduce && !raf) loop(performance.now());
+    if (!visible) return;
+    if (reduce) return;
+    if (raf) return;
+    loop(performance.now());
   };
   const onLost = (event: Event) => {
     event.preventDefault();
