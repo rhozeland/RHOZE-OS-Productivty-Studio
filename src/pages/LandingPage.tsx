@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { todayGradient } from "@/lib/rhoze-gradients";
 import Tilt3D from "@/components/ui/Tilt3D";
+import { SinkTilt } from "@/components/SinkTilt";
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
 
 /**
@@ -44,7 +45,7 @@ const FALLBACK: PublicProject[] = [
 ];
 
 const ProjectCard = ({ p }: { p: PublicProject }) => (
-  <Tilt3D maxTilt={14} className="shrink-0 w-[300px] sm:w-[340px] rounded-2xl">
+  <SinkTilt className="shrink-0 w-[300px] sm:w-[340px] rounded-2xl">
     <div className="rounded-2xl border border-border/40 bg-card overflow-hidden shadow-[0_30px_80px_-25px_rgba(0,0,0,0.55)]">
       <div
         className="h-32 w-full relative overflow-hidden"
@@ -76,7 +77,7 @@ const ProjectCard = ({ p }: { p: PublicProject }) => (
         </p>
       </div>
     </div>
-  </Tilt3D>
+  </SinkTilt>
 );
 
 const STEPS = [

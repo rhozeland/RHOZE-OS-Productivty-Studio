@@ -6,6 +6,7 @@
  */
 import { ArrowUpRight, Sparkles, Users, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SinkTilt } from "@/components/SinkTilt";
 
 interface Collaborator {
   user_id: string;
@@ -43,10 +44,11 @@ export default function ProfileProjectCard({ project, collaborators = [], onOpen
   const extra = Math.max(0, collaborators.length - collabPreview.length);
 
   return (
+    <SinkTilt className="rounded-3xl">
     <button
       type="button"
       onClick={onOpen}
-      className="group relative w-full text-left overflow-hidden rounded-3xl border border-border/40 bg-card shadow-sm hover:shadow-xl transition-all hover:-translate-y-0.5"
+      className="group relative w-full text-left overflow-hidden rounded-3xl border border-border/40 bg-card shadow-sm hover:shadow-xl transition-all"
     >
       {/* Image / cover */}
       <div className="relative h-56 w-full bg-muted" style={project.cover_image_url ? undefined : { background: bg }}>
@@ -138,5 +140,6 @@ export default function ProfileProjectCard({ project, collaborators = [], onOpen
         </div>
       </div>
     </button>
+    </SinkTilt>
   );
 }
