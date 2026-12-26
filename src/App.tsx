@@ -11,6 +11,7 @@ import { SolanaWalletProvider } from "@/contexts/SolanaWalletContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { AuthGateProvider } from "@/components/AuthGateDialog";
 import AppLayout from "@/components/AppLayout";
+import SpectrumMesh from "@/components/SpectrumMesh";
 import ScanToBackWaitlist from "@/components/waitlist/ScanToBackWaitlist";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import AuthPage from "@/pages/AuthPage";
@@ -86,21 +87,12 @@ const RootEntry = () => {
 };
 
 
-const LivingWash = () => (
-  <div className="rhoze-living-wash" aria-hidden="true">
-    <span className="rhoze-living-blob rhoze-living-ice" />
-    <span className="rhoze-living-blob rhoze-living-blush" />
-    <span className="rhoze-living-blob rhoze-living-mint" />
-    <span className="rhoze-living-blob rhoze-living-pearl" />
-    <span className="rhoze-living-mesh" />
-  </div>
-);
 
 const App = () => {
   useEffect(() => startLiquidGlassPointer(), []);
   return (
   <QueryClientProvider client={queryClient}>
-    <LivingWash />
+    <SpectrumMesh />
     <ThemeProvider>
     <SolanaWalletProvider>
     <TooltipProvider>
