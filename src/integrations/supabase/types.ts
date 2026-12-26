@@ -374,40 +374,46 @@ export type Database = {
       backer_passes: {
         Row: {
           backer_id: string
-          backing_id: string
+          backing_id: string | null
           created_at: string
           id: string
           network: string
           on_chain_mint: string | null
+          pitch_id: string | null
+          pledge_id: string | null
           project_id: string
           status: string
-          tier_id: string
-          wallet: string
+          tier_id: string | null
+          wallet: string | null
         }
         ComputedFields: never
         Insert: {
           backer_id: string
-          backing_id: string
+          backing_id?: string | null
           created_at?: string
           id?: string
           network?: string
           on_chain_mint?: string | null
+          pitch_id?: string | null
+          pledge_id?: string | null
           project_id: string
           status?: string
-          tier_id: string
-          wallet: string
+          tier_id?: string | null
+          wallet?: string | null
         }
         Update: {
           backer_id?: string
-          backing_id?: string
+          backing_id?: string | null
           created_at?: string
           id?: string
           network?: string
           on_chain_mint?: string | null
+          pitch_id?: string | null
+          pledge_id?: string | null
           project_id?: string
           status?: string
-          tier_id?: string
-          wallet?: string
+          tier_id?: string | null
+          wallet?: string | null
         }
         Relationships: [
           {
@@ -418,10 +424,17 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "backer_passes_project_id_fkey"
-            columns: ["project_id"]
+            foreignKeyName: "backer_passes_pitch_id_fkey"
+            columns: ["pitch_id"]
             isOneToOne: false
-            referencedRelation: "projects"
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "backer_passes_pledge_id_fkey"
+            columns: ["pledge_id"]
+            isOneToOne: false
+            referencedRelation: "pledges"
             referencedColumns: ["id"]
           },
           {
