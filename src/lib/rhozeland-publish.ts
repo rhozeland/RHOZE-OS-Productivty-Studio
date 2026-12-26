@@ -16,53 +16,58 @@ export const RHOZELAND_EXPORT = "https://hdlpvcsxyxirywjkhsui.supabase.co/functi
 export type { RhozelandSnapshot };
 export { draftFromSnapshot, sameAccount };
 
-function exportMessage(code: string) {
-  if (code === "token_reused") return "This handoff was already opened. Start again from rhozeland.com.";
+type HandoffToken = { token: string };
+type HandoffOwner = { token: string; email?: string | null; userId: string };
+type ExportBody = { snapshot?: RhozelandSnapshot; error?: string };
+
+function exportMessage(failure: { code: string }) {
+  if (failure.code === "token_reused") return "This handoff was already opened. Start again from rhozeland.com.";
   return "This handoff expired. Open the project again from rhozeland.com.";
 }
 
 async function readExport(res: Response) {
   try {
-    return await res.json();
+    return await res.json() as ExportBody;
   } catch {
     return {};
   }
 }
 
-function snapshotFromBody(ok: boolean, body: { snapshot?: RhozelandSnapshot; error?: string }) {
-  if (ok && body.snapshot) return body.snapshot;
-  throw new Error(exportMessage(String(body.error ? body.error : "")));
+function snapshotFromBody(result: { ok: boolean; body: ExportBody }) {
+  if (result.ok && result.body.snapshot) return result.body.snapshot;
+  const code = result.body.error ? result.body.error : "";
+  throw new Error(exportMessage({ code }));
 }
 
-export async function exportHandoff(token: string): Promise<RhozelandSnapshot> {
-  const res = await fetch(`${RHOZELAND_EXPORT}?token=${encodeURIComponent(token)}`);
-  return snapshotFromBody(res.ok, await readExport(res));
+export async function exportHandoff(request: HandoffToken): Promise<RhozelandSnapshot> {
+  const res = await fetch(`${RHOZELAND_EXPORT}?token=${encodeURIComponent(request.token)}`);
+  return snapshotFromBody({ ok: res.ok, body: await readExport(res) });
 }
 
-export async function prepareHandoff(token: string) {
-  if (!token) return readStashedSnapshot();
-  const snapshot = await exportHandoff(token);
+export async function prepareHandoff(request: HandoffToken) {
+  if (!request.token) return readStashedSnapshot();
+  const snapshot = await exportHandoff(request);
   stashSnapshot(snapshot);
   history.replaceState(null, "", "/handoff");
   return snapshot;
 }
 
-function requireSnapshot(snapshot: RhozelandSnapshot | null) {
-  if (snapshot) return snapshot;
+function requireSnapshot(found: { snapshot: RhozelandSnapshot | null }) {
+  if (found.snapshot) return found.snapshot;
   throw new Error("Open this project from rhozeland.com so your account can come with it.");
 }
 
-function requireSameAccount(snapshot: RhozelandSnapshot, email: string | null | undefined) {
-  if (sameAccount(snapshot, email)) return;
-  const account = snapshot.account;
+function requireSameAccount(check: { snapshot: RhozelandSnapshot; email?: string | null }) {
+  if (sameAccount(check.snapshot, check.email)) return;
+  const account = check.snapshot.account;
   const expected = account && account.email ? account.email : "the same email";
   throw new Error(`Sign in to RhozeOS with ${expected} to publish this project on your account.`);
 }
 
-export async function finishHandoff(token: string, email: string | null | undefined, userId: string) {
-  const snapshot = requireSnapshot(await prepareHandoff(token));
-  requireSameAccount(snapshot, email);
-  return openPublishDraft(userId, snapshot);
+export async function finishHandoff(request: HandoffOwner) {
+  const snapshot = requireSnapshot({ snapshot: await prepareHandoff(request) });
+  requireSameAccount({ snapshot, email: request.email });
+  return openPublishDraft({ userId: request.userId, snapshot });
 }
 
 function draftKey(snapshot: RhozelandSnapshot) {
@@ -70,25 +75,25 @@ function draftKey(snapshot: RhozelandSnapshot) {
   return `rhozeos-handoff:${snapshot.source_ref}`;
 }
 
-async function existingDraft(userId: string, key: string) {
-  if (!key) return null;
-  const saved = localStorage.getItem(key);
+async function existingDraft(lookup: { userId: string; key: string }) {
+  if (!lookup.key) return null;
+  const saved = localStorage.getItem(lookup.key);
   if (!saved) return null;
   const existing = await getPitch(saved);
   if (!existing) return null;
-  if (existing.creator_id !== userId) return null;
+  if (existing.creator_id !== lookup.userId) return null;
   return existing.id;
 }
 
-function rememberDraft(key: string, id: string) {
-  if (key) localStorage.setItem(key, id);
+function rememberDraft(memory: { key: string; id: string }) {
+  if (memory.key) localStorage.setItem(memory.key, memory.id);
 }
 
-export async function openPublishDraft(userId: string, snapshot: RhozelandSnapshot) {
-  const key = draftKey(snapshot);
-  const saved = await existingDraft(userId, key);
+export async function openPublishDraft(request: { userId: string; snapshot: RhozelandSnapshot }) {
+  const key = draftKey(request.snapshot);
+  const saved = await existingDraft({ userId: request.userId, key });
   if (saved) return saved;
-  const id = await savePitchDraft(userId, draftFromSnapshot(snapshot));
-  rememberDraft(key, id);
+  const id = await savePitchDraft(request.userId, draftFromSnapshot(request.snapshot));
+  rememberDraft({ key, id });
   return id;
 }

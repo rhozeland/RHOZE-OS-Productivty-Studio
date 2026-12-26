@@ -12,7 +12,7 @@ export function handoffError(err: unknown) {
 }
 
 async function landGuest(token: string, live: () => boolean, navigate: Go, onError: (message: string) => void) {
-  const snapshot = await prepareHandoff(token);
+  const snapshot = await prepareHandoff({ token });
   if (!live()) return;
   if (!snapshot) {
     onError("Open this project from rhozeland.com so your account can come with it.");
@@ -22,7 +22,7 @@ async function landGuest(token: string, live: () => boolean, navigate: Go, onErr
 }
 
 async function landOwner(token: string, user: ArriveUser, live: () => boolean, navigate: Go) {
-  const id = await finishHandoff(token, user.email, user.id);
+  const id = await finishHandoff({ token, email: user.email, userId: user.id });
   if (!live()) return;
   navigate(`/pitch/${id}?publish=1`, { replace: true });
 }
