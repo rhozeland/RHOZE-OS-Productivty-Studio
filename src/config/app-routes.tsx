@@ -28,6 +28,7 @@ import PitchCardPage from "@/pages/PitchCardPage";
 import ProjectStudioPage from "@/pages/ProjectStudioPage";
 import PitchGuidePage from "@/pages/PitchGuidePage";
 import PitchPage from "@/pages/PitchPage";
+import HandoffPage from "@/pages/HandoffPage";
 import MyPledgesPage from "@/pages/MyPledgesPage";
 import TermsPage from "@/pages/TermsPage";
 import BackerAgreementPage from "@/pages/BackerAgreementPage";
@@ -117,6 +118,7 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/privacy", element: <PrivacyPage /> },
   { path: "/refunds", element: <RefundsPage /> },
   // Pitch opens in Flow Mode. The grid is a view on the same page.
+  { path: "/handoff", element: <HandoffPage /> },
   { path: "/pitch", element: <PitchPage /> },
   { path: "/pitch/:projectId/studio", element: <ProjectStudioPage /> },
   { path: "/pitch/:projectId", element: <PitchCardPage /> },

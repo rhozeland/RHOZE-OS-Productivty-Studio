@@ -1,0 +1,88 @@
+/**
+ * Turns a rhozeland.com handoff snapshot into a RhozeOS draft the same person can publish.
+ * The snapshot is trusted only after handoff-export accepts the one-time token.
+ */
+import { getPitch, savePitchDraft, type PitchWrite } from "@/lib/pitch-db";
+
+export const RHOZELAND_EXPORT = "https://hdlpvcsxyxirywjkhsui.supabase.co/functions/v1/handoff-export";
+const STASH = "rhozeos-handoff-snapshot";
+
+export type RhozelandSnapshot = {
+  source_ref?: string;
+  project?: { title?: string; summary?: string; creator_name?: string; cover_url?: string | null };
+  pitch?: { goal_cad?: number | null; deadline_at?: string | null; backers_get?: string };
+  roadmap?: { title?: string; deliverable?: string; due_on?: string | null }[];
+  account?: { email?: string; user_id?: string; name?: string };
+};
+
+export function stashSnapshot(snapshot: RhozelandSnapshot) {
+  sessionStorage.setItem(STASH, JSON.stringify(snapshot));
+}
+
+export function readStashedSnapshot(): RhozelandSnapshot | null {
+  try {
+    const raw = sessionStorage.getItem(STASH);
+    return raw ? JSON.parse(raw) as RhozelandSnapshot : null;
+  } catch {
+    return null;
+  }
+}
+
+export function sameAccount(snapshot: RhozelandSnapshot, email: string | null | undefined) {
+  const expected = String(snapshot.account?.email || "").trim().toLowerCase();
+  const actual = String(email || "").trim().toLowerCase();
+  return !!expected && expected === actual;
+}
+
+function deadlineOf(snapshot: RhozelandSnapshot) {
+  const raw = String(snapshot.pitch?.deadline_at || "").slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const next = new Date();
+  next.setDate(next.getDate() + 90);
+  return next.toISOString().slice(0, 10);
+}
+
+export function draftFromSnapshot(snapshot: RhozelandSnapshot): PitchWrite {
+  const cover = snapshot.project?.cover_url && /^https:\/\//i.test(snapshot.project.cover_url) ? snapshot.project.cover_url : null;
+  const goal = Number(snapshot.pitch?.goal_cad);
+  return {
+    title: String(snapshot.project?.title || "Untitled project").slice(0, 120),
+    summary: String(snapshot.project?.summary || snapshot.pitch?.backers_get || "").slice(0, 4000),
+    cover,
+    goalCad: Number.isFinite(goal) && goal > 0 ? goal : 1,
+    deadline: deadlineOf(snapshot),
+    rewards: [],
+    tokenizeInterest: false,
+    milestones: (snapshot.roadmap || []).map((row) => ({
+      phase: "Production",
+      title: String(row.title || "Milestone").slice(0, 120),
+      targetDate: String(row.due_on || "").slice(0, 10),
+      amountCad: "",
+      percent: "",
+    })),
+  };
+}
+
+export async function exportHandoff(token: string): Promise<RhozelandSnapshot> {
+  const res = await fetch(`${RHOZELAND_EXPORT}?token=${encodeURIComponent(token)}`);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok || !body?.snapshot) {
+    const code = String(body?.error || "");
+    if (code === "token_reused") throw new Error("This handoff was already opened. Start again from rhozeland.com.");
+    throw new Error("This handoff expired. Open the project again from rhozeland.com.");
+  }
+  return body.snapshot as RhozelandSnapshot;
+}
+
+export async function openPublishDraft(userId: string, snapshot: RhozelandSnapshot) {
+  const releaseId = String(snapshot.source_ref || "");
+  const key = releaseId ? `rhozeos-handoff:${releaseId}` : "";
+  const saved = key ? localStorage.getItem(key) : null;
+  if (saved) {
+    const existing = await getPitch(saved);
+    if (existing && existing.creator_id === userId) return existing.id;
+  }
+  const id = await savePitchDraft(userId, draftFromSnapshot(snapshot));
+  if (key) localStorage.setItem(key, id);
+  return id;
+}

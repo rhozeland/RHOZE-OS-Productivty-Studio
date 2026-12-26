@@ -19,6 +19,7 @@ import { formatCad, formatSol } from "@/lib/backer-format";
 import { invokeEdge } from "@/lib/backer-api";
 import {
   followPitch,
+  publishPitch,
   isFollowing,
   listMembers,
   listMilestones,
@@ -110,8 +111,23 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
     sortOrder: item.sort_order,
   }));
 
+  const publish = useMutation({
+    mutationFn: () => publishPitch(pitch.id),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["pitch-record", pitch.id] }); },
+  });
+
   return (
     <div className="pb-8">
+      {pitch.status === "draft" && own && (
+        <div className="mb-6 rounded-[24px] bg-white px-5 py-4 shadow-sm ring-1 ring-[#231F20]/10">
+          <p className="text-sm font-medium">This draft came from your rhozeland.com account.</p>
+          <p className="mt-1 text-sm font-light text-[#231F20]/70">Review it, then publish when it is ready. Nothing is public until you publish.</p>
+          <Button type="button" className="mt-3 rounded-full" disabled={publish.isPending} onClick={() => publish.mutate()}>
+            {publish.isPending ? "Publishing" : "Publish pitch"}
+          </Button>
+          {publish.isError && <p className="mt-2 text-sm" role="alert">The pitch did not publish. Try again.</p>}
+        </div>
+      )}
       <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={() => setPledgeOpen(true)} />
       <PledgeSheet open={pledgeOpen} onOpenChange={setPledgeOpen} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
     </div>
