@@ -10,7 +10,10 @@ export type PassAccountFields = PublicProfileLike;
  */
 export function resolvePassTrack(profile: PassAccountFields | null | undefined): PassTrackId | null {
   const account = resolveAccountType(profile);
-  return account === "legacy" ? null : account;
+  if (account === "legacy") return null;
+  // Investor pass data stays stored. The public pass treats that account as a supporter.
+  if (account === "investor") return "supporter";
+  return account;
 }
 
 export function parsePassTrack(value: string | null | undefined): PassTrackId | null {

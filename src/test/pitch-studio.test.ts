@@ -5,6 +5,7 @@ import {
   formatHolders,
   formatMarketValue,
   pitchBackUrl,
+  pitchQrUrl,
   pitchShareUrl,
   publicTokenTicker,
   wantsPledgeFromSearch,
@@ -33,6 +34,9 @@ describe("project page rules", () => {
 
   it("turns the share QR into a scan-to-back link", () => {
     expect(pitchBackUrl("cozal-live-run", { hostname: "rhozeland.app", origin: "https://rhozeland.app" })).toBe(
+      "https://rhozeland.app/pitch/cozal-live-run?back=1",
+    );
+    expect(pitchQrUrl("https://rhozeland.app/pitch/cozal-live-run")).toBe(
       "https://rhozeland.app/pitch/cozal-live-run?back=1",
     );
     expect(wantsPledgeFromSearch(new URLSearchParams("back=1"))).toBe(true);

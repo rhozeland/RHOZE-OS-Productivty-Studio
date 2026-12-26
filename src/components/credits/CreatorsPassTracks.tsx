@@ -39,8 +39,7 @@ const CreatorsPassTracks = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = parsePassTrack(searchParams.get("track"));
   const accountTrack = pass.data?.track ?? null;
-  const ownTrack = accountTrack === "investor" ? "supporter" : accountTrack;
-  const shown: PassTrackId = requested ?? ownTrack ?? "supporter";
+  const shown: PassTrackId = requested ?? accountTrack ?? "supporter";
   const waiting = !!user && pass.isLoading && !requested && !pass.data;
   const live = !!pass.data && shown === pass.data.track && !pass.isError;
   const evaluation = evaluateTrack(shown, pass.data?.signals ?? emptySignals(), live);

@@ -2,7 +2,7 @@
  * Pitch card for a project that arrived from rhozeland.com.
  * The link is /pitch/:projectId. The CAD goal is the number on the card.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import BackerDisclaimer from "@/components/backer/BackerDisclaimer";
@@ -37,11 +37,8 @@ const PitchCardPage = () => {
   const [search] = useSearchParams();
   const { user } = useAuth();
   const { requireAuth } = useAuthGate();
+  // Scan-to-back links open the sheet on first paint.
   const [pledgeOpen, setPledgeOpen] = useState(() => wantsPledgeFromSearch(search));
-  // A scan-to-back visit can land after the first paint of this card.
-  useEffect(() => {
-    if (wantsPledgeFromSearch(search)) setPledgeOpen(true);
-  }, [search]);
   const [messageOpen, setMessageOpen] = useState(false);
   const [rev, setRev] = useState(0);
   const handoffDraft = readRhozelandHandoff(search);

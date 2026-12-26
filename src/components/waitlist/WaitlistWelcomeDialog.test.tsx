@@ -37,6 +37,14 @@ describe("WaitlistWelcomeDialog", () => {
     expect(screen.getByRole("heading", { name: "Stay close to the process" })).toBeInTheDocument();
   });
 
+  it("stays closed on a scan-to-back visit so the pledge sheet stays reachable", async () => {
+    window.history.replaceState({}, "", "/pitch/cozal-live-run?back=1");
+    render(<WaitlistWelcomeDialog />);
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    window.history.replaceState({}, "", "/");
+  });
+
   it("stays closed after a visitor has already dismissed it", async () => {
     window.localStorage.setItem(WAITLIST_WELCOME_KEY, "dismissed");
     render(<WaitlistWelcomeDialog />);

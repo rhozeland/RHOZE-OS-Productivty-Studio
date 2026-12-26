@@ -33,6 +33,12 @@ export async function saveWaitlist(email: string): Promise<{ status: WaitStatus;
   }
 }
 
+/** A scan-to-back visit should open the pledge sheet, not the waitlist welcome. */
+export function skipWaitlistWelcome(search: string): boolean {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  return params.get("back") === "1" || params.get("pledge") === "1";
+}
+
 export function hasSeenWaitlistWelcome(): boolean {
   try {
     return window.localStorage.getItem(WAITLIST_WELCOME_KEY) !== null;

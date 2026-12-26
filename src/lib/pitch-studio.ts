@@ -28,6 +28,12 @@ export function pitchBackUrl(slugOrId: string, location: { hostname: string; ori
   return `${pitchShareUrl(slugOrId, location)}?back=1`;
 }
 
+/** QR payload from an already-built share URL. Empty stays empty. */
+export function pitchQrUrl(shareUrl: string): string {
+  if (!shareUrl) return "";
+  return `${shareUrl}?back=1`;
+}
+
 /** True when a shared pitch URL asked to open the Back / Pledge sheet. */
 export function wantsPledgeFromSearch(search: { get: (name: string) => string | null }): boolean {
   return search.get("back") === "1" || search.get("pledge") === "1";
@@ -58,9 +64,18 @@ export function publicTokenTicker(slug: string, remoteSymbol?: string | null): s
   return symbol.toUpperCase();
 }
 
+/** A published market figure. Zero and missing both count as empty. */
+function publishedMarketUsd(usd: number | null | undefined): number | null {
+  if (usd == null) return null;
+  if (!Number.isFinite(usd)) return null;
+  if (usd <= 0) return null;
+  return usd;
+}
+
 export function formatMarketValue(usd: number | null | undefined): string {
-  if (usd == null || !Number.isFinite(usd) || usd === 0) return "Not available";
-  return `$${Math.round(usd).toLocaleString("en-CA")}`;
+  const amount = publishedMarketUsd(usd);
+  if (amount == null) return "Not available";
+  return `$${Math.round(amount).toLocaleString("en-CA")}`;
 }
 
 export function formatHolders(count: number | null | undefined): string {

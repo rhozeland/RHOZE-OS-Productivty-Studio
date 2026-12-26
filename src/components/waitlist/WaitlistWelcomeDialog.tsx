@@ -19,6 +19,7 @@ import {
   rememberWaitlistReminder,
   rememberWaitlistWelcome,
   saveWaitlist,
+  skipWaitlistWelcome,
   WAITLIST_REMINDER_DELAY_MS,
   type WaitStatus,
 } from "@/lib/waitlist";
@@ -166,12 +167,14 @@ const WaitlistWelcomeDialog = () => {
   const [joined, setJoined] = useState(false);
 
   useEffect(() => {
+    // QR scan-to-back lands on ?back=1. Leave that sheet uncovered.
+    if (skipWaitlistWelcome(window.location.search)) return;
     if (!loading && !hasSeenWaitlistWelcome()) setOpen(true);
   }, [loading]);
 
   // A quiet reminder after 15 seconds of real browsing: never while the welcome
   // is still open, never to someone who already joined, and once per browser.
-  const browsing = !loading && !open;
+  const browsing = !loading && !open && !skipWaitlistWelcome(window.location.search);
   useEffect(() => {
     if (!browsing || joined || hasJoinedWaitlist() || hasSeenWaitlistReminder()) return;
     const id = window.setTimeout(() => setReminderOpen(true), WAITLIST_REMINDER_DELAY_MS);
