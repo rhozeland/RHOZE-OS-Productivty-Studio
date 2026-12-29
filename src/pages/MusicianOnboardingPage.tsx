@@ -186,7 +186,7 @@ const MusicianOnboardingPage = () => {
   const goBack = () => setStep((s) => Math.max(0, s - 1));
 
   const handleClose = () => {
-    navigate("/discover", { replace: true });
+    navigate("/home", { replace: true });
   };
 
   const handleAvatar = (file: File) => {
@@ -254,10 +254,10 @@ const MusicianOnboardingPage = () => {
         return;
       }
       toast.success("You're on Rhozeland 🎉");
-      navigate("/studio", { replace: true });
+      navigate("/pitch/new", { replace: true });
     } catch (err: any) {
       console.error(err);
-      navigate("/discover", { replace: true });
+      navigate("/pitch/new", { replace: true });
     } finally {
       setFinishing(false);
     }

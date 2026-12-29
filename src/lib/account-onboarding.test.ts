@@ -32,9 +32,10 @@ describe("account types", () => {
   });
 
   it("lands each account type on its own dashboard", () => {
-    expect(accountHome("brand")).toBe("/pitch");
+    expect(accountHome("brand")).toBe("/pitch/cozal-live-run?for=brands");
     expect(accountHome("investor")).toBe("/backer");
-    expect(accountHome("creator")).toBe("/home");
+    expect(accountHome("creator")).toBe("/pitch/new");
+    expect(accountHome("fan")).toBe("/pitch/cozal-live-run");
   });
 });
 

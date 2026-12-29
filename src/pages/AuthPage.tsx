@@ -33,7 +33,7 @@ const AuthPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // Where to send the user after a successful sign in (e.g. ?redirect=/studios/abc)
-  const redirectTo = searchParams.get("redirect") || "/discover";
+  const redirectTo = searchParams.get("redirect") || "/home";
 
   // Persist any entered referral code so it survives the OAuth redirect
   // and is redeemed by AppLayout once the user is authenticated.

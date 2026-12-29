@@ -118,7 +118,12 @@ function nextDoorParams(prev: URLSearchParams, next: DealDoor): URLSearchParams 
 
 function PaidNote({ show }: { show: boolean }) {
   if (!show) return null;
-  return <p className="mb-6 rounded-[24px] bg-white px-5 py-4 text-sm font-light shadow-sm ring-1 ring-[#231F20]/10" role="status">Payment sent. This pledge counts after Square or the USDC transfer is confirmed. A card payment also sends a receipt by email.</p>;
+  return (
+    <p className="mb-6 rounded-[24px] bg-white px-5 py-4 text-sm font-light shadow-sm ring-1 ring-[#231F20]/10" role="status">
+      Payment sent. This pledge counts after Square or the USDC transfer is confirmed. A card payment also sends a receipt by email.{" "}
+      <a className="underline underline-offset-4" href="/pitch/pledges">See your backed projects</a>
+    </p>
+  );
 }
 
 function DealHero({ pitch, hero, tagline, onBack, salesOpen }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean }) {

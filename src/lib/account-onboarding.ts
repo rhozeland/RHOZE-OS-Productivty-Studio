@@ -43,9 +43,9 @@ const ONBOARDING_ROUTES: Record<AccountType, string> = {
 };
 
 const ACCOUNT_HOMES: Record<AccountType, string> = {
-  creator: "/home",
-  fan: "/home",
-  brand: "/pitch",
+  creator: "/pitch/new",
+  fan: "/pitch/cozal-live-run",
+  brand: "/pitch/cozal-live-run?for=brands",
   investor: "/backer",
 };
 
