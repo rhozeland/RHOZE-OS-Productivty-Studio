@@ -153,7 +153,7 @@ export default function AccountPage() {
           <div className="earn">
             <div className="earn-row r"><span className="earn-n">01</span><b>Publish a finished project</b><span className="muted">Bring a delivered rhozeland.com project to Rhoze.</span><a className="btn btn-outline btn-sm" href="https://rhozeland.com">Open Rhozeland</a></div>
             <div className="earn-row r" style={{ ["--i" as string]: 1 }}><span className="earn-n">02</span><b>Attend an event</b><span className="muted">Check in at a Rhozeland event.</span><Link className="btn btn-outline btn-sm" to="/home#event">Event waitlist</Link></div>
-            <div className="earn-row r" style={{ ["--i" as string]: 2 }}><span className="earn-n">03</span><b>Follow the work</b><span className="muted">Back a project and follow updates.</span><Link className="btn btn-outline btn-sm" to="/pitch?view=grid">Browse projects</Link></div>
+            <div className="earn-row r" style={{ ["--i" as string]: 2 }}><span className="earn-n">03</span><b>Follow the work</b><span className="muted">Follow a project and read updates. Points are not paid for backing.</span><Link className="btn btn-outline btn-sm" to="/pitch?view=grid">Browse projects</Link></div>
           </div>
           <h3 className="h3 rw-sub r">Points history</h3>
           <div className="hist r"><p className="muted">Your activity will appear here.</p></div>

@@ -5,7 +5,7 @@
 export const RHOZE_MINT = "7khGn21aGKKAPi1LZF5EsdECdtyDcnYHtMKELrZDpump";
 
 export const LOYALTY_COPY =
-  "Earn $RHOZE loyalty points from projects and drops—spend inside Rhozeland or withdraw to any Solana wallet anytime.";
+  "Earn Rhoze points by taking part. Points have no cash value and cannot be withdrawn.";
 export const LOYALTY_PENDING_COPY =
   "Embedded wallets are coming online — your loyalty points are tracked on your account in the meantime.";
 

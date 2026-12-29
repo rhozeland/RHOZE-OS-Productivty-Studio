@@ -233,7 +233,7 @@ const HowItWorksSection = ({ onJumpToEarn }: { onJumpToEarn: () => void }) => {
       icon: Coins,
       title: "Spend",
       body:
-        "Use $RHOZE to book spaces, buy artist coins, or cash out to your Solana wallet.",
+        "Rhoze points have no cash value. They cannot be withdrawn or used to pay for a pledge.",
     },
   ];
 

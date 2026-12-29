@@ -45,7 +45,7 @@ const TIERS = [
 const HERO_TILES = [
   { icon: Sparkles, title: "Earn",  desc: "Posting, attending, milestones. Admin-approved." },
   { icon: Wallet,   title: "Hold",  desc: "Climb tiers and lower your platform fee." },
-  { icon: Coins,    title: "Spend", desc: "Bookings, services, or cash out on Solana." },
+  { icon: Coins,    title: "Perks", desc: "Points unlock perks. They have no cash value." },
 ];
 
 const RewardsExplainerV2 = () => {

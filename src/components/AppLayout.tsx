@@ -152,7 +152,7 @@ const AppLayout = () => {
         const result = data as { ok: boolean; reward?: number; error?: string };
         if (result?.ok && result.reward) {
           const { toast } = await import("sonner");
-          toast.success(`Welcome! +${result.reward.toLocaleString()} $RHOZE from code ${code}`);
+          toast.success(`Welcome! +${result.reward.toLocaleString()} Rhoze points from code ${code}`);
         }
       } catch {}
     })();

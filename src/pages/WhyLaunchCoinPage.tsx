@@ -13,8 +13,8 @@ import { PRODUCT_NAME } from "@/lib/product-name";
 const TODAY = [
   {
     icon: Wallet,
-    title: "Pay in USDC on Solana",
-    body: "On a pitch Rhozeland sells, you can pay the Canadian dollar price with USDC. The quote is live. The wallet that sends the USDC pays the Solana network fee.",
+    title: "Pay in Canadian dollars",
+    body: "Fans and brands back a pitch Rhozeland sells in Canadian dollars. Card checkout is the main path. A USDC payment can still settle the same CAD price.",
   },
   {
     icon: ShieldCheck,
@@ -61,10 +61,10 @@ export default function WhyLaunchCoinPage() {
         <header className="space-y-5">
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground">Solana</p>
           <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-tight sm:text-5xl">
-            Pay in Canadian dollars. USDC on Solana is one way to do that.
+            Pay in Canadian dollars.
           </h1>
           <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
-            {PRODUCT_NAME} is where fans and brands back artists. Card checkout stays first. Solana is here for USDC payments, and for a Backer Pass that records support after payment.
+            {PRODUCT_NAME} is where fans and brands back artists. Card checkout stays first. A USDC payment can still settle the same CAD price. A Backer Pass records support after payment.
           </p>
           <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
             <Button size="lg" className="gap-2 rounded-full" onClick={() => navigate("/pitch/cozal-live-run")}>

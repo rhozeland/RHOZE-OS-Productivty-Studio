@@ -112,7 +112,7 @@ const VaultRoomPage = () => {
         variant="vault"
         eyebrow="The Vault"
         title="Your portfolio."
-        subtitle="Track what you hold and cash out when you're ready."
+        subtitle="Rhoze points have no cash value and cannot be withdrawn."
       />
 
       {/* Portfolio value card — animated gradient blob behind */}
@@ -147,58 +147,8 @@ const VaultRoomPage = () => {
             </p>
           </div>
           <div className="flex flex-col items-start sm:items-end gap-2">
-            <div className="flex items-center gap-1.5">
-              <HoverCard openDelay={120}>
-                <HoverCardTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label="How cash out works"
-                    className="h-7 w-7 inline-flex items-center justify-center rounded-full border border-border bg-background/60 text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
-                  >
-                    <Info className="h-3.5 w-3.5" />
-                  </button>
-                </HoverCardTrigger>
-                <HoverCardContent align="end" className="w-80 text-xs space-y-2">
-                  <p className="font-display text-sm font-semibold flex items-center gap-1.5">
-                    <ShieldCheck className="h-4 w-4 text-primary" />
-                    How cash out works
-                  </p>
-                  <ol className="text-muted-foreground space-y-1 pl-4 list-decimal leading-relaxed">
-                    <li>Connect a Solana wallet (Phantom, Solflare, Backpack).</li>
-                    <li>Pick how much $RHOZE to claim — it's airdropped straight to your wallet.</li>
-                    <li>To turn it into cash, send the $RHOZE from your wallet to an exchange (Coinbase, Kraken, etc.) and withdraw to your bank or PayPal from there.</li>
-                  </ol>
-                  <p className="text-[10px] text-muted-foreground/80">
-                    Rhozeland doesn't touch your bank — you stay in control of the off-ramp. Your wallet is bound 1:1 to your account the first time you connect.
-                  </p>
-                </HoverCardContent>
-              </HoverCard>
-              {walletConnected ? (
-                <Button
-                  size="sm"
-                  className="rounded-full gap-1.5"
-                  onClick={() => setCashOutOpen(true)}
-                >
-                  <ArrowDownToLine className="h-3.5 w-3.5" />
-                  Cash Out
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="rounded-full gap-1.5"
-                  onClick={() => setWalletOpen(true)}
-                >
-                  <Wallet className="h-3.5 w-3.5" />
-                  Connect wallet to cash out
-                </Button>
-              )}
-            </div>
-            {!walletConnected && (
-              <p className="text-[10px] text-muted-foreground/80 sm:text-right max-w-[14rem]">
-                Link your Solana wallet to enable withdrawals.
-              </p>
-            )}
+            {/* Points cannot be withdrawn. Past wallet requests stay in history elsewhere. */}
+            <p className="text-sm text-muted-foreground">Rhoze points cannot be withdrawn.</p>
           </div>
         </div>
       </div>
