@@ -4,7 +4,7 @@
  * The pledge stays pending until Square or verify-backer-settlement confirms it.
  * DevNet stays a tiny link at the bottom. It does not charge a card.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
@@ -187,55 +187,55 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
       <SheetContent side="bottom" className="mx-auto max-h-[94vh] max-w-lg overflow-y-auto rounded-t-3xl bg-white text-[#231F20]">
         <SheetHeader>
           <SheetTitle className="font-display text-2xl">Back this</SheetTitle>
-          <SheetDescription>
-            {mode === "fan"
-              ? `Back ${title || "this pitch"} in Canadian dollars. Rhozeland Manifesto Design Inc. is the seller. Pick a reward, sign in, then pay with a card through Square or with USDC on Solana. If the goal is not met, you are refunded.`
-              : `Ask to sponsor ${title || "this pitch"}. Nothing is charged until the creator accepts.`}
-          </SheetDescription>
+          <SheetDescription>{sheetCopy(mode, title)}</SheetDescription>
         </SheetHeader>
         {/* Fan is the pledge. Brand is a separate request and takes no payment. */}
         <BackingSwitch mode={mode} onChange={setMode} />
         {mode === "brand" && <BrandBacking pitchId={projectId} userId={user?.id ?? null} />}
 
-        {mode === "fan" && (receipt ? (
-          <FanReceipt receipt={receipt} version={agreement.data?.version} devnetNote={devnetNote} onClose={() => close(false)} />
-        ) : (
-          <PledgeFanForm
-            projectId={projectId}
-            signedIn={!!user}
-            tiers={tiers}
-            amount={amount}
-            setAmount={setAmount}
-            amountCad={amountCad}
-            agreed={agreed}
-            setAgreed={setAgreed}
-            agreement={agreement}
-            tier={tier}
-            error={error}
-            busy={busy}
-            payReady={amountOk && agreed && !!agreement.data}
-            moreWays={moreWays}
-            setMoreWays={setMoreWays}
-            connected={connected}
-            devnetOn={devnetOn}
-            onSquare={() => { void pay(); }}
-            onUsdcError={setError}
-            onUsdcPaid={(paid) => {
-              setReceipt({
-                id: paid.pledgeId,
-                amountCad: paid.amountCad,
-                solCad: quote.data?.solCad ?? null,
-                amountSol: null,
-                quotedAt: quote.data?.quotedAt ?? null,
-                txSignature: paid.signature,
-              });
-              onRecorded?.();
-              void queryClient.invalidateQueries({ queryKey: ["pitch-raised", projectId] });
-              void queryClient.invalidateQueries({ queryKey: ["pitch-progress", projectId] });
+        {mode === "fan" && (
+          <FanPane
+            receipt={receipt}
+            version={agreement.data?.version}
+            devnetNote={devnetNote}
+            onClose={() => close(false)}
+            form={{
+              projectId,
+              signedIn: !!user,
+              tiers,
+              amount,
+              setAmount,
+              amountCad,
+              agreed,
+              setAgreed,
+              agreement,
+              tier,
+              error,
+              busy,
+              payReady: amountOk && agreed && !!agreement.data,
+              moreWays,
+              setMoreWays,
+              connected,
+              devnetOn,
+              onSquare: () => { void pay(); },
+              onUsdcError: setError,
+              onUsdcPaid: (paid) => {
+                setReceipt({
+                  id: paid.pledgeId,
+                  amountCad: paid.amountCad,
+                  solCad: quote.data?.solCad ?? null,
+                  amountSol: null,
+                  quotedAt: quote.data?.quotedAt ?? null,
+                  txSignature: paid.signature,
+                });
+                onRecorded?.();
+                void queryClient.invalidateQueries({ queryKey: ["pitch-raised", projectId] });
+                void queryClient.invalidateQueries({ queryKey: ["pitch-progress", projectId] });
+              },
+              onDevnet: () => { void submit(true); },
             }}
-            onDevnet={() => { void submit(true); }}
           />
-        ))}
+        )}
         {/* Terms, privacy, and refunds stay visible on every backing tab. */}
         <div className="mt-6 text-muted-foreground">
           <LegalLinks always />
@@ -244,6 +244,24 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
     </Sheet>
   );
 };
+
+/** Fan checkout copy stays in one place so the sheet itself does not branch on the title. */
+function sheetCopy(mode: BackingMode, title: string) {
+  const name = title || "this pitch";
+  if (mode === "fan") return `Back ${name} in Canadian dollars. Rhozeland Manifesto Design Inc. is the seller. Pick a reward, sign in, then pay with a card through Square or with USDC on Solana. If the goal is not met, you are refunded.`;
+  return `Ask to sponsor ${name}. Nothing is charged until the creator accepts.`;
+}
+
+function FanPane({ receipt, version, devnetNote, onClose, form }: {
+  receipt: PledgeReceipt | null;
+  version?: string;
+  devnetNote: string;
+  onClose: () => void;
+  form: ComponentProps<typeof PledgeFanForm>;
+}) {
+  if (receipt) return <FanReceipt receipt={receipt} version={version} devnetNote={devnetNote} onClose={onClose} />;
+  return <PledgeFanForm {...form} />;
+}
 
 function FanReceipt({
   receipt, version, devnetNote, onClose,

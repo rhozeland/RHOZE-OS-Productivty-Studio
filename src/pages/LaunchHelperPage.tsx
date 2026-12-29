@@ -149,8 +149,8 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
     queryFn: () => invokeEdge<BackerQuote>("coingecko-quote", { amount: 1, currency: "usd", mint }),
   });
 
-  if (isBusy(projectQuery)) return <BackerShell><DeskSkeleton /></BackerShell>;
-  if (projectQuery.error) return <BackerShell><BackerNotice message={plainError(projectQuery.error, "This project couldn’t load.")} onRetry={() => { void projectQuery.refetch(); }} retrying={projectQuery.isFetching} /></BackerShell>;
+  const blocked = launchProjectGate(projectQuery, project);
+  if (blocked) return blocked;
   if (!project) return <BackerShell><BackerNotFound /></BackerShell>;
 
   const cover = launchCover(project);
@@ -241,219 +241,38 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
                 {step > 1 && <p className="truncate text-sm text-muted-foreground">{project.title}</p>}
                 <h1 ref={headingRef} tabIndex={-1} className="font-display !text-[28px] leading-tight outline-none">{CARD_TITLES[step - 1]}</h1>
 
-                {step === 1 && (
-                  <div>
-                    <p className="mt-2 text-sm text-muted-foreground">{SUBTITLE}</p>
-                    <nav aria-label="Choose a project" className="mt-5">
-                      <ul className="-mx-1 max-h-64 space-y-2 overflow-y-auto px-1 py-1">
-                        {choices.map((item) => {
-                          const on = item.id === projectId;
-                          return (
-                            <li key={item.id}>
-                              <SelectPill
-                                href={`/launch-helper/${item.id}`}
-                                replace
-                                active={on}
-                                layoutId="launch-helper-choice"
-                                className="h-auto w-full justify-start py-2"
-                              >
-                                <span className="flex w-full items-center gap-3 text-left">
-                                  {item.cover ? (
-                                    <img src={item.cover} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
-                                  ) : (
-                                    <span className="rz-cover-fallback h-11 w-11 shrink-0 rounded-xl" aria-hidden />
-                                  )}
-                                  <span className="min-w-0 flex-1">
-                                    <span className="block truncate text-sm font-medium">{item.title}</span>
-                                    {item.mine && <span className="block text-xs opacity-70">Yours</span>}
-                                  </span>
-                                  {on && <Check className="h-3.5 w-3.5 shrink-0" />}
-                                </span>
-                              </SelectPill>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </nav>
-
-                    <Collapsible open={guideOpen} onOpenChange={setGuideOpen} className="mt-5">
-                      <div className="flex items-start gap-2">
-                        <p className="min-w-0 flex-1 text-sm text-muted-foreground">Tokenizing gives supporters an optional token tied to this project, so they can follow along and share in community perks.</p>
-                        <CollapsibleTrigger asChild>
-                          <Button type="button" variant="outline" size="icon" aria-label="What tokenizing means" className="h-8 w-8 shrink-0">
-                            <CircleHelp className="h-4 w-4" />
-                          </Button>
-                        </CollapsibleTrigger>
-                      </div>
-                      <CollapsibleContent>
-                        <div className="mt-3 rounded-2xl bg-muted px-4 py-4">
-                          <h2 className="text-sm font-medium">What tokenizing a project means (and doesn’t do)</h2>
-                          <ul className="mt-3 space-y-3">
-                            {GUIDE.map(({ icon: Icon, title, body }) => (
-                              <li key={title} className="flex gap-3">
-                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card"><Icon className="h-4 w-4" /></span>
-                                <span className="min-w-0">
-                                  <span className="block text-sm font-medium">{title}</span>
-                                  <span className="block text-sm text-muted-foreground">{body}</span>
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </CollapsibleContent>
-                    </Collapsible>
-
-                    {!user && (
-                      <p role="status" className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                        <Eye className="h-3.5 w-3.5 shrink-0" />
-                        <span>Preview only. Nothing here changes this project.</span>
-                        <button type="button" onClick={() => requireAuth(SIGN_IN_PROMPT)} className="font-medium text-foreground underline underline-offset-4">{SIGN_IN_PROMPT}</button>
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                {step === 2 && (
-                  <div className="mt-5 space-y-5">
-                    <Field label="Token name" copy={project.title}>
-                      <p className="text-base">{project.title}</p>
-                    </Field>
-                    <Field label="Suggested ticker" copy={tickerIssue ? "" : ticker}>
-                      <Input
-                        aria-label="Ticker"
-                        aria-invalid={!!tickerIssue}
-                        value={ticker}
-                        maxLength={TICKER_MAX}
-                        onChange={(event) => setTicker(cleanTickerInput(event.target.value))}
-                        className="max-w-[12rem] bg-card tabular-nums uppercase"
-                      />
-                      <p className="mt-1.5 text-xs text-muted-foreground">{tickerIssue ?? "3–6 letters. Edit it if you like."}</p>
-                    </Field>
-                    <Field label="Description / story" copy={story}>
-                      <Textarea
-                        aria-label="Description"
-                        value={story}
-                        maxLength={DESCRIPTION_MAX}
-                        rows={3}
-                        onChange={(event) => setStory(event.target.value.slice(0, DESCRIPTION_MAX))}
-                        className="bg-card"
-                      />
-                      <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">{story.length} / {DESCRIPTION_MAX}</p>
-                    </Field>
-                    <Field label="Cover artwork" copy={cover ?? ""}>
-                      {cover ? (
-                        <div className="flex flex-wrap items-center gap-3">
-                          <img src={cover} alt={`${project.title} cover`} className="rz-desk-media h-20 w-20 rounded-2xl object-cover" />
-                          <Button asChild variant="outline" size="sm" className="h-8 gap-1.5 px-3 text-xs">
-                            <a href={cover} download target="_blank" rel="noopener noreferrer"><Download className="h-3.5 w-3.5" /> Download</a>
-                          </Button>
-                        </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground">This project has no cover image yet. Add one on the project page first.</p>
-                      )}
-                    </Field>
-                    <Field label="Project links" copy={linksText}>
-                      <ul className="space-y-1 text-sm">
-                        {links.map((item) => (
-                          <li key={item.url} className="break-all text-muted-foreground">{item.url}</li>
-                        ))}
-                      </ul>
-                    </Field>
-                  </div>
-                )}
-
-                {step === 3 && (
-                  <div>
-                    <p className="mt-2 text-sm text-muted-foreground">Your details are ready. Copy anything the launch page doesn’t fill in for you.</p>
-                    <ul className="mt-3 divide-y divide-border">
-                      {checklist.map((item) => (
-                        <li key={item.label} className="flex items-center gap-3 py-2.5">
-                          <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${item.ready ? "bg-brand-mint/30" : "bg-muted"}`}>
-                            {item.ready && <Check className="h-3.5 w-3.5" />}
-                          </span>
-                          <span className="min-w-0 flex-1">
-                            <span className="block text-sm font-medium">{item.label}</span>
-                            <span className="block truncate text-xs text-muted-foreground">{item.ready ? ("shown" in item ? item.shown : item.value) : "Missing"}</span>
-                          </span>
-                          <CopyButton value={item.ready ? item.value : ""} label={item.label} />
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="mt-4 rounded-full rhoze-gradient px-3 py-1 text-center text-xs font-medium">DevNet · Pre-Audit</p>
-                    <p className="mt-3 text-sm text-muted-foreground">
-                      Optional bonding-curve launch and the first buy stay on Solana DevNet until the mainnet audit. Come back here and paste the mint.
-                    </p>
-                    <Button type="button" className="mt-4 w-full" onClick={() => goTo(4)}>Continue to the mint</Button>
-                    <p className="mt-2 text-center text-xs text-muted-foreground">{LAUNCH_RAILS_NOTE}</p>
-                  </div>
-                )}
-
-                {step === 4 && (
-                  <div>
-                    <div className="mt-4 rounded-2xl bg-muted px-4 py-3 text-sm" role="status">
-                      {state === "guest" && <p className="text-muted-foreground">Preview only. {SIGN_IN_PROMPT}.</p>}
-                      {state === "not-launched" && <p className="text-muted-foreground">This project isn’t tokenized yet.</p>}
-                      {mint && (
-                        <>
-                          <p className="flex flex-wrap items-center gap-2 font-medium">
-                            <span className="inline-flex items-center gap-1 rounded-full bg-brand-mint/30 px-2.5 py-0.5 text-xs"><Check className="h-3 w-3" /> Tokenized</span>
-                            {project.linked_token_ticker ? `$${project.linked_token_ticker}` : "Token linked"}
-                          </p>
-                          <div className="mt-2 flex items-center gap-2">
-                            <p className="min-w-0 flex-1 break-all text-xs tabular-nums text-muted-foreground">{mint}</p>
-                            <CopyButton value={mint} label="mint address" />
-                          </div>
-                          <div className="mt-3 border-t border-border pt-3">
-                            {!user ? (
-                              <p className="text-muted-foreground">Sign in to see live pricing for this token.</p>
-                            ) : isBusy(priceQuery) ? (
-                              <Block className="h-5 w-40" />
-                            ) : priceQuery.error ? (
-                              <BackerNotice message={plainError(priceQuery.error, "Live pricing couldn’t load.")} onRetry={() => { void priceQuery.refetch(); }} retrying={priceQuery.isFetching} />
-                            ) : state === "linked" && typeof tokenUsd === "number" ? (
-                              <>
-                                <p className="text-lg tabular-nums">{usd(tokenUsd)} <span className="text-xs text-muted-foreground">USD per token</span></p>
-                                <CoinGeckoCredit className="mt-1" />
-                              </>
-                            ) : (
-                              <p className="text-muted-foreground">Pricing pending. CoinGecko may not list a brand-new token right away, so no price is shown until it does.</p>
-                            )}
-                          </div>
-                        </>
-                      )}
-                    </div>
-
-                    <form onSubmit={submitMint} className="mt-4" noValidate>
-                      <label htmlFor="launch-mint" className="rz-desk-meta">Mint address</label>
-                      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                        <Input
-                          id="launch-mint"
-                          value={mintDraft}
-                          onChange={(event) => { setMintDraft(event.target.value); setMintError(""); }}
-                          placeholder="Solana mint address"
-                          autoComplete="off"
-                          spellCheck={false}
-                          aria-invalid={!!mintError}
-                          disabled={!!user && !isOwner}
-                          className="bg-card text-xs tabular-nums"
-                        />
-                        <Button type="submit" className="shrink-0" disabled={link.isPending || (!!user && !isOwner)}>
-                          {mint ? "Update link" : "Link & activate"}
-                        </Button>
-                      </div>
-                      {mintError && <p role="alert" className="mt-2 text-sm text-destructive">{mintError}</p>}
-                      {link.error && <BackerNotice className="mt-3" message={plainError(link.error, "The token couldn’t be linked. Try again.")} />}
-                      {link.isSuccess && !link.isPending && (
-                        <p role="status" className="mt-3 flex items-center gap-2 text-sm">
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-mint/30"><Check className="h-3.5 w-3.5" /></span>
-                          Done. Linked, and live pricing is on for this project.
-                        </p>
-                      )}
-                      {!user && <p className="mt-2 text-xs text-muted-foreground">{SIGN_IN_PROMPT}. Linking is for the project’s owner.</p>}
-                      {!!user && current && !isOwner && <p className="mt-2 text-xs text-muted-foreground">Only this project’s owner can link a token.</p>}
-                    </form>
-                  </div>
-                )}
+                <LaunchStep
+                  step={step}
+                  projectId={projectId}
+                  project={project}
+                  choices={choices}
+                  guideOpen={guideOpen}
+                  setGuideOpen={setGuideOpen}
+                  signedIn={!!user}
+                  requireAuth={requireAuth}
+                  ticker={ticker}
+                  setTicker={setTicker}
+                  tickerIssue={tickerIssue}
+                  story={story}
+                  setStory={setStory}
+                  cover={cover}
+                  links={links}
+                  linksText={linksText}
+                  checklist={checklist}
+                  goTo={goTo}
+                  state={state}
+                  mint={mint}
+                  priceQuery={priceQuery}
+                  tokenUsd={tokenUsd}
+                  mintDraft={mintDraft}
+                  setMintDraft={setMintDraft}
+                  mintError={mintError}
+                  setMintError={setMintError}
+                  submitMint={submitMint}
+                  link={link}
+                  isOwner={isOwner}
+                  current={current}
+                />
               </motion.div>
             </AnimatePresence>
           </div>
@@ -523,6 +342,264 @@ const LaunchHelperLive = () => {
   }));
   return <LaunchFlow projectId={projectId ?? projects[0].id} picker={picker} />;
 };
+
+function launchProjectGate(projectQuery: { isLoading: boolean; isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown }, project: unknown) {
+  if (isBusy(projectQuery)) return <BackerShell><DeskSkeleton /></BackerShell>;
+  if (projectQuery.error) return <BackerShell><BackerNotice message={plainError(projectQuery.error, "This project couldn’t load.")} onRetry={() => { void projectQuery.refetch(); }} retrying={projectQuery.isFetching} /></BackerShell>;
+  if (!project) return <BackerShell><BackerNotFound /></BackerShell>;
+  return null;
+}
+
+/** One card of the launch helper. The parent keeps the step and the form state. */
+function LaunchStep(props: {
+  step: number;
+  projectId: string;
+  project: { id: string; title: string; user_id: string; linked_token_ticker: string | null; cover_image_url: string | null };
+  choices: PickerItem[];
+  guideOpen: boolean;
+  setGuideOpen: (open: boolean) => void;
+  signedIn: boolean;
+  requireAuth: (prompt: string) => boolean;
+  ticker: string;
+  setTicker: (value: string) => void;
+  tickerIssue: string | null;
+  story: string;
+  setStory: (value: string) => void;
+  cover: string | null;
+  links: { url: string }[];
+  linksText: string;
+  checklist: { label: string; value: string; ready: boolean; shown?: string }[];
+  goTo: (step: number) => void;
+  state: string;
+  mint: string | null;
+  priceQuery: { isLoading: boolean; isError: boolean; isFetching: boolean; error: unknown; refetch: () => unknown };
+  tokenUsd: number | null | undefined;
+  mintDraft: string;
+  setMintDraft: (value: string) => void;
+  mintError: string;
+  setMintError: (value: string) => void;
+  submitMint: (event: React.FormEvent) => void;
+  link: { isPending: boolean; error: unknown; isSuccess: boolean };
+  isOwner: boolean;
+  current: boolean;
+}) {
+  if (props.step === 1) return <PickStep {...props} />;
+  if (props.step === 2) return <DetailsStep {...props} />;
+  if (props.step === 3) return <ChecklistStep checklist={props.checklist} goTo={props.goTo} />;
+  return <MintStep {...props} />;
+}
+
+function PickStep({ projectId, choices, guideOpen, setGuideOpen, signedIn, requireAuth }: Parameters<typeof LaunchStep>[0]) {
+  return (
+    <div>
+      <p className="mt-2 text-sm text-muted-foreground">{SUBTITLE}</p>
+      <nav aria-label="Choose a project" className="mt-5">
+        <ul className="-mx-1 max-h-64 space-y-2 overflow-y-auto px-1 py-1">
+          {choices.map((item) => <ProjectChoice key={item.id} item={item} on={item.id === projectId} />)}
+        </ul>
+      </nav>
+      <TokenGuide open={guideOpen} onOpenChange={setGuideOpen} />
+      <GuestNote signedIn={signedIn} requireAuth={requireAuth} />
+    </div>
+  );
+}
+
+function ProjectChoice({ item, on }: { item: PickerItem; on: boolean }) {
+  return (
+    <li>
+      <SelectPill href={`/launch-helper/${item.id}`} replace active={on} layoutId="launch-helper-choice" className="h-auto w-full justify-start py-2">
+        <span className="flex w-full items-center gap-3 text-left">
+          <ChoiceCover cover={item.cover} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-sm font-medium">{item.title}</span>
+            {item.mine && <span className="block text-xs opacity-70">Yours</span>}
+          </span>
+          {on && <Check className="h-3.5 w-3.5 shrink-0" />}
+        </span>
+      </SelectPill>
+    </li>
+  );
+}
+
+function ChoiceCover({ cover }: { cover: string | null }) {
+  if (cover) return <img src={cover} alt="" loading="lazy" className="h-11 w-11 shrink-0 rounded-xl object-cover" />;
+  return <span className="rz-cover-fallback h-11 w-11 shrink-0 rounded-xl" aria-hidden />;
+}
+
+function TokenGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return (
+    <Collapsible open={open} onOpenChange={onOpenChange} className="mt-5">
+      <div className="flex items-start gap-2">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground">Tokenizing gives supporters an optional token tied to this project, so they can follow along and share in community perks.</p>
+        <CollapsibleTrigger asChild>
+          <Button type="button" variant="outline" size="icon" aria-label="What tokenizing means" className="h-8 w-8 shrink-0">
+            <CircleHelp className="h-4 w-4" />
+          </Button>
+        </CollapsibleTrigger>
+      </div>
+      <CollapsibleContent>
+        <div className="mt-3 rounded-2xl bg-muted px-4 py-4">
+          <h2 className="text-sm font-medium">What tokenizing a project means (and doesn’t do)</h2>
+          <ul className="mt-3 space-y-3">
+            {GUIDE.map(({ icon: Icon, title, body }) => (
+              <li key={title} className="flex gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card"><Icon className="h-4 w-4" /></span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{title}</span>
+                  <span className="block text-sm text-muted-foreground">{body}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+function GuestNote({ signedIn, requireAuth }: { signedIn: boolean; requireAuth: (prompt: string) => boolean }) {
+  if (signedIn) return null;
+  return (
+    <p role="status" className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+      <Eye className="h-3.5 w-3.5 shrink-0" />
+      <span>Preview only. Nothing here changes this project.</span>
+      <button type="button" onClick={() => requireAuth(SIGN_IN_PROMPT)} className="font-medium text-foreground underline underline-offset-4">{SIGN_IN_PROMPT}</button>
+    </p>
+  );
+}
+
+function DetailsStep({ project, ticker, setTicker, tickerIssue, story, setStory, cover, links, linksText }: Parameters<typeof LaunchStep>[0]) {
+  return (
+    <div className="mt-5 space-y-5">
+      <Field label="Token name" copy={project.title}><p className="text-base">{project.title}</p></Field>
+      <Field label="Suggested ticker" copy={tickerIssue ? "" : ticker}>
+        <Input aria-label="Ticker" aria-invalid={!!tickerIssue} value={ticker} maxLength={TICKER_MAX} onChange={(event) => setTicker(cleanTickerInput(event.target.value))} className="max-w-[12rem] bg-card tabular-nums uppercase" />
+        <p className="mt-1.5 text-xs text-muted-foreground">{tickerIssue ?? "3–6 letters. Edit it if you like."}</p>
+      </Field>
+      <Field label="Description / story" copy={story}>
+        <Textarea aria-label="Description" value={story} maxLength={DESCRIPTION_MAX} rows={3} onChange={(event) => setStory(event.target.value.slice(0, DESCRIPTION_MAX))} className="bg-card" />
+        <p className="mt-1.5 text-xs tabular-nums text-muted-foreground">{story.length} / {DESCRIPTION_MAX}</p>
+      </Field>
+      <Field label="Cover artwork" copy={cover ?? ""}><CoverField cover={cover} title={project.title} /></Field>
+      <Field label="Project links" copy={linksText}>
+        <ul className="space-y-1 text-sm">{links.map((item) => <li key={item.url} className="break-all text-muted-foreground">{item.url}</li>)}</ul>
+      </Field>
+    </div>
+  );
+}
+
+function CoverField({ cover, title }: { cover: string | null; title: string }) {
+  if (!cover) return <p className="text-sm text-muted-foreground">This project has no cover image yet. Add one on the project page first.</p>;
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <img src={cover} alt={`${title} cover`} className="rz-desk-media h-20 w-20 rounded-2xl object-cover" />
+      <Button asChild variant="outline" size="sm" className="h-8 gap-1.5 px-3 text-xs">
+        <a href={cover} download target="_blank" rel="noopener noreferrer"><Download className="h-3.5 w-3.5" /> Download</a>
+      </Button>
+    </div>
+  );
+}
+
+function ChecklistStep({ checklist, goTo }: { checklist: { label: string; value: string; ready: boolean; shown?: string }[]; goTo: (step: number) => void }) {
+  return (
+    <div>
+      <p className="mt-2 text-sm text-muted-foreground">Your details are ready. Copy anything the launch page doesn’t fill in for you.</p>
+      <ul className="mt-3 divide-y divide-border">
+        {checklist.map((item) => <ChecklistRow key={item.label} item={item} />)}
+      </ul>
+      <p className="mt-4 rounded-full rhoze-gradient px-3 py-1 text-center text-xs font-medium">DevNet · Pre-Audit</p>
+      <p className="mt-3 text-sm text-muted-foreground">Optional bonding-curve launch and the first buy stay on Solana DevNet until the mainnet audit. Come back here and paste the mint.</p>
+      <Button type="button" className="mt-4 w-full" onClick={() => goTo(4)}>Continue to the mint</Button>
+      <p className="mt-2 text-center text-xs text-muted-foreground">{LAUNCH_RAILS_NOTE}</p>
+    </div>
+  );
+}
+
+function ChecklistRow({ item }: { item: { label: string; value: string; ready: boolean; shown?: string } }) {
+  return (
+    <li className="flex items-center gap-3 py-2.5">
+      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${item.ready ? "bg-brand-mint/30" : "bg-muted"}`}>{item.ready && <Check className="h-3.5 w-3.5" />}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium">{item.label}</span>
+        <span className="block truncate text-xs text-muted-foreground">{item.ready ? (item.shown ?? item.value) : "Missing"}</span>
+      </span>
+      <CopyButton value={item.ready ? item.value : ""} label={item.label} />
+    </li>
+  );
+}
+
+function MintStep(props: Parameters<typeof LaunchStep>[0]) {
+  return (
+    <div>
+      <MintStatus {...props} />
+      <MintForm {...props} />
+    </div>
+  );
+}
+
+function MintStatus({ state, mint, project, signedIn, priceQuery, tokenUsd }: Parameters<typeof LaunchStep>[0]) {
+  return (
+    <div className="mt-4 rounded-2xl bg-muted px-4 py-3 text-sm" role="status">
+      {state === "guest" && <p className="text-muted-foreground">Preview only. {SIGN_IN_PROMPT}.</p>}
+      {state === "not-launched" && <p className="text-muted-foreground">This project isn’t tokenized yet.</p>}
+      {mint && <LinkedMint mint={mint} ticker={project.linked_token_ticker} signedIn={signedIn} priceQuery={priceQuery} tokenUsd={tokenUsd} state={state} />}
+    </div>
+  );
+}
+
+function LinkedMint({ mint, ticker, signedIn, priceQuery, tokenUsd, state }: { mint: string; ticker: string | null; signedIn: boolean; priceQuery: Parameters<typeof LaunchStep>[0]["priceQuery"]; tokenUsd: number | null | undefined; state: string }) {
+  return (
+    <>
+      <p className="flex flex-wrap items-center gap-2 font-medium">
+        <span className="inline-flex items-center gap-1 rounded-full bg-brand-mint/30 px-2.5 py-0.5 text-xs"><Check className="h-3 w-3" /> Tokenized</span>
+        {ticker ? `$${ticker}` : "Token linked"}
+      </p>
+      <div className="mt-2 flex items-center gap-2">
+        <p className="min-w-0 flex-1 break-all text-xs tabular-nums text-muted-foreground">{mint}</p>
+        <CopyButton value={mint} label="mint address" />
+      </div>
+      <div className="mt-3 border-t border-border pt-3"><PriceLine signedIn={signedIn} priceQuery={priceQuery} tokenUsd={tokenUsd} state={state} /></div>
+    </>
+  );
+}
+
+function PriceLine({ signedIn, priceQuery, tokenUsd, state }: { signedIn: boolean; priceQuery: Parameters<typeof LaunchStep>[0]["priceQuery"]; tokenUsd: number | null | undefined; state: string }) {
+  if (!signedIn) return <p className="text-muted-foreground">Sign in to see live pricing for this token.</p>;
+  if (isBusy(priceQuery)) return <Block className="h-5 w-40" />;
+  if (priceQuery.error) return <BackerNotice message={plainError(priceQuery.error, "Live pricing couldn’t load.")} onRetry={() => { void priceQuery.refetch(); }} retrying={priceQuery.isFetching} />;
+  if (state === "linked" && typeof tokenUsd === "number") {
+    return (<><p className="text-lg tabular-nums">{usd(tokenUsd)} <span className="text-xs text-muted-foreground">USD per token</span></p><CoinGeckoCredit className="mt-1" /></>);
+  }
+  return <p className="text-muted-foreground">Pricing pending. CoinGecko may not list a brand-new token right away, so no price is shown until it does.</p>;
+}
+
+function MintForm({ mint, mintDraft, setMintDraft, mintError, setMintError, submitMint, link, signedIn, isOwner, current }: Parameters<typeof LaunchStep>[0]) {
+  const locked = signedIn && !isOwner;
+  return (
+    <form onSubmit={submitMint} className="mt-4" noValidate>
+      <label htmlFor="launch-mint" className="rz-desk-meta">Mint address</label>
+      <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+        <Input id="launch-mint" value={mintDraft} onChange={(event) => { setMintDraft(event.target.value); setMintError(""); }} placeholder="Solana mint address" autoComplete="off" spellCheck={false} aria-invalid={!!mintError} disabled={locked} className="bg-card text-xs tabular-nums" />
+        <Button type="submit" className="shrink-0" disabled={link.isPending || locked}>{mint ? "Update link" : "Link & activate"}</Button>
+      </div>
+      {mintError && <p role="alert" className="mt-2 text-sm text-destructive">{mintError}</p>}
+      {link.error ? <BackerNotice className="mt-3" message={plainError(link.error, "The token couldn’t be linked. Try again.")} /> : null}
+      {link.isSuccess && !link.isPending && (
+        <p role="status" className="mt-3 flex items-center gap-2 text-sm">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-mint/30"><Check className="h-3.5 w-3.5" /></span>
+          Done. Linked, and live pricing is on for this project.
+        </p>
+      )}
+      <MintOwnerNote signedIn={signedIn} current={current} isOwner={isOwner} />
+    </form>
+  );
+}
+
+function MintOwnerNote({ signedIn, current, isOwner }: { signedIn: boolean; current: boolean; isOwner: boolean }) {
+  if (!signedIn) return <p className="mt-2 text-xs text-muted-foreground">{SIGN_IN_PROMPT}. Linking is for the project’s owner.</p>;
+  if (current && !isOwner) return <p className="mt-2 text-xs text-muted-foreground">Only this project’s owner can link a token.</p>;
+  return null;
+}
 
 function launchPickerState(projectId: string | undefined, listQuery: { data?: unknown[]; isLoading: boolean; isError: boolean; isFetching: boolean; error: unknown; refetch: () => unknown }) {
   if (projectId && !isProjectId(projectId)) return <BackerShell><BackerNotFound /></BackerShell>;

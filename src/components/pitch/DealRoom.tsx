@@ -53,32 +53,79 @@ export function DealRoom({
   const gallery = clips.filter((item) => item.id !== hero?.id);
   const picked = roomCopy(pitch, contentOverride);
   const [open, setOpen] = useState<PitchMediaItem | null>(null);
-  const confirmed = params.get("pledged") === "1";
   // Only a pitch Rhozeland sells can open checkout. Other pitches stay readable.
   const salesOpen = pitchTakesPayment(pitch);
   const back = (minCad?: number) => { if (salesOpen) onBack(minCad); };
 
   return (
+    <DealRoomBody
+      pitch={pitch}
+      door={door}
+      hero={hero}
+      gallery={gallery}
+      content={picked.content}
+      raised={liveRaised}
+      backerCount={backerCount}
+      canManage={canManage}
+      salesOpen={salesOpen}
+      confirmed={params.get("pledged") === "1"}
+      supporters={supporters.data ?? []}
+      supportersLoading={progress.isPending || (namesNeeded && supporters.isPending)}
+      supportersFailed={namesNeeded && supporters.isError}
+      backstageOpen={backstageOpen}
+      open={open}
+      onOpen={setOpen}
+      onBack={back}
+      onDoor={(next) => setParams((prev) => nextDoorParams(prev, next), { replace: true })}
+    />
+  );
+}
+
+/** The pitch page itself. DealRoom only loads the live numbers. */
+function DealRoomBody({
+  pitch, door, hero, gallery, content, raised, backerCount, canManage, salesOpen, confirmed,
+  supporters, supportersLoading, supportersFailed, backstageOpen, open, onOpen, onBack, onDoor,
+}: {
+  pitch: PitchRow;
+  door: DealDoor;
+  hero?: PitchMediaItem;
+  gallery: PitchMediaItem[];
+  content: DealContent;
+  raised: number;
+  backerCount: number;
+  canManage: boolean;
+  salesOpen: boolean;
+  confirmed: boolean;
+  supporters: PublicBacker[];
+  supportersLoading: boolean;
+  supportersFailed: boolean;
+  backstageOpen: boolean;
+  open: PitchMediaItem | null;
+  onOpen: (item: PitchMediaItem | null) => void;
+  onBack: (minCad?: number) => void;
+  onDoor: (next: DealDoor) => void;
+}) {
+  return (
     <article className="mx-auto max-w-5xl pb-36 text-[#231F20]">
       {/* Extra bottom space keeps the last Back this button clear of the phone dock. */}
       <PaidNote show={confirmed} />
-      <DealHero pitch={pitch} hero={hero} tagline={picked.content.tagline} onBack={back} salesOpen={salesOpen} brands={door === "brands"} />
-      <GoalBar pitch={pitch} raised={liveRaised} backerCount={backerCount} canManage={canManage} onBack={back} salesOpen={salesOpen} />
+      <DealHero pitch={pitch} hero={hero} tagline={content.tagline} onBack={onBack} salesOpen={salesOpen} brands={door === "brands"} />
+      <GoalBar pitch={pitch} raised={raised} backerCount={backerCount} canManage={canManage} onBack={onBack} salesOpen={salesOpen} />
       <BackingNote />
-      <SupportersList
-        count={backerCount}
-        people={supporters.data ?? []}
-        loading={progress.isPending || (namesNeeded && supporters.isPending)}
-        failed={namesNeeded && supporters.isError}
-      />
+      <SupportersList count={backerCount} people={supporters} loading={supportersLoading} failed={supportersFailed} />
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
-      <DoorTabs door={door} onChoose={(next) => setParams((prev) => nextDoorParams(prev, next), { replace: true })} />
-      <DoorBody door={door} content={picked.content} gallery={gallery} pitch={pitch} onOpen={setOpen} onBack={back} salesOpen={salesOpen} />
-      {pitch.slug === "cozal-live-run" && door === "fans" && salesOpen && <BackstageCut unlocked={backstageOpen} onBack={() => back(100)} />}
-      <FaqList faq={picked.content.faq} />
-      <Light item={open} onClose={() => setOpen(null)} />
+      <DoorTabs door={door} onChoose={onDoor} />
+      <DoorBody door={door} content={content} gallery={gallery} pitch={pitch} onOpen={onOpen} onBack={onBack} salesOpen={salesOpen} />
+      <CozalBackstage pitch={pitch} door={door} salesOpen={salesOpen} unlocked={backstageOpen} onBack={onBack} />
+      <FaqList faq={content.faq} />
+      <Light item={open} onClose={() => onOpen(null)} />
     </article>
   );
+}
+
+function CozalBackstage({ pitch, door, salesOpen, unlocked, onBack }: { pitch: PitchRow; door: DealDoor; salesOpen: boolean; unlocked: boolean; onBack: (minCad?: number) => void }) {
+  if (pitch.slug !== "cozal-live-run" || door !== "fans" || !salesOpen) return null;
+  return <BackstageCut unlocked={unlocked} onBack={() => onBack(100)} />;
 }
 
 function orderedClips(override: PitchMediaItem[] | undefined, data: PitchMediaItem[] | undefined): PitchMediaItem[] {

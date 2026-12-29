@@ -95,98 +95,81 @@ function StepBar({ step }: { step: number }) {
 function FanDemo({ step, onStep }: { step: number; onStep: (step: number) => void }) {
   const [reward, setReward] = useState<(typeof DEMO_REWARDS)[number] | null>(null);
   if (step === 0) {
-    return (
-      <DemoIntro
-        kicker="Fan"
-        title="Cozal: Live Run"
-        body="Help Cozal take the music live and on camera, with the team behind Sefra and Holy Water."
-        action="See rewards"
-        onAction={() => onStep(1)}
-      />
-    );
+    return <DemoIntro kicker="Fan" title="Cozal: Live Run" body="Help Cozal take the music live and on camera, with the team behind Sefra and Holy Water." action="See rewards" onAction={() => onStep(1)} />;
   }
   if (step === 1) {
     return (
-      <div>
-        <p className="text-sm font-medium text-[#231F20]">Pick a reward</p>
-        <ul className="mt-4 grid gap-3">
-          {DEMO_REWARDS.map((item) => (
-            <li key={item.name}>
-              <button
-                type="button"
-                onClick={() => setReward(item)}
-                className={`w-full rounded-[18px] bg-[#F4F6F7] px-4 py-3 text-left ring-1 ${reward?.name === item.name ? "ring-[#231F20]" : "ring-transparent"}`}
-              >
-                <span className="flex items-baseline justify-between gap-3">
-                  <span className="text-base font-medium">{item.name}</span>
-                  <span className="text-sm tabular-nums text-[#231F20]/70">${item.amount}</span>
-                </span>
-                <span className="mt-1 block text-sm text-[#231F20]/70">{item.detail}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button type="button" disabled={!reward} onClick={() => onStep(2)} className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-5 text-sm font-medium text-white disabled:opacity-40">
-          Back this
-        </button>
-      </div>
+      <ChoiceStep
+        heading="Pick a reward"
+        action="Back this"
+        ready={!!reward}
+        onNext={() => onStep(2)}
+        items={DEMO_REWARDS.map((item) => ({
+          name: item.name,
+          meta: `$${item.amount}`,
+          detail: item.detail,
+          selected: reward?.name === item.name,
+          onPick: () => setReward(item),
+        }))}
+      />
     );
   }
-  return (
-    <DemoDone
-      title="Demo only. No payment was taken."
-      body={`You picked ${reward?.name ?? "a reward"}. On the real pitch, Back this opens checkout.`}
-      href="/pitch/cozal-live-run"
-      label="Open Cozal: Live Run"
-    />
-  );
+  return <DemoDone title="Demo only. No payment was taken." body={`You picked ${reward?.name ?? "a reward"}. On the real pitch, Back this opens checkout.`} href="/pitch/cozal-live-run" label="Open Cozal: Live Run" />;
 }
 
 function BrandDemo({ step, onStep }: { step: number; onStep: (step: number) => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   if (step === 0) {
-    return (
-      <DemoIntro
-        kicker="Brand"
-        title="Partner on the Live Run"
-        body="A brand can read the packages and ask to take part. A request does not charge a card."
-        action="See brand packages"
-        onAction={() => onStep(1)}
-      />
-    );
+    return <DemoIntro kicker="Brand" title="Partner on the Live Run" body="A brand can read the packages and ask to take part. A request does not charge a card." action="See brand packages" onAction={() => onStep(1)} />;
   }
   if (step === 1) {
     return (
-      <div>
-        <p className="text-sm font-medium">Brand packages</p>
-        <ul className="mt-4 grid gap-3">
-          {DEMO_PACKAGES.map((item) => (
-            <li key={item.name}>
-              <button
-                type="button"
-                onClick={() => setPicked(item.name)}
-                className={`w-full rounded-[18px] bg-[#F4F6F7] px-4 py-3 text-left ring-1 ${picked === item.name ? "ring-[#231F20]" : "ring-transparent"}`}
-              >
-                <span className="block text-base font-medium">{item.name}</span>
-                <span className="mt-1 block text-sm text-[#231F20]/70">Custom quote</span>
-                <span className="mt-1 block text-sm text-[#231F20]/70">{item.detail}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <button type="button" disabled={!picked} onClick={() => onStep(2)} className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-5 text-sm font-medium text-white disabled:opacity-40">
-          Request this package
-        </button>
-      </div>
+      <ChoiceStep
+        heading="Brand packages"
+        action="Request this package"
+        ready={!!picked}
+        onNext={() => onStep(2)}
+        items={DEMO_PACKAGES.map((item) => ({
+          name: item.name,
+          meta: "Custom quote",
+          detail: item.detail,
+          selected: picked === item.name,
+          onPick: () => setPicked(item.name),
+        }))}
+      />
     );
   }
+  return <DemoDone title="Demo only. No request was sent." body={`You picked ${picked ?? "a package"}. On the real pitch, a brand request does not charge a card.`} href="/pitch/cozal-live-run?for=brands" label="See brand packages" />;
+}
+
+/** One list for rewards and brand packages, so the two demo paths stay the same shape. */
+function ChoiceStep({ heading, action, ready, onNext, items }: {
+  heading: string;
+  action: string;
+  ready: boolean;
+  onNext: () => void;
+  items: { name: string; meta: string; detail: string; selected: boolean; onPick: () => void }[];
+}) {
   return (
-    <DemoDone
-      title="Demo only. No request was sent."
-      body={`You picked ${picked ?? "a package"}. On the real pitch, a brand request does not charge a card.`}
-      href="/pitch/cozal-live-run?for=brands"
-      label="See brand packages"
-    />
+    <div>
+      <p className="text-sm font-medium text-[#231F20]">{heading}</p>
+      <ul className="mt-4 grid gap-3">
+        {items.map((item) => (
+          <li key={item.name}>
+            <button type="button" onClick={item.onPick} className={`w-full rounded-[18px] bg-[#F4F6F7] px-4 py-3 text-left ring-1 ${item.selected ? "ring-[#231F20]" : "ring-transparent"}`}>
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="text-base font-medium">{item.name}</span>
+                <span className="text-sm tabular-nums text-[#231F20]/70">{item.meta}</span>
+              </span>
+              <span className="mt-1 block text-sm text-[#231F20]/70">{item.detail}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <button type="button" disabled={!ready} onClick={onNext} className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-5 text-sm font-medium text-white disabled:opacity-40">
+        {action}
+      </button>
+    </div>
   );
 }
 

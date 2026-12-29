@@ -163,6 +163,18 @@ function rejectAmount(job: SettleJob): Response | null {
 
 async function markPaid(job: SettleJob): Promise<Response> {
   const chain = job.chain!;
+  const updateError = await writePaidPledge(job, paidFields(job), job.rates!, chain);
+  const blocked = paidWriteError(updateError);
+  if (blocked) return blocked;
+  const pass = await issuePassForPaidPledge(job.admin, job.pledgeId, payingWallet(chain));
+  // A failed email must not undo a paid USDC pledge.
+  await sendPaidPledgeReceipt(job.admin, job.pledgeId).catch(() => undefined);
+  return paidReceipt(job, pass);
+}
+
+/** The paid row. Wallet and USDC amount are stored when the chain read has them. */
+function paidFields(job: SettleJob): Record<string, unknown> {
+  const chain = job.chain!;
   const rates = job.rates!;
   const paidUpdate: Record<string, unknown> = {
     status: "paid",
@@ -171,16 +183,20 @@ async function markPaid(job: SettleJob): Promise<Response> {
     cad_sol_rate: rates.solCad,
     rate_at: rates.quotedAt,
   };
-  // Store the paying wallet so a missed goal can refund USDC to that wallet.
-  if (chain.sender || chain.payer) paidUpdate.payer_wallet = chain.sender ?? chain.payer;
+  const wallet = payingWallet(chain);
+  if (wallet) paidUpdate.payer_wallet = wallet;
   if (Number.isFinite(chain.received)) paidUpdate.usdc_received = chain.received;
-  const updateError = await writePaidPledge(job, paidUpdate, rates, chain);
+  return paidUpdate;
+}
+
+function payingWallet(chain: NonNullable<SettleJob["chain"]>) {
+  return chain.sender ?? chain.payer ?? null;
+}
+
+function paidWriteError(updateError: { code?: string } | null) {
   if (updateError?.code === "23505") return jsonResponse({ error: "This transaction was already used" }, 409);
   if (updateError) throw updateError;
-  const pass = await issuePassForPaidPledge(job.admin, job.pledgeId, chain.sender ?? chain.payer);
-  // A failed email must not undo a paid USDC pledge.
-  await sendPaidPledgeReceipt(job.admin, job.pledgeId).catch(() => undefined);
-  return paidReceipt(job, pass);
+  return null;
 }
 
 async function writePaidPledge(job: SettleJob, paidUpdate: Record<string, unknown>, rates: NonNullable<SettleJob["rates"]>, chain: NonNullable<SettleJob["chain"]>) {

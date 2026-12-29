@@ -219,23 +219,44 @@ function pitchCardGate(input: {
   project: unknown;
   handoff: unknown;
 }) {
-  // Wait for the pitch row on both id and slug links. /pitch/cozal-live-run is a slug.
-  if (!!input.projectId && input.recordQuery.isLoading) return <BackerShell><PitchSkeleton /></BackerShell>;
+  return recordGate(input) ?? draftGate(input) ?? projectGate(input);
+}
+
+/** A saved pitch wins, including a slug link such as /pitch/cozal-live-run. */
+function recordGate(input: Parameters<typeof pitchCardGate>[0]) {
+  if (input.projectId && input.recordQuery.isLoading) return <BackerShell><PitchSkeleton /></BackerShell>;
   if (input.recordQuery.data) {
     return <OwnedPitchRecord pitch={input.recordQuery.data as never} raised={input.recordRaised.data ?? 0} openPledge={wantsPledgeFromSearch(input.search)} viewer={input.user as never} />;
   }
-  if (input.recordQuery.error) {
-    return <BackerShell><BackerNotice message={plainError(input.recordQuery.error, "This pitch couldn’t load.")} onRetry={() => { void input.recordQuery.refetch(); }} retrying={input.recordQuery.isFetching} /></BackerShell>;
-  }
-  if (input.handoffDraft) {
-    return <BackerShell wide><ClaimLaunch draft={{ ...input.handoffDraft, id: input.handoffDraft.id || input.projectId || null } as never} /></BackerShell>;
-  }
+  if (!input.recordQuery.error) return null;
+  return <BackerShell><BackerNotice message={plainError(input.recordQuery.error, "This pitch couldn’t load.")} onRetry={() => { void input.recordQuery.refetch(); }} retrying={input.recordQuery.isFetching} /></BackerShell>;
+}
+
+function draftGate(input: Parameters<typeof pitchCardGate>[0]) {
+  if (!input.handoffDraft) return null;
+  return <BackerShell wide><ClaimLaunch draft={{ ...input.handoffDraft, id: input.handoffDraft.id || input.projectId || null } as never} /></BackerShell>;
+}
+
+function projectGate(input: Parameters<typeof pitchCardGate>[0]) {
   if (!isProjectId(input.projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
-  if (isBusy(input.projectQuery) || (!input.project && isBusy(input.handoffQuery))) return <BackerShell><PitchSkeleton /></BackerShell>;
-  const loadError = input.projectQuery.error || (!input.project && input.handoffQuery.error);
-  if (loadError) return <BackerShell><BackerNotice message={plainError(loadError, "This pitch couldn’t load.")} onRetry={() => { void (input.projectQuery.error ? input.projectQuery.refetch() : input.handoffQuery.refetch()); }} retrying={input.projectQuery.isFetching || input.handoffQuery.isFetching} /></BackerShell>;
+  if (projectStillLoading(input)) return <BackerShell><PitchSkeleton /></BackerShell>;
+  const loadError = projectLoadError(input);
+  if (loadError) return <BackerShell><BackerNotice message={plainError(loadError, "This pitch couldn’t load.")} onRetry={() => { void retryProject(input); }} retrying={input.projectQuery.isFetching || input.handoffQuery.isFetching} /></BackerShell>;
   if (!input.project && !input.handoff) return <BackerShell><BackerNotFound /></BackerShell>;
   return null;
+}
+
+function projectStillLoading(input: Parameters<typeof pitchCardGate>[0]) {
+  return isBusy(input.projectQuery) || (!input.project && isBusy(input.handoffQuery));
+}
+
+function projectLoadError(input: Parameters<typeof pitchCardGate>[0]) {
+  return input.projectQuery.error || (!input.project && input.handoffQuery.error);
+}
+
+function retryProject(input: Parameters<typeof pitchCardGate>[0]) {
+  if (input.projectQuery.error) return input.projectQuery.refetch();
+  return input.handoffQuery.refetch();
 }
 
 export default PitchCardPage;

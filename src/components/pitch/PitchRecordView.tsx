@@ -94,27 +94,52 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
     },
   });
 
-  const milestoneRows = milestones.data ?? [];
   const memberRows = members.data ?? [];
   const myRole = memberRows.find((member) => member.user_id && member.user_id === user?.id)?.role ?? null;
   const canManage = canOpenStudio(myRole, own);
-  const receiptRows = receipts.data ?? [];
-  const phaseItems = milestoneRows.map((item) => ({
-    phase: item.phase,
-    title: item.title,
-    status: item.status,
-    amountCad: item.amount_cad,
-    percentOfGoal: item.percent_of_goal,
-    sortOrder: item.sort_order,
-  }));
 
   return (
-    <div className="pb-8">
-      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={(minCad) => { if (!pitchTakesPayment(pitch)) return; setPledgeAmount(minCad); setPledgeOpen(true); }} backstageOpen={!!holder.data?.unlocked} />
-      {pitchTakesPayment(pitch) && <PitchPledgeHost pitch={pitch} open={pledgeOpen} initialAmount={pledgeAmount} onOpenChange={(next) => { setPledgeOpen(next); if (!next) setPledgeAmount(undefined); }} />}
-    </div>
+    <PitchRecordBody
+      pitch={pitch}
+      raised={raised}
+      canManage={canManage}
+      backstageOpen={!!holder.data?.unlocked}
+      pledgeOpen={pledgeOpen}
+      pledgeAmount={pledgeAmount}
+      onBack={(minCad) => openPitchPledge(pitch, minCad, setPledgeAmount, setPledgeOpen)}
+      onPledgeOpen={(next) => closePitchPledge(next, setPledgeOpen, setPledgeAmount)}
+    />
   );
 };
+
+function openPitchPledge(pitch: PitchRow, minCad: number | undefined, setAmount: (amount: number | undefined) => void, setOpen: (open: boolean) => void) {
+  if (!pitchTakesPayment(pitch)) return;
+  setAmount(minCad);
+  setOpen(true);
+}
+
+function closePitchPledge(next: boolean, setOpen: (open: boolean) => void, setAmount: (amount: number | undefined) => void) {
+  setOpen(next);
+  if (!next) setAmount(undefined);
+}
+
+function PitchRecordBody({ pitch, raised, canManage, backstageOpen, pledgeOpen, pledgeAmount, onBack, onPledgeOpen }: {
+  pitch: PitchRow;
+  raised: number;
+  canManage: boolean;
+  backstageOpen: boolean;
+  pledgeOpen: boolean;
+  pledgeAmount: number | undefined;
+  onBack: (minCad?: number) => void;
+  onPledgeOpen: (open: boolean) => void;
+}) {
+  return (
+    <div className="pb-8">
+      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={onBack} backstageOpen={backstageOpen} />
+      {pitchTakesPayment(pitch) && <PitchPledgeHost pitch={pitch} open={pledgeOpen} initialAmount={pledgeAmount} onOpenChange={onPledgeOpen} />}
+    </div>
+  );
+}
 
 
 function PitchOverview({ pitch, members }: { pitch: PitchRow; members: { id: string; display_name: string; role: string; split_percent: number }[] }) {
