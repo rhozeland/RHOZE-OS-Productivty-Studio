@@ -1,4 +1,5 @@
 import { onboardingRoute } from "@/lib/account-onboarding";
+import { listLivePitches } from "@/lib/pitch-db";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link, NavLink, useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
@@ -277,6 +278,17 @@ const AppLayout = () => {
         .or(`title.ilike.%${safeQuery}%,category.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`)
         .limit(5);
       return data ?? [];
+    },
+    enabled: queryEnabled,
+  });
+
+  // Search the live pitches, including Cozal: Live Run, not only creator profiles.
+  const { data: pitches } = useQuery({
+    queryKey: ["search-pitches", safeQuery],
+    queryFn: async () => {
+      const rows = await listLivePitches();
+      const q = safeQuery.toLowerCase();
+      return rows.filter((pitch) => `${pitch.title} ${pitch.slug} ${pitch.summary}`.toLowerCase().includes(q)).slice(0, 6);
     },
     enabled: queryEnabled,
   });
@@ -584,6 +596,16 @@ const AppLayout = () => {
                   <ShoppingBag className="mr-2 h-4 w-4 text-muted-foreground" />
                   {l.title}
                   <span className="ml-auto text-xs text-muted-foreground capitalize">{l.category}</span>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {queryEnabled && pitches && pitches.length > 0 && (
+            <CommandGroup heading="Pitches">
+              {pitches.map((pitch) => (
+                <CommandItem key={pitch.id} value={`${pitch.title} ${pitch.slug}`} onSelect={() => goTo(`/pitch/${pitch.slug || pitch.id}`)}>
+                  <FolderKanban className="mr-2 h-4 w-4 text-muted-foreground" />
+                  {pitch.title}
                 </CommandItem>
               ))}
             </CommandGroup>

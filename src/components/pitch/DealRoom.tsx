@@ -274,9 +274,8 @@ function SupportersList({ count, people, loading, failed }: { count: number; peo
 
 function DoorTabs({ door, onChoose }: { door: DealDoor; onChoose: (next: DealDoor) => void }) {
   return (
-    <div className="sticky top-14 z-20 mt-8 flex justify-center">
-      {/* Two columns: Fans and Brands. Investor links already fell back to Fans. */}
-      {/* Opaque enough that story text does not show through the sticky Fans and Brands switch. */}
+    <div className="mt-8 flex justify-center">
+      {/* Two columns: Fans and Brands. The switch stays in the page so it cannot cover the reward cards. */}
       <div role="tablist" aria-label="Who is this for" className="grid w-full max-w-md grid-cols-2 rounded-full bg-white/95 p-1 shadow-sm ring-1 ring-white backdrop-blur-xl">
         {PUBLIC_DEAL_DOORS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={door === item.id} onClick={() => onChoose(item.id)} className={`h-11 rounded-full text-sm transition ${door === item.id ? "bg-[#231F20] text-white" : "text-[#231F20]/60"}`}>{item.label}</button>

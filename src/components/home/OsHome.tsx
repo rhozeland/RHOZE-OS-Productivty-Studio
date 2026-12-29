@@ -22,7 +22,7 @@ const OsHome = () => {
   return (
     <div className="bg-[#F4F6F7] text-[#231F20]">
       {/* Extra bottom space keeps the waitlist form clear of the phone dock. */}
-      <div className="mx-auto max-w-5xl px-5 pb-40 pt-10 sm:px-8 sm:pb-24 sm:pt-16">
+      <div className="mx-auto max-w-5xl px-5 pb-44 pt-10 sm:px-8 sm:pb-24 sm:pt-16">
         <header className="max-w-3xl">
           <p className="text-xs font-medium uppercase tracking-[0.18em] text-[#231F20]/55">{PRODUCT_NAME}</p>
           <h1 className="mt-4 text-4xl font-medium leading-[1.05] tracking-tight sm:text-6xl">
