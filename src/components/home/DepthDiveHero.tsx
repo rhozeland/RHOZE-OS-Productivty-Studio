@@ -5,14 +5,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+// Shared with the entrance test so the first screen keeps explaining backing.
+import { DEPTH_DIVE_LINES } from "@/lib/depth-dive";
 import { spring, springSnap } from "@/lib/motion";
 
 const STORAGE_KEY = "rhoze-depth-dive-dismissed";
-const LINES = [
-  "The live project OS",
-  "For creators and brands",
-  "Open for backing",
-];
 
 function alreadyDismissed() {
   if (typeof sessionStorage === "undefined") return true;
@@ -31,10 +28,10 @@ function HeadlineCarousel() {
   useEffect(() => {
     if (reduce) return;
     // Draw the line, pull it back, then change words. The flip never
-    // carries a strike, so the comma in "Back the work, or the mint" stays clear.
+    // carries a strike, so each backing line stays readable.
     const draw = window.setTimeout(() => setStrike(true), 700);
     const lift = window.setTimeout(() => setStrike(false), 1400);
-    const next = window.setTimeout(() => setIndex((current) => (current + 1) % LINES.length), 1750);
+    const next = window.setTimeout(() => setIndex((current) => (current + 1) % DEPTH_DIVE_LINES.length), 1750);
     return () => {
       window.clearTimeout(draw);
       window.clearTimeout(lift);
@@ -42,7 +39,7 @@ function HeadlineCarousel() {
     };
   }, [index, reduce]);
 
-  const line = LINES[reduce ? 0 : index];
+  const line = DEPTH_DIVE_LINES[reduce ? 0 : index];
   return (
     <div className="relative mx-auto h-14 w-full overflow-visible [perspective:800px]">
       <AnimatePresence mode="wait">

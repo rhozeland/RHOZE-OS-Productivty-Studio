@@ -25,7 +25,7 @@
       }
     ],
     "reward_note": "Reward tiers are editable defaults set by the owner.",
-    "refund_note": "If the goal is not reached by the deadline, backers are refunded. Payments go through Square and you get a receipt."
+    "refund_note": "If the goal is not reached by the deadline, backers are refunded. Pay by card through Square or with USDC on Solana."
   },
   "brands": {
     "audience": "Independent artists, small and mid-sized Toronto brands and event organizers who need content and a team to make it. Rhozeland's repeat clients include apparel, travel, food and activation brands.",
@@ -239,7 +239,7 @@
     },
     {
       "q": "What if the goal is missed?",
-      "a": "You are refunded. Nobody is charged if the round does not reach $40,000 CAD by September 1, 2027."
+      "a": "You pay when you back this pitch. If the round does not reach $40,000 CAD by September 1, 2027, you are refunded."
     },
     {
       "q": "How do investors take part?",

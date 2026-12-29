@@ -341,7 +341,7 @@ const MusicianOnboardingPage = () => {
                   </span>
                 </h1>
                 <p className="text-base sm:text-lg text-muted-foreground max-w-md mx-auto mb-10">
-                  Build in public. Get backed by fans. Launch your coin on Solana.
+                  Build in public. Get backed by fans and brands.
                 </p>
                 <Button
                   onClick={goNext}
@@ -374,9 +374,9 @@ const MusicianOnboardingPage = () => {
                   <div className="absolute left-6 top-6 bottom-6 w-px bg-gradient-to-b from-primary/60 via-fuchsia-500/40 to-amber-500/60" />
                   <ol className="space-y-5 relative">
                     {[
-                      { n: "1", Icon: Rocket, title: "Start a project publicly", body: "Plan your next release in the open — fans see every step." },
-                      { n: "2", Icon: Users, title: "Fans back your milestones", body: "They cheer, share, and tune in as you ship each beat." },
-                      { n: "3", Icon: Coins, title: "Launch your coin. Get paid.", body: "When momentum hits, mint on Solana and reward early believers." },
+                      { n: "1", Icon: Rocket, title: "Start a pitch publicly", body: "Share the work, the goal, and what backers receive." },
+                      { n: "2", Icon: Users, title: "Fans and brands back it", body: "Fans pledge in Canadian dollars. Brands can request a package." },
+                      { n: "3", Icon: Coins, title: "Tokenize later, if you want", body: "A coin is optional. Backing works without one." },
                     ].map((s) => (
                       <li
                         key={s.n}
@@ -647,7 +647,7 @@ const MusicianOnboardingPage = () => {
                           <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
                         </button>
                         <p className="text-[11px] text-muted-foreground pt-1">
-                          Your wallet lets you hold artist coins and claim $RHOZE. Optional — you can skip.
+                          A wallet is optional. You can skip it and still get backed.
                         </p>
                       </div>
                     )}
@@ -705,7 +705,7 @@ const MusicianOnboardingPage = () => {
                       Start a Pitch
                     </h3>
                     <p className="text-sm text-white/90 leading-relaxed mb-5 max-w-sm">
-                      Plan a release. Get backed by fans. Launch your coin.
+                      Plan a release. Get backed by fans and brands.
                     </p>
                     <Button
                       onClick={() => finishOnboarding("project")}

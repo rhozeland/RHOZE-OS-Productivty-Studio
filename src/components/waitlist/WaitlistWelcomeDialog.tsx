@@ -16,10 +16,13 @@ import {
   hasJoinedWaitlist,
   hasSeenWaitlistReminder,
   hasSeenWaitlistWelcome,
+  hideWaitlistPill,
   rememberWaitlistReminder,
   rememberWaitlistWelcome,
   saveWaitlist,
+  WAITLIST_EVENT_LINE,
   WAITLIST_REMINDER_DELAY_MS,
+  WAITLIST_SUCCESS_NOTE,
   type WaitStatus,
 } from "@/lib/waitlist";
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
@@ -33,8 +36,8 @@ const FEATURES = [
   },
   {
     icon: Heart,
-    title: "Back work you believe in",
-    copy: "Support creators and brands in ordinary money. No crypto needed.",
+    title: "Back an artist",
+    copy: "Backing means you pay in Canadian dollars to help the artist make the work. You get the reward on the pitch.",
     color: "bg-[#E0F2FE]",
   },
   {
@@ -98,7 +101,7 @@ const WaitlistForm = ({
           </span>
           <h2 className="mt-3 text-2xl font-medium">You’re on the list.</h2>
           <p className="mt-2 text-sm font-light text-muted-foreground">
-            We’ll send meaningful RhozeOS updates to {joinedEmail}.
+            {WAITLIST_SUCCESS_NOTE} We saved {joinedEmail}.
           </p>
           <Button className="mt-5 min-h-11 w-full rounded-full" onClick={onDismiss}>
             {doneLabel} <ArrowRight aria-hidden />
@@ -174,6 +177,8 @@ const WaitlistWelcomeDialog = () => {
   const browsing = !loading && !open;
   useEffect(() => {
     if (!browsing || joined || hasJoinedWaitlist() || hasSeenWaitlistReminder()) return;
+    // Home already has the waitlist card, so the reminder popup would be a second prompt.
+    if (hideWaitlistPill(window.location.pathname)) return;
     const id = window.setTimeout(() => setReminderOpen(true), WAITLIST_REMINDER_DELAY_MS);
     return () => window.clearTimeout(id);
   }, [browsing, joined]);
@@ -195,12 +200,15 @@ const WaitlistWelcomeDialog = () => {
 
   if (loading) return null;
 
+  // One waitlist prompt at a time: no pill while a dialog is open, and none on Home where the card already sits.
+  const showPill = !joined && !hasJoinedWaitlist() && !open && !reminderOpen && !hideWaitlistPill(window.location.pathname);
+
   return (
     <>
-      {!joined && !hasJoinedWaitlist() && <button
+      {showPill && <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] right-4 z-[85] rounded-full border border-glass-border bg-background/90 px-4 py-2 text-xs font-body text-foreground shadow-sm backdrop-blur-xl transition-colors hover:bg-secondary cursor-pointer md:bottom-24"
+        className="fixed bottom-[calc(6.75rem+env(safe-area-inset-bottom))] right-4 z-[85] rounded-full border border-glass-border bg-background/90 px-4 py-2 text-xs font-body text-foreground shadow-sm backdrop-blur-xl transition-colors hover:bg-secondary cursor-pointer md:bottom-24"
       >
         Join the list
       </button>}
@@ -233,7 +241,7 @@ const WaitlistWelcomeDialog = () => {
                 Good ideas grow with people behind them.
               </DialogTitle>
               <DialogDescription className="mt-3 max-w-lg text-sm font-light leading-relaxed text-muted-foreground sm:text-base">
-                RhozeOS is where creators and brands pitch projects, find backers, and share the journey from idea to finished work.
+                Fans and brands back artists in Canadian dollars. Backing means you pay to help the artist make the work, and you get the reward listed on the pitch.
               </DialogDescription>
             </DialogHeader>
 
@@ -267,7 +275,7 @@ const WaitlistWelcomeDialog = () => {
               >
                 <h2 className="text-lg font-medium">Be first to hear what’s next.</h2>
                 <p className="mt-1 text-sm font-light leading-relaxed text-muted-foreground">
-                  RhozeOS is an active prototype. Join for launch updates and early access.
+                  {WAITLIST_EVENT_LINE}
                 </p>
               </WaitlistForm>
             </div>
@@ -304,7 +312,7 @@ const WaitlistWelcomeDialog = () => {
                 Still looking around?
               </DialogTitle>
               <DialogDescription className="mt-2 text-sm font-light leading-relaxed text-muted-foreground">
-                Join the waitlist for launch updates and early access to RhozeOS.
+                {WAITLIST_EVENT_LINE}
               </DialogDescription>
             </DialogHeader>
 

@@ -29,10 +29,11 @@ interface PledgeSheetProps {
   title: string;
   offer?: { rewards: { label: string }[]; note?: string };
   tiers?: RewardTier[];
+  initialAmount?: number;
   onRecorded?: () => void;
 }
 
-const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecorded }: PledgeSheetProps) => {
+const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initialAmount, onRecorded }: PledgeSheetProps) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const quote = useSolCadQuote();
@@ -82,6 +83,12 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
     loadPointsBalance().then((next) => { if (!cancel) setPoints(next); });
     return () => { cancel = true; };
   }, [open, user]);
+
+  // A reward card can open this sheet with that tier's CAD amount already filled in.
+  useEffect(() => {
+    if (!open || !initialAmount || initialAmount <= 0) return;
+    setAmount(String(initialAmount));
+  }, [open, initialAmount]);
 
   const pointCap = points.available && amountOk ? Math.min(points.points, Math.floor(amountCad * 50)) : 0;
   const pointCredit = usePoints ? pointCap / 100 : 0;
@@ -184,12 +191,12 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
 
   return (
     <Sheet open={open} onOpenChange={close}>
-      <SheetContent side="bottom" className="mx-auto max-h-[90vh] max-w-lg overflow-y-auto rounded-t-3xl">
+      <SheetContent side="bottom" className="mx-auto max-h-[94vh] max-w-lg overflow-y-auto rounded-t-3xl">
         <SheetHeader>
           <SheetTitle className="font-display text-2xl">Back this</SheetTitle>
           <SheetDescription>
             {mode === "fan"
-              ? `Back ${title || "this pitch"} in Canadian dollars. Pay with a card through Square, or with USDC on Solana. If the goal isn't met, you're fully refunded.`
+              ? `Back ${title || "this pitch"} in Canadian dollars. Pick a reward, sign in, then pay with a card through Square or with USDC on Solana. If the goal is not met, you are refunded.`
               : `Ask to sponsor ${title || "this pitch"}. Nothing is charged until the creator accepts.`}
           </SheetDescription>
         </SheetHeader>
@@ -202,6 +209,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], onRecor
         ) : (
           <PledgeFanForm
             projectId={projectId}
+            signedIn={!!user}
             tiers={tiers}
             amount={amount}
             setAmount={setAmount}

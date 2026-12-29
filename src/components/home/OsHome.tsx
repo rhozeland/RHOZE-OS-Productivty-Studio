@@ -39,8 +39,8 @@ const Ways = [
   },
   {
     kicker: "02",
-    title: "Back it in ordinary money",
-    copy: "Traditional backing comes first. CAD on the pitch. No coin is required to take part.",
+    title: "Back an artist",
+    copy: "Backing means you pay in Canadian dollars to help the artist make the work. You get the reward on the pitch. No coin is required.",
     wash: "radial-gradient(80% 80% at 100% 0%, rgba(186, 230, 253, 0.28), transparent 70%)",
   },
   {
@@ -62,7 +62,8 @@ const Plate = ({ project, index }: { project: ShowcaseProject; index: number }) 
       className="relative"
     >
       <div aria-hidden className="pointer-events-none absolute -inset-4 -z-10 rounded-[2rem] opacity-80 blur-2xl" style={{ background: halo(project.id) }} />
-      <Link to={`/project/${project.id}`} className="group relative block overflow-hidden rounded-[1.7rem] shadow-[0_28px_70px_-36px_rgba(35,31,32,.65)]">
+      {/* Cozal Live Run is the flagship pitch, so Home opens that deal room. */}
+      <Link to={project.id === "cozal" ? "/pitch/cozal-live-run" : `/project/${project.id}`} className="group relative block overflow-hidden rounded-[1.7rem] shadow-[0_28px_70px_-36px_rgba(35,31,32,.65)]">
         {project.image && (
           <img src={project.image} alt="" className="aspect-[4/5] w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
         )}
@@ -180,7 +181,7 @@ const WaitlistCard = ({
       <p className="relative text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/60">Stay in the loop</p>
       <h2 className="relative mt-2 text-2xl font-medium tracking-tight">Join the waitlist</h2>
       <p className="relative mt-2 text-sm font-light leading-relaxed text-[#231F20]/75">
-        One email. We'll write when there's something new.
+        One email for the Q1 2027 Rhozeland event. The date and venue will be posted when they are set.
       </p>
       <div className="relative mt-4 flex flex-col gap-2 sm:flex-row">
         <label className="sr-only" htmlFor="rhoze-waitlist-email">Email</label>
@@ -211,7 +212,8 @@ const OsHome = () => {
 
   return (
     <div className="rhoze-stage relative overflow-hidden">
-      <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16">
+      {/* Extra bottom space keeps the waitlist form clear of the phone dock. */}
+      <div className="relative mx-auto max-w-6xl px-4 py-10 pb-40 sm:px-6 sm:py-16">
         <motion.header
           initial={reduce ? false : { opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
@@ -224,7 +226,8 @@ const OsHome = () => {
               The live project OS for Toronto.
             </h1>
             <p className="mt-5 max-w-xl text-base font-light leading-relaxed text-[#231F20]/80 sm:text-lg">
-              RhozeOS is where creators and brands in Toronto and the GTA pitch the work and raise backing in Canadian dollars.
+              RhozeOS is where fans and brands in Toronto and the GTA back artists in Canadian dollars.
+              Backing means you pay to help an artist make the work, and you get the reward listed on the pitch.
               Rhozeland has been in this city for ten years. The portfolio is at{" "}
               <a href="https://www.rhozeland.com" className="underline decoration-[#F24CAE] decoration-2 underline-offset-4">rhozeland.com</a>.
             </p>

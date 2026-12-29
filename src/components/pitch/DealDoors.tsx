@@ -23,7 +23,7 @@ export function FanDoor({ content, gallery, onOpen, onBack }: {
   content: DealContent;
   gallery: PitchMediaItem[];
   onOpen: (item: PitchMediaItem) => void;
-  onBack: () => void;
+  onBack: (minCad?: number) => void;
 }) {
   return (
     <div className="space-y-12">
@@ -44,19 +44,24 @@ export function FanDoor({ content, gallery, onOpen, onBack }: {
       )}
       {content.fans.rewards.length > 0 && (
         <Block kicker="Rewards">
-          <ul className="grid gap-3 sm:grid-cols-2">
+          {/* Three Cozal tiers sit in one row on a wide screen so the last card is not left alone. */}
+          <ul className={`grid gap-3 ${content.fans.rewards.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
             {content.fans.rewards.map((reward) => (
-              <li key={reward.name} className="rounded-[22px] bg-[#F4F6F7] p-5">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-[#231F20]/45">{formatCad(reward.min_cad)}</p>
-                <p className="mt-2 font-display text-2xl">{reward.name}</p>
-                {reward.description && <p className="mt-2 text-sm font-light text-[#231F20]/70">{reward.description}</p>}
+              <li key={reward.name}>
+                {/* Each tier opens Back this with that amount already filled in. */}
+                <button type="button" onClick={() => onBack(reward.min_cad)} className="h-full w-full rounded-[22px] bg-[#F4F6F7] p-5 text-left">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#231F20]/45">{formatCad(reward.min_cad)}</p>
+                  <p className="mt-2 font-display text-2xl">{reward.name}</p>
+                  {reward.description && <p className="mt-2 text-sm font-light text-[#231F20]/70">{reward.description}</p>}
+                  <p className="mt-4 text-sm font-medium">Back this tier</p>
+                </button>
               </li>
             ))}
           </ul>
         </Block>
       )}
       {hasText(content.fans.refund_note) && <p className="text-sm font-light text-[#231F20]/70">{content.fans.refund_note}</p>}
-      <Button type="button" className="h-12 rounded-full px-6" onClick={onBack}>Back this</Button>
+      <Button type="button" className="h-12 rounded-full px-6" onClick={() => onBack()}>Back this</Button>
     </div>
   );
 }
@@ -75,7 +80,8 @@ export function BrandDoor({ content, pitch, onKit }: { content: DealContent; pit
       )}
       {brands.packages.length > 0 && (
         <Block kicker="Packages">
-          <ul className="grid gap-4 sm:grid-cols-2">
+          {/* Three packages share one row on a wide screen so the last card is not stranded. */}
+          <ul className={`grid gap-4 ${brands.packages.length >= 3 ? "lg:grid-cols-3" : "sm:grid-cols-2"}`}>
             {brands.packages.map((item) => (
               <li key={item.name} className="rounded-[22px] bg-[#F4F6F7] p-5">
                 <p className="font-display text-2xl">{item.name}</p>
@@ -222,7 +228,7 @@ function NumberList({ items }: { items: SourcedNumber[] }) {
 
 function Block({ kicker, children }: { kicker: string; children: React.ReactNode }) {
   return (
-    <section>
+    <section className="scroll-mt-44">
       <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/40">{kicker}</p>
       <div className="mt-5">{children}</div>
     </section>

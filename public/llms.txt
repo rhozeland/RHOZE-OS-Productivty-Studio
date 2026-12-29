@@ -1,25 +1,22 @@
 # Rhozeland
 
-> A discovery and support network for independent artists. Find creators you care about, support them in any way that fits, and earn on-chain rewards for showing up early.
+> A live project OS for Toronto. Fans and brands back artists in Canadian dollars.
 
-Rhozeland is a creator-first platform where artists, builders, and influencers get discovered, build a following, and unlock support from fans through events, spaces, services, and on-chain rewards powered by $RHOZE.
+Rhozeland is where creators pitch work, fans back it, and brands can request a package. Tokenizing a project is optional and is not required to take part.
 
 ## Pages
 
-- [Home](/home): Main feed — releases, artists, and flow.
-- [Discover](/discover): Browse featured creators, events, and spaces by archetype (Artist, Builder, Influencer).
-- [Profiles](/profiles): Directory of creators on Rhozeland.
-- [Flow](/flow): Swipeable feed of creator works.
-- [Events](/events): Browse upcoming events hosted by creators.
-- [Spaces](/spaces): Bookable studios and venues from verified hosts.
+- [Home](/home): What RhozeOS is, and projects open for backing.
+- [Pitch](/pitch): Flow Mode and the pitch grid. Cozal: Live Run is first.
+- [Directory](/directory): Creators, brands, and people on Rhozeland.
+- [Workspace](/workspace): Projects owned by the signed-in person.
 - [Marketplace](/marketplace): Services and offerings from creators.
-- [Creator Pass](/credits): Earn $RHOZE, view tier, top up, and learn how rewards work.
-- [Conversations](/messages): Direct messages, project threads, and listing inquiries.
+- [Creator Pass](/credits): Pass, activity, and how rewards work.
+- [Conversations](/messages): Direct messages and project threads.
 - [Sign in](/auth): Sign up or log in to Rhozeland.
 
 ## Optional
 
-- [Onboarding](/onboarding): New-creator setup flow (logo, region, archetype, bio).
+- [Onboarding](/onboarding): New-account setup for creators, fans, and brands.
 - [Settings](/settings): Profile, wallet, verification, notifications, and account settings.
 - [Verification](/settings/verification): Apply to become a Verified Artist.
-- [Swap History](/swap-history): History of $RHOZE ↔ creator coin swaps.

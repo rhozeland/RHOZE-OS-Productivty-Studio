@@ -30,8 +30,9 @@ const MarketplacePage = () => {
 
   return (
     <div className="space-y-6">
-      <Link to="/discover" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
-        <ArrowLeft className="h-3.5 w-3.5" /> Back to Discover
+      {/* /discover now redirects home, so this link should say where it actually goes. */}
+      <Link to="/home" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors">
+        <ArrowLeft className="h-3.5 w-3.5" /> Back to Home
       </Link>
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -43,8 +44,7 @@ const MarketplacePage = () => {
             Everything, all at once.
           </h1>
           <p className="text-sm text-muted-foreground mt-1.5 max-w-xl">
-            Browse drops, offerings, events, and spaces from across Rhozeland — or
-            jump into Flow for a focused, swipeable feed.
+            Browse offerings from creators on Rhozeland, or open Pitch to see the work.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -63,13 +63,13 @@ const MarketplacePage = () => {
           />
           <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.98 }}>
             <Button
-              onClick={() => navigate("/flow")}
+              onClick={() => navigate("/pitch")}
               variant="outline"
               className="rounded-full group"
               size="lg"
             >
               <Sparkles className="mr-2 h-4 w-4" />
-              Open Flow
+              Open Pitch
               <ArrowRight className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Button>
           </motion.div>
@@ -80,7 +80,7 @@ const MarketplacePage = () => {
       <div className="relative max-w-xl">
         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
         <Input
-          placeholder="Search drops, offerings, events, spaces..."
+          placeholder="Search offerings..."
           className="pl-10 rounded-full"
           value={search}
           onChange={(e) => setSearch(e.target.value)}

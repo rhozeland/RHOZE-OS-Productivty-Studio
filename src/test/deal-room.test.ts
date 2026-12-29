@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { doorFromQuery, missingToPublish } from "@/lib/deal-room";
 import { fileContent, isSecretLine, scrubText } from "@/lib/dealroom-file";
+import { COZAL_PITCH_ID, HOUSE_PITCHES } from "@/lib/pitch-demos";
 
 describe("deal room doors", () => {
   it("opens fans unless the link names brands, and sends investor links to fans", () => {
@@ -47,6 +48,38 @@ describe("deal room doors", () => {
     expect(house?.gated.funds).toHaveLength(3);
     expect(scrubText({ text: "It grew. It sits inside Rhozeland's broader $350,000 pre-seed raise." })).not.toContain("350");
     expect(house?.public.faq.some((item) => /investor/i.test(item.q) || /investor/i.test(item.a))).toBe(false);
+  });
+
+  it("keeps Cozal fan rewards the same on the pitch row and the deal room", () => {
+    const pitch = HOUSE_PITCHES.find((item) => item.id === COZAL_PITCH_ID);
+    const room = fileContent({ slug: "cozal-live-run" });
+    expect(pitch?.rewards.map((item) => [item.name, item.min_cad])).toEqual([
+      ["Front Row", 25],
+      ["Backstage", 100],
+      ["Producer Circle", 500],
+    ]);
+    expect(room?.public.fans.rewards.map((item) => [item.name, item.min_cad])).toEqual([
+      ["Front Row", 25],
+      ["Backstage", 100],
+      ["Producer Circle", 500],
+    ]);
+    expect(room?.public.fans.refund_note).toMatch(/refunded/);
+    expect(room?.public.fans.refund_note).toMatch(/Square/);
+    expect(room?.public.fans.refund_note).toMatch(/USDC/);
+    expect(room?.public.fans.refund_note).not.toMatch(/editable defaults/);
+    expect(room?.public.faq.some((item) => /nobody is charged/i.test(item.a))).toBe(false);
+    expect(room?.public.faq.some((item) => /you pay when you back/i.test(item.a))).toBe(true);
+  });
+
+  it("prints Custom quote once on each Cozal brand package", () => {
+    const room = fileContent({ slug: "cozal-live-run" });
+    const names = new Set(["Presenting partner", "Session partner", "Content partner"]);
+    const packages = (room?.public.brands.packages ?? []).filter((item) => names.has(item.name));
+    expect(packages).toHaveLength(3);
+    for (const item of packages) {
+      expect(item.price).toBe("Custom quote");
+      expect(item.deliverables.join(" ")).not.toMatch(/Custom quote/);
+    }
   });
 
   it("drops the Server Incognito livestream date and prints the window", () => {

@@ -126,8 +126,9 @@ const PitchCardPage = () => {
   const title = project?.title || handoff?.title;
   const story = project?.description || handoff?.pitch;
 
-  // Wait for the pitches table. A missing projects row is not "not found" yet.
-  if (isProjectId(projectId) && recordQuery.isPending) {
+  // Wait for the pitch row on both id and slug links. /pitch/cozal-live-run is a slug,
+  // and calling it missing while the lookup is still running turns a live pitch into a dead end.
+  if (!!projectId && recordQuery.isLoading) {
     return <BackerShell><PitchSkeleton /></BackerShell>;
   }
   if (recordQuery.data) {
@@ -139,6 +140,10 @@ const PitchCardPage = () => {
         viewer={user}
       />
     );
+  }
+  // A failed pitch lookup is not the same as a missing pitch. Offer Retry instead of a dead end.
+  if (recordQuery.error) {
+    return <BackerShell><BackerNotice message={plainError(recordQuery.error, "This pitch couldn’t load.")} onRetry={() => { void recordQuery.refetch(); }} retrying={recordQuery.isFetching} /></BackerShell>;
   }
 
   if (handoffDraft) {

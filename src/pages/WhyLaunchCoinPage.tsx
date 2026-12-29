@@ -32,17 +32,17 @@ const WHY_REASONS = [
   {
     icon: TrendingUp,
     title: "You earn on every trade",
-    body: "Solana routes ~0.05% of every buy and sell of your coin back to the wallet that minted it. No payout schedule — fees stream in real time as fans trade.",
+    body: "If you tokenize later, Solana can route a small share of each trade back to the wallet that minted the coin.",
   },
   {
     icon: Users,
     title: "Fans get real ownership",
-    body: "Your most committed fans can hold a slice of your project's upside. They're not just listeners — they're early backers with skin in the game.",
+    body: "If you later choose to tokenize, fans who want a coin can hold one. Backing a pitch does not require it.",
   },
   {
     icon: Compass,
     title: "Discovery becomes self-fueling",
-    body: "Every trade pushes your coin up the Solana trending board and the Rhozeland Coins-in-Motion lane. New fans find you because old fans believed.",
+    body: "A linked coin can show up in discovery later. Fans can still find and back the pitch without one.",
   },
 ];
 
@@ -50,7 +50,7 @@ const PLATFORM_PERKS = [
   {
     icon: Lock,
     title: "Token-gated private feed",
-    body: "Holding any amount of $TICKER unlocks the same private posts that $5/mo subscribers see — for 24h, auto-refreshing while they hold.",
+    body: "Holding any amount of $TICKER unlocks the same private posts that $5/mo subscribers see, for 24h, and refreshes while they hold.",
   },
   {
     icon: Sparkles,
@@ -60,14 +60,14 @@ const PLATFORM_PERKS = [
   {
     icon: ShieldCheck,
     title: "Admin-approved & read-only",
-    body: "Every token is reviewed before it shows. Rhozeland never custodies, swaps, or simulates trades — every CTA deeplinks to Solana.",
+    body: "Every token is reviewed before it shows. Rhozeland never custodies, swaps, or simulates trades. Every trade button opens Solana.",
   },
 ];
 
 const FAQ = [
   {
     q: "Do I need to launch a coin to use Rhozeland?",
-    a: "No. Subscriptions, projects, A&R, spaces, and events all work without a coin. Launching one just adds a second unlock path and a passive revenue stream.",
+    a: "No. Fans and brands can back a pitch in Canadian dollars without a coin. Tokenizing is optional and can wait.",
   },
   {
     q: "What does Solana charge me to launch?",
@@ -79,11 +79,11 @@ const FAQ = [
   },
   {
     q: "Can I unlink it later?",
-    a: "Yes — toggle Show token chip off in Settings, or contact support to remove the link entirely. The coin keeps trading on Solana either way.",
+    a: "Yes. Toggle Show token chip off in Settings, or contact support to remove the link entirely. The coin keeps trading on Solana either way.",
   },
   {
     q: "Where do fans actually trade?",
-    a: "Only on Solana. Every Trade ${'$'}TICKER button on Rhozeland is a deeplink — we never run a swap UI.",
+    a: "Only on Solana. Every Trade ${'$'}TICKER button on Rhozeland opens Solana. Rhozeland does not run a swap screen.",
   },
 ];
 
@@ -93,7 +93,8 @@ export default function WhyLaunchCoinPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-3xl px-5 sm:px-8 py-8 sm:py-14 space-y-12">
+      {/* Extra bottom space keeps the last card clear of the phone dock and the waitlist pill. */}
+      <div className="mx-auto max-w-3xl space-y-12 px-5 py-8 pb-28 sm:px-8 sm:py-14 sm:pb-16">
         {/* Back */}
         <button
           type="button"
@@ -107,26 +108,34 @@ export default function WhyLaunchCoinPage() {
         <header className="space-y-5">
           <div className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground">
             <Sparkles className="h-3 w-3" />
-            Why launch a coin
+            Optional later step
           </div>
           <h1 className="font-display text-4xl sm:text-5xl font-semibold leading-[1.05] tracking-tight">
-            Turn your fans into{" "}
+            Get backed by fans and brands{" "}
             <span className="bg-gradient-to-r from-amber-500 via-fuchsia-500 to-brand-pink bg-clip-text text-transparent">
-              early backers
+              first
             </span>
             .
           </h1>
           <p className="text-base text-muted-foreground leading-relaxed max-w-2xl">
-            A Solana coin is the lightest-weight way to share upside with the
-            people who got you here. Rhozeland makes it count — token holders
-            unlock your private feed, your coin earns from every trade, and
-            discovery flywheels itself.
+            Rhozeland is for pitches that fans and brands can back in Canadian dollars.
+            Tokenizing a project is optional. You can do it later, after the work is live.
+            You do not need a coin to start.
           </p>
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Button size="lg" className="rounded-full gap-2" onClick={() => setLaunchOpen(true)}>
-              <Coins className="h-4 w-4" />
-              Launch on Solana
+          {/* On a phone the three actions stack at the same width so the row does not look ragged. */}
+          <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <Button size="lg" className="rounded-full gap-2" onClick={() => navigate("/pitch/new")}>
+              Start a pitch
               <ArrowUpRight className="h-4 w-4" />
+            </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="rounded-full gap-2"
+              onClick={() => setLaunchOpen(true)}
+            >
+              <Coins className="h-4 w-4" />
+              Tokenize later
             </Button>
             <Button
               asChild
@@ -141,14 +150,14 @@ export default function WhyLaunchCoinPage() {
 
         {/* 3 reasons */}
         <section className="space-y-5">
-          <h2 className="font-display text-2xl font-semibold">
-            Three reasons artists are launching now
+          <h2 className="max-w-[16rem] font-display text-2xl font-semibold sm:max-w-none">
+            If you tokenize later, this is what a coin can add
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {WHY_REASONS.map(({ icon: Icon, title, body }) => (
               <div
                 key={title}
-                className="rounded-2xl border border-border bg-card/50 p-5 space-y-3"
+                className="h-full rounded-2xl border border-border bg-card/50 p-5 space-y-3"
               >
                 <div className="h-9 w-9 rounded-xl bg-foreground text-background flex items-center justify-center">
                   <Icon className="h-4 w-4" />
@@ -185,7 +194,7 @@ export default function WhyLaunchCoinPage() {
             <RewardExample volume="$1M" earned="≈ $500" />
           </div>
           <p className="text-[11px] text-muted-foreground/80 pt-1">
-            Estimates — exact rate is set by Solana and may change. Always
+            Estimates only. The exact rate is set by Solana and may change. Always
             verify on your Solana creator dashboard.
           </p>
         </section>

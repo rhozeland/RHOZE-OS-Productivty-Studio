@@ -1,6 +1,7 @@
 /**
  * Backstage opens when the signed-in caller owns an issued Backer Pass for
  * the pitch, or holds the project coin in their verified wallet.
+ * On Cozal, the pass must come from a paid Backstage or Producer Circle pledge.
  * Square fans may have no wallet, so backer_id matching auth.uid() is enough.
  * A wallet string from the browser is ignored unless it is that verified wallet.
  */
@@ -9,7 +10,7 @@ import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/edge-auth.ts";
 import { configuredNetwork } from "../_shared/verify-usdc-pledge.ts";
 import { passRpcUrl } from "../_shared/anchor-backer-pass.ts";
-import { passBelongsToUser, verifiedWallet, type IssuedPass } from "../_shared/holder-gate-access.ts";
+import { passBelongsToUser, pledgeOpensBackstage, verifiedWallet, type IssuedPass } from "../_shared/holder-gate-access.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -27,12 +28,13 @@ Deno.serve(async (req) => {
     const admin = serviceClient();
     const pass = await findOwnedPass(admin, { projectId, userId: auth.userId });
     const owned = passBelongsToUser(pass, auth.userId) ? pass : null;
+    const pledgeOpen = await paidPledgeOpensBackstage(admin, { projectId, userId: auth.userId, owned });
 
     const coin = await loadCoin(admin, projectId);
     const wallet = await loadVerifiedWallet(admin, auth.userId);
     const holdsCoin = await checkCoin({ wallet, coin });
 
-    const unlocked = !!owned || holdsCoin;
+    const unlocked = pledgeOpen || holdsCoin;
     return jsonResponse({
       unlocked,
       perks_open: unlocked,
@@ -41,7 +43,7 @@ Deno.serve(async (req) => {
       coin_symbol: coin?.symbol ?? null,
       network: owned?.network ?? configuredNetwork(),
       on_chain_mint: owned?.on_chain_mint ?? null,
-      reason: unlocked ? null : "Back this pitch to unlock Backstage",
+      reason: unlocked ? null : "Backstage opens at the Backstage reward",
     });
   } catch (err) {
     console.error("holder-gate", err instanceof Error ? err.message : "error");
@@ -52,20 +54,44 @@ Deno.serve(async (req) => {
 type Admin = ReturnType<typeof serviceClient>;
 
 type PassLookup = { projectId: string; userId: string };
+type OwnedPass = IssuedPass & { pledge_id?: string | null };
 type CoinRow = { mint: string; enabled: boolean; network: string | null };
 type CoinCheck = { wallet: string | null; coin: CoinRow | null };
 type MintHold = { wallet: string; mint: string; mainnet: boolean };
 
-async function findOwnedPass(admin: Admin, lookup: PassLookup): Promise<IssuedPass | null> {
+async function findOwnedPass(admin: Admin, lookup: PassLookup): Promise<OwnedPass | null> {
   const { data } = await admin
     .from("backer_passes")
-    .select("id, backer_id, network, on_chain_mint")
+    .select("id, backer_id, network, on_chain_mint, pledge_id")
     .eq("status", "issued")
     .eq("backer_id", lookup.userId)
     .or(`project_id.eq.${lookup.projectId},pitch_id.eq.${lookup.projectId}`)
     .limit(1)
     .maybeSingle();
-  return data as IssuedPass | null;
+  return data as OwnedPass | null;
+}
+
+/** Any paid pledge on this pitch can open Backstage. Cozal still needs the Backstage amount. */
+async function paidPledgeOpensBackstage(
+  admin: Admin,
+  lookup: { projectId: string; userId: string; owned: OwnedPass | null },
+): Promise<boolean> {
+  const { data } = await admin
+    .from("pledges")
+    .select("amount_cad, reward_tier, status, pitch_id")
+    .eq("pitch_id", lookup.projectId)
+    .eq("backer_id", lookup.userId)
+    .eq("status", "paid");
+  const pledges = Array.isArray(data) ? data : [];
+  if (pledges.some((row) => pledgeOpensBackstage({
+    pitchId: String(row.pitch_id ?? lookup.projectId),
+    amountCad: Number(row.amount_cad) || 0,
+    rewardTier: typeof row.reward_tier === "string" ? row.reward_tier : null,
+    status: String(row.status ?? ""),
+  }))) return true;
+  // Older passes with no pledge row still open Backstage on pitches other than Cozal.
+  if (!lookup.owned) return false;
+  return lookup.projectId !== "33333333-3333-4333-8333-333333333333";
 }
 
 async function loadVerifiedWallet(admin: Admin, userId: string): Promise<string | null> {

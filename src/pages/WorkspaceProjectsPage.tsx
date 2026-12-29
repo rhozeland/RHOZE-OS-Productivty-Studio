@@ -26,19 +26,23 @@ const WorkspaceProjectsPage = () => {
     : `${items.length} ${items.length === 1 ? "project" : "projects"} owned by you`;
 
   return (
-    <div className="mx-auto max-w-6xl text-[#231F20]">
+    // Keep the signed-out explanation on its own stacking layer above the mesh.
+    <div className="relative z-10 mx-auto max-w-6xl text-[#231F20]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/50">Workspace</p>
           <h1 className="mt-1 font-display text-4xl tracking-tight">Your projects</h1>
           <p className="mt-2 max-w-xl text-sm text-[#231F20]/70">{grid.isLoading ? "Loading your projects." : countLabel}</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <StartPitchButton />
-          <Link to={workspaceEditPath("new")} className="inline-flex min-h-11 items-center rounded-full rhoze-gradient px-4 text-sm font-medium text-[#231F20]">
-            New Project
-          </Link>
-        </div>
+        {/* Signed-out visitors only need Sign in. Start pitch and New Project wait until they have an account. */}
+        {user && (
+          <div className="flex flex-wrap gap-2">
+            <StartPitchButton />
+            <Link to={workspaceEditPath("new")} className="inline-flex min-h-11 items-center rounded-full rhoze-gradient px-4 text-sm font-medium text-[#231F20]">
+              New Project
+            </Link>
+          </div>
+        )}
       </div>
 
       {grid.isLoading && (
@@ -62,6 +66,12 @@ const WorkspaceProjectsPage = () => {
           <p className="mt-2 text-sm text-muted-foreground">
             {user ? "Projects you create will appear here. Start a pitch to get going." : "Sign in to see the projects you own. No public or sample projects are shown here."}
           </p>
+          {/* Signed-out visitors get a clear next step instead of an empty card. */}
+          {!user && (
+            <Link to="/auth" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-5 text-sm font-medium text-white">
+              Sign in
+            </Link>
+          )}
         </div>
       )}
 

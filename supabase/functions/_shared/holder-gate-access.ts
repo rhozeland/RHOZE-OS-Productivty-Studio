@@ -27,3 +27,20 @@ export function verifiedWallet(profile: WalletProfile | null): string | null {
   const wallet = (profile.wallet_address ?? "").trim();
   return wallet || null;
 }
+
+const COZAL_PITCH_ID = "33333333-3333-4333-8333-333333333333";
+const BACKSTAGE_MIN_CAD = 100;
+
+/** Cozal Backstage opens at the Backstage reward. Other pitches still open on any paid pass. */
+export function pledgeOpensBackstage(input: {
+  pitchId: string;
+  amountCad: number;
+  rewardTier: string | null;
+  status: string;
+}): boolean {
+  if (input.status !== "paid") return false;
+  if (input.pitchId !== COZAL_PITCH_ID) return true;
+  if (input.amountCad >= BACKSTAGE_MIN_CAD) return true;
+  const tier = (input.rewardTier ?? "").trim().toLowerCase();
+  return tier === "backstage" || tier === "producer circle";
+}

@@ -33,7 +33,10 @@ describe("WaitlistWelcomeDialog", () => {
     expect(screen.queryByText(/SmartBoards/)).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Good ideas grow with people behind them." })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Pitch your idea" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Back work you believe in" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Back an artist" })).toBeInTheDocument();
+    expect(screen.getByText(/Backing means you pay in Canadian dollars/)).toBeInTheDocument();
+    expect(screen.getByText(/Q1 2027 Rhozeland event/)).toBeInTheDocument();
+    expect(screen.getByText(/date and venue will be posted when they are set/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Stay close to the process" })).toBeInTheDocument();
   });
 

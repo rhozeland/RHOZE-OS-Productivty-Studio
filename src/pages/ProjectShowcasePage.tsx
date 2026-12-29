@@ -72,7 +72,8 @@ const ProjectShowcasePage = () => {
           <p className="mt-2 text-sm font-light leading-relaxed text-[#231F20]/75">
             Open the pitch and read the goal in Canadian dollars.
           </p>
-          <Link to="/pitch" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
+          {/* Cozal's live pitch is the deal room, not the Flow deck. */}
+          <Link to={project.id === "cozal" ? "/pitch/cozal-live-run" : "/pitch"} className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
             Open the pitch
           </Link>
         </section>

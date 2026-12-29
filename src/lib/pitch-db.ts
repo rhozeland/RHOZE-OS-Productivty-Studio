@@ -11,6 +11,7 @@ import { AGREEMENT_V2, AGREEMENT_VERSION, type PitchStatus } from "@/lib/pitch-s
 import { noteSavedPledge } from "@/lib/pitch-intake";
 import { isBlockedPublicCopy, publicHouseLine } from "@/lib/public-showcase";
 import { leadWithCozal } from "@/lib/pitch-studio";
+import { publicBackerFrom, type PublicBacker } from "@/lib/pitch-backers";
 
 type Query = {
   select: (columns: string) => Query;
@@ -275,6 +276,19 @@ export async function listProgress(ids: string[]): Promise<Map<string, ProgressR
     });
   }
   return totals;
+}
+
+/** Paid supporters for the public pitch page. A missing function throws, so the page never invents names. */
+export async function listPublicBackers(pitchId: string): Promise<PublicBacker[]> {
+  if (!pitchId) return [];
+  const { data, error } = await (supabase as unknown as {
+    rpc: (fn: string, args: Record<string, unknown>) => Promise<{
+      data: Record<string, unknown>[] | null;
+      error: { message: string } | null;
+    }>;
+  }).rpc("pitch_public_backers", { p_pitch_id: pitchId });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(publicBackerFrom);
 }
 
 export async function loadAgreement(): Promise<{ version: string; body: string }> {
@@ -811,11 +825,12 @@ function cozalPackages(): SponsorPackage[] {
 }
 
 export async function listPackages(pitchId: string): Promise<SponsorPackage[]> {
+  // House Cozal packages follow the published deal room, even if an older catalog row is still in the database.
+  if (pitchId === COZAL_PITCH_ID) return cozalPackages();
   try {
     const data = await rows(
       table("sponsorship_packages").select("id, pitch_id, name, amount_cad, deliverables, sort_order").eq("pitch_id", pitchId).order("sort_order"),
     );
-    if (data.length === 0 && pitchId === COZAL_PITCH_ID) return cozalPackages();
     if (data.length === 0 && pitchId === FUS_PITCH_ID) return fusPackages();
     return data.map((row) => ({
       id: String(row.id),
@@ -826,7 +841,6 @@ export async function listPackages(pitchId: string): Promise<SponsorPackage[]> {
       sort_order: Number(row.sort_order) || 0,
     }));
   } catch {
-    if (pitchId === COZAL_PITCH_ID) return cozalPackages();
     if (pitchId === FUS_PITCH_ID) return fusPackages();
     return [];
   }
@@ -1083,13 +1097,13 @@ function mediaOnError(pitchId: string): PitchMediaItem[] {
 }
 
 export async function listPitchMedia(pitchId: string): Promise<PitchMediaItem[]> {
+  // House pitches already have a curated set. Skip the missing pitch_media table so the page does not 404.
+  const curated = curatedMedia(pitchId);
+  if (curated.length) return curated;
   try {
     const data = await rows(
       table("pitch_media").select("id, kind, url, caption, sort").eq("pitch_id", pitchId).order("sort"),
     );
-    // House pitches use the curated set, so an old database row cannot bring back a banned photo.
-    const curated = curatedMedia(pitchId);
-    if (curated.length) return curated;
     if (data.length === 0) return curated;
     return withHouseFilms(pitchId, savedMedia(data));
   } catch {

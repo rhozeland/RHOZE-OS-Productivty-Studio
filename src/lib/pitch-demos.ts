@@ -50,14 +50,16 @@ export const COZAL_TRACK: TrackWork[] = [
   { title: "Lisa", views: 21204, source: "YouTube", as_of: "2026-12-15" },
 ];
 
-/** Cozal only. No family photo, no cropped single art. The Sefra cover is the hero. */
+/** Cozal only. No family photo, no cropped single art. The portrait is the hero. */
 export const COZAL_MEDIA: PitchMediaItem[] = [
+  // Keep the full standing portrait. object-top on the hero stops the head from being cropped.
   { id: "cozal-hero", kind: "video", url: "/projects/cozal/run/loop-holy-water-video.mp4", poster: "/projects/cozal/run/portrait-04.jpg", caption: "Holy Water", sort: 0, fit: "cover", hero: true, stack: true },
   { id: "cozal-holy-art", kind: "image", url: "/projects/cozal/run/holy-water-art.jpg", caption: "Holy Water", sort: 1, fit: "contain" },
   { id: "cozal-p4", kind: "image", url: "/projects/cozal/run/portrait-04.jpg", caption: "Cozal", sort: 2, fit: "contain" },
   { id: "cozal-p1", kind: "image", url: "/projects/cozal/run/portrait-01.jpg", caption: "Cozal", sort: 3, fit: "contain" },
   { id: "cozal-p3", kind: "image", url: "/projects/cozal/run/portrait-03.jpg", caption: "Cozal", sort: 4, fit: "contain" },
-  { id: "cozal-p5", kind: "image", url: "/projects/cozal/run/portrait-05.jpg", caption: "Cozal", sort: 5, fit: "contain" },
+  // The seated cyan portrait has empty sky above. Cover from the bottom keeps Cozal in the tile.
+  { id: "cozal-p5", kind: "image", url: "/projects/cozal/run/portrait-05.jpg", caption: "Cozal", sort: 5, fit: "cover" },
   { id: "cozal-session", kind: "image", url: "/projects/cozal/run/studio-session.jpg", caption: "Studio session", sort: 6, fit: "contain" },
   { id: "cozal-sefra-title", kind: "video", url: "/projects/cozal/run/loop-sefra-title.mp4", poster: "/projects/cozal/run/loop-sefra-title-poster.jpg", caption: "Sefra", sort: 7, fit: "contain" },
   { id: "cozal-jw", kind: "video", url: "/projects/cozal/run/loop-jw-marriott-muskoka.mp4", poster: "/projects/cozal/run/loop-jw-marriott-muskoka-poster.jpg", caption: "JW Marriott", sort: 8, fit: "contain" },
@@ -112,15 +114,15 @@ export const HOUSE_PITCHES: PitchRow[] = [
     creator_id: CREATOR,
     slug: "cozal-live-run",
     title: "Cozal: Live Run",
-    summary: "Cozal is taking his music on the road. Back a run of live shows across Ontario, with the marketing and content to grow every stop.",
+    summary: "Help Cozal take his music live and on camera, with the team behind Sefra and Holy Water.",
     cover: "/projects/cozal/holy-water.jpg",
     goal_cad: 10000,
     deadline: "2027-02-13T23:59:59Z",
+    // Same fan rewards as the published Cozal deal room, so Back this matches the page.
     rewards: [
-      { name: "Supporter", min_cad: 15, description: "Your name in the recap credits, and early access to the recap film.", limit: null },
-      { name: "Front row", min_cad: 35, description: "A presale ticket to a show, plus Supporter perks.", limit: null },
-      { name: "Collector", min_cad: 75, description: "Signed merch and exclusive live recordings, plus Front row perks.", limit: null },
-      { name: "Inner circle", min_cad: 150, description: "A meet and greet at a show, plus everything above.", limit: null },
+      { name: "Front Row", min_cad: 25, description: "Your name in the thank-you credits and the recap of the Live Run.", limit: null },
+      { name: "Backstage", min_cad: 100, description: "Everything in Front Row, plus a behind-the-scenes cut from the live sessions before it is public.", limit: null },
+      { name: "Producer Circle", min_cad: 500, description: "Everything in Backstage, plus a credit as a supporter on the main release and an invitation to a private listening session.", limit: null },
     ],
     tokenize_interest: false,
     status: "live",
@@ -128,8 +130,8 @@ export const HOUSE_PITCHES: PitchRow[] = [
     created_at: "2026-12-01T00:00:00Z",
     published_at: "2026-12-01T00:00:00Z",
     creator_name: "Cozal, Toronto, made with Rhozeland",
-    story: "Cozal has built his catalog with Rhozeland: Lisa, Oba Oba, Angels In The Snow, Holy Water, Sefra and My Greatest Gift Of Life, with Sefra past 100,000 YouTube views. The next step is the stage. This run funds the shows and the marketing behind them, so every performance reaches new fans and comes back as content.",
-    contribution: "Marketing for the run is included.",
+    story: "Cozal is a Canadian singer and songwriter from Toronto. The Live Run funds live sessions and streams, filmed with Rhozeland, so each moment also becomes video. Dates and venues will be posted when they are set.",
+    contribution: "Rhozeland directed, shot and finished Holy Water and Sefra.",
   },
   {
     id: FUS_PITCH_ID,
@@ -159,24 +161,25 @@ export const HOUSE_PITCHES: PitchRow[] = [
   },
 ];
 
+// Brand packages match the published Cozal deal room. Prices stay custom quotes.
 export const COZAL_PACKAGES: { id: string; name: string; amount_cad: number; deliverables: string[] }[] = [
   {
     id: "33333333-3333-4333-8333-000000000501",
-    name: "Show partner",
-    amount_cad: 500,
-    deliverables: ["Logo on stage visuals at one show", "Shoutout from stage", "3 tagged posts"],
+    name: "Presenting partner",
+    amount_cad: 0,
+    deliverables: ["Naming on the Live Run, logo on stream and recap, a branded segment, short-form videos and photos."],
   },
   {
     id: "33333333-3333-4333-8333-000000000502",
-    name: "Content partner",
-    amount_cad: 1500,
-    deliverables: ["Product placed in tour content", "One branded short", "6 months usage rights", "Reach report"],
+    name: "Session partner",
+    amount_cad: 0,
+    deliverables: ["One live session carries your brand, with short-form videos and photos cut for your channels."],
   },
   {
     id: "33333333-3333-4333-8333-000000000503",
-    name: "Presenting partner",
-    amount_cad: 3000,
-    deliverables: ["Presented by on all tour content", "Banner at every show", "Three branded shorts", "Reach report"],
+    name: "Content partner",
+    amount_cad: 0,
+    deliverables: ["Short-form videos and photos made for your brand using the Live Run footage."],
   },
 ];
 
@@ -400,6 +403,10 @@ export function houseMedia(pitchId: string): PitchMediaItem[] {
 /** JSAL's face is left of center and high. Crops keep that point in frame. */
 export function mediaFocus(id: string): string {
   if (id === "rz-jsal") return "object-[38%_20%]";
+  // Cozal's standing portrait is taller than the hero. Pin the crop to the top so the head stays in frame.
+  if (id === "cozal-hero" || id === "cozal-p4") return "object-top";
+  // Pin the seated portrait to the bottom so the cyan field does not swallow the tile.
+  if (id === "cozal-p5") return "object-bottom";
   return "";
 }
 

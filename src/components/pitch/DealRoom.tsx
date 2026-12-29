@@ -12,8 +12,8 @@ import { formatCad } from "@/lib/backer-format";
 import { dealContentFor, doorFromQuery, PUBLIC_DEAL_DOORS, type DealContent, type DealDoor } from "@/lib/deal-room";
 import { fileContent } from "@/lib/dealroom-file";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
-import { listPitchMedia, listProgress, type PitchRow } from "@/lib/pitch-db";
-import { backerSeatLabel } from "@/lib/usdc-pledge";
+import { listPitchMedia, listProgress, listPublicBackers, type PitchRow } from "@/lib/pitch-db";
+import { backerCountLabel, type PublicBacker } from "@/lib/pitch-backers";
 import { BackstageCut } from "@/components/pitch/BackstageCut";
 import { daysLeftLabel, progressPercent } from "@/lib/pitch-status";
 import type { PitchMediaItem } from "@/lib/pitch-demos";
@@ -24,7 +24,7 @@ export function DealRoom({
   pitch: PitchRow;
   raised: number;
   canManage: boolean;
-  onBack: () => void;
+  onBack: (minCad?: number) => void;
   contentOverride?: ReturnType<typeof dealContentFor>;
   mediaOverride?: PitchMediaItem[];
   backstageOpen?: boolean;
@@ -39,6 +39,14 @@ export function DealRoom({
   });
   const backerCount = progress.data?.backer_count ?? 0;
   const liveRaised = progress.data?.total_pledged ?? raised;
+  // Names load only after a paid count exists. Zero backers is the empty state, even if the names function is not applied yet.
+  const namesNeeded = progress.isSuccess && backerCount > 0;
+  const supporters = useQuery({
+    queryKey: ["pitch-public-backers", pitch.id],
+    queryFn: () => listPublicBackers(pitch.id),
+    enabled: namesNeeded,
+    retry: false,
+  });
   const clips = orderedClips(mediaOverride, media.data);
   const hero = clips.find((item) => item.hero) ?? clips[0];
   const gallery = clips.filter((item) => item.id !== hero?.id);
@@ -47,14 +55,22 @@ export function DealRoom({
   const confirmed = params.get("pledged") === "1";
 
   return (
-    <article className="mx-auto max-w-5xl pb-28 text-[#231F20]">
+    <article className="mx-auto max-w-5xl pb-36 text-[#231F20]">
+      {/* Extra bottom space keeps the last Back this button clear of the phone dock. */}
       <PaidNote show={confirmed} />
-      <DealHero pitch={pitch} hero={hero} tagline={picked.content.tagline} />
+      <DealHero pitch={pitch} hero={hero} tagline={picked.content.tagline} onBack={onBack} />
       <GoalBar pitch={pitch} raised={liveRaised} backerCount={backerCount} canManage={canManage} onBack={onBack} />
+      <BackingNote />
+      <SupportersList
+        count={backerCount}
+        people={supporters.data ?? []}
+        loading={progress.isPending || (namesNeeded && supporters.isPending)}
+        failed={namesNeeded && supporters.isError}
+      />
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
       <DoorTabs door={door} onChoose={(next) => setParams((prev) => nextDoorParams(prev, next), { replace: true })} />
       <DoorBody door={door} content={picked.content} gallery={gallery} pitch={pitch} onOpen={setOpen} onBack={onBack} />
-      {pitch.slug === "cozal-live-run" && door === "fans" && <BackstageCut unlocked={backstageOpen} onBack={onBack} />}
+      {pitch.slug === "cozal-live-run" && door === "fans" && <BackstageCut unlocked={backstageOpen} onBack={() => onBack(100)} />}
       <FaqList faq={picked.content.faq} />
       <Light item={open} onClose={() => setOpen(null)} />
     </article>
@@ -70,7 +86,23 @@ function roomCopy(pitch: PitchRow, override: DealContent | undefined): { content
   if (override) return { content: override };
   const loaded = fileContent({ slug: pitch.slug });
   if (!loaded) return { content: dealContentFor(pitch) };
-  return { content: loaded.public };
+  // Fan rewards on the page follow the pitch row, which is the same list Back this uses.
+  return { content: withPitchRewards(loaded.public, pitch) };
+}
+
+function withPitchRewards(content: DealContent, pitch: PitchRow): DealContent {
+  if (pitch.rewards.length === 0) return content;
+  return {
+    ...content,
+    fans: {
+      ...content.fans,
+      rewards: pitch.rewards.map((reward) => ({
+        name: reward.name,
+        min_cad: reward.min_cad,
+        description: reward.description,
+      })),
+    },
+  };
 }
 
 function nextDoorParams(prev: URLSearchParams, next: DealDoor): URLSearchParams {
@@ -82,22 +114,67 @@ function nextDoorParams(prev: URLSearchParams, next: DealDoor): URLSearchParams 
 
 function PaidNote({ show }: { show: boolean }) {
   if (!show) return null;
-  return <p className="mb-6 rounded-[24px] bg-white px-5 py-4 text-sm font-light shadow-sm ring-1 ring-[#231F20]/10" role="status">Payment sent to Square. This pledge counts after Square confirms it. You will get a receipt by email when that happens.</p>;
+  return <p className="mb-6 rounded-[24px] bg-white px-5 py-4 text-sm font-light shadow-sm ring-1 ring-[#231F20]/10" role="status">Payment sent. This pledge counts after Square or the USDC transfer is confirmed. A card payment also sends a receipt by email.</p>;
 }
 
-function DealHero({ pitch, hero, tagline }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string }) {
+function DealHero({ pitch, hero, tagline, onBack }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void }) {
+  // Cozal's portrait already leaves a blue field on the left. Keep the title there, off the shirt.
+  if (isCozalPortrait(hero)) return <CozalHero pitch={pitch} hero={hero} tagline={tagline} onBack={onBack} />;
   return (
     <header className="overflow-hidden rounded-[36px] bg-[#231F20] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.4)]">
-      <div className="relative aspect-[16/9] min-h-[22rem] bg-[#231F20] sm:min-h-[32rem]">
+      {/* On a phone, 16:9 plus a tall min-height made this box wider than the screen and cropped Cozal. */}
+      <div className="relative aspect-[4/5] min-h-[22rem] w-full max-w-full overflow-hidden bg-[#231F20] sm:aspect-[16/9] sm:min-h-[32rem]">
         <HeroStill hero={hero} />
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 p-8 sm:p-14">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-white/70">Rhozeland</p>
-          <h1 className="mt-4 max-w-3xl font-display text-5xl font-medium leading-[0.92] tracking-[-0.035em] text-white sm:text-7xl">{pitch.title}</h1>
-          {tagline && <p className="mt-5 max-w-xl text-base font-light leading-relaxed text-white/80 sm:text-lg">{tagline}</p>}
-        </div>
+        <HeroCopy pitch={pitch} tagline={tagline} light className="absolute inset-x-0 bottom-0 p-8 sm:p-14" />
       </div>
     </header>
+  );
+}
+
+function isCozalPortrait(hero: PitchMediaItem | undefined): hero is PitchMediaItem {
+  if (!hero) return false;
+  return hero.id === "cozal-hero" || hero.poster === "/projects/cozal/run/portrait-04.jpg" || hero.url === "/projects/cozal/run/portrait-04.jpg";
+}
+
+function CozalHero({ pitch, hero, tagline, onBack }: { pitch: PitchRow; hero: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void }) {
+  const src = hero.poster || hero.url;
+  return (
+    <header className="overflow-hidden rounded-[36px] bg-[#0818e4] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.4)]">
+      {/* Phone: a shorter crop keeps the head in frame and leaves room for the goal and Back this. */}
+      <div className="relative h-[34vh] min-h-[14rem] w-full overflow-hidden bg-[#0818e4] sm:hidden">
+        <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
+      </div>
+      {/* Desktop: a 16:9 cover of this tall portrait only showed empty blue. Keep the full figure on the right. */}
+      <div className="relative hidden min-h-[32rem] w-full overflow-hidden bg-[#0818e4] sm:grid sm:grid-cols-[1.05fr_0.95fr] sm:aspect-[16/9]">
+        <div className="flex flex-col justify-end p-14">
+          <HeroCopy pitch={pitch} tagline={tagline} light className="" />
+          {/* Desktop visitors should be able to back from the first screen. */}
+          <button type="button" className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-white px-6 text-sm font-medium text-[#231F20]" onClick={() => onBack()}>Back this</button>
+        </div>
+        <div className="relative min-h-[32rem]">
+          <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain object-bottom" />
+        </div>
+      </div>
+      <div className="bg-white px-6 py-7 sm:hidden">
+        <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
+        {/* Phone visitors should see Back this without hunting below the fold. */}
+        <button type="button" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={() => onBack()}>Back this</button>
+      </div>
+    </header>
+  );
+}
+
+function HeroCopy({ pitch, tagline, light, className }: { pitch: PitchRow; tagline: string; light: boolean; className: string }) {
+  const kicker = light ? "text-white/70" : "text-[#231F20]/45";
+  const title = light ? "text-white" : "text-[#231F20]";
+  const body = light ? "text-white/85" : "text-[#231F20]/70";
+  return (
+    <div className={className}>
+      <p className={`text-[11px] font-medium uppercase tracking-[0.22em] ${kicker}`}>Rhozeland</p>
+      <h1 className={`mt-4 max-w-xl font-display text-5xl font-medium leading-[0.92] tracking-[-0.035em] sm:text-7xl ${title}`}>{pitch.title}</h1>
+      {tagline && <p className={`mt-5 max-w-md text-base font-light leading-relaxed sm:text-lg ${body}`}>{tagline}</p>}
+    </div>
   );
 }
 
@@ -110,27 +187,79 @@ function HeroStill({ hero }: { hero?: PitchMediaItem }) {
   // The still is the bright frame. The film stays in the gallery so the first paint is not a dark frame.
   if (!hero) return null;
   const poster = stillPoster(hero);
-  if (poster) return <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover" />;
-  if (hero.kind === "video") return <video src={hero.url} poster={hero.poster} muted loop playsInline className="absolute inset-0 h-full w-full object-cover" />;
-  return <img src={hero.url} alt="" className="absolute inset-0 h-full w-full object-cover" />;
+  // Fill the hero box completely so the dark header does not show as a strip under the picture.
+  const crop = `absolute inset-0 h-full w-full object-cover ${heroFocus(hero)}`;
+  if (poster) return <img src={poster} alt="" className={crop} />;
+  if (hero.kind === "video") return <video src={hero.url} poster={hero.poster} muted loop playsInline className={crop} />;
+  return <img src={hero.url} alt="" className={crop} />;
 }
 
-function GoalBar({ pitch, raised, backerCount, canManage, onBack }: { pitch: PitchRow; raised: number; backerCount: number; canManage: boolean; onBack: () => void }) {
+function heroFocus(hero: PitchMediaItem): string {
+  if (hero.id === "cozal-hero" || hero.poster === "/projects/cozal/run/portrait-04.jpg") return "object-top";
+  return "object-center";
+}
+
+function GoalBar({ pitch, raised, backerCount, canManage, onBack }: { pitch: PitchRow; raised: number; backerCount: number; canManage: boolean; onBack: (minCad?: number) => void }) {
   const pct = progressPercent(raised, pitch.goal_cad);
   return (
     <div className="mt-8 flex flex-wrap items-end justify-between gap-8 rounded-[28px] bg-white/75 px-8 py-8 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl">
       <div className="min-w-[12rem] flex-1">
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Goal</p>
         <p className="mt-2 font-display text-5xl tabular-nums tracking-tight">{formatCad(pitch.goal_cad)}</p>
-        {/* Live CAD raised and Backer #N. Cozal has no coin, so no $0 token stats. */}
-        <p className="mt-2 text-sm font-light text-[#231F20]/60">{formatCad(raised)} pledged · {backerSeatLabel(backerCount)} · {daysLeftLabel(pitch.deadline)}</p>
+        {/* Live CAD raised and the real backer count. Cozal has no coin, so no $0 token stats. */}
+        <p className="mt-2 text-sm font-light text-[#231F20]/60">{formatCad(raised)} pledged · {backerCountLabel(backerCount)} · {daysLeftLabel(pitch.deadline)}</p>
         <div className="mt-4 h-1 overflow-hidden rounded-full bg-[#231F20]/10"><div className="h-full rounded-full bg-[#231F20]" style={{ width: `${pct}%` }} /></div>
       </div>
       <div className="flex gap-3">
-        <Button type="button" className="h-12 rounded-full px-6" onClick={onBack}>Back this</Button>
+        <Button type="button" className="h-12 rounded-full px-6" onClick={() => onBack()}>Back this</Button>
         {canManage && <ManagePitchLink pitchId={pitch.id} className="inline-flex h-12 items-center text-sm underline-offset-4 hover:underline" />}
       </div>
     </div>
+  );
+}
+
+function BackingNote() {
+  return (
+    // A first-time visitor should know what backing is before they pick a reward.
+    <p className="mt-6 max-w-2xl text-base font-light leading-relaxed text-[#231F20]/75">
+      Backing means you pay in Canadian dollars to help this artist make the work. You pick a reward, sign in, then pay by card through Square or with USDC. If the goal is missed, you are refunded.
+    </p>
+  );
+}
+
+function SupportersList({ count, people, loading, failed }: { count: number; people: PublicBacker[]; loading: boolean; failed: boolean }) {
+  return (
+    <section className="mt-8 scroll-mt-44 rounded-[28px] bg-white/75 px-6 py-6 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl sm:px-8">
+      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Supporters</p>
+      <p className="mt-2 font-display text-3xl tracking-tight">{backerCountLabel(count)}</p>
+      {loading && <p className="mt-3 text-sm font-light text-[#231F20]/60">Loading supporters.</p>}
+      {!loading && failed && (
+        <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/70">Supporter names could not load. The count above still comes from paid pledges.</p>
+      )}
+      {!loading && !failed && count === 0 && (
+        <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/70">No one has backed this yet. Paid pledges will show here.</p>
+      )}
+      {!loading && !failed && count > 0 && people.length === 0 && (
+        <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/70">Paid pledges are counted above. Names show when a backer has a public profile.</p>
+      )}
+      {!loading && !failed && people.length > 0 && (
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+          {people.map((person, index) => (
+            <li key={`${person.display_name}-${person.backed_at}-${index}`} className="flex items-center gap-3 rounded-[18px] bg-[#F4F6F7] px-3 py-3">
+              {person.avatar_url ? (
+                <img src={person.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" />
+              ) : (
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-sm font-medium text-[#231F20]/60">{person.display_name.slice(0, 1)}</span>
+              )}
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-medium">{person.display_name}</span>
+                <span className="block truncate text-xs font-light text-[#231F20]/55">{person.reward_tier || "Backed this pitch"}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -138,7 +267,8 @@ function DoorTabs({ door, onChoose }: { door: DealDoor; onChoose: (next: DealDoo
   return (
     <div className="sticky top-14 z-20 mt-8 flex justify-center">
       {/* Two columns: Fans and Brands. Investor links already fell back to Fans. */}
-      <div role="tablist" aria-label="Who is this for" className="grid w-full max-w-md grid-cols-2 rounded-full bg-white/80 p-1 shadow-sm ring-1 ring-white backdrop-blur-xl">
+      {/* Opaque enough that story text does not show through the sticky Fans and Brands switch. */}
+      <div role="tablist" aria-label="Who is this for" className="grid w-full max-w-md grid-cols-2 rounded-full bg-white/95 p-1 shadow-sm ring-1 ring-white backdrop-blur-xl">
         {PUBLIC_DEAL_DOORS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={door === item.id} onClick={() => onChoose(item.id)} className={`h-11 rounded-full text-sm transition ${door === item.id ? "bg-[#231F20] text-white" : "text-[#231F20]/60"}`}>{item.label}</button>
         ))}
@@ -147,7 +277,7 @@ function DoorTabs({ door, onChoose }: { door: DealDoor; onChoose: (next: DealDoo
   );
 }
 
-function DoorBody({ door, content, gallery, pitch, onOpen, onBack }: { door: DealDoor; content: DealContent; gallery: PitchMediaItem[]; pitch: PitchRow; onOpen: (item: PitchMediaItem) => void; onBack: () => void }) {
+function DoorBody({ door, content, gallery, pitch, onOpen, onBack }: { door: DealDoor; content: DealContent; gallery: PitchMediaItem[]; pitch: PitchRow; onOpen: (item: PitchMediaItem) => void; onBack: (minCad?: number) => void }) {
   if (door === "brands") return <BrandDoor content={content} pitch={pitch} onKit={() => openMediaKit(pitch, content)} />;
   return <FanDoor content={content} gallery={gallery} onOpen={onOpen} onBack={onBack} />;
 }

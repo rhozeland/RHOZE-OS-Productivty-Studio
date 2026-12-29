@@ -143,7 +143,8 @@ const AppLayout = () => {
   const [searchQuery, setSearchQuery] = useState("");
 
   // Rotating placeholder for the top-bar search trigger.
-  const SEARCH_PLACEHOLDERS = ["Search creators...", "Search events...", "Search spaces..."];
+  // Match what people can actually find: creators, pitches, and projects.
+  const SEARCH_PLACEHOLDERS = ["Search creators...", "Search pitches...", "Search projects..."];
   const [placeholderIdx, setPlaceholderIdx] = useState(0);
   useEffect(() => {
     const id = setInterval(() => {
@@ -516,7 +517,8 @@ const AppLayout = () => {
               )}
             </div>
           </header>
-          <main className="min-w-0 flex-1 overflow-x-clip p-4 pb-28 md:p-8 md:pb-12">
+          {/* Lift page text above the fixed mesh canvas. Plain headings otherwise sit behind it. */}
+          <main className="relative z-10 min-w-0 flex-1 overflow-x-clip p-4 pb-28 md:p-8 md:pb-12">
             <Outlet />
           </main>
 
@@ -530,7 +532,7 @@ const AppLayout = () => {
           only surface once the user has typed (>=2 chars). */}
       <CommandDialog open={searchOpen} onOpenChange={setSearchOpen} shouldFilter={false}>
         <CommandInput
-          placeholder="Search handles, $tickers, contract addresses, spaces..."
+          placeholder="Search creators, pitches, and projects..."
           value={searchQuery}
           onValueChange={setSearchQuery}
         />

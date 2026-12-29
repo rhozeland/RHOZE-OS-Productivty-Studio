@@ -76,7 +76,8 @@ const ART: Record<string, ArtRow> = {
     releases: [],
   },
   cozal: {
-    oneLiner: "Cozal is taking his music on the road. Back a run of live shows across Ontario, with the marketing and content to grow every stop.",
+    // Dates and venues are not set, so the card does not invent a tour.
+    oneLiner: "Help Cozal take his music live and on camera, with the team behind Sefra and Holy Water.",
     place: "Toronto",
     image: "/projects/cozal/holy-water.jpg",
     imageNote: "Holy Water, from the live run.",

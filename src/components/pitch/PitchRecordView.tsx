@@ -52,6 +52,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
   const { connected, publicKey } = useWallet();
   const { setVisible } = useWalletModal();
   const [pledgeOpen, setPledgeOpen] = useState(openPledge);
+  const [pledgeAmount, setPledgeAmount] = useState<number | undefined>(undefined);
   // Scan-to-back links arrive with ?back=1 after the pitch has loaded.
   useEffect(() => {
     if (openPledge) setPledgeOpen(true);
@@ -108,8 +109,8 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
 
   return (
     <div className="pb-8">
-      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={() => setPledgeOpen(true)} backstageOpen={!!holder.data?.unlocked} />
-      <PitchPledgeHost pitch={pitch} open={pledgeOpen} onOpenChange={setPledgeOpen} />
+      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={(minCad) => { setPledgeAmount(minCad); setPledgeOpen(true); }} backstageOpen={!!holder.data?.unlocked} />
+      <PitchPledgeHost pitch={pitch} open={pledgeOpen} initialAmount={pledgeAmount} onOpenChange={(next) => { setPledgeOpen(next); if (!next) setPledgeAmount(undefined); }} />
     </div>
   );
 };
@@ -203,10 +204,11 @@ function usePitchHolder(pitchId: string, wallet: string, userId?: string) {
 }
 
 function PitchPledgeHost({
-  pitch, open, onOpenChange,
+  pitch, open, initialAmount, onOpenChange,
 }: {
   pitch: PitchRow;
   open: boolean;
+  initialAmount?: number;
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
@@ -217,8 +219,10 @@ function PitchPledgeHost({
       projectId={pitch.id}
       title={pitch.title}
       tiers={pitch.rewards}
+      initialAmount={initialAmount}
       onRecorded={() => {
         void queryClient.invalidateQueries({ queryKey: ["pitch-progress", pitch.id] });
+        void queryClient.invalidateQueries({ queryKey: ["pitch-public-backers", pitch.id] });
         void queryClient.invalidateQueries({ queryKey: ["pitch-holder", pitch.id] });
       }}
     />
