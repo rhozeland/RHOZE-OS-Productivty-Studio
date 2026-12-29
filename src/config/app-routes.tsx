@@ -61,6 +61,7 @@ import AdminPage from "@/pages/AdminPage";
 import CuratorPage from "@/pages/CuratorPage";
 import ConciergePage from "@/pages/ConciergePage";
 import WhyLaunchCoinPage from "@/pages/WhyLaunchCoinPage";
+import CommunityRedirect from "@/pages/CommunityRedirect";
 import SubscriptionsPage from "@/pages/SubscriptionsPage";
 import VerificationPage from "@/pages/VerificationPage";
 import WorkspaceProjectsPage from "@/pages/WorkspaceProjectsPage";
@@ -185,6 +186,8 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/concierge", element: <Navigate to="/label-services" replace /> },
   { path: "/label-services", element: <ConciergePage /> },
   { path: "/why-coin", element: <WhyLaunchCoinPage /> },
+  { path: "/community", element: <CommunityRedirect /> },
+  { path: "/community/transparency", element: <CommunityRedirect /> },
   { path: "/launch-coin", element: <Navigate to="/why-coin" replace /> },
 ];
 

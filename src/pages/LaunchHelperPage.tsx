@@ -12,7 +12,7 @@ import { BackerNotice, BackerNotFound, DeskSkeleton, isBusy, isProjectId, plainE
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { COIN_LAUNCH_ENABLED } from "@/lib/feature-flags";
+import { COIN_LAUNCH_ENABLED, COIN_PREVIEW_ENABLED } from "@/lib/feature-flags";
 import { LaunchFlow } from "@/pages/LaunchHelperFlow";
 
 const HEADING = "Tokenize this project (Optional)";
@@ -21,9 +21,36 @@ const SUBTITLE = "Rhoze is about people backing each other. Tokenization is an o
 /** Guests see public projects; signed-in users also see their own. With no project in the address, the first one is preselected. */
 const LaunchHelperPage = () => {
   // Coin launch stays in this file for later. The flag keeps the live flow off.
+  if (!COIN_LAUNCH_ENABLED && COIN_PREVIEW_ENABLED) return <CoinPreview />;
   if (!COIN_LAUNCH_ENABLED) return <CoinsLater />;
   return <LaunchHelperLive />;
 };
+
+function CoinPreview() {
+  const cards = [
+    { title: "Create the project", body: "Start from a finished piece of work." },
+    { title: "Pitch and goal", body: "Say what the work needs, in Canadian dollars." },
+    { title: "Optional coin step", body: "A coin is not required to back a project." },
+    { title: "Live page", body: "Fans follow the work. Coin launches are not open." },
+  ];
+  return (
+    <BackerShell wide>
+      <p className="text-sm font-medium text-[#231F20]/70">Preview. Coin launches are not open.</p>
+      <h1 className="mt-3 font-display text-4xl">See how a project page comes together</h1>
+      <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">This walk-through uses sample data. Nothing is saved, and no wallet is needed.</p>
+      <ol className="mt-8 grid gap-4">
+        {cards.map((card, i) => (
+          <li key={card.title} className="rounded-[24px] bg-white px-5 py-4 shadow-sm ring-1 ring-[#231F20]/10">
+            <p className="text-xs font-medium uppercase tracking-[0.16em] text-[#231F20]/60">Preview. Coin launches are not open.</p>
+            <h2 className="mt-2 font-display text-2xl">{i + 1}. {card.title}</h2>
+            <p className="mt-2 text-sm text-[#231F20]/75">{card.body}</p>
+          </li>
+        ))}
+      </ol>
+      <Link to="/why-coin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-5 text-sm text-white">Read what backing does today</Link>
+    </BackerShell>
+  );
+}
 
 function CoinsLater() {
   return (

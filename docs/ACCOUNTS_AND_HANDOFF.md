@@ -1,6 +1,10 @@
 # Accounts and handoff
 
-This is the contract between rhozeland.com and RhozeOS. If another note disagrees with this file, follow this file.
+This is the contract between rhozeland.com and Rhoze. If another note disagrees with this file, follow this file.
+
+The live path is the browser link: rhozeland.com sends the person to `/handoff?token=JWT`. Rhoze checks the signed-in confirmed email, then `receive-rhozeland-handoff` pulls the snapshot on the server. The token is not spent while the visitor is signed out. Imported work is saved as a pitch with payments off.
+
+The older server-to-server `import-rhozeland-pitch` function stays deployed. rhozeland.com does not call it.
 
 The two sites do not share a database or a login.
 

@@ -38,6 +38,27 @@ export default function AccountPage() {
     },
   });
 
+  const points = useQuery({
+    queryKey: ["account-points", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const db = supabase as unknown as { from: (table: string) => any };
+      const { data } = await db.from("rhozeland_points_ledger").select("points, kind, created_at").eq("user_id", user!.id).order("created_at", { ascending: false });
+      const rows = (data ?? []) as { points: number; kind: string; created_at: string }[];
+      return { total: rows.reduce((sum, row) => sum + Number(row.points || 0), 0), rows };
+    },
+  });
+
+  const walletHistory = useQuery({
+    queryKey: ["account-wallet-history", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const db = supabase as unknown as { from: (table: string) => any };
+      const { data } = await db.from("crypto_claims").select("id, status, created_at").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(20);
+      return (data ?? []) as { id: string; status: string; created_at: string }[];
+    },
+  });
+
   const link = useQuery({
     queryKey: ["account-link", user?.id],
     enabled: !!user,
@@ -141,8 +162,9 @@ export default function AccountPage() {
           <div className="rw-grid">
             <div className="rw-points r">
               <p className="label muted">Rhoze points</p>
-              <p className="rw-empty">No points yet</p>
+              <p className="rw-empty">{(points.data?.total ?? 0) > 0 ? `${points.data?.total} points` : "No points yet"}</p>
               <p className="small muted">Points appear here once you earn them. They cannot be withdrawn or spent.</p>
+              {link.data && <p className="small muted">From rhozeland.com</p>}
             </div>
             <div className="rw-perks r" style={{ ["--i" as string]: 1 }}>
               <h3 className="h3">Your perks</h3>
@@ -156,7 +178,15 @@ export default function AccountPage() {
             <div className="earn-row r" style={{ ["--i" as string]: 2 }}><span className="earn-n">03</span><b>Follow the work</b><span className="muted">Follow a project and read updates. Points are not paid for backing.</span><Link className="btn btn-outline btn-sm" to="/pitch?view=grid">Browse projects</Link></div>
           </div>
           <h3 className="h3 rw-sub r">Points history</h3>
-          <div className="hist r"><p className="muted">Your activity will appear here.</p></div>
+          <div className="hist r">
+            {(points.data?.rows ?? []).length === 0 && (walletHistory.data ?? []).length === 0 && <p className="muted">Your activity will appear here.</p>}
+            {(points.data?.rows ?? []).map((row) => (
+              <p key={`${row.created_at}-${row.kind}`}>{row.kind} · {row.points} points</p>
+            ))}
+            {(walletHistory.data ?? []).map((row) => (
+              <p key={row.id} className="small muted">Past wallet request · {row.status} · kept in history</p>
+            ))}
+          </div>
           <p className="small muted" style={{ marginTop: 24 }}><Link className="quiet" to="/settings/manage">Account settings</Link></p>
         </section>
       </main>

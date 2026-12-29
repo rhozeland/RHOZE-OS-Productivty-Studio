@@ -113,7 +113,7 @@ const AppLayout = () => {
   const guestHome = !user && location.pathname === "/home";
   const guestPitch = !user && isGuestPitchPath(location.pathname);
   // Account uses the prototype bar, so the old dock stays off.
-  const accountPage = location.pathname === "/settings" || location.pathname === "/account/rewards";
+  const accountPage = location.pathname === "/settings" || location.pathname === "/account/rewards" || location.pathname === "/handoff";
   const guestPublic = guestHome || guestPitch || accountPage;
 
   
