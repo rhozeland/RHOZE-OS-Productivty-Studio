@@ -191,7 +191,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
 
   return (
     <Sheet open={open} onOpenChange={close}>
-      <SheetContent side="bottom" className="mx-auto max-h-[94vh] max-w-lg overflow-y-auto rounded-t-3xl">
+      <SheetContent side="bottom" className="mx-auto max-h-[94vh] max-w-lg overflow-y-auto rounded-t-3xl bg-white text-[#231F20]">
         <SheetHeader>
           <SheetTitle className="font-display text-2xl">Back this</SheetTitle>
           <SheetDescription>

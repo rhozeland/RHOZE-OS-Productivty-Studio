@@ -159,7 +159,7 @@ const AuthPage = () => {
               transition={{ duration: 0.5, delay: 0.8 }}
               className="font-display text-3xl font-medium tracking-tight text-foreground"
             >
-              {isSignUp ? "Make room for your ideas." : "Welcome to Rhoze."}
+              {isSignUp ? "Create an account to back a project." : "Sign in to back a project."}
             </motion.h1>
             <motion.p
               initial={{ opacity: 0 }}

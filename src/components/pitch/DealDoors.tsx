@@ -71,7 +71,7 @@ export function FanDoor({ content, gallery, onOpen, onBack, salesOpen = true }: 
 export function BrandDoor({ content, pitch, onKit }: { content: DealContent; pitch: PitchRow; onKit: () => void }) {
   const brands = content.brands;
   return (
-    <div className="space-y-12">
+    <div id="brand-packages" className="space-y-12">
       <IncomeBlock pitchId={pitch.id} slug={pitch.slug} />
       {hasText(brands.audience) && <Block kicker="Audience"><p className="max-w-xl text-base font-light leading-relaxed">{brands.audience}</p></Block>}
       {brands.reach.length > 0 && <Block kicker="Reach"><NumberList items={brands.reach} /></Block>}

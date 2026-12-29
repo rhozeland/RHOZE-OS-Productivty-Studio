@@ -13,7 +13,7 @@ const MyPledgesPage = () => {
   const pledges = useQuery({ queryKey: ["my-pledges"], queryFn: listMyPledges });
   return (
     <BackerShell>
-      <h1 className="font-display text-4xl">My pledges</h1>
+      <h1 className="font-display text-4xl">Backed projects</h1>
       <p className="mt-2 text-sm text-muted-foreground">A pledge shows as paid after Square or the USDC transfer is confirmed. If the goal is missed, a card refund goes back to the card and a USDC refund is owed to the wallet that paid.</p>
       {pledges.isError && <p className="mt-4 text-sm text-destructive">Your pledges could not load.</p>}
       <ul className="mt-6 space-y-3">
@@ -29,7 +29,12 @@ const MyPledgesPage = () => {
           </li>
         ))}
       </ul>
-      {pledges.data?.length === 0 && <p className="mt-6 text-sm text-muted-foreground">You have no pledges yet.</p>}
+      {pledges.data?.length === 0 && (
+        <div className="mt-6">
+          <p className="text-sm text-muted-foreground">You have not backed a project yet.</p>
+          <Link to="/pitch?view=grid" className="mt-4 inline-flex h-12 items-center rounded-full bg-[#231F20] px-5 text-sm font-medium text-white">See projects</Link>
+        </div>
+      )}
     </BackerShell>
   );
 };

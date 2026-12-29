@@ -62,7 +62,7 @@ export function DealRoom({
     <article className="mx-auto max-w-5xl pb-36 text-[#231F20]">
       {/* Extra bottom space keeps the last Back this button clear of the phone dock. */}
       <PaidNote show={confirmed} />
-      <DealHero pitch={pitch} hero={hero} tagline={picked.content.tagline} onBack={back} salesOpen={salesOpen} />
+      <DealHero pitch={pitch} hero={hero} tagline={picked.content.tagline} onBack={back} salesOpen={salesOpen} brands={door === "brands"} />
       <GoalBar pitch={pitch} raised={liveRaised} backerCount={backerCount} canManage={canManage} onBack={back} salesOpen={salesOpen} />
       <BackingNote />
       <SupportersList
@@ -126,9 +126,9 @@ function PaidNote({ show }: { show: boolean }) {
   );
 }
 
-function DealHero({ pitch, hero, tagline, onBack, salesOpen }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean }) {
+function DealHero({ pitch, hero, tagline, onBack, salesOpen, brands }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean; brands: boolean }) {
   // Cozal's portrait already leaves a blue field on the left. Keep the title there, off the shirt.
-  if (isCozalPortrait(hero)) return <CozalHero pitch={pitch} hero={hero} tagline={tagline} onBack={onBack} salesOpen={salesOpen} />;
+  if (isCozalPortrait(hero)) return <CozalHero pitch={pitch} hero={hero} tagline={tagline} onBack={onBack} salesOpen={salesOpen} brands={brands} />;
   return (
     <header className="overflow-hidden rounded-[36px] bg-[#231F20] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.4)]">
       {/* On a phone, 16:9 plus a tall min-height made this box wider than the screen and cropped Cozal. */}
@@ -146,8 +146,14 @@ function isCozalPortrait(hero: PitchMediaItem | undefined): hero is PitchMediaIt
   return hero.id === "cozal-hero" || hero.poster === "/projects/cozal/run/portrait-04.jpg" || hero.url === "/projects/cozal/run/portrait-04.jpg";
 }
 
-function CozalHero({ pitch, hero, tagline, onBack, salesOpen }: { pitch: PitchRow; hero: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean }) {
+function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands }: { pitch: PitchRow; hero: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean; brands: boolean }) {
   const src = hero.poster || hero.url;
+  // A brand lands on packages. A fan lands on Back this.
+  const action = brands ? "See brand packages" : salesOpen ? "Back this" : BACKING_OPENS_SOON;
+  const run = () => {
+    if (brands) document.getElementById("brand-packages")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else onBack();
+  };
   return (
     <header className="overflow-hidden rounded-[36px] bg-[#0818e4] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.4)]">
       {/* Phone: a shorter crop keeps the head in frame and leaves room for the goal and Back this. */}
@@ -159,7 +165,7 @@ function CozalHero({ pitch, hero, tagline, onBack, salesOpen }: { pitch: PitchRo
         <div className="flex flex-col justify-end p-14">
           <HeroCopy pitch={pitch} tagline={tagline} light className="" />
           {/* Desktop visitors should be able to back from the first screen. */}
-          <button type="button" className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-white px-6 text-sm font-medium text-[#231F20]" onClick={() => onBack()}>{salesOpen ? "Back this" : BACKING_OPENS_SOON}</button>
+          <button type="button" className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-white px-6 text-sm font-medium text-[#231F20]" onClick={run}>{action}</button>
         </div>
         <div className="relative min-h-[32rem]">
           <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain object-bottom" />
@@ -168,7 +174,7 @@ function CozalHero({ pitch, hero, tagline, onBack, salesOpen }: { pitch: PitchRo
       <div className="bg-white px-6 py-7 sm:hidden">
         <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
         {/* Phone visitors should see Back this without hunting below the fold. */}
-        <button type="button" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={() => onBack()}>{salesOpen ? "Back this" : BACKING_OPENS_SOON}</button>
+        <button type="button" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={run}>{action}</button>
       </div>
     </header>
   );
