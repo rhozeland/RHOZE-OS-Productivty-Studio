@@ -30,8 +30,7 @@ type NavSpec = {
   badgeKey?: string;
 };
 
-// Home, Discover, Directory, Workspace, Feed.
-// Discover is Pitch in Flow Mode. Workspace is the person's project grid.
+// Home, Projects, Backed, Account.
 const PRIMARY_ITEMS: NavSpec[] = PRIMARY_NAV.map((item) => ({
   ...item,
   description: "",

@@ -60,12 +60,9 @@ import { CelebrationProvider } from "@/components/hud/CelebrationProvider";
 // demoted — they're how you support a creator, not destinations).
 const PAGES: { name: string; path: string; icon: any; keywords?: string[] }[] = [
   { name: "Home", path: "/home", icon: Search, keywords: ["start", "toronto"] },
-  { name: "Discover", path: "/pitch", icon: Search, keywords: ["pitch", "flow mode", "swipe", "back", "pledge", "explore"] },
-  { name: "Directory", path: "/directory", icon: User, keywords: ["artists", "people", "profiles", "brands", "creators"] },
-  { name: "Creators", path: "/directory", icon: User, keywords: ["artists", "people", "profiles"] },
-  { name: "Offerings", path: "/marketplace", icon: ShoppingBag, keywords: ["marketplace", "services", "shop", "listings"] },
-  { name: "Workspace", path: "/workspace", icon: FolderKanban, keywords: ["projects", "work", "collabs"] },
-  { name: "Feed", path: "/feed", icon: Rss, keywords: ["flow", "posts", "swipe"] },
+  { name: "Projects", path: "/pitch?view=grid", icon: Search, keywords: ["pitch", "back", "pledge", "projects"] },
+  { name: "Backed", path: "/pitch/pledges", icon: FolderKanban, keywords: ["pledges", "receipts", "backed"] },
+  { name: "Account", path: "/settings", icon: SettingsIcon, keywords: ["account", "profile"] },
   { name: "Collab", path: "/collab", icon: Users, keywords: ["jobs", "collaborate", "partners", "brand", "listings"] },
   { name: "Backer desk", path: "/backer", icon: Coins, keywords: ["back", "coingecko", "devnet", "sol"] },
   { name: "Messages", path: "/messages", icon: User, keywords: ["dms", "inbox", "conversations", "chat"] },

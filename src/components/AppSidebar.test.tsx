@@ -29,7 +29,7 @@ describe("AppSidebar", () => {
       </QueryClientProvider>,
     );
     expect(screen.getByText("3d")).toBeInTheDocument();
-    const labels = ["Home", "Discover", "Directory", "Workspace", "Feed"];
+    const labels = ["Home", "Projects", "Backed", "Account"];
     const links = screen.getAllByRole("link").map((link) => link.textContent?.trim());
     const indexes = labels.map((label) => links.indexOf(label));
     expect(indexes.every((index) => index >= 0)).toBe(true);
@@ -42,7 +42,7 @@ describe("AppSidebar", () => {
     expect(document.querySelector("[data-sidebar='sidebar']")?.className).toContain("rounded-[28px]");
   });
 
-  it("defaults the desktop dock to a floating icon capsule with the same five labels", () => {
+  it("defaults the desktop dock to a floating icon capsule with the same four labels", () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { enabled: false } } })}>
         <MemoryRouter initialEntries={["/pitch"]}>
@@ -55,12 +55,12 @@ describe("AppSidebar", () => {
     const shell = document.querySelector("[data-presentation='dock']");
     expect(shell).toHaveAttribute("data-collapsible", "icon");
     expect(document.querySelector("[data-sidebar='sidebar']")?.className).toContain("rounded-full");
-    for (const label of ["Home", "Discover", "Directory", "Workspace", "Feed"]) {
+    for (const label of ["Home", "Projects", "Backed", "Account"]) {
       const link = screen.getByRole("link", { name: label });
       expect(link).toHaveAttribute("aria-label", label);
       expect(link).toHaveAttribute("title", label);
     }
-    expect(screen.getByRole("link", { name: "Discover" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Discover" }).querySelector(".rhoze-nav-lens")?.className).toContain("rhoze-gradient");
+    expect(screen.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Projects" }).querySelector(".rhoze-nav-lens")?.className).toContain("rhoze-gradient");
   });
 });
