@@ -665,15 +665,18 @@ button.quiet{border:0;background:transparent;padding:0;cursor:pointer;font-size:
   .hero-montage-scrim{position:absolute;inset:0;background:linear-gradient(90deg,rgb(244 246 247/.94) 0%,rgb(244 246 247/.78) 38%,rgb(35 31 32/.18) 68%,rgb(35 31 32/.28) 100%)}
   .hero-montage-cap{position:absolute;right:28px;bottom:28px;z-index:2}
   .hero-film .hero-grid{position:relative;z-index:3;grid-template-columns:minmax(0,640px) 1fr;min-height:100svh;padding-top:112px;padding-bottom:48px}
-  .hero-panel{background:rgb(244 246 247/.92);border-radius:28px;padding:28px 28px 32px;box-shadow:var(--sh-float)}
+  .hero-panel{background:rgb(244 246 247/.94);border-radius:28px;padding:28px 28px 32px;box-shadow:var(--sh-float);color:var(--ink)}
+  .hero-film .hero-core .l,.hero-film .hero-core .lm{opacity:1;animation:none;transform:none}
+  .nav-app{background:rgb(244 246 247/.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .backer-wash{padding-top:88px}
   .hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin-top:18px}
   @media (max-width:900px){
-    .hero-film{min-height:0}
-    .hero-montage{position:relative;height:52svh}
-    .hero-montage-scrim{background:linear-gradient(to top,rgb(244 246 247/.2),transparent 40%)}
-    .hero-film .hero-grid{grid-template-columns:1fr;min-height:0;padding-top:20px}
-    .hero-panel{padding:8px 0 24px;background:transparent;box-shadow:none}
-    .hero-montage-cap{right:16px;bottom:16px}
+    .hero-film{min-height:100svh}
+    .hero-montage{position:absolute;height:100%}
+    .hero-montage-scrim{background:linear-gradient(to top,rgb(244 246 247/.96) 0%,rgb(244 246 247/.72) 42%,rgb(35 31 32/.18) 100%)}
+    .hero-film .hero-grid{grid-template-columns:1fr;min-height:100svh;padding-top:88px;align-items:end}
+    .hero-panel{padding:20px 18px 24px;background:rgb(244 246 247/.94);box-shadow:var(--sh-float)}
+    .hero-montage-cap{right:16px;bottom:auto;top:76px}
   }
   &.sticky-pad{padding-bottom:96px}
   &.scrolled .nav-app{background:rgb(244 246 247/.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 1px 0 var(--rule)}

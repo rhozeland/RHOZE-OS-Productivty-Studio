@@ -145,7 +145,7 @@ const AuthPage = () => {
             <motion.h1
               initial={reduceMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.8 }}
+              transition={{ duration: 0.4, delay: 0.1 }}
               className="font-display text-3xl font-medium tracking-tight text-foreground"
             >
               {isSignUp ? "Create an account to back a project." : "Sign in to back a project."}
