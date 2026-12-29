@@ -188,106 +188,153 @@ export const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: P
 
   return (
     <BackerShell hasPrice={state === "linked" && typeof tokenUsd === "number"}>
-      <div className="mx-auto w-full max-w-[560px]">
-        <Link to={`/backer/${projectId}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft className="h-4 w-4" /> Backer desk
-        </Link>
-
-        <section className="rz-desk-section backer-card mt-4 flex flex-col" aria-label="Rhoze Launch Helper">
-          <div className="flex items-center justify-between gap-3">
-            <p className="rz-desk-meta">Launch Helper · DevNet · Pre-Audit</p>
-            <p className="rz-desk-meta tabular-nums" aria-live="polite">Step {step} of {LAUNCH_STEPS}</p>
-          </div>
-          {/* Four step choices. The highlight slides; the pill shows the real step. */}
-          <div className="mt-3 flex gap-2" aria-label="Progress">
-            {CARD_TITLES.map((title, index) => {
-              const number = index + 1;
-              return (
-                <SelectPill
-                  key={title}
-                  active={number === step}
-                  layoutId="launch-helper-step"
-                  onClick={() => goTo(number)}
-                  ariaLabel={`Card ${number}: ${title}`}
-                  className="flex-1 px-2"
-                >
-                  {number}
-                </SelectPill>
-              );
-            })}
-          </div>
-          <div className="mt-3">
-            <ProgressPill value={(step / LAUNCH_STEPS) * 100} label={`${step}/${LAUNCH_STEPS}`} />
-          </div>
-
-          <div className="-mx-1 overflow-hidden px-1 pb-1">
-            <AnimatePresence mode="wait" initial={false} custom={offset}>
-              <motion.div
-                key={step}
-                custom={offset}
-                variants={slide}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-                className="min-h-[24rem] pt-4"
-              >
-                {step > 1 && <p className="truncate text-sm text-muted-foreground">{project.title}</p>}
-                <h1 ref={headingRef} tabIndex={-1} className="font-display !text-[28px] leading-tight outline-none">{CARD_TITLES[step - 1]}</h1>
-
-                <LaunchStep
-                  step={step}
-                  projectId={projectId}
-                  project={project}
-                  choices={choices}
-                  guideOpen={guideOpen}
-                  setGuideOpen={setGuideOpen}
-                  signedIn={!!user}
-                  requireAuth={requireAuth}
-                  ticker={ticker}
-                  setTicker={setTicker}
-                  tickerIssue={tickerIssue}
-                  story={story}
-                  setStory={setStory}
-                  cover={cover}
-                  links={links}
-                  linksText={linksText}
-                  checklist={checklist}
-                  goTo={goTo}
-                  state={state}
-                  mint={mint}
-                  priceQuery={priceQuery}
-                  tokenUsd={tokenUsd}
-                  mintDraft={mintDraft}
-                  setMintDraft={setMintDraft}
-                  mintError={mintError}
-                  setMintError={setMintError}
-                  submitMint={submitMint}
-                  link={link}
-                  isOwner={isOwner}
-                  current={current}
-                />
-              </motion.div>
-            </AnimatePresence>
-          </div>
-
-          <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
-            <Button type="button" variant="ghost" size="sm" disabled={step === 1} onClick={() => goTo(step - 1)} className="gap-1.5">
-              <ArrowLeft className="h-3.5 w-3.5" /> Back
-            </Button>
-            {step < LAUNCH_STEPS ? (
-              <Button type="button" size="sm" onClick={() => goTo(step + 1)} className="gap-1.5 px-5">
-                Next <ArrowRight className="h-3.5 w-3.5" />
-              </Button>
-            ) : (
-              <Button asChild size="sm" className="gap-1.5 px-5"><Link to={`/backer/${projectId}`}>Done <Check className="h-3.5 w-3.5" /></Link></Button>
-            )}
-          </div>
-        </section>
-      </div>
+      <LaunchCard
+        projectId={projectId}
+        project={project}
+        step={step}
+        offset={offset}
+        reduceMotion={!!reduceMotion}
+        headingRef={headingRef}
+        goTo={goTo}
+        choices={choices}
+        guideOpen={guideOpen}
+        setGuideOpen={setGuideOpen}
+        signedIn={!!user}
+        requireAuth={requireAuth}
+        ticker={ticker}
+        setTicker={setTicker}
+        tickerIssue={tickerIssue}
+        story={story}
+        setStory={setStory}
+        cover={cover}
+        links={links}
+        linksText={linksText}
+        checklist={checklist}
+        state={state}
+        mint={mint}
+        priceQuery={priceQuery}
+        tokenUsd={tokenUsd}
+        mintDraft={mintDraft}
+        setMintDraft={setMintDraft}
+        mintError={mintError}
+        setMintError={setMintError}
+        submitMint={submitMint}
+        link={link}
+        isOwner={isOwner}
+        current={current}
+      />
     </BackerShell>
   );
 };
+
+/** The helper card itself. LaunchFlow keeps the queries and the form state. */
+function LaunchCard(props: {
+  projectId: string;
+  project: { id: string; title: string; user_id: string; linked_token_ticker: string | null; cover_image_url: string | null };
+  step: number;
+  offset: number;
+  reduceMotion: boolean;
+  headingRef: React.RefObject<HTMLHeadingElement>;
+  goTo: (next: number) => void;
+  choices: PickerItem[];
+  guideOpen: boolean;
+  setGuideOpen: (open: boolean) => void;
+  signedIn: boolean;
+  requireAuth: (prompt: string) => boolean;
+  ticker: string;
+  setTicker: (value: string) => void;
+  tickerIssue: string | null;
+  story: string;
+  setStory: (value: string) => void;
+  cover: string | null;
+  links: { label: string; url: string }[];
+  linksText: string;
+  checklist: { label: string; value: string; ready: boolean; shown?: string }[];
+  state: string;
+  mint: string | null;
+  priceQuery: { isLoading: boolean; isError: boolean; isFetching: boolean; error: unknown; refetch: () => unknown };
+  tokenUsd: number | null | undefined;
+  mintDraft: string;
+  setMintDraft: (value: string) => void;
+  mintError: string;
+  setMintError: (value: string) => void;
+  submitMint: (event: React.FormEvent) => void;
+  link: { isPending: boolean; error: unknown; isSuccess: boolean };
+  isOwner: boolean;
+  current: boolean;
+}) {
+  const { projectId, project, step, offset, reduceMotion, headingRef, goTo } = props;
+  return (
+    <div className="mx-auto w-full max-w-[560px]">
+      <Link to={`/backer/${projectId}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="h-4 w-4" /> Backer desk
+      </Link>
+      <section className="rz-desk-section backer-card mt-4 flex flex-col" aria-label="Rhoze Launch Helper">
+        <LaunchProgress step={step} goTo={goTo} />
+        <div className="-mx-1 overflow-hidden px-1 pb-1">
+          <AnimatePresence mode="wait" initial={false} custom={offset}>
+            <motion.div
+              key={step}
+              custom={offset}
+              variants={slide}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+              className="min-h-[24rem] pt-4"
+            >
+              {step > 1 && <p className="truncate text-sm text-muted-foreground">{project.title}</p>}
+              <h1 ref={headingRef} tabIndex={-1} className="font-display !text-[28px] leading-tight outline-none">{CARD_TITLES[step - 1]}</h1>
+              <LaunchStep {...props} />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+        <LaunchNav step={step} projectId={projectId} goTo={goTo} />
+      </section>
+    </div>
+  );
+}
+
+function LaunchProgress({ step, goTo }: { step: number; goTo: (next: number) => void }) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-3">
+        <p className="rz-desk-meta">Launch Helper · DevNet · Pre-Audit</p>
+        <p className="rz-desk-meta tabular-nums" aria-live="polite">Step {step} of {LAUNCH_STEPS}</p>
+      </div>
+      <div className="mt-3 flex gap-2" aria-label="Progress">
+        {CARD_TITLES.map((title, index) => {
+          const number = index + 1;
+          return (
+            <SelectPill key={title} active={number === step} layoutId="launch-helper-step" onClick={() => goTo(number)} ariaLabel={`Card ${number}: ${title}`} className="flex-1 px-2">
+              {number}
+            </SelectPill>
+          );
+        })}
+      </div>
+      <div className="mt-3">
+        <ProgressPill value={(step / LAUNCH_STEPS) * 100} label={`${step}/${LAUNCH_STEPS}`} />
+      </div>
+    </>
+  );
+}
+
+function LaunchNav({ step, projectId, goTo }: { step: number; projectId: string; goTo: (next: number) => void }) {
+  return (
+    <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
+      <Button type="button" variant="ghost" size="sm" disabled={step === 1} onClick={() => goTo(step - 1)} className="gap-1.5">
+        <ArrowLeft className="h-3.5 w-3.5" /> Back
+      </Button>
+      {step < LAUNCH_STEPS ? (
+        <Button type="button" size="sm" onClick={() => goTo(step + 1)} className="gap-1.5 px-5">
+          Next <ArrowRight className="h-3.5 w-3.5" />
+        </Button>
+      ) : (
+        <Button asChild size="sm" className="gap-1.5 px-5"><Link to={`/backer/${projectId}`}>Done <Check className="h-3.5 w-3.5" /></Link></Button>
+      )}
+    </div>
+  );
+}
 function launchProjectGate(projectQuery: { isLoading: boolean; isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown }, project: unknown) {
   if (isBusy(projectQuery)) return <BackerShell><DeskSkeleton /></BackerShell>;
   if (projectQuery.error) return <BackerShell><BackerNotice message={plainError(projectQuery.error, "This project couldn’t load.")} onRetry={() => { void projectQuery.refetch(); }} retrying={projectQuery.isFetching} /></BackerShell>;

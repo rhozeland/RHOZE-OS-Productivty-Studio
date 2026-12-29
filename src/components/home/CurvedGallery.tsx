@@ -1,8 +1,8 @@
 /**
- * One curved gallery. Drag, swipe, or use the arrows. The centre card stays sharp.
- * A slow drift runs only while the gallery is on screen, and stops for reduced motion.
+ * Three-image curved gallery. Drag, swipe, arrows, or arrow keys.
+ * The centre card stays flat and sharp. Neighbours recede with a gap.
  */
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { COZAL_GALLERY } from "@/components/home/home-media";
 
 export function CurvedGallery() {
@@ -46,14 +46,26 @@ export function CurvedGallery() {
     if (delta > 40) move(-1);
     if (delta < -40) move(1);
   };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      move(-1);
+    }
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      move(1);
+    }
+  };
 
   return (
     <div ref={root} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div
-        className="relative mx-auto flex h-[440px] items-center justify-center overflow-hidden sm:h-[520px]"
+        className="relative mx-auto flex h-[400px] items-center justify-center overflow-hidden sm:h-[480px]"
         style={{ perspective: "1200px" }}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
+        onKeyDown={onKeyDown}
+        tabIndex={0}
         role="region"
         aria-roledescription="carousel"
         aria-label="Cozal photos"
@@ -62,9 +74,10 @@ export function CurvedGallery() {
           <GalleryCard key={item.src} item={item} offset={cardOffset(index, active, COZAL_GALLERY.length)} />
         ))}
       </div>
+      {/* Caption and arrows stay within 24px of the image. */}
       <div className="mt-4 flex items-center justify-center gap-3">
         <button type="button" onClick={() => move(-1)} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#231F20]/15 bg-white text-lg text-[#231F20]" aria-label="Previous photo">‹</button>
-        <p className="min-w-[10rem] text-center text-sm font-medium text-[#231F20]">{COZAL_GALLERY[active].caption}</p>
+        <p className="min-w-[10rem] text-center text-sm font-medium leading-5 text-[#231F20]">{COZAL_GALLERY[active].caption}</p>
         <button type="button" onClick={() => move(1)} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[#231F20]/15 bg-white text-lg text-[#231F20]" aria-label="Next photo">›</button>
       </div>
     </div>
@@ -79,14 +92,16 @@ function cardOffset(index: number, active: number, length: number): number {
 }
 
 function GalleryCard({ item, offset }: { item: (typeof COZAL_GALLERY)[number]; offset: number }) {
-  const hidden = Math.abs(offset) > 2;
-  const scale = offset === 0 ? 1 : 0.86;
+  const hidden = Math.abs(offset) > 1;
+  const scale = offset === 0 ? 1 : 0.88;
+  const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   return (
     <figure
       aria-hidden={offset !== 0}
-      className="absolute h-[360px] w-[240px] overflow-hidden rounded-[24px] bg-white shadow-[0_18px_40px_-24px_rgba(35,31,32,0.45)] transition-transform duration-500 sm:h-[460px] sm:w-[300px]"
+      className={`absolute h-[340px] w-[230px] overflow-hidden rounded-[24px] bg-white shadow-[0_18px_40px_-24px_rgba(35,31,32,0.45)] sm:h-[420px] sm:w-[280px] ${reduce ? "" : "transition-transform duration-300"}`}
       style={{
-        transform: `translateX(${offset * 62}%) rotateY(${offset * -32}deg) scale(${scale})`,
+        // A wider step leaves a gap before each receding neighbour.
+        transform: `translateX(${offset * 78}%) rotateY(${offset * -18}deg) scale(${scale})`,
         zIndex: 10 - Math.abs(offset),
         opacity: hidden ? 0 : 1,
         pointerEvents: hidden ? "none" : "auto",

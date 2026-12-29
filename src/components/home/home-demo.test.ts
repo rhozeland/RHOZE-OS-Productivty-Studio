@@ -17,6 +17,8 @@ describe("homepage demo", () => {
     expect(demo).not.toContain("PledgeSheet");
     expect(demo).toContain("Demo only");
     expect(demo).toContain("formatCadShort");
+    expect(demo).toContain("WaitlistForm");
+    expect(demo).toContain("Step {step + 1} of 3");
   });
 
   it("keeps the hero, demo, and artists card on different Cozal stills", () => {

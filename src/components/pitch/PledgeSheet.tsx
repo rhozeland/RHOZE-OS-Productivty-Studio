@@ -178,6 +178,73 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
   };
 
   return (
+    <PledgeSheetView
+      open={open}
+      close={close}
+      mode={mode}
+      setMode={setMode}
+      title={title}
+      projectId={projectId}
+      userId={user?.id ?? null}
+      receipt={receipt}
+      version={agreement.data?.version}
+      devnetNote={devnetNote}
+      form={{
+        projectId,
+        signedIn: !!user,
+        tiers,
+        amount,
+        setAmount,
+        amountCad,
+        agreed,
+        setAgreed,
+        agreement,
+        tier,
+        error,
+        busy,
+        payReady: amountOk && agreed && !!agreement.data,
+        moreWays,
+        setMoreWays,
+        connected,
+        devnetOn,
+        onSquare: () => { void pay(); },
+        onUsdcError: setError,
+        onUsdcPaid: (paid) => {
+          setReceipt({
+            id: paid.pledgeId,
+            amountCad: paid.amountCad,
+            solCad: quote.data?.solCad ?? null,
+            amountSol: null,
+            quotedAt: quote.data?.quotedAt ?? null,
+            txSignature: paid.signature,
+          });
+          onRecorded?.();
+          void queryClient.invalidateQueries({ queryKey: ["pitch-raised", projectId] });
+          void queryClient.invalidateQueries({ queryKey: ["pitch-progress", projectId] });
+        },
+        onDevnet: () => { void submit(true); },
+      }}
+    />
+  );
+};
+
+/** The sheet chrome stays separate so PledgeSheet itself is mostly state and payment. */
+function PledgeSheetView({
+  open, close, mode, setMode, title, projectId, userId, receipt, version, devnetNote, form,
+}: {
+  open: boolean;
+  close: (next: boolean) => void;
+  mode: BackingMode;
+  setMode: (mode: BackingMode) => void;
+  title: string;
+  projectId: string;
+  userId: string | null;
+  receipt: PledgeReceipt | null;
+  version?: string;
+  devnetNote: string;
+  form: ComponentProps<typeof PledgeFanForm>;
+}) {
+  return (
     <Sheet open={open} onOpenChange={close}>
       <SheetContent side="bottom" className="mx-auto max-h-[94vh] max-w-lg overflow-y-auto rounded-t-3xl bg-white text-[#231F20]">
         <SheetHeader>
@@ -186,51 +253,8 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
         </SheetHeader>
         {/* Fan is the pledge. Brand is a separate request and takes no payment. */}
         <BackingSwitch mode={mode} onChange={setMode} />
-        {mode === "brand" && <BrandBacking pitchId={projectId} userId={user?.id ?? null} />}
-
-        {mode === "fan" && (
-          <FanPane
-            receipt={receipt}
-            version={agreement.data?.version}
-            devnetNote={devnetNote}
-            onClose={() => close(false)}
-            form={{
-              projectId,
-              signedIn: !!user,
-              tiers,
-              amount,
-              setAmount,
-              amountCad,
-              agreed,
-              setAgreed,
-              agreement,
-              tier,
-              error,
-              busy,
-              payReady: amountOk && agreed && !!agreement.data,
-              moreWays,
-              setMoreWays,
-              connected,
-              devnetOn,
-              onSquare: () => { void pay(); },
-              onUsdcError: setError,
-              onUsdcPaid: (paid) => {
-                setReceipt({
-                  id: paid.pledgeId,
-                  amountCad: paid.amountCad,
-                  solCad: quote.data?.solCad ?? null,
-                  amountSol: null,
-                  quotedAt: quote.data?.quotedAt ?? null,
-                  txSignature: paid.signature,
-                });
-                onRecorded?.();
-                void queryClient.invalidateQueries({ queryKey: ["pitch-raised", projectId] });
-                void queryClient.invalidateQueries({ queryKey: ["pitch-progress", projectId] });
-              },
-              onDevnet: () => { void submit(true); },
-            }}
-          />
-        )}
+        {mode === "brand" && <BrandBacking pitchId={projectId} userId={userId} />}
+        {mode === "fan" && <FanPane receipt={receipt} version={version} devnetNote={devnetNote} onClose={() => close(false)} form={form} />}
         {/* Terms, privacy, and refunds stay visible on every backing tab. */}
         <div className="mt-6 text-muted-foreground">
           <LegalLinks always />
@@ -238,7 +262,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
       </SheetContent>
     </Sheet>
   );
-};
+}
 
 /** Fan checkout copy stays in one place so the sheet itself does not branch on the title. */
 function sheetCopy(mode: BackingMode, title: string) {

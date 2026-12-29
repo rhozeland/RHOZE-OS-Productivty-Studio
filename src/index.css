@@ -1398,7 +1398,8 @@ a.bg-primary {
 
 /* Phone waitlist fields stay a full 48px, even inside a stacked flex column. */
 #rhoze-hero-email,
-#rhoze-event-email {
+#rhoze-event-email,
+#rhoze-demo-email {
   height: 48px !important;
   min-height: 48px !important;
 }

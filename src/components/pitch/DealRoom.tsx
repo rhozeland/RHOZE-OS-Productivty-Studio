@@ -108,8 +108,10 @@ function DealRoomBody({
     <article className="mx-auto max-w-[1120px] pb-20 text-[#231F20] sm:pb-12">
       {/* Wider than the old desk card, so the pitch sits with the homepage instead of the old rail. */}
       <PaidNote show={confirmed} />
-      <DealHero pitch={pitch} hero={hero} tagline={content.tagline} onBack={onBack} salesOpen={salesOpen} brands={door === "brands"} />
-      <GoalBar pitch={pitch} raised={raised} backerCount={backerCount} canManage={canManage} />
+      <DealHero pitch={pitch} hero={hero} tagline={content.tagline} onBack={onBack} salesOpen={salesOpen} brands={door === "brands"} raised={raised} backerCount={backerCount} />
+      {/* Cozal already shows the goal beside Back this. Other pitches keep the separate goal card. */}
+      {!isCozalPortrait(hero) && <GoalBar pitch={pitch} raised={raised} backerCount={backerCount} canManage={canManage} />}
+      {isCozalPortrait(hero) && canManage && <ManagePitchLink pitchId={pitch.id} className="mt-6 inline-flex h-12 items-center text-sm underline-offset-4 hover:underline" />}
       <BackingNote />
       <SupportersList count={backerCount} people={supporters} loading={supportersLoading} failed={supportersFailed} />
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
@@ -176,9 +178,9 @@ function PaidNote({ show }: { show: boolean }) {
   );
 }
 
-function DealHero({ pitch, hero, tagline, onBack, salesOpen, brands }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean; brands: boolean }) {
+function DealHero({ pitch, hero, tagline, onBack, salesOpen, brands, raised, backerCount }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean; brands: boolean; raised: number; backerCount: number }) {
   // Cozal's portrait already leaves a blue field on the left. Keep the title there, off the shirt.
-  if (isCozalPortrait(hero)) return <CozalHero pitch={pitch} hero={hero} tagline={tagline} onBack={onBack} salesOpen={salesOpen} brands={brands} />;
+  if (isCozalPortrait(hero)) return <CozalHero pitch={pitch} hero={hero} tagline={tagline} onBack={onBack} salesOpen={salesOpen} brands={brands} raised={raised} backerCount={backerCount} />;
   return (
     <header className="overflow-hidden rounded-[36px] bg-[#231F20] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.4)]">
       {/* On a phone, 16:9 plus a tall min-height made this box wider than the screen and cropped Cozal. */}
@@ -196,7 +198,7 @@ function isCozalPortrait(hero: PitchMediaItem | undefined): hero is PitchMediaIt
   return hero.id === "cozal-hero" || hero.poster === "/projects/cozal/run/portrait-04.jpg" || hero.url === "/projects/cozal/run/portrait-04.jpg";
 }
 
-function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands }: { pitch: PitchRow; hero: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean; brands: boolean }) {
+function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands, raised, backerCount }: { pitch: PitchRow; hero: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean; brands: boolean; raised: number; backerCount: number }) {
   const src = hero.poster || hero.url;
   // A brand lands on packages. A fan lands on Back this.
   const action = brands ? "See brand packages" : salesOpen ? "Back this" : BACKING_OPENS_SOON;
@@ -205,28 +207,42 @@ function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands }: { pitch:
     else onBack();
   };
   return (
-    <header className="overflow-hidden rounded-[28px] bg-white shadow-[0_24px_60px_-32px_rgba(35,31,32,0.28)]">
+    <header className="overflow-hidden rounded-[24px] bg-white shadow-[0_24px_60px_-32px_rgba(35,31,32,0.28)]">
       {/* Phone: the portrait fills the frame. The head stays in the crop. */}
-      <div className="relative h-[42vh] min-h-[16rem] w-full overflow-hidden bg-[#2f4dff] sm:hidden">
+      <div className="relative h-[38vh] min-h-[14rem] w-full overflow-hidden bg-[#2f4dff] sm:hidden">
         <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
       </div>
       {/* Desktop: the portrait fills the right panel, with no empty side bars. */}
-      <div className="relative hidden min-h-[32rem] w-full overflow-hidden bg-white sm:grid sm:grid-cols-[1.05fr_0.95fr] sm:aspect-[16/9]">
-        <div className="flex flex-col justify-end p-14">
+      <div className="relative hidden min-h-[32rem] w-full overflow-hidden bg-white sm:grid sm:grid-cols-[1.05fr_0.95fr]">
+        <div className="flex flex-col justify-end p-10">
           <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
-          {/* One primary action on the first screen. */}
-          <button type="button" data-liquid-glass="off" className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={run}>{action}</button>
+          <FundingSummary pitch={pitch} raised={raised} backerCount={backerCount} />
+          {/* One primary action sits with the goal. Yellow is the one accent on this view. */}
+          <button type="button" data-liquid-glass="off" className="mt-6 inline-flex h-12 w-fit items-center rounded-full bg-[#FAE704] px-6 text-sm font-medium text-[#231F20]" onClick={run}>{action}</button>
         </div>
         <div className="relative min-h-[32rem] bg-[#2f4dff]">
           <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
         </div>
       </div>
-      <div className="bg-white px-6 py-7 sm:hidden">
+      <div className="bg-white px-5 py-6 sm:hidden">
         <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
-        {/* Phone visitors should see Back this without hunting below the fold. */}
-        <button type="button" data-liquid-glass="off" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={run}>{action}</button>
+        <FundingSummary pitch={pitch} raised={raised} backerCount={backerCount} />
+        {/* Phone visitors should see the goal and Back this together. */}
+        <button type="button" data-liquid-glass="off" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#FAE704] px-6 text-sm font-medium text-[#231F20]" onClick={run}>{action}</button>
       </div>
     </header>
+  );
+}
+
+function FundingSummary({ pitch, raised, backerCount }: { pitch: PitchRow; raised: number; backerCount: number }) {
+  const pct = progressPercent(raised, pitch.goal_cad);
+  return (
+    <div className="mt-6">
+      <p className="text-sm font-medium text-[#231F20]/70">Goal · CAD</p>
+      <p className="mt-1 font-display text-4xl tabular-nums tracking-tight">{formatCadShort(pitch.goal_cad)}</p>
+      <p className="mt-2 text-sm leading-5 text-[#231F20]/70">{formatCadShort(raised)} pledged · {backerCountLabel(backerCount)} · {daysLeftLabel(pitch.deadline)}</p>
+      <div className="mt-3 h-1 overflow-hidden rounded-full bg-[#231F20]/10"><div className="h-full rounded-full bg-[#231F20]" style={{ width: `${pct}%` }} /></div>
+    </div>
   );
 }
 
@@ -236,14 +252,21 @@ function HeroCopy({ pitch, tagline, light, className }: { pitch: PitchRow; tagli
   const body = light ? "text-white/85" : "text-[#231F20]/80";
   return (
     <div className={className}>
-      <p className={`flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.22em] ${kicker}`}>
+      <p className={`flex items-center gap-2 text-sm font-medium leading-5 ${kicker}`}>
         <img src="/home/rhoze-mark.png" alt="" className="h-5 w-5 rounded object-cover" />
-        Rhoze
+        Rhozeland
       </p>
-      <h1 className={`mt-4 max-w-xl font-display text-5xl font-medium leading-[0.92] tracking-[-0.035em] sm:text-7xl ${title}`}>{pitch.title}</h1>
-      {tagline && <p className={`mt-5 max-w-md text-base font-light leading-relaxed sm:text-lg ${body}`}>{tagline}</p>}
+      <h1 className={`mt-4 max-w-xl font-display text-[40px] font-medium leading-[42px] tracking-[-0.02em] sm:text-[64px] sm:leading-[66px] ${title}`}>{pitchTitle(pitch.title)}</h1>
+      {tagline && <p className={`mt-5 max-w-md text-base leading-6 sm:text-lg sm:leading-7 ${body}`}>{tagline}</p>}
     </div>
   );
+}
+
+/** Keep Live Run on one line so the title does not split on a phone. */
+function pitchTitle(title: string) {
+  if (!title.includes("Live Run")) return title;
+  const [lead] = title.split("Live Run");
+  return <>{lead}<span className="whitespace-nowrap">Live Run</span></>;
 }
 
 function stillPoster(hero: PitchMediaItem): string {

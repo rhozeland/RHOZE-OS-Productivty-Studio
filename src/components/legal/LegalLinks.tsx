@@ -14,13 +14,13 @@ export function LegalLinks({ className = "", always = false }: { className?: str
   // Policies live in Settings; keep explicit access during pledge acceptance.
   if (!always) return null;
   return (
-    <nav aria-label="Legal" className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${className}`}>
+    <nav aria-label="Legal" className={`flex flex-wrap items-center gap-x-3 gap-y-1 text-sm leading-5 ${className}`}>
       {LEGAL_LINKS.map((link) => (
-        <Link key={link.to} to={link.to} className="underline underline-offset-4 hover:text-foreground">
+        <Link key={link.to} to={link.to} className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground">
           {link.label}
         </Link>
       ))}
-      <a href="mailto:support@rhozeland.com" className="underline underline-offset-4 hover:text-foreground">
+      <a href="mailto:support@rhozeland.com" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-foreground">
         support@rhozeland.com
       </a>
     </nav>

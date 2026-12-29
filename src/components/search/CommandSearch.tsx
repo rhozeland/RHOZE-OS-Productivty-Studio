@@ -125,29 +125,30 @@ function useSearchHits(safeQuery: string, enabled: boolean) {
 function SearchHits({ hits, enabled, onGo }: { hits: ReturnType<typeof useSearchHits>; enabled: boolean; onGo: (path: string) => void }) {
   return (
     <>
-      <HitGroup enabled={enabled} heading="Spaces" rows={hits.studios.map((studio) => hitRow(studio.id, studio.name, `/studios/${studio.id}`, Building2))} onGo={onGo} />
-      <HitGroup enabled={enabled} heading="Marketplace" rows={hits.listings.map((listing) => hitRow(listing.id, listing.title, `/creators/${listing.id}`, ShoppingBag))} onGo={onGo} />
-      <HitGroup enabled={enabled} heading="Pitches" rows={hits.pitches.map((pitch) => hitRow(pitch.id, pitch.title, `/pitch/${pitch.slug || pitch.id}`, FolderKanban, `${pitch.title} ${pitch.slug}`))} onGo={onGo} />
+      <HitGroup enabled={enabled} heading="Spaces" rows={hits.studios.map((studio) => hitRow({ id: studio.id, label: studio.name, path: `/studios/${studio.id}`, icon: Building2 }))} onGo={onGo} />
+      <HitGroup enabled={enabled} heading="Marketplace" rows={hits.listings.map((listing) => hitRow({ id: listing.id, label: listing.title, path: `/creators/${listing.id}`, icon: ShoppingBag }))} onGo={onGo} />
+      <HitGroup enabled={enabled} heading="Pitches" rows={hits.pitches.map((pitch) => hitRow({ id: pitch.id, label: pitch.title, path: `/pitch/${pitch.slug || pitch.id}`, icon: FolderKanban, value: `${pitch.title} ${pitch.slug}` }))} onGo={onGo} />
       <HitGroup enabled={enabled} heading="Creators" rows={hits.profiles.map(profileHit)} onGo={onGo} />
       <HitGroup enabled={enabled} heading="Coins" rows={hits.coins.map(coinHit)} onGo={onGo} />
-      <HitGroup enabled={enabled} heading="Events" rows={hits.events.map((event) => hitRow(event.id, event.title, `/spaces/events/${event.id}`, Calendar, `${event.title} ${event.venue_name ?? ""}`))} onGo={onGo} />
+      <HitGroup enabled={enabled} heading="Events" rows={hits.events.map((event) => hitRow({ id: event.id, label: event.title, path: `/spaces/events/${event.id}`, icon: Calendar, value: `${event.title} ${event.venue_name ?? ""}` }))} onGo={onGo} />
     </>
   );
 }
 
 type HitRow = { id: string; label: string; path: string; value?: string; icon: typeof Search; iconClass?: string };
 
-function hitRow(id: string, label: string, path: string, icon: typeof Search, value?: string): HitRow {
-  return { id, label, path, icon, value };
+/** One object keeps each search row under the argument limit. */
+function hitRow(row: HitRow): HitRow {
+  return row;
 }
 
 function profileHit(profile: { user_id: string; display_name: string | null; username: string | null }): HitRow {
   const label = profile.display_name || (profile.username ? `@${profile.username}` : "Untitled");
-  return hitRow(profile.user_id, label, `/profiles/${profile.user_id}`, User, `${profile.display_name ?? ""} @${profile.username ?? ""} ${profile.user_id}`);
+  return hitRow({ id: profile.user_id, label, path: `/profiles/${profile.user_id}`, icon: User, value: `${profile.display_name ?? ""} @${profile.username ?? ""} ${profile.user_id}` });
 }
 
 function coinHit(coin: { id: string; ticker: string; name: string | null; mint_address: string | null }): HitRow {
-  return { ...hitRow(coin.id, `$${coin.ticker}`, `/coin/${coin.mint_address || coin.ticker}`, Coins, `$${coin.ticker} ${coin.name ?? ""}`), iconClass: "text-emerald-500" };
+  return { ...hitRow({ id: coin.id, label: `$${coin.ticker}`, path: `/coin/${coin.mint_address || coin.ticker}`, icon: Coins, value: `$${coin.ticker} ${coin.name ?? ""}` }), iconClass: "text-emerald-500" };
 }
 
 /** One result list for every search group, so the palette does not repeat the same row markup. */
