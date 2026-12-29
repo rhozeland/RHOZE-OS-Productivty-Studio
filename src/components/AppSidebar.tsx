@@ -20,6 +20,7 @@ import { PRIMARY_NAV, isPrimaryNavActive, type PrimaryNavId } from "@/config/pri
 import { Sidebar, useSidebar } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
+import { PRODUCT_NAME } from "@/lib/product-name";
 
 type NavSpec = {
   id?: PrimaryNavId;
@@ -129,7 +130,7 @@ const AppSidebar = () => {
       <div className={cn("flex flex-col gap-2", collapsed ? "items-center px-1.5" : "px-3")}>
         <Link
           to="/home"
-          aria-label="RhozeOS home"
+          aria-label={`${PRODUCT_NAME} home`}
           onClick={handleNavClick}
           className={cn(
             "flex items-center rounded-full transition-opacity hover:opacity-80",
@@ -139,7 +140,7 @@ const AppSidebar = () => {
           <img src={rhozelandLogo} alt="" className="h-8 w-8 shrink-0 object-contain" />
           {!collapsed && (
             <span className="flex flex-col leading-none">
-              <span className="font-body text-lg font-bold tracking-tight text-[#231F20]">Rhoze</span>
+              <span className="font-body text-lg font-bold tracking-tight text-[#231F20]">{PRODUCT_NAME}</span>
               <span className="text-[9px] uppercase tracking-[0.22em] text-[#231F20]/55">by Rhozeland</span>
             </span>
           )}

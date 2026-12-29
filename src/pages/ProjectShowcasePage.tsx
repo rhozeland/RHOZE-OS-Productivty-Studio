@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { TokenChart, TokenMetrics } from "@/components/projects/TokenChart";
 import { showcaseProject } from "@/lib/rhozeland-projects";
+import { PRODUCT_NAME } from "@/lib/product-name";
 
 const StudioNote = () => (
   <article className="rhoze-stage relative overflow-hidden rounded-[2rem] px-5 py-10 sm:px-8">
@@ -13,7 +14,7 @@ const StudioNote = () => (
     <div className="relative max-w-2xl">
       <h1 className="mt-2 text-4xl font-medium tracking-tight">Rhozeland is a Toronto content house.</h1>
       <p className="mt-3 text-base font-light leading-relaxed text-[#231F20]/75">
-        The portfolio lives at rhozeland.com. RhozeOS is the project OS for creators and brands in Toronto.
+        The portfolio lives at rhozeland.com. {PRODUCT_NAME} is where fans and brands back artists in Toronto.
         The loyalty coin is not a pitch on this board.
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
@@ -32,7 +33,7 @@ const ProjectShowcasePage = () => {
   if (!project) {
     return (
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-3xl font-medium tracking-tight">That project is not in RhozeOS.</h1>
+        <h1 className="text-3xl font-medium tracking-tight">That project is not in {PRODUCT_NAME}.</h1>
         <Link to="/home" className="mt-4 inline-flex min-h-11 items-center underline">Back home</Link>
       </div>
     );
@@ -43,7 +44,7 @@ const ProjectShowcasePage = () => {
       {/* Flat light ground. The old wash left a teal strip under the app header. */}
       <div className="relative mx-auto max-w-5xl">
         <Link to="/home" className="inline-flex min-h-11 items-center gap-1 text-sm text-[#231F20]/70">
-          <ArrowLeft className="h-4 w-4" /> RhozeOS
+          <ArrowLeft className="h-4 w-4" /> {PRODUCT_NAME}
         </Link>
         <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">{project.place}</p>
         <h1 className="mt-2 text-4xl font-medium tracking-tight sm:text-6xl">{project.name}</h1>

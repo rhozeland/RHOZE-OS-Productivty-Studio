@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowUpRight, Coins, ShieldCheck, Wallet } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
+import { PRODUCT_NAME } from "@/lib/product-name";
 
 const TODAY = [
   {
@@ -18,7 +19,7 @@ const TODAY = [
   {
     icon: ShieldCheck,
     title: "A Backer Pass after payment",
-    body: "After a paid pledge, RhozeOS issues a Backer Pass in the app. When the pass signer is configured, a short memo is also written on Solana. That memo is a record of support. It is not a coin.",
+    body: `After a paid pledge, ${PRODUCT_NAME} issues a Backer Pass in the app. When the pass signer is configured, a short memo is also written on Solana. That memo is a record of support. It is not a coin.`,
   },
   {
     icon: Coins,
@@ -63,7 +64,7 @@ export default function WhyLaunchCoinPage() {
             Pay in Canadian dollars. USDC on Solana is one way to do that.
           </h1>
           <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
-            RhozeOS is where fans and brands back artists. Card checkout stays first. Solana is here for USDC payments, and for a Backer Pass that records support after payment.
+            {PRODUCT_NAME} is where fans and brands back artists. Card checkout stays first. Solana is here for USDC payments, and for a Backer Pass that records support after payment.
           </p>
           <div className="flex flex-col items-stretch gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
             <Button size="lg" className="gap-2 rounded-full" onClick={() => navigate("/pitch/cozal-live-run")}>

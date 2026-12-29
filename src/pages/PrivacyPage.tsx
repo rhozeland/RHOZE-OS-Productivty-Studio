@@ -3,11 +3,12 @@
  * Privacy questions go to support@. No street address is invented here.
  */
 import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
+import { PRODUCT_NAME } from "@/lib/product-name";
 
 const PrivacyPage = () => (
   <LegalPage title="Privacy">
     <LegalSection title="Who is accountable">
-      <p>Rhozeland Manifesto Design Inc., Toronto, Ontario, is accountable for personal information in RhozeOS. Privacy questions go to support@rhozeland.com.</p>
+      <p>Rhozeland Manifesto Design Inc., Toronto, Ontario, is accountable for personal information in {PRODUCT_NAME}. Privacy questions go to support@rhozeland.com.</p>
     </LegalSection>
     <LegalSection title="What we keep">
       <p>When you make an account we keep the name and email you give us.</p>
@@ -17,7 +18,7 @@ const PrivacyPage = () => (
     </LegalSection>
     <LegalSection title="Services we use">
       <p>Supabase stores accounts, pitches, and pledges, and runs the payment functions.</p>
-      <p>Square charges cards and emails brand invoices. RhozeOS does not store your card number.</p>
+      <p>Square charges cards and emails brand invoices. {PRODUCT_NAME} does not store your card number.</p>
       <p>CoinGecko supplies the live rate used to quote a USDC payment.</p>
       <p>Privy can create or connect a wallet used for a USDC payment.</p>
       <p>Resend sends a receipt email when that mail service is configured.</p>
@@ -29,7 +30,7 @@ const PrivacyPage = () => (
       <p>These services may store or process information outside Canada, including in the United States. Information stored outside Canada may be accessible to the courts and authorities of that country.</p>
     </LegalSection>
     <LegalSection title="What stays on Solana">
-      <p>A Solana wallet address, a USDC transfer, and a pledge memo are public on the chain. They cannot be deleted from Solana. We can still delete or correct the matching record in RhozeOS where the law allows.</p>
+      <p>A Solana wallet address, a USDC transfer, and a pledge memo are public on the chain. They cannot be deleted from Solana. We can still delete or correct the matching record in {PRODUCT_NAME} where the law allows.</p>
     </LegalSection>
     <LegalSection title="How we use it">
       <p>We use this information to open checkout, confirm payment, show supporters, issue a receipt, refund a missed goal, and answer support requests. We do not sell personal information.</p>

@@ -4,13 +4,14 @@
  */
 import type { ReactNode } from "react";
 import { LegalLinks } from "@/components/legal/LegalLinks";
+import { PRODUCT_NAME } from "@/lib/product-name";
 
 export const OPERATOR = "Rhozeland Manifesto Design Inc., Toronto, Ontario";
 
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
   return (
     <article className="mx-auto max-w-2xl pb-6">
-      <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">RhozeOS</p>
+      <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{PRODUCT_NAME}</p>
       <h1 className="mt-2 font-display text-4xl">{title}</h1>
       <div className="mt-6 space-y-8 text-sm leading-relaxed">{children}</div>
       <p className="mt-10 text-sm text-muted-foreground">Operated by {OPERATOR}.</p>

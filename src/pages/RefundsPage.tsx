@@ -2,6 +2,7 @@
  * How a missed goal returns a card payment or a USDC payment.
  */
 import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
+import { PRODUCT_NAME } from "@/lib/product-name";
 
 const RefundsPage = () => (
   <LegalPage title="Refunds">
@@ -19,7 +20,7 @@ const RefundsPage = () => (
       <p>Brand sponsorships are invoiced in full up front, in Canadian dollars. The invoice is emailed when the creator accepts the request. Nothing is invoiced before that.</p>
     </LegalSection>
     <LegalSection title="Need a hand">
-      <p>Email support@rhozeland.com and include the project name. Rhozeland Manifesto Design Inc., Toronto, Ontario, operates RhozeOS.</p>
+      <p>Email support@rhozeland.com and include the project name. Rhozeland Manifesto Design Inc., Toronto, Ontario, operates {PRODUCT_NAME}.</p>
     </LegalSection>
   </LegalPage>
 );

@@ -4,12 +4,13 @@
 import { Link } from "react-router-dom";
 import { LegalPage, LegalSection } from "@/components/legal/LegalPage";
 import { AGREEMENT_V3 } from "@/lib/pitch-status";
+import { PRODUCT_NAME } from "@/lib/product-name";
 
 const TermsPage = () => (
   <LegalPage title="Terms">
     <LegalSection title="Who sells">
       <p>
-        RhozeOS is operated by Rhozeland Manifesto Design Inc. in Toronto, Ontario. On a pitch that can take money, Rhozeland is the seller. Contact support@rhozeland.com.
+        {PRODUCT_NAME} is operated by Rhozeland Manifesto Design Inc. in Toronto, Ontario. On a pitch that can take money, Rhozeland is the seller. Contact support@rhozeland.com.
       </p>
     </LegalSection>
     <LegalSection title="Backing a project">
