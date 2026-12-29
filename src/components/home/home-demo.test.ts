@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PRODUCT_NAME } from "@/lib/product-name";
-import { DEMO_PACKAGES, DEMO_REWARDS, HERO_MEDIA, DEMO_MEDIA } from "@/components/home/home-media";
+import { DEMO_PACKAGES, DEMO_REWARDS, HERO_CLIPS, DEMO_MEDIA } from "@/components/home/home-media";
 
 describe("homepage demo", () => {
   it("uses the Rhoze name and the real Cozal rewards and packages", () => {
@@ -21,9 +21,14 @@ describe("homepage demo", () => {
     expect(demo).toContain("Step {step + 1} of 3");
   });
 
-  it("keeps the hero and demo on different Cozal stills", () => {
-    expect(HERO_MEDIA.main).not.toBe(DEMO_MEDIA.cyan);
-    expect(HERO_MEDIA.main).toBe("/rz/cozal-portrait-blue-backdrop.jpg");
+  it("builds the hero from live and on-set clips, not a Cozal headshot", () => {
+    expect(HERO_CLIPS.length).toBeGreaterThan(3);
+    expect(HERO_CLIPS.some((clip) => clip.src.includes("b-cdn.net"))).toBe(true);
+    expect(HERO_CLIPS.map((clip) => clip.poster).join(" ")).not.toContain("cozal-portrait-blue-backdrop");
+    const hero = readFileSync("src/components/home/HomeHero.tsx", "utf8");
+    expect(hero).toContain("Explore Rhoze");
+    expect(hero).toContain("/pitch?view=grid");
+    expect(hero).not.toContain("cozal-portrait-blue-backdrop");
     expect(DEMO_MEDIA.cyan).toBe("/rz/cozal-portrait-cyan-seated.jpg");
   });
 

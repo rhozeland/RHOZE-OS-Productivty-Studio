@@ -2,11 +2,44 @@
  * Real Rhozeland stills for the homepage.
  * Each section uses a different photo so nothing repeats on this page.
  */
-export const HERO_MEDIA = {
-  main: "/rz/cozal-portrait-blue-backdrop.jpg",
-  lucky: "/rz/carina-lucky-charm-toronto.jpg",
-  room: "/rz/cozal-studio.jpg",
-} as const;
+/** High-energy Rhozeland clips for the hero montage. No Cozal headshots. */
+export const HERO_CLIPS = [
+  {
+    src: "https://vz-4c4059c7-b21.b-cdn.net/de0f7460-cb8f-40df-b4a7-9b87427615da/play_720p.mp4",
+    poster: "/rz/ch04-rising-phoenix.webp",
+    caption: "Rising Phoenix · JSAL",
+  },
+  {
+    src: "https://vz-4c4059c7-b21.b-cdn.net/74fa2e61-8caf-4daa-bfeb-10588f55d4b4/play_1080p.mp4",
+    poster: "/rz/ch05-community-night-entrance.webp",
+    caption: "Rhozeland community night",
+  },
+  {
+    src: "/rz/ess-b-hero-loop.mp4",
+    poster: "/rz/ess-b-hero.jpg",
+    caption: "Ess B on stage",
+  },
+  {
+    src: "/rz/jsal-hero-loop.mp4",
+    poster: "/rz/jsal-hero.jpg",
+    caption: "JSAL",
+  },
+  {
+    src: "/rz/carina-lucky-charm-loop.mp4",
+    poster: "/rz/carina-lucky-charm-toronto.jpg",
+    caption: "Lucky Charm · Carina",
+  },
+  {
+    src: "https://vz-4c4059c7-b21.b-cdn.net/b8001745-d0c3-4a36-8d45-e9af7d101ba4/play_720p.mp4",
+    poster: "/rz/ch04-runners-club.webp",
+    caption: "Runner's Club",
+  },
+  {
+    src: "https://vz-4c4059c7-b21.b-cdn.net/99898bac-409b-4fa8-a03e-24c5d543693b/play_720p.mp4",
+    poster: "/rz/ch04-sefra-cozal.webp",
+    caption: "Sefra · Cozal",
+  },
+] as const;
 
 /** Demo uses the cyan seated portrait, not the hero still. */
 export const DEMO_MEDIA = {

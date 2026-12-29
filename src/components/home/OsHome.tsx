@@ -9,7 +9,7 @@ import { LegalLinks } from "@/components/legal/LegalLinks";
 import { PRODUCT_NAME } from "@/lib/product-name";
 import { HomeDemo } from "@/components/home/HomeDemo";
 import { HomeHero } from "@/components/home/HomeHero";
-import { ARTIST_RAIL, COZAL_GALLERY, COZAL_RELEASES, EVENT_STILL, HERO_MEDIA, WHO_CARDS } from "@/components/home/home-media";
+import { ARTIST_RAIL, COZAL_GALLERY, COZAL_RELEASES, EVENT_STILL, WHO_CARDS } from "@/components/home/home-media";
 import { RzApp } from "@/components/rz/RzApp";
 import { RzNav } from "@/components/rz/RzNav";
 import { RzRail } from "@/components/rz/RzRail";
@@ -21,31 +21,7 @@ const OsHome = () => {
 
   const openDemo = () => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const dest = document.querySelector(".app-media");
-    const slot = document.querySelector(".stage-main .media");
-    const go = () => dest?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
-    if (reduce || !slot || !dest) { go(); return; }
-    // Fly the hero portrait to the demo image, then fade it out.
-    const s = slot.getBoundingClientRect();
-    const fly = document.createElement("div");
-    fly.className = "fly";
-    fly.innerHTML = `<img src="${HERO_MEDIA.main}" alt="">`;
-    Object.assign(fly.style, { position: "fixed", zIndex: "90", overflow: "hidden", pointerEvents: "none", left: `${s.left}px`, top: `${s.top}px`, width: `${s.width}px`, height: `${s.height}px`, borderRadius: "32px" });
-    document.body.appendChild(fly);
-    go();
-    const start = performance.now();
-    const frame = (now: number) => {
-      const t = Math.min(1, (now - start) / 620);
-      const k = 1 - Math.pow(1 - t, 4);
-      const d = dest.getBoundingClientRect();
-      fly.style.left = `${s.left + (d.left - s.left) * k}px`;
-      fly.style.top = `${s.top + (d.top - s.top) * k}px`;
-      fly.style.width = `${s.width + (d.width - s.width) * k}px`;
-      fly.style.height = `${s.height + (d.height - s.height) * k}px`;
-      if (t < 1) requestAnimationFrame(frame);
-      else { fly.style.transition = "opacity 200ms"; fly.style.opacity = "0"; setTimeout(() => fly.remove(), 220); }
-    };
-    requestAnimationFrame(frame);
+    document.getElementById("demo")?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   };
 
   return (

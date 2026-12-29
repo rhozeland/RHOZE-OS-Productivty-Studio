@@ -3,6 +3,10 @@
  */
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "@/contexts/AuthContext";
+import { useAuthGate } from "@/components/AuthGateDialog";
+import { followPitch, isFollowing } from "@/lib/pitch-db";
 import { AnimatePresence, motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
@@ -218,7 +222,10 @@ function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands, raised, ba
           <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
           <FundingSummary pitch={pitch} raised={raised} backerCount={backerCount} />
           {/* One primary action sits with the goal. Yellow is the one accent on this view. */}
-          <button type="button" data-liquid-glass="off" className="mt-6 inline-flex h-12 w-fit items-center rounded-full bg-[#FAE704] px-6 text-sm font-medium text-[#231F20]" onClick={run}>{action}</button>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <button type="button" data-liquid-glass="off" className="inline-flex h-12 w-fit items-center rounded-full bg-[#FAE704] px-6 text-sm font-medium text-[#231F20]" onClick={run}>{action}</button>
+            <FollowPitchButton pitchId={pitch.id} />
+          </div>
         </div>
         <div className="relative min-h-[32rem] bg-[#2f4dff]">
           <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
@@ -228,7 +235,10 @@ function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands, raised, ba
         <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
         <FundingSummary pitch={pitch} raised={raised} backerCount={backerCount} />
         {/* Phone visitors should see the goal and Back this together. */}
-        <button type="button" data-liquid-glass="off" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#FAE704] px-6 text-sm font-medium text-[#231F20]" onClick={run}>{action}</button>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button type="button" data-liquid-glass="off" className="inline-flex h-12 items-center rounded-full bg-[#FAE704] px-6 text-sm font-medium text-[#231F20]" onClick={run}>{action}</button>
+          <FollowPitchButton pitchId={pitch.id} />
+        </div>
       </div>
     </header>
   );
@@ -301,6 +311,7 @@ function GoalBar({ pitch, raised, backerCount, canManage }: { pitch: PitchRow; r
         <p className="mt-2 text-sm text-[#231F20]/70">{formatCadShort(raised)} pledged · {backerCountLabel(backerCount)} · {daysLeftLabel(pitch.deadline)}</p>
         <div className="mt-4 h-1 overflow-hidden rounded-full bg-[#231F20]/10"><div className="h-full rounded-full bg-[#231F20]" style={{ width: `${pct}%` }} /></div>
       </div>
+      <FollowPitchButton pitchId={pitch.id} />
       {canManage && <ManagePitchLink pitchId={pitch.id} className="inline-flex h-12 items-center text-sm underline-offset-4 hover:underline" />}
     </div>
   );
@@ -379,6 +390,27 @@ function FaqList({ faq }: { faq: { q: string; a: string }[] }) {
       <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/70">Questions</p>
       <ul className="mt-6 space-y-6">{faq.map((item) => <li key={item.q}><p className="font-medium">{item.q}</p><p className="mt-2 max-w-xl text-sm font-light leading-relaxed text-[#231F20]/70">{item.a}</p></li>)}</ul>
     </section>
+  );
+}
+
+/** Guests can read the pitch. Follow asks them to sign in. */
+function FollowPitchButton({ pitchId }: { pitchId: string }) {
+  const { user } = useAuth();
+  const { requireAuth } = useAuthGate();
+  const queryClient = useQueryClient();
+  const following = useQuery({ queryKey: ["pitch-follow", pitchId, user?.id], queryFn: () => isFollowing(pitchId), enabled: !!user });
+  const follow = useMutation({
+    mutationFn: () => followPitch(user!.id, pitchId),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ["pitch-follow", pitchId, user?.id] }); },
+  });
+  const onFollow = () => {
+    if (!requireAuth("Sign in to follow.")) return;
+    follow.mutate();
+  };
+  return (
+    <button type="button" data-liquid-glass="off" className="inline-flex h-12 items-center rounded-full border border-[#231F20]/20 px-5 text-sm font-medium" onClick={onFollow}>
+      {following.data ? "Following" : "Follow"}
+    </button>
   );
 }
 
