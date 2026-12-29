@@ -27,7 +27,7 @@ import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
-import { BACKING_OPENS_SOON, pitchTakesPayment } from "@/lib/pitch-seller";
+import { pitchTakesPayment } from "@/lib/pitch-seller";
 import { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
 import { HoverProjectVideo } from "@/components/pitch/HoverProjectVideo";
 import { projectPreviewVideo } from "@/lib/project-preview-video";
@@ -145,7 +145,14 @@ const ChipRow = ({ keys }: { keys: OpenToKey[] }) =>
 
 function CardBackButton({ pitch, onBack }: { pitch: ArtistPitch; onBack: () => void }) {
   const open = pitchTakesPayment(pitch);
-  return <Button type="button" className="w-full rounded-full" disabled={!open} onClick={onBack}>{open ? "Back this" : BACKING_OPENS_SOON}</Button>;
+  if (open) return <Button type="button" className="w-full rounded-full" onClick={onBack}>Back this</Button>;
+  return (
+    <div className="flex flex-col gap-2">
+      {/* Ink on off-white keeps the closed state readable. */}
+      <p className="inline-flex h-12 items-center justify-center rounded-full border border-[#231F20]/20 bg-[#F4F6F7] text-sm font-medium text-[#231F20]">Backing opens soon</p>
+      <Link to={`/pitch/${pitch.id}`} className="inline-flex h-11 items-center justify-center text-sm font-medium text-[#231F20] underline underline-offset-4">View project</Link>
+    </div>
+  );
 }
 
 /** Cozal's card uses Holy Water or Sefra only. FUS keeps the face in the upper third of the frame. */
@@ -176,10 +183,10 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
     <li className="flex min-w-0 flex-col">
       {/* One light card: photo on top, the facts underneath, actions inside. */}
       <SinkTilt className="h-full rounded-[24px]">
-      <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className="rz-project-depth flex h-full flex-col overflow-hidden rounded-[24px]">
+      <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className="rz-project-card flex h-full flex-col overflow-hidden rounded-[24px] border border-[#231F20]/12 bg-white">
         <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className="block">
-          {/* Phone cover is a short band so the title, goal, and Back this clear the dock. */}
-          <div className="relative h-[112px] overflow-hidden bg-muted sm:aspect-[3/2] sm:h-auto">
+          {/* Same crop on phone and desktop so faces stay in the frame. */}
+          <div className="relative aspect-[4/3] overflow-hidden bg-muted">
             {art.src ? (
               <img src={art.src} alt="" className={`h-full w-full ${art.position}`} />
             ) : (
@@ -190,24 +197,27 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
         </Link>
         <div className="flex flex-1 flex-col px-4 pb-4 pt-3 text-foreground sm:px-5 sm:pb-5 sm:pt-4">
           <h2 className="font-display text-2xl font-medium leading-tight">{displayTitle(pitch.title)}</h2>
-          {line && <p className="mt-2 hidden line-clamp-1 text-sm text-muted-foreground sm:block">{line}</p>}
+          {line && <p className="mt-2 line-clamp-2 text-sm text-[#231F20]/75">{line}</p>}
           {pitch.goalCad > 0 && (
             <div className="mt-3 sm:mt-4">
-              {/* Whole dollars drop the cents, so the card reads CA$10,000. */}
-              <p className="font-display text-3xl tabular-nums leading-none">{formatCadShort(pitch.goalCad)}</p>
-              <div
-                className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/15"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(pct)}
-                aria-label={`${formatCadShort(raised)} pledged of ${formatCadShort(pitch.goalCad)}`}
-              >
-                <div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} />
-              </div>
+              {/* Whole dollars drop the cents. Goal keeps the amount from reading as a ticket price. */}
+              <p className="text-sm font-medium text-[#231F20]/70">Goal</p>
+              <p className="mt-1 font-display text-3xl tabular-nums leading-none">{formatCadShort(pitch.goalCad)}</p>
+              {pitchTakesPayment(pitch) && (
+                <div
+                  className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/15"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(pct)}
+                  aria-label={`${formatCadShort(raised)} pledged of ${formatCadShort(pitch.goalCad)}`}
+                >
+                  <div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} />
+                </div>
+              )}
             </div>
           )}
-          {deadline && <p className="mt-3 hidden text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground sm:block">{deadline}</p>}
+          {deadline && <p className="mt-3 text-sm text-[#231F20]/75">Deadline {deadline}</p>}
           {tiers.length > 0 && (
             <div className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
               {tiers.map((tier) => (
@@ -215,7 +225,7 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
               ))}
             </div>
           )}
-          <div className="mt-4">
+          <div className="mt-auto pt-4">
             <CardBackButton pitch={pitch} onBack={() => setPledgeOpen(true)} />
           </div>
           {canManage && (
@@ -319,6 +329,28 @@ const BrandCard = ({ call }: { call: BrandCall }) => {
     </li>
   );
 };
+
+function ProjectGroups({ pitches, canManage }: { pitches: ArtistPitch[]; canManage?: Set<string> }) {
+  const open = pitches.filter((pitch) => pitchTakesPayment(pitch));
+  const soon = pitches.filter((pitch) => !pitchTakesPayment(pitch));
+  return (
+    <>
+      {open.length > 0 && (
+        <ul className="rz-room-grid mt-6">
+          {open.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} canManage={canManage?.has(pitch.id) ?? false} />)}
+        </ul>
+      )}
+      {soon.length > 0 && (
+        <section className="mt-10">
+          <h2 className="font-display text-2xl">Coming soon</h2>
+          <ul className="rz-room-grid mt-4">
+            {soon.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} canManage={canManage?.has(pitch.id) ?? false} />)}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
 
 const PitchRoomPage = () => {
   const [params, setParams] = useSearchParams();
@@ -436,9 +468,7 @@ const PitchRoomPage = () => {
       )}
 
       {side === "artists" && visibleArtists.length > 0 && (
-        <ul className="rz-room-grid mt-6">
-          {visibleArtists.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} canManage={manageable.data?.has(pitch.id) ?? false} />)}
-        </ul>
+        <ProjectGroups pitches={visibleArtists} canManage={manageable.data} />
       )}
       {side === "brands" && visibleBrands.length > 0 && (
         <ul className="rz-room-grid mt-6">

@@ -1,6 +1,7 @@
 /**
- * Full-bleed montage of live shows, events and artists on set.
- * Clips crossfade. Reduced motion keeps the poster still.
+ * Full-bleed montage of real Rhozeland work.
+ * Clips crossfade. Pause and reduced motion keep a still poster.
+ * The headline stays still over the footage.
  */
 import { useEffect, useRef, useState } from "react";
 import { HERO_CLIPS } from "@/components/home/home-media";
@@ -8,6 +9,7 @@ import { HERO_CLIPS } from "@/components/home/home-media";
 export function HeroMontage() {
   const [index, setIndex] = useState(0);
   const [reduce, setReduce] = useState(false);
+  const [paused, setPaused] = useState(false);
   const videos = useRef<(HTMLVideoElement | null)[]>([]);
 
   useEffect(() => {
@@ -19,17 +21,17 @@ export function HeroMontage() {
   }, []);
 
   useEffect(() => {
-    if (reduce) return;
+    if (reduce || paused) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % HERO_CLIPS.length);
     }, 5200);
     return () => window.clearInterval(timer);
-  }, [reduce]);
+  }, [reduce, paused]);
 
   useEffect(() => {
     videos.current.forEach((video, i) => {
       if (!video) return;
-      if (reduce) {
+      if (reduce || paused) {
         video.pause();
         return;
       }
@@ -40,14 +42,19 @@ export function HeroMontage() {
         video.pause();
       }
     });
-  }, [index, reduce]);
+  }, [index, reduce, paused]);
 
   const current = HERO_CLIPS[index];
+  const still = reduce || paused;
 
   return (
-    <div className="hero-montage" aria-hidden="true">
+    <div className="hero-montage">
       {HERO_CLIPS.map((clip, i) => (
-        <div key={clip.src} className={`hero-montage-slide${i === index ? " on" : ""}`}>
+        <div
+          key={clip.src}
+          className={`hero-montage-slide${i === index ? " on" : ""}`}
+          style={{ ["--crop-desk" as string]: clip.cropDesk, ["--crop-phone" as string]: clip.cropPhone }}
+        >
           <img src={clip.poster} alt="" />
           {!reduce && (
             <video
@@ -64,6 +71,11 @@ export function HeroMontage() {
       ))}
       <div className="hero-montage-scrim" />
       <p className="hero-montage-cap chip glass">{current.caption}</p>
+      {!reduce && (
+        <button className="hero-montage-pause" type="button" onClick={() => setPaused((value) => !value)}>
+          {still ? "Play" : "Pause"}
+        </button>
+      )}
     </div>
   );
 }

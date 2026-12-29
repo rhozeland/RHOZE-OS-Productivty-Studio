@@ -41,8 +41,11 @@ const PitchPage = () => {
   if (handoff) return <PitchRoomPage />;
   if (grid) {
     return (
-      <div>
-        <FlowViewToggle view="grid" onChange={setView} />
+      <div className="rz-pitch-grid">
+        {/* Clear the fixed nav before the view toggle and the project grid. */}
+        <div className="mx-auto w-full max-w-[1280px] px-5 md:px-0">
+          <FlowViewToggle view="grid" onChange={setView} />
+        </div>
         <PitchRoomPage />
       </div>
     );

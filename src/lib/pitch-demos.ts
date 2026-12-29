@@ -52,8 +52,8 @@ export const COZAL_TRACK: TrackWork[] = [
 
 /** Cozal only. No family photo, no cropped single art. The portrait is the hero. */
 export const COZAL_MEDIA: PitchMediaItem[] = [
-  // Keep the full standing portrait. object-top on the hero stops the head from being cropped.
-  { id: "cozal-hero", kind: "video", url: "/projects/cozal/run/loop-holy-water-video.mp4", poster: "/projects/cozal/run/portrait-04.jpg", caption: "Holy Water", sort: 0, fit: "cover", hero: true, stack: true },
+  // Sefra night walk. Poster is the 17s profile frame. The rejected blue portrait is not the lead.
+  { id: "cozal-hero", kind: "video", url: "/projects/cozal/run/loop-sefra-scene.mp4", poster: "/projects/cozal/run/loop-sefra-scene-poster.jpg", caption: "Sefra", sort: 0, fit: "cover", hero: true, stack: true },
   { id: "cozal-holy-art", kind: "image", url: "/projects/cozal/run/holy-water-art.jpg", caption: "Holy Water", sort: 1, fit: "contain" },
   { id: "cozal-p4", kind: "image", url: "/projects/cozal/run/portrait-04.jpg", caption: "Cozal", sort: 2, fit: "contain" },
   { id: "cozal-p1", kind: "image", url: "/projects/cozal/run/portrait-01.jpg", caption: "Cozal", sort: 3, fit: "contain" },

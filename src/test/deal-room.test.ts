@@ -4,9 +4,9 @@ import { fileContent, isSecretLine, scrubText } from "@/lib/dealroom-file";
 import { COZAL_PITCH_ID, HOUSE_PITCHES } from "@/lib/pitch-demos";
 
 function expectRefundCopy(note: string, faq: { a: string }[]) {
-  expect(note).toMatch(/refunded/);
-  expect(note).toMatch(/Square/);
-  expect(note).toMatch(/USDC/);
+  expect(note).toMatch(/full refund/);
+  expect(note).toMatch(/same card/);
+  expect(note).toMatch(/USDC refund is owed to the wallet that paid/);
   expect(note).not.toMatch(/editable defaults/);
   expect(faq.some((item) => /nobody is charged/i.test(item.a))).toBe(false);
   expect(faq.some((item) => /you pay when you back/i.test(item.a))).toBe(true);

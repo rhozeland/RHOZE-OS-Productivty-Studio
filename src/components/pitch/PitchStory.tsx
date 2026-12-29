@@ -16,6 +16,7 @@ import { daysLeftLabel } from "@/lib/pitch-status";
 import { DEFAULT_RAISE, parseRaiseConfig, type RaiseConfig } from "@/lib/raise-config";
 import { supabase } from "@/integrations/supabase/client";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
+import { MISSED_GOAL_REFUND } from "@/lib/legal-copy";
 
 const MAIL = "collab@rhozeland.com";
 
@@ -223,7 +224,8 @@ function StoryAsk({ pitch, funded }: { pitch: PitchRow; funded: { id: string; ph
 function StorySafety({ phases, notes }: { phases: { id: string; phase: string; status: string }[]; notes: { id: string; body: string; created_at: string }[] }) {
   return (
     <Section kicker="Safety">
-      <p className="max-w-xl text-base font-light leading-relaxed">Rhozeland is the seller. If the goal is met, Rhozeland pays the artist under its own agreement. If the goal is missed, you are refunded.</p>
+      {/* Same refund promise as agreement v3, for card and USDC. */}
+      <p className="max-w-xl text-base font-light leading-relaxed">Rhozeland is the seller. If the goal is met, Rhozeland pays the artist under its own agreement. {MISSED_GOAL_REFUND}</p>
       {phases.length > 0 && (
         <ul className="mt-8 space-y-3">
           {phases.map((item) => (

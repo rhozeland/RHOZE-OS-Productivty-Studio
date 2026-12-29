@@ -139,16 +139,15 @@ const AuthPage = () => {
           {/* Header */}
           <div className="text-center mb-7">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[20px] border border-border bg-white shadow-sm">
-              <img src="/rz/rhoze-mark.png" alt="" className="h-11 w-11 object-contain" />
+              <img src="/rz/rhozeland-mark-mono.png" alt="" className="h-11 w-11 object-contain" />
             </div>
-            <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground">The work starts here</p>
             <motion.h1
               initial={reduceMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.1 }}
               className="font-display text-3xl font-medium tracking-tight text-foreground"
             >
-              {isSignUp ? "Create an account to back a project." : "Sign in to back a project."}
+              {isSignUp ? "Create an account" : "Sign in to Rhoze"}
             </motion.h1>
             <motion.p
               initial={{ opacity: 0 }}
@@ -280,6 +279,10 @@ const AuthPage = () => {
               {isSignUp ? "Already have an account? Sign in" : "Don't have an account? Sign up"}
             </button>
           </div>
+          {/* Guests can leave sign-in and keep browsing projects. */}
+          <p className="mt-4 text-center">
+            <Link className="text-sm font-medium text-[#231F20] underline underline-offset-4" to="/pitch?view=grid">Browse projects as a guest</Link>
+          </p>
         </div>
 
         {/* Footer tagline */}

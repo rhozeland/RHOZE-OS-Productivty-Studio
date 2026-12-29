@@ -40,8 +40,7 @@ const PitchReady = ({ show }: { show: boolean }) => (
 
 export const PitchRoomIntro = () => (
   <>
-    <p className="hidden text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground sm:block">Open for backing</p>
-    <h1 className="mt-2 font-display text-3xl sm:text-4xl">Projects</h1>
+    <h1 className="font-display text-3xl sm:text-4xl">Projects</h1>
     {/* Shorter intro on a phone so the first project card clears the dock. */}
     <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#231F20]/70 sm:mt-3 sm:text-base">
       <span className="sm:hidden">Pick a reward and back a project in Canadian dollars.</span>

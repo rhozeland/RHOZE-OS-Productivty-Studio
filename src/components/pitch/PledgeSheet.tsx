@@ -313,7 +313,7 @@ function PledgeSheetView({
 /** Fan checkout copy stays in one place so the sheet itself does not branch on the title. */
 function sheetCopy(mode: BackingMode, title: string) {
   const name = title || "this pitch";
-  if (mode === "fan") return `Back ${name} in Canadian dollars. Rhozeland Manifesto Design Inc. is the seller. Pick a reward, sign in, then pay with a card through Square or with USDC on Solana. If the goal is not met, you are refunded.`;
+  if (mode === "fan") return `Back ${name} in Canadian dollars. Rhozeland Manifesto Design Inc. is the seller. Pick a reward, sign in, then pay with a card through Square or with USDC on Solana. If the project does not reach its goal by the deadline, you get a full refund. A card refund goes back to the same card. A USDC refund is owed to the wallet that paid.`;
   return `Ask to sponsor ${name}. Nothing is charged until the creator accepts.`;
 }
 

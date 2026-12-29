@@ -12,188 +12,242 @@ import { RzNav } from "@/components/rz/RzNav";
 import { PRODUCT_NAME } from "@/lib/product-name";
 
 type PitchCard = { id: string; title: string; cover_url: string | null; status: string; slug: string | null };
+type FileRow = { id: string; name: string; kind: string; storage_path: string | null; pitch_id: string };
+type PointRow = { points: number; kind: string; created_at: string };
 
-export default function AccountPage() {
-  const { user, loading } = useAuth();
-  const [manage, setManage] = useState(false);
-  const [preview, setPreview] = useState<{ src: string; cap: string } | null>(null);
+function db() {
+  return supabase as unknown as { from: (table: string) => any };
+}
 
+function useAccountData(userId: string | undefined) {
+  const enabled = !!userId;
   const pitches = useQuery({
-    queryKey: ["account-pitches", user?.id],
-    enabled: !!user,
+    queryKey: ["account-pitches", userId],
+    enabled,
     queryFn: async () => {
-      const db = supabase as unknown as { from: (table: string) => any };
-      const { data } = await db.from("pitches").select("id, title, cover_url, status, slug").eq("creator_id", user!.id).order("created_at", { ascending: false });
+      const { data } = await db().from("pitches").select("id, title, cover_url, status, slug").eq("creator_id", userId).order("created_at", { ascending: false });
       return (data ?? []) as PitchCard[];
     },
   });
-
   const files = useQuery({
-    queryKey: ["account-files", user?.id],
-    enabled: !!user,
+    queryKey: ["account-files", userId],
+    enabled,
     queryFn: async () => {
-      const db = supabase as unknown as { from: (table: string) => any };
-      const { data } = await db.from("pitch_import_files").select("id, name, kind, storage_path, pitch_id").eq("user_id", user!.id);
-      return (data ?? []) as { id: string; name: string; kind: string; storage_path: string | null; pitch_id: string }[];
+      const { data } = await db().from("pitch_import_files").select("id, name, kind, storage_path, pitch_id").eq("user_id", userId);
+      return (data ?? []) as FileRow[];
     },
   });
-
   const points = useQuery({
-    queryKey: ["account-points", user?.id],
-    enabled: !!user,
+    queryKey: ["account-points", userId],
+    enabled,
     queryFn: async () => {
-      const db = supabase as unknown as { from: (table: string) => any };
-      const { data } = await db.from("rhozeland_points_ledger").select("points, kind, created_at").eq("user_id", user!.id).order("created_at", { ascending: false });
-      const rows = (data ?? []) as { points: number; kind: string; created_at: string }[];
+      const { data } = await db().from("rhozeland_points_ledger").select("points, kind, created_at").eq("user_id", userId).order("created_at", { ascending: false });
+      const rows = (data ?? []) as PointRow[];
       return { total: rows.reduce((sum, row) => sum + Number(row.points || 0), 0), rows };
     },
   });
-
   const walletHistory = useQuery({
-    queryKey: ["account-wallet-history", user?.id],
-    enabled: !!user,
+    queryKey: ["account-wallet-history", userId],
+    enabled,
     queryFn: async () => {
-      const db = supabase as unknown as { from: (table: string) => any };
-      const { data } = await db.from("crypto_claims").select("id, status, created_at").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(20);
+      const { data } = await db().from("crypto_claims").select("id, status, created_at").eq("user_id", userId).order("created_at", { ascending: false }).limit(20);
       return (data ?? []) as { id: string; status: string; created_at: string }[];
     },
   });
-
   const link = useQuery({
-    queryKey: ["account-link", user?.id],
-    enabled: !!user,
+    queryKey: ["account-link", userId],
+    enabled,
     queryFn: async () => {
-      const db = supabase as unknown as { from: (table: string) => any };
-      const { data } = await db.from("rhozeland_account_links").select("rhozeland_user_id").eq("user_id", user!.id).maybeSingle();
+      const { data } = await db().from("rhozeland_account_links").select("rhozeland_user_id").eq("user_id", userId).maybeSingle();
       return data as { rhozeland_user_id: string } | null;
     },
   });
+  return { pitches, files, points, walletHistory, link };
+}
 
+export default function AccountPage() {
+  const { user, loading } = useAuth();
+  const data = useAccountData(user?.id);
   useEffect(() => { document.title = "Your account · Rhoze"; }, []);
-
   if (loading) return null;
   if (!user) return <Navigate to="/auth?redirect=/settings" replace />;
+  return <AccountScreen data={data} />;
+}
 
-  const connected = !!link.data;
-  const projects = pitches.data ?? [];
-
+function AccountScreen({ data }: { data: ReturnType<typeof useAccountData> }) {
+  const [manage, setManage] = useState(false);
+  const [preview, setPreview] = useState<{ src: string; cap: string } | null>(null);
   return (
     <RzApp>
       <RzNav signedIn account />
       <main className="wrap">
-        <section className="acc-head">
-          <div className="acc-id l" style={{ ["--i" as string]: 0 }}>
-            <p className="eyebrow">Your account</p>
-            <h1 className="h1">Projects<br className="ph" /> and rewards</h1>
-          </div>
-          <div className="conn l" style={{ ["--i" as string]: 1 }}>
-            <div className="conn-logos" aria-hidden="true">
-              <span className="lg"><img src="/rz/rhozeland-mark-mono.png" alt="" /></span>
-              <span className="lg-link"><i /></span>
-              <span className="lg"><img src="/rz/rhoze-mark.png" alt="" /></span>
-            </div>
-            <div className="conn-text">
-              <p className="conn-title">
-                {connected && <span className="conn-check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>}
-                {connected ? "Connected to rhozeland.com" : "Not connected to rhozeland.com"}
-              </p>
-              <p className="small muted">{connected ? "Your Rhozeland projects and files show up here." : "Start from rhozeland.com to bring a finished project over."}</p>
-            </div>
-            <button className="quiet conn-manage" type="button" aria-expanded={manage} aria-controls="conn-more" onClick={() => setManage((v) => !v)}>Manage connection</button>
-            <div className="conn-more" id="conn-more" hidden={!manage}>
-              <p className="small">Projects and files shared with this account appear here.</p>
-              <a className="btn btn-outline btn-sm" href="https://rhozeland.com">Open Rhozeland account ↗</a>
-            </div>
-          </div>
-        </section>
-
+        <AccountHead connected={!!data.link.data} manage={manage} onManage={() => setManage((v) => !v)} />
         <nav className="subnav l" style={{ ["--i" as string]: 2 }} aria-label="Account sections">
           <a href="#projects" aria-current="true">Projects</a>
           <a href="#files">Files</a>
           <a href="#rewards">Rewards</a>
         </nav>
-
-        <section className="acc-sec" id="projects">
-          <div className="sec-title r"><h2 className="h2">Projects</h2><p className="small muted">Transferred from rhozeland.com</p></div>
-          {projects.length === 0 ? (
-            <p className="muted" style={{ marginTop: 24 }}>No transferred projects yet.</p>
-          ) : (
-            <div className="proj-grid">
-              {projects.map((project, i) => (
-                <article className="proj r" style={{ ["--i" as string]: i }} key={project.id}>
-                  <button className="proj-media media slot-btn" type="button" onClick={() => project.cover_url && setPreview({ src: project.cover_url, cap: project.title })}>
-                    {project.cover_url ? <img src={project.cover_url} alt="" /> : null}
-                  </button>
-                  <div className="proj-meta"><h3 className="h3">{project.title}</h3><p className="small muted">{project.status}</p></div>
-                  <div className="proj-foot">
-                    <span className={`status${project.status === "live" ? " status-done" : ""}`}><i />{project.status === "live" ? "Live" : "In review"}</span>
-                    <Link className="quiet" to={`/pitch/${project.slug || project.id}`}>Open ↗</Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-          {preview && (
-            <figure className="preview" id="preview">
-              <div className="media"><img src={preview.src} alt="" /></div>
-              <figcaption><span className="small muted pv-cap">{preview.cap}</span><button className="quiet" type="button" onClick={() => setPreview(null)}>Close</button></figcaption>
-            </figure>
-          )}
-        </section>
-
-        <section className="acc-sec" id="files">
-          <div className="sec-title r"><h2 className="h2">Files</h2><p className="small muted">Transferred from rhozeland.com</p></div>
-          <div className="files r" role="table" aria-label="Transferred files">
-            <div className="frow fhead small muted" role="row"><span>Name</span><span>Project</span><span>Type</span><span className="fa">Access</span></div>
-            {(files.data ?? []).length === 0 && <p className="muted" style={{ padding: "24px 0" }}>No transferred files yet.</p>}
-            {(files.data ?? []).map((file) => (
-              <div className="frow" role="row" key={file.id}>
-                <span className="fname">{file.name}</span>
-                <span className="muted">{file.pitch_id}</span>
-                <span className="muted">{file.kind}</span>
-                <span className="fa">{file.storage_path ? <a className="quiet" href={file.storage_path}>Open ↗</a> : <span className="small muted">Open on rhozeland.com</span>}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="acc-sec rewards" id="rewards">
-          <div className="sec-title r"><h2 className="h2">Rewards</h2><p className="muted">Rhoze points have no cash value. Earn them by taking part.</p></div>
-          <div className="rw-grid">
-            <div className="rw-points r">
-              <p className="label muted">Rhoze points</p>
-              <p className="rw-empty">{(points.data?.total ?? 0) > 0 ? `${points.data?.total} points` : "No points yet"}</p>
-              <p className="small muted">Points appear here once you earn them. They cannot be withdrawn or spent.</p>
-              {link.data && <p className="small muted">From rhozeland.com</p>}
-            </div>
-            <div className="rw-perks r" style={{ ["--i" as string]: 1 }}>
-              <h3 className="h3">Your perks</h3>
-              <div className="perk-empty"><p className="muted">Your earned perks will appear here.</p></div>
-            </div>
-          </div>
-          <h3 className="h3 rw-sub r">Ways to earn</h3>
-          <div className="earn">
-            <div className="earn-row r"><span className="earn-n">01</span><b>Publish a finished project</b><span className="muted">Bring a delivered rhozeland.com project to Rhoze.</span><a className="btn btn-outline btn-sm" href="https://rhozeland.com">Open Rhozeland</a></div>
-            <div className="earn-row r" style={{ ["--i" as string]: 1 }}><span className="earn-n">02</span><b>Attend an event</b><span className="muted">Check in at a Rhozeland event.</span><Link className="btn btn-outline btn-sm" to="/home#event">Event waitlist</Link></div>
-            <div className="earn-row r" style={{ ["--i" as string]: 2 }}><span className="earn-n">03</span><b>Follow the work</b><span className="muted">Follow a project and read updates. Points are not paid for backing.</span><Link className="btn btn-outline btn-sm" to="/pitch?view=grid">Browse projects</Link></div>
-          </div>
-          <h3 className="h3 rw-sub r">Points history</h3>
-          <div className="hist r">
-            {(points.data?.rows ?? []).length === 0 && (walletHistory.data ?? []).length === 0 && <p className="muted">Your activity will appear here.</p>}
-            {(points.data?.rows ?? []).map((row) => (
-              <p key={`${row.created_at}-${row.kind}`}>{row.kind} · {row.points} points</p>
-            ))}
-            {(walletHistory.data ?? []).map((row) => (
-              <p key={row.id} className="small muted">Past wallet request · {row.status} · kept in history</p>
-            ))}
-          </div>
-          <p className="small muted" style={{ marginTop: 24 }}><Link className="quiet" to="/settings/manage">Account settings</Link></p>
-        </section>
+        <AccountProjects projects={data.pitches.data ?? []} preview={preview} onPreview={setPreview} />
+        <AccountFiles files={data.files.data ?? []} />
+        <AccountRewards
+          connected={!!data.link.data}
+          total={data.points.data?.total ?? 0}
+          rows={data.points.data?.rows ?? []}
+          wallet={data.walletHistory.data ?? []}
+        />
       </main>
-      <footer className="footer"><div className="wrap">
-        <Link className="brand" to="/home"><img src="/rz/rhoze-mark.png" alt="" /><span>{PRODUCT_NAME}</span></Link>
-        <div className="links"><Link to="/pitch?view=grid">Projects</Link><Link to="/settings">Account</Link><a href="https://rhozeland.com">Rhozeland</a></div>
-      </div></footer>
+      <AccountFooter />
     </RzApp>
+  );
+}
+
+function AccountHead({ connected, manage, onManage }: { connected: boolean; manage: boolean; onManage: () => void }) {
+  return (
+    <section className="acc-head">
+      <div className="acc-id l" style={{ ["--i" as string]: 0 }}>
+        <p className="eyebrow">Your account</p>
+        <h1 className="h1">Projects<br className="ph" /> and rewards</h1>
+      </div>
+      <div className="conn l" style={{ ["--i" as string]: 1 }}>
+        <div className="conn-logos" aria-hidden="true">
+          <span className="lg"><img src="/rz/rhozeland-mark-mono.png" alt="" /></span>
+          <span className="lg-link"><i /></span>
+          <span className="lg"><img src="/rz/rhozeland-mark-mono.png" alt="" /></span>
+        </div>
+        <div className="conn-text">
+          <p className="conn-title">
+            {connected && <span className="conn-check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>}
+            {connected ? "Connected to rhozeland.com" : "Not connected to rhozeland.com"}
+          </p>
+          <p className="small muted">{connected ? "Your Rhozeland projects and files show up here." : "Start from rhozeland.com to bring a finished project over."}</p>
+        </div>
+        <button className="quiet conn-manage" type="button" aria-expanded={manage} aria-controls="conn-more" onClick={onManage}>Manage connection</button>
+        <div className="conn-more" id="conn-more" hidden={!manage}>
+          <p className="small">Projects and files shared with this account appear here.</p>
+          <a className="btn btn-outline btn-sm" href="https://rhozeland.com">Open Rhozeland account ↗</a>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function AccountProjects({ projects, preview, onPreview }: {
+  projects: PitchCard[];
+  preview: { src: string; cap: string } | null;
+  onPreview: (next: { src: string; cap: string } | null) => void;
+}) {
+  return (
+    <section className="acc-sec" id="projects">
+      <div className="sec-title r"><h2 className="h2">Projects</h2><p className="small muted">Transferred from rhozeland.com</p></div>
+      {projects.length === 0 ? <p className="muted" style={{ marginTop: 24 }}>No transferred projects yet.</p> : (
+        <div className="proj-grid">
+          {projects.map((project, i) => <ProjectCard key={project.id} project={project} index={i} onPreview={onPreview} />)}
+        </div>
+      )}
+      {preview && (
+        <figure className="preview" id="preview">
+          <div className="media"><img src={preview.src} alt="" /></div>
+          <figcaption><span className="small muted pv-cap">{preview.cap}</span><button className="quiet" type="button" onClick={() => onPreview(null)}>Close</button></figcaption>
+        </figure>
+      )}
+    </section>
+  );
+}
+
+function ProjectCard({ project, index, onPreview }: { project: PitchCard; index: number; onPreview: (next: { src: string; cap: string }) => void }) {
+  const live = project.status === "live";
+  return (
+    <article className="proj r" style={{ ["--i" as string]: index }}>
+      <button className="proj-media media slot-btn" type="button" onClick={() => project.cover_url && onPreview({ src: project.cover_url, cap: project.title })}>
+        {project.cover_url ? <img src={project.cover_url} alt="" /> : null}
+      </button>
+      <div className="proj-meta"><h3 className="h3">{project.title}</h3><p className="small muted">{project.status}</p></div>
+      <div className="proj-foot">
+        <span className={`status${live ? " status-done" : ""}`}><i />{live ? "Live" : "In review"}</span>
+        <Link className="quiet" to={`/pitch/${project.slug || project.id}`}>Open ↗</Link>
+      </div>
+    </article>
+  );
+}
+
+function AccountFiles({ files }: { files: FileRow[] }) {
+  return (
+    <section className="acc-sec" id="files">
+      <div className="sec-title r"><h2 className="h2">Files</h2><p className="small muted">Transferred from rhozeland.com</p></div>
+      <div className="files r" role="table" aria-label="Transferred files">
+        <div className="frow fhead small muted" role="row"><span>Name</span><span>Project</span><span>Type</span><span className="fa">Access</span></div>
+        {files.length === 0 && <p className="muted" style={{ padding: "24px 0" }}>No transferred files yet.</p>}
+        {files.map((file) => (
+          <div className="frow" role="row" key={file.id}>
+            <span className="fname">{file.name}</span>
+            <span className="muted">{file.pitch_id}</span>
+            <span className="muted">{file.kind}</span>
+            <span className="fa">{file.storage_path ? <a className="quiet" href={file.storage_path}>Open ↗</a> : <span className="small muted">Open on rhozeland.com</span>}</span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function AccountRewards({ connected, total, rows, wallet }: {
+  connected: boolean;
+  total: number;
+  rows: PointRow[];
+  wallet: { id: string; status: string }[];
+}) {
+  return (
+    <section className="acc-sec rewards" id="rewards">
+      <div className="sec-title r"><h2 className="h2">Rewards</h2><p className="muted">Rhoze points have no cash value. Earn them by taking part.</p></div>
+      <div className="rw-grid">
+        <div className="rw-points r">
+          <p className="label muted">Rhoze points</p>
+          <p className="rw-empty">{total > 0 ? `${total} points` : "No points yet"}</p>
+          <p className="small muted">Points appear here once you earn them. They cannot be withdrawn or spent.</p>
+          {connected && <p className="small muted">From rhozeland.com</p>}
+        </div>
+        <div className="rw-perks r" style={{ ["--i" as string]: 1 }}>
+          <h3 className="h3">Your perks</h3>
+          <div className="perk-empty"><p className="muted">Your earned perks will appear here.</p></div>
+        </div>
+      </div>
+      <EarnRows />
+      <h3 className="h3 rw-sub r">Points history</h3>
+      <PointsHistory rows={rows} wallet={wallet} />
+      <p className="small muted" style={{ marginTop: 24 }}><Link className="quiet" to="/settings/manage">Account settings</Link></p>
+    </section>
+  );
+}
+
+function EarnRows() {
+  return (
+    <>
+      <h3 className="h3 rw-sub r">Ways to earn</h3>
+      <div className="earn">
+        <div className="earn-row r"><span className="earn-n">01</span><b>Publish a finished project</b><span className="muted">Bring a delivered rhozeland.com project to Rhoze.</span><a className="btn btn-outline btn-sm" href="https://rhozeland.com">Open Rhozeland</a></div>
+        <div className="earn-row r" style={{ ["--i" as string]: 1 }}><span className="earn-n">02</span><b>Attend an event</b><span className="muted">Check in at a Rhozeland event.</span><Link className="btn btn-outline btn-sm" to="/home#event">Event waitlist</Link></div>
+        <div className="earn-row r" style={{ ["--i" as string]: 2 }}><span className="earn-n">03</span><b>Follow the work</b><span className="muted">Follow a project and read updates. Points are not paid for backing.</span><Link className="btn btn-outline btn-sm" to="/pitch?view=grid">Browse projects</Link></div>
+      </div>
+    </>
+  );
+}
+
+function PointsHistory({ rows, wallet }: { rows: PointRow[]; wallet: { id: string; status: string }[] }) {
+  const empty = rows.length === 0 && wallet.length === 0;
+  return (
+    <div className="hist r">
+      {empty && <p className="muted">Your activity will appear here.</p>}
+      {rows.map((row) => <p key={`${row.created_at}-${row.kind}`}>{row.kind} · {row.points} points</p>)}
+      {wallet.map((row) => <p key={row.id} className="small muted">Past wallet request · {row.status} · kept in history</p>)}
+    </div>
+  );
+}
+
+function AccountFooter() {
+  return (
+    <footer className="footer"><div className="wrap">
+      <Link className="brand" to="/home"><img src="/rz/rhozeland-mark-mono.png" alt="" /><span>{PRODUCT_NAME}</span></Link>
+      <div className="links"><Link to="/pitch?view=grid">Projects</Link><Link to="/settings">Account</Link><a href="https://rhozeland.com">Rhozeland</a></div>
+    </div></footer>
   );
 }

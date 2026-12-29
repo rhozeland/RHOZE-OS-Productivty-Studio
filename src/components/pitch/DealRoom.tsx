@@ -1,7 +1,7 @@
 /**
  * One pitch, two doors. Fans and brands share the film and the goal.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
@@ -21,6 +21,7 @@ import { BackstageCut } from "@/components/pitch/BackstageCut";
 import { daysLeftLabel, progressPercent } from "@/lib/pitch-status";
 import type { PitchMediaItem } from "@/lib/pitch-demos";
 import { BACKING_OPENS_SOON, pitchTakesPayment } from "@/lib/pitch-seller";
+import { MISSED_GOAL_REFUND } from "@/lib/legal-copy";
 
 export function DealRoom({
   pitch, raised, canManage, onBack, contentOverride, mediaOverride, backstageOpen = false,
@@ -109,15 +110,16 @@ function DealRoomBody({
   onDoor: (next: DealDoor) => void;
 }) {
   return (
-    <article className="mx-auto max-w-[1120px] pb-20 text-[#231F20] sm:pb-12">
-      {/* Wider than the old desk card, so the pitch sits with the homepage instead of the old rail. */}
+    <article className="mx-auto mt-20 w-full max-w-[1280px] pb-20 text-[#231F20] min-[901px]:mt-24 sm:pb-12">
+      {/* Clear the fixed nav, then leave 16 px on phone and 24 px on desktop. */}
       <PaidNote show={confirmed} />
       <DealHero pitch={pitch} hero={hero} tagline={content.tagline} onBack={onBack} salesOpen={salesOpen} brands={door === "brands"} raised={raised} backerCount={backerCount} />
       {/* Cozal already shows the goal beside Back this. Other pitches keep the separate goal card. */}
       {!isCozalPortrait(hero) && <GoalBar pitch={pitch} raised={raised} backerCount={backerCount} canManage={canManage} />}
       {isCozalPortrait(hero) && canManage && <ManagePitchLink pitchId={pitch.id} className="mt-6 inline-flex h-12 items-center text-sm underline-offset-4 hover:underline" />}
       <BackingNote />
-      <SupportersList count={backerCount} people={supporters} loading={supportersLoading} failed={supportersFailed} />
+      {/* Empty supporters repeat the goal summary. Show the list after the first paid pledge. */}
+      {backerCount > 0 && <SupportersList count={backerCount} people={supporters} loading={supportersLoading} failed={supportersFailed} />}
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
       <DoorTabs door={door} onChoose={onDoor} />
       <DoorBody door={door} content={content} gallery={gallery} pitch={pitch} onOpen={onOpen} onBack={onBack} salesOpen={salesOpen} />
@@ -203,7 +205,6 @@ function isCozalPortrait(hero: PitchMediaItem | undefined): hero is PitchMediaIt
 }
 
 function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands, raised, backerCount }: { pitch: PitchRow; hero: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean; brands: boolean; raised: number; backerCount: number }) {
-  const src = hero.poster || hero.url;
   // A brand lands on packages. A fan lands on Back this.
   const action = brands ? "See brand packages" : salesOpen ? "Back this" : BACKING_OPENS_SOON;
   const run = () => {
@@ -211,24 +212,24 @@ function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands, raised, ba
     else onBack();
   };
   return (
-    <header className="overflow-hidden rounded-[24px] bg-white shadow-[0_24px_60px_-32px_rgba(35,31,32,0.28)]">
-      {/* Phone: the portrait fills the frame. The head stays in the crop. */}
-      <div className="relative h-[38vh] min-h-[14rem] w-full overflow-hidden bg-[#2f4dff] sm:hidden">
-        <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
+    <header className="overflow-hidden rounded-[24px] border border-[#231F20]/10 bg-white">
+      {/* Phone: keep Cozal's head and upper body in the crop. */}
+      <div className="relative h-[38vh] min-h-[14rem] w-full overflow-hidden bg-[#111] sm:hidden">
+        <CozalLead hero={hero} />
       </div>
-      {/* Desktop: the portrait fills the right panel, with no empty side bars. */}
+      {/* Desktop: the film fills the right panel. Cozal stays in view. */}
       <div className="relative hidden min-h-[32rem] w-full overflow-hidden bg-white sm:grid sm:grid-cols-[1.05fr_0.95fr]">
         <div className="flex flex-col justify-end p-10">
           <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
           <FundingSummary pitch={pitch} raised={raised} backerCount={backerCount} />
           {/* One primary action sits with the goal. Yellow is the one accent on this view. */}
           <div className="mt-6 flex flex-wrap gap-3">
-            <button type="button" data-liquid-glass="off" className="inline-flex h-12 w-fit items-center rounded-full bg-[#FAE704] px-6 text-sm font-medium text-[#231F20]" onClick={run}>{action}</button>
+            <button type="button" data-liquid-glass="off" className="inline-flex h-12 w-fit items-center rounded-full bg-[#FAE704] px-6 text-base font-medium text-[#231F20]" onClick={run}>{action}</button>
             <FollowPitchButton pitchId={pitch.id} />
           </div>
         </div>
-        <div className="relative min-h-[32rem] bg-[#2f4dff]">
-          <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
+        <div className="relative min-h-[32rem] bg-[#111]">
+          <CozalLead hero={hero} />
         </div>
       </div>
       <div className="bg-white px-5 py-6 sm:hidden">
@@ -236,11 +237,45 @@ function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands, raised, ba
         <FundingSummary pitch={pitch} raised={raised} backerCount={backerCount} />
         {/* Phone visitors should see the goal and Back this together. */}
         <div className="mt-5 flex flex-wrap gap-3">
-          <button type="button" data-liquid-glass="off" className="inline-flex h-12 items-center rounded-full bg-[#FAE704] px-6 text-sm font-medium text-[#231F20]" onClick={run}>{action}</button>
+          <button type="button" data-liquid-glass="off" className="inline-flex h-12 items-center rounded-full bg-[#FAE704] px-6 text-base font-medium text-[#231F20]" onClick={run}>{action}</button>
           <FollowPitchButton pitchId={pitch.id} />
         </div>
       </div>
     </header>
+  );
+}
+
+function CozalLead({ hero }: { hero: PitchMediaItem }) {
+  const video = useRef<HTMLVideoElement | null>(null);
+  const [paused, setPaused] = useState(false);
+  const [reduce, setReduce] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduce(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => {
+    const node = video.current;
+    if (!node) return;
+    if (reduce || paused) node.pause();
+    else void node.play().catch(() => undefined);
+  }, [reduce, paused]);
+  const poster = hero.poster || hero.url;
+  return (
+    <>
+      {reduce ? (
+        <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_12%] sm:object-[50%_16%]" />
+      ) : (
+        <video ref={video} src={hero.url} poster={poster} muted loop playsInline className="absolute inset-0 h-full w-full object-cover object-[50%_12%] sm:object-[50%_16%]" />
+      )}
+      {!reduce && (
+        <button type="button" className="absolute bottom-4 right-4 z-10 inline-flex h-11 items-center rounded-full border border-[#231F20]/20 bg-[#F4F6F7] px-4 text-sm font-medium text-[#231F20]" onClick={() => setPaused((value) => !value)}>
+          {paused ? "Play" : "Pause"}
+        </button>
+      )}
+    </>
   );
 }
 
@@ -263,7 +298,7 @@ function HeroCopy({ pitch, tagline, light, className }: { pitch: PitchRow; tagli
   return (
     <div className={className}>
       <p className={`flex items-center gap-2 text-sm font-medium leading-5 ${kicker}`}>
-        <img src="/home/rhoze-mark.png" alt="" className="h-5 w-5 rounded object-cover" />
+        <img src="/rz/rhozeland-mark-mono.png" alt="" className="h-5 w-5 object-contain" />
         Rhozeland
       </p>
       <h1 className={`mt-4 max-w-xl font-display text-[40px] font-medium leading-[42px] tracking-[-0.02em] sm:text-[64px] sm:leading-[66px] ${title}`}>{pitchTitle(pitch.title)}</h1>
@@ -321,7 +356,7 @@ function BackingNote() {
   return (
     // A first-time visitor should know what backing is before they pick a reward.
     <p className="mt-6 max-w-2xl text-base font-light leading-relaxed text-[#231F20]/75">
-      Backing means you pay Rhozeland in Canadian dollars to help this artist make the work. You pick a reward, sign in, then pay by card through Square or with USDC on Solana. If the goal is missed, you are refunded.
+      Backing means you pay Rhozeland in Canadian dollars to help this artist make the work. You pick a reward, sign in, then pay by card through Square or with USDC on Solana. {MISSED_GOAL_REFUND}
     </p>
   );
 }

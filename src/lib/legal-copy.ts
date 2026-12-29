@@ -9,6 +9,10 @@ export const SUPPORT_EMAIL = "support@rhozeland.com";
 
 export const AGREEMENT_VERSION = "v3";
 
+/** Short refund line for the Cozal page. Matches agreement v3 for card and USDC. */
+export const MISSED_GOAL_REFUND =
+  "If the project does not reach its goal by the deadline, you get a full refund. A card refund goes back to the same card. A USDC refund is owed to the wallet that paid.";
+
 export const AGREEMENT_V3 = `Rhozeland Manifesto Design Inc. is the seller. You pay Rhozeland in Canadian dollars.
 
 The price on the pitch is the total you pay. Where HST applies, it is included in that price. The reward prices do not go up at checkout.

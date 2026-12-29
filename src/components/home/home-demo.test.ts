@@ -18,23 +18,24 @@ describe("homepage demo", () => {
     expect(demo).toContain("Follow the work");
     expect(demo).toContain("Brand packages");
     expect(demo).toContain("app-title");
-    expect(demo).toContain("Step {step + 1} of 3");
+    expect(demo).toContain("Step {demo.step + 1} of 3");
   });
 
   it("builds the hero from live and on-set clips, not a Cozal headshot", () => {
     expect(HERO_CLIPS.length).toBeGreaterThan(3);
-    expect(HERO_CLIPS.some((clip) => clip.src.includes("b-cdn.net"))).toBe(true);
+    expect(HERO_CLIPS.some((clip) => clip.caption.includes("Cozal"))).toBe(true);
+    expect(HERO_CLIPS.some((clip) => clip.caption.includes("JSAL"))).toBe(true);
     expect(HERO_CLIPS.map((clip) => clip.poster).join(" ")).not.toContain("cozal-portrait-blue-backdrop");
     const hero = readFileSync("src/components/home/HomeHero.tsx", "utf8");
     expect(hero).toContain("Explore Rhoze");
     expect(hero).toContain("/pitch?view=grid");
     expect(hero).not.toContain("cozal-portrait-blue-backdrop");
-    expect(DEMO_MEDIA.cyan).toBe("/rz/cozal-portrait-cyan-seated.jpg");
+    expect(DEMO_MEDIA.cyan).toBe("/rz/cozal-sefra-scene-poster.jpg");
   });
 
   it("uses the Rhoze mark on the homepage, not the multicolour cube", () => {
     const nav = readFileSync("src/components/rz/RzNav.tsx", "utf8");
-    expect(nav).toContain("/rz/rhoze-mark.png");
+    expect(nav).toContain("/rz/rhozeland-mark-mono.png");
     expect(nav).not.toContain("rhozeland-logo");
   });
 });

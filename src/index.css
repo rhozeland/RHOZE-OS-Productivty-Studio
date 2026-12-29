@@ -667,7 +667,8 @@
 .rz-desk details .rz-desk-empty { border: 0; box-shadow: none; background: transparent; padding: 20px 8px; }
 .rz-desk .rz-desk-credit { font-size: 10px; letter-spacing: 0; }
 /* Cards start at the top of each cell so action buttons stay under their own card. */
-.rz-desk .rz-room-grid { display: grid; gap: 20px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.rz-desk .rz-room-grid { display: grid; gap: 24px; align-items: stretch; grid-template-columns: 1fr; }
+@media (min-width: 901px) { .rz-desk .rz-room-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .rz-desk .rz-room-grid > li { min-width: 0; }
 .rz-desk .rz-room-band { height: 72px; border-radius: 18px; overflow: hidden; }
 .rz-desk .rz-room-chip { font-size: 10px; font-weight: 500; line-height: 1.6; letter-spacing: .06em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); }

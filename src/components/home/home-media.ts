@@ -2,48 +2,55 @@
  * Real Rhozeland stills for the homepage.
  * Each section uses a different photo so nothing repeats on this page.
  */
-/** High-energy Rhozeland clips for the hero montage. No Cozal headshots. */
+/** High-energy Rhozeland clips. Desktop and phone crops keep faces clear of the copy panel. */
 export const HERO_CLIPS = [
   {
-    src: "https://vz-4c4059c7-b21.b-cdn.net/de0f7460-cb8f-40df-b4a7-9b87427615da/play_720p.mp4",
-    poster: "/rz/ch04-rising-phoenix.webp",
-    caption: "Rising Phoenix · JSAL",
+    src: "/rz/cozal-sefra-scene-loop.mp4",
+    poster: "/rz/cozal-sefra-scene-poster.jpg",
+    caption: "Sefra · Cozal",
+    cropDesk: "50% 0%",
+    cropPhone: "50% 8%",
   },
   {
-    src: "https://vz-4c4059c7-b21.b-cdn.net/74fa2e61-8caf-4daa-bfeb-10588f55d4b4/play_1080p.mp4",
-    poster: "/rz/ch05-community-night-entrance.webp",
+    src: "/rz/ch04-rising-phoenix-loop.mp4",
+    poster: "/rz/ch04-rising-phoenix-poster.jpg",
+    caption: "Rising Phoenix · JSAL",
+    cropDesk: "38% 42%",
+    cropPhone: "42% 36%",
+  },
+  {
+    src: "/rz/ch05-community-loop.mp4",
+    poster: "/rz/ch05-community-poster.jpg",
     caption: "Rhozeland community night",
+    cropDesk: "72% 38%",
+    cropPhone: "68% 28%",
   },
   {
     src: "/rz/ess-b-hero-loop.mp4",
     poster: "/rz/ess-b-hero.jpg",
-    caption: "Ess B on stage",
-  },
-  {
-    src: "/rz/jsal-hero-loop.mp4",
-    poster: "/rz/jsal-hero.jpg",
-    caption: "JSAL",
+    caption: "Ess B",
+    cropDesk: "58% 32%",
+    cropPhone: "50% 22%",
   },
   {
     src: "/rz/carina-lucky-charm-loop.mp4",
     poster: "/rz/carina-lucky-charm-toronto.jpg",
     caption: "Lucky Charm · Carina",
+    cropDesk: "70% 48%",
+    cropPhone: "62% 42%",
   },
   {
-    src: "https://vz-4c4059c7-b21.b-cdn.net/b8001745-d0c3-4a36-8d45-e9af7d101ba4/play_720p.mp4",
-    poster: "/rz/ch04-runners-club.webp",
-    caption: "Runner's Club",
-  },
-  {
-    src: "https://vz-4c4059c7-b21.b-cdn.net/99898bac-409b-4fa8-a03e-24c5d543693b/play_720p.mp4",
-    poster: "/rz/ch04-sefra-cozal.webp",
+    src: "/rz/ch04-sefra-cozal-loop.mp4",
+    poster: "/rz/ch04-sefra-cozal-poster.jpg",
     caption: "Sefra · Cozal",
+    cropDesk: "55% 30%",
+    cropPhone: "50% 22%",
   },
 ] as const;
 
-/** Demo uses the cyan seated portrait, not the hero still. */
+/** Demo lead still is the Sefra scene poster, not the cyan studio portrait. */
 export const DEMO_MEDIA = {
-  cyan: "/rz/cozal-portrait-cyan-seated.jpg",
+  cyan: "/rz/cozal-sefra-scene-poster.jpg",
   wall: "/rz/cozal-holy-water-wall.jpg",
   sefra: "/rz/cozal-sefra-portrait.jpg",
   cover: "/rz/cozal-holy-water-cover.jpg",

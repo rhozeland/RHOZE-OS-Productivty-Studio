@@ -121,7 +121,7 @@ function HomeFooter() {
   return (
     <footer className="footer">
       <div className="wrap">
-        <Link className="brand" to="/home"><img src="/rz/rhoze-mark.png" alt="" /><span>{PRODUCT_NAME}</span></Link>
+        <Link className="brand" to="/home"><img src="/rz/rhozeland-mark-mono.png" alt="" /><span>{PRODUCT_NAME}</span></Link>
         <div className="links">
           <a href="#demo">Try the demo</a>
           <Link to="/pitch?view=grid">Projects</Link>

@@ -176,7 +176,7 @@ function PledgeReturnNote() {
   if (search.get("pledged") !== "1") return null;
   return (
     <p role="status" className="mt-3 rounded-2xl bg-muted px-4 py-3 text-sm">
-      You're back from checkout. This shows as paid when Square confirms the charge. If the goal isn't met, you're fully refunded.
+      You're back from checkout. This shows as paid when Square confirms the charge. If the project does not reach its goal by the deadline, you get a full refund. A card refund goes back to the same card. A USDC refund is owed to the wallet that paid.
     </p>
   );
 }

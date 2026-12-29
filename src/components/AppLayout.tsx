@@ -404,7 +404,7 @@ const AppLayout = () => {
             </div>
           </header>}
           {/* Lift page text above the fixed mesh canvas. Plain headings otherwise sit behind it. */}
-          <main className={guestHome ? "relative z-10 min-w-0 flex-1 overflow-x-clip" : "relative z-10 min-w-0 flex-1 overflow-x-clip p-4 pb-36 md:p-8 md:pb-12"}>
+          <main className={guestHome || guestPitch ? "relative z-10 min-w-0 flex-1 overflow-x-clip" : "relative z-10 min-w-0 flex-1 overflow-x-clip p-4 pb-36 md:p-8 md:pb-12"}>
             <Outlet />
           </main>
 
