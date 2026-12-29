@@ -156,30 +156,45 @@ function useSectionInView(id: string) {
 
 function useStickyWaitlist() {
   const [show, setShow] = useState(false);
-  useEffect(() => {
-    const hero = document.getElementById("waitlist");
-    const eventForm = document.getElementById("event-waitlist");
-    const demoForm = document.getElementById("demo-waitlist");
-    if (!hero) return;
-    let heroAway = false;
-    let eventOnScreen = false;
-    let demoOnScreen = false;
-    // Hide the bar once a waitlist form is already on screen.
-    const sync = () => setShow(heroAway && !eventOnScreen && !demoOnScreen);
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target === hero) heroAway = !entry.isIntersecting;
-        if (entry.target === eventForm) eventOnScreen = entry.isIntersecting;
-        if (entry.target === demoForm) demoOnScreen = entry.isIntersecting;
-      }
-      sync();
-    }, { threshold: 0.2 });
-    observer.observe(hero);
-    if (eventForm) observer.observe(eventForm);
-    if (demoForm) observer.observe(demoForm);
-    return () => observer.disconnect();
-  }, []);
+  useEffect(() => watchWaitlistForms(setShow), []);
   return show;
+}
+
+/** Hide the bar once a waitlist form is already on screen. */
+function watchWaitlistForms(setShow: (show: boolean) => void) {
+  const nodes = waitlistNodes();
+  if (!nodes.hero) return;
+  const seen = { heroAway: false, eventOnScreen: false, demoOnScreen: false };
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) noteWaitlistEntry(entry, nodes, seen);
+    setShow(seen.heroAway && !seen.eventOnScreen && !seen.demoOnScreen);
+  }, { threshold: 0.2 });
+  observeWaitlist(observer, nodes);
+  return () => observer.disconnect();
+}
+
+function waitlistNodes() {
+  return {
+    hero: document.getElementById("waitlist"),
+    eventForm: document.getElementById("event-waitlist"),
+    demoForm: document.getElementById("demo-waitlist"),
+  };
+}
+
+function noteWaitlistEntry(
+  entry: IntersectionObserverEntry,
+  nodes: ReturnType<typeof waitlistNodes>,
+  seen: { heroAway: boolean; eventOnScreen: boolean; demoOnScreen: boolean },
+) {
+  if (entry.target === nodes.hero) seen.heroAway = !entry.isIntersecting;
+  if (entry.target === nodes.eventForm) seen.eventOnScreen = entry.isIntersecting;
+  if (entry.target === nodes.demoForm) seen.demoOnScreen = entry.isIntersecting;
+}
+
+function observeWaitlist(observer: IntersectionObserver, nodes: ReturnType<typeof waitlistNodes>) {
+  if (nodes.hero) observer.observe(nodes.hero);
+  if (nodes.eventForm) observer.observe(nodes.eventForm);
+  if (nodes.demoForm) observer.observe(nodes.demoForm);
 }
 
 export default OsHome;

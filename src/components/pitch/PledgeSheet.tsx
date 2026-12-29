@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useWallet } from "@solana/wallet-adapter-react";
+import type { PublicKey } from "@solana/web3.js";
 import { useWalletModal } from "@solana/wallet-adapter-react-ui";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -145,31 +146,17 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
       await queryClient.invalidateQueries({ queryKey: ["pitch-raised", projectId] });
       await queryClient.invalidateQueries({ queryKey: ["pitch-room", "artists"] });
       if (!withDevnet) return;
-      try {
-        assertDevnetOnly(getSolanaConnectionConfig().environment);
-      } catch (err) {
-        setDevnetNote(err instanceof Error ? err.message : "That test transfer is off.");
-        return;
-      }
-      if (!connected || !publicKey) {
-        setVisible(true);
-        setDevnetNote("Connect a wallet, then try the test transfer again. The CAD pledge is already saved.");
-        return;
-      }
-      const lamports = quote.data ? solLamports(amountCad, quote.data.solCad) : null;
-      if (!lamports) {
-        setDevnetNote("The live SOL rate is unavailable, so the test transfer was not sent. The CAD pledge is saved.");
-        return;
-      }
-      const sent = await sendDevnetPledge({
-        from: publicKey,
-        lamports,
+      await finishDevnetPledge({
+        recorded,
+        amountCad,
+        connected,
+        publicKey,
         sendTransaction,
-        treasury: pledgeTreasuryAddress(),
+        setVisible,
+        quote,
+        setReceipt,
+        setDevnetNote,
       });
-      await attachDevnetReceipt(recorded.id, sent.signature);
-      setReceipt({ ...recorded, txSignature: sent.signature });
-      setDevnetNote("Test transfer confirmed. No payment was taken.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't save your pledge. Try again.");
     } finally {
@@ -189,9 +176,9 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
       receipt={receipt}
       version={agreement.data?.version}
       devnetNote={devnetNote}
-      form={{
+      form={fanFormProps({
         projectId,
-        signedIn: !!user,
+        user,
         tiers,
         amount,
         setAmount,
@@ -202,31 +189,91 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
         tier,
         error,
         busy,
-        payReady: amountOk && agreed && !!agreement.data,
+        amountOk,
         moreWays,
         setMoreWays,
         connected,
         devnetOn,
-        onSquare: () => { void pay(); },
-        onUsdcError: setError,
-        onUsdcPaid: (paid) => {
-          setReceipt({
-            id: paid.pledgeId,
-            amountCad: paid.amountCad,
-            solCad: quote.data?.solCad ?? null,
-            amountSol: null,
-            quotedAt: quote.data?.quotedAt ?? null,
-            txSignature: paid.signature,
-          });
-          onRecorded?.();
-          void queryClient.invalidateQueries({ queryKey: ["pitch-raised", projectId] });
-          void queryClient.invalidateQueries({ queryKey: ["pitch-progress", projectId] });
-        },
-        onDevnet: () => { void submit(true); },
-      }}
+        pay,
+        submit,
+        setError,
+        setReceipt,
+        onRecorded,
+        queryClient,
+        quote,
+      })}
     />
   );
 };
+
+/** The fan form object stays out of PledgeSheet so the sheet itself stays a short list of hooks. */
+function fanFormProps(input: {
+  projectId: string;
+  user: { id: string } | null;
+  tiers: RewardTier[];
+  amount: string;
+  setAmount: (value: string) => void;
+  amountCad: number;
+  agreed: boolean;
+  setAgreed: (value: boolean) => void;
+  agreement: ComponentProps<typeof PledgeFanForm>["agreement"];
+  tier: RewardTier | null;
+  error: string;
+  busy: boolean;
+  amountOk: boolean;
+  moreWays: boolean;
+  setMoreWays: (value: boolean) => void;
+  connected: boolean;
+  devnetOn: boolean;
+  pay: () => Promise<void>;
+  submit: (withDevnet: boolean) => Promise<void>;
+  setError: (value: string) => void;
+  setReceipt: (value: PledgeReceipt | null) => void;
+  onRecorded?: () => void;
+  queryClient: ReturnType<typeof useQueryClient>;
+  quote: ReturnType<typeof useSolCadQuote>;
+}): ComponentProps<typeof PledgeFanForm> {
+  return {
+    projectId: input.projectId,
+    signedIn: !!input.user,
+    tiers: input.tiers,
+    amount: input.amount,
+    setAmount: input.setAmount,
+    amountCad: input.amountCad,
+    agreed: input.agreed,
+    setAgreed: input.setAgreed,
+    agreement: input.agreement,
+    tier: input.tier,
+    error: input.error,
+    busy: input.busy,
+    payReady: input.amountOk && input.agreed && !!input.agreement.data,
+    moreWays: input.moreWays,
+    setMoreWays: input.setMoreWays,
+    connected: input.connected,
+    devnetOn: input.devnetOn,
+    onSquare: () => { void input.pay(); },
+    onUsdcError: input.setError,
+    onUsdcPaid: (paid) => noteUsdcPaid(input, paid),
+    onDevnet: () => { void input.submit(true); },
+  };
+}
+
+function noteUsdcPaid(
+  input: { setReceipt: (value: PledgeReceipt | null) => void; onRecorded?: () => void; queryClient: ReturnType<typeof useQueryClient>; projectId: string; quote: ReturnType<typeof useSolCadQuote> },
+  paid: { pledgeId: string; amountCad: number; signature: string },
+) {
+  input.setReceipt({
+    id: paid.pledgeId,
+    amountCad: paid.amountCad,
+    solCad: input.quote.data?.solCad ?? null,
+    amountSol: null,
+    quotedAt: input.quote.data?.quotedAt ?? null,
+    txSignature: paid.signature,
+  });
+  input.onRecorded?.();
+  void input.queryClient.invalidateQueries({ queryKey: ["pitch-raised", input.projectId] });
+  void input.queryClient.invalidateQueries({ queryKey: ["pitch-progress", input.projectId] });
+}
 
 /** The sheet chrome stays separate so PledgeSheet itself is mostly state and payment. */
 function PledgeSheetView({
@@ -253,8 +300,7 @@ function PledgeSheetView({
         </SheetHeader>
         {/* Fan is the pledge. Brand is a separate request and takes no payment. */}
         <BackingSwitch mode={mode} onChange={setMode} />
-        {mode === "brand" && <BrandBacking pitchId={projectId} userId={userId} />}
-        {mode === "fan" && <FanPane receipt={receipt} version={version} devnetNote={devnetNote} onClose={() => close(false)} form={form} />}
+        <PledgeModeBody mode={mode} projectId={projectId} userId={userId} receipt={receipt} version={version} devnetNote={devnetNote} onClose={() => close(false)} form={form} />
         {/* Terms, privacy, and refunds stay visible on every backing tab. */}
         <div className="mt-6 text-muted-foreground">
           <LegalLinks always />
@@ -269,6 +315,22 @@ function sheetCopy(mode: BackingMode, title: string) {
   const name = title || "this pitch";
   if (mode === "fan") return `Back ${name} in Canadian dollars. Rhozeland Manifesto Design Inc. is the seller. Pick a reward, sign in, then pay with a card through Square or with USDC on Solana. If the goal is not met, you are refunded.`;
   return `Ask to sponsor ${name}. Nothing is charged until the creator accepts.`;
+}
+
+function PledgeModeBody({
+  mode, projectId, userId, receipt, version, devnetNote, onClose, form,
+}: {
+  mode: BackingMode;
+  projectId: string;
+  userId: string | null;
+  receipt: PledgeReceipt | null;
+  version?: string;
+  devnetNote: string;
+  onClose: () => void;
+  form: ComponentProps<typeof PledgeFanForm>;
+}) {
+  if (mode === "brand") return <BrandBacking pitchId={projectId} userId={userId} />;
+  return <FanPane receipt={receipt} version={version} devnetNote={devnetNote} onClose={onClose} form={form} />;
 }
 
 function FanPane({ receipt, version, devnetNote, onClose, form }: {
@@ -290,22 +352,101 @@ function FanReceipt({
   devnetNote: string;
   onClose: () => void;
 }) {
-  const usdcPaid = !!receipt.txSignature && !devnetNote;
+  const usdcPaid = usdcReceiptReady(receipt.txSignature, devnetNote);
   return (
     <div className="mt-6 space-y-4" role="status">
       <div className="rounded-2xl bg-muted px-4 py-4 text-sm">
         <p className="font-display text-3xl tabular-nums">{formatCad(receipt.amountCad)}</p>
-        <p className="mt-1 text-sm">{usdcPaid ? "USDC pledge confirmed. Your Backer Pass is issued." : "Pledge recorded. No payment was taken."}</p>
+        <p className="mt-1 text-sm">{receiptLine(usdcPaid)}</p>
         <dl className="mt-3 space-y-1 text-xs tabular-nums text-muted-foreground">
           <div className="flex justify-between gap-3"><dt>Agreement</dt><dd>{version}</dd></div>
-          {receipt.txSignature && <div className="flex justify-between gap-3"><dt>Transfer</dt><dd className="truncate">{receipt.txSignature.slice(0, 8)}</dd></div>}
+          <TransferLine signature={receipt.txSignature} />
         </dl>
-        {usdcPaid && receipt.txSignature && <p className="mt-2 text-sm"><UsdcReceipt signature={receipt.txSignature} /></p>}
-        {devnetNote && <p className="mt-3 text-sm">{devnetNote}</p>}
+        <UsdcReceiptLine show={usdcPaid} signature={receipt.txSignature} />
+        <DevnetNote note={devnetNote} />
       </div>
       <Button type="button" className="w-full rounded-full" onClick={onClose}>Close</Button>
     </div>
   );
+}
+
+/** After the CAD pledge is saved, a DevNet transfer can attach a test signature. */
+async function finishDevnetPledge({
+  recorded, amountCad, connected, publicKey, sendTransaction, setVisible, quote, setReceipt, setDevnetNote,
+}: {
+  recorded: PledgeReceipt;
+  amountCad: number;
+  connected: boolean;
+  publicKey: PublicKey | null;
+  sendTransaction: Parameters<typeof sendDevnetPledge>[0]["sendTransaction"];
+  setVisible: (visible: boolean) => void;
+  quote: ReturnType<typeof useSolCadQuote>;
+  setReceipt: (value: PledgeReceipt | null) => void;
+  setDevnetNote: (value: string) => void;
+}) {
+  const blocked = devnetBlock({ connected, publicKey, quote, amountCad });
+  if (blocked === "connect") {
+    setVisible(true);
+    setDevnetNote("Connect a wallet, then try the test transfer again. The CAD pledge is already saved.");
+    return;
+  }
+  if (blocked) {
+    setDevnetNote(blocked);
+    return;
+  }
+  const sent = await sendDevnetPledge({
+    from: publicKey!,
+    lamports: solLamports(amountCad, quote.data!.solCad)!,
+    sendTransaction,
+    treasury: pledgeTreasuryAddress(),
+  });
+  await attachDevnetReceipt(recorded.id, sent.signature);
+  setReceipt({ ...recorded, txSignature: sent.signature });
+  setDevnetNote("Test transfer confirmed. No payment was taken.");
+}
+
+function devnetBlock({
+  connected, publicKey, quote, amountCad,
+}: {
+  connected: boolean;
+  publicKey: PublicKey | null;
+  quote: ReturnType<typeof useSolCadQuote>;
+  amountCad: number;
+}) {
+  try {
+    assertDevnetOnly(getSolanaConnectionConfig().environment);
+  } catch (err) {
+    return err instanceof Error ? err.message : "That test transfer is off.";
+  }
+  if (!connected || !publicKey) return "connect";
+  if (!quote.data || !solLamports(amountCad, quote.data.solCad)) {
+    return "The live SOL rate is unavailable, so the test transfer was not sent. The CAD pledge is saved.";
+  }
+  return "";
+}
+
+function usdcReceiptReady(signature: string | null | undefined, devnetNote: string) {
+  return !!signature && !devnetNote;
+}
+
+function receiptLine(usdcPaid: boolean) {
+  if (usdcPaid) return "USDC pledge confirmed. Your Backer Pass is issued.";
+  return "Pledge recorded. No payment was taken.";
+}
+
+function TransferLine({ signature }: { signature: string | null | undefined }) {
+  if (!signature) return null;
+  return <div className="flex justify-between gap-3"><dt>Transfer</dt><dd className="truncate">{signature.slice(0, 8)}</dd></div>;
+}
+
+function UsdcReceiptLine({ show, signature }: { show: boolean; signature: string | null | undefined }) {
+  if (!show || !signature) return null;
+  return <p className="mt-2 text-sm"><UsdcReceipt signature={signature} /></p>;
+}
+
+function DevnetNote({ note }: { note: string }) {
+  if (!note) return null;
+  return <p className="mt-3 text-sm">{note}</p>;
 }
 
 function squareBlock({ signedIn, amountOk, agreed, agreementReady }: { signedIn: boolean; amountOk: boolean; agreed: boolean; agreementReady: boolean }) {

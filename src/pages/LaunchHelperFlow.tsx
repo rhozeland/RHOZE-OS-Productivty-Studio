@@ -62,21 +62,41 @@ const Field = ({ label, copy, children }: { label: string; copy: string; childre
 interface PickerItem { id: string; title: string; mine: boolean; cover: string | null }
 
 export const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerItem[] }) => {
+  const model = useLaunchFlowModel(projectId, picker);
+  if (model.gate) return model.gate;
+  return (
+    <BackerShell hasPrice={model.hasPrice}>
+      <LaunchCard {...model.card} />
+    </BackerShell>
+  );
+};
+
+/** Queries, form state, and the mint link stay here so LaunchFlow only chooses the screen. */
+function useLaunchFlowModel(projectId: string, picker: PickerItem[]) {
   const { user } = useAuth();
   const { requireAuth } = useAuthGate();
-  const queryClient = useQueryClient();
   const reduceMotion = useReducedMotion();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const step = launchStep(searchParams.get("step"));
-  const lastStep = useRef(step);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const [ticker, setTicker] = useState("");
-  const [story, setStory] = useState("");
-  const [mintDraft, setMintDraft] = useState("");
-  const [mintError, setMintError] = useState("");
-  const [guideOpen, setGuideOpen] = useState(false);
+  const stepState = useLaunchStep();
+  const draft = useLaunchDraft(projectId);
+  const projectQuery = useLaunchProject(projectId);
+  const project = projectQuery.data;
+  const mint = project?.linked_token_mint ?? null;
+  const link = useLaunchLink({ projectId, ticker: draft.ticker, title: project?.title ?? "", onSaved: draft.clearMint });
+  const priceQuery = useLaunchPrice(mint, !!user);
+  useLaunchProjectDraft(project, draft);
+  useLaunchMintReset(projectId, draft, link.reset);
+  const gate = launchProjectGate(projectQuery, project) ?? missingProject(project);
+  if (gate || !project) return { gate: gate ?? <BackerShell><BackerNotFound /></BackerShell>, hasPrice: false, card: null as never };
+  return launchReadyModel({ projectId, picker, user, requireAuth, reduceMotion, stepState, draft, project, mint, link, priceQuery });
+}
 
-  const projectQuery = useQuery({
+function missingProject(project: unknown) {
+  if (project) return null;
+  return <BackerShell><BackerNotFound /></BackerShell>;
+}
+
+function useLaunchProject(projectId: string) {
+  return useQuery({
     queryKey: ["launch-project", projectId],
     // Keeps the card in place while a newly picked project loads.
     placeholderData: (previous) => previous,
@@ -86,23 +106,90 @@ export const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: P
       return data;
     },
   });
-  const project = projectQuery.data;
-  const current = project?.id === projectId;
-  const mint = project?.linked_token_mint ?? null;
-  const isOwner = current && !!user && project?.user_id === user.id;
+}
 
-  const link = useMutation({
+function useLaunchPrice(mint: string | null, signedIn: boolean) {
+  // Same quote call the Backer desk uses. A token price needs a signed-in caller.
+  return useQuery({
+    queryKey: ["coingecko-quote", 1, "usd", mint, signedIn],
+    enabled: signedIn && !!mint,
+    staleTime: 30_000,
+    retry: false,
+    queryFn: () => invokeEdge<BackerQuote>("coingecko-quote", { amount: 1, currency: "usd", mint }),
+  });
+}
+
+function useLaunchStep() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const step = launchStep(searchParams.get("step"));
+  const lastStep = useRef(step);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (lastStep.current === step) return;
+    lastStep.current = step;
+    headingRef.current?.focus({ preventScroll: true });
+  }, [step]);
+  const goTo = (next: number) =>
+    setSearchParams((prev) => stepParams(prev, next), { replace: true });
+  return { step, lastStep, headingRef, goTo };
+}
+
+function stepParams(prev: URLSearchParams, next: number) {
+  const params = new URLSearchParams(prev);
+  if (next <= 1) params.delete("step");
+  else params.set("step", String(Math.min(LAUNCH_STEPS, next)));
+  return params;
+}
+
+function useLaunchDraft(projectId: string) {
+  const [ticker, setTicker] = useState("");
+  const [story, setStory] = useState("");
+  const [mintDraft, setMintDraft] = useState("");
+  const [mintError, setMintError] = useState("");
+  const [guideOpen, setGuideOpen] = useState(false);
+  const clearMint = () => setMintDraft("");
+  return { projectId, ticker, setTicker, story, setStory, mintDraft, setMintDraft, mintError, setMintError, guideOpen, setGuideOpen, clearMint };
+}
+
+function useLaunchProjectDraft(project: { id: string; title: string; description: string | null; linked_token_ticker: string | null } | null | undefined, draft: ReturnType<typeof useLaunchDraft>) {
+  useEffect(() => {
+    if (!project) return;
+    draft.setTicker(launchTickerSeed(project));
+    draft.setStory(clampDescription(project.description));
+    document.title = `${project.title} · Rhoze Launch Helper`;
+  }, [project?.id, project?.title, project?.description, project?.linked_token_ticker]);
+}
+
+function launchTickerSeed(project: { title: string; linked_token_ticker: string | null }) {
+  if (!project.linked_token_ticker) return deriveLaunchTicker(project.title);
+  return cleanTickerInput(project.linked_token_ticker) || deriveLaunchTicker(project.title);
+}
+
+function useLaunchMintReset(projectId: string, draft: ReturnType<typeof useLaunchDraft>, resetLink: () => void) {
+  // A newly picked project starts with a clean link form.
+  useEffect(() => {
+    draft.setMintDraft("");
+    draft.setMintError("");
+    resetLink();
+    // Setters stay stable. The project id is what should clear the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId, resetLink]);
+}
+
+function useLaunchLink({ projectId, ticker, title, onSaved }: { projectId: string; ticker: string; title: string; onSaved: () => void }) {
+  const queryClient = useQueryClient();
+  return useMutation({
     mutationFn: async (nextMint: string) => {
       const { data, error } = await supabase
         .from("projects")
-        .update(linkedTokenPatch({ mint: nextMint, ticker, name: project?.title ?? "" }))
+        .update(linkedTokenPatch({ mint: nextMint, ticker, name: title }))
         .eq("id", projectId)
         .select("id");
       if (error) throw error;
       if (!data?.length) throw new Error("Not saved");
     },
     onSuccess: async (_data, nextMint) => {
-      setMintDraft("");
+      onSaved();
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["launch-project", projectId] }),
         queryClient.invalidateQueries({ queryKey: ["backer-project", projectId] }),
@@ -111,121 +198,146 @@ export const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: P
       ]);
     },
   });
-  const resetLink = link.reset;
+}
 
-  useEffect(() => {
-    if (!project) return;
-    setTicker(project.linked_token_ticker ? cleanTickerInput(project.linked_token_ticker) || deriveLaunchTicker(project.title) : deriveLaunchTicker(project.title));
-    setStory(clampDescription(project.description));
-    document.title = `${project.title} · Rhoze Launch Helper`;
-  }, [project?.id, project?.title, project?.description, project?.linked_token_ticker]);
-
-  // A newly picked project starts with a clean link form.
-  useEffect(() => {
-    setMintDraft("");
-    setMintError("");
-    resetLink();
-  }, [projectId, resetLink]);
-
-  // Each new card starts at its heading, for keyboard and screen-reader users.
-  useEffect(() => {
-    if (lastStep.current === step) return;
-    lastStep.current = step;
-    headingRef.current?.focus({ preventScroll: true });
-  }, [step]);
-
-  // Same quote call the Backer desk uses. A token price needs a signed-in caller.
-  const priceQuery = useQuery({
-    queryKey: ["coingecko-quote", 1, "usd", mint, !!user],
-    enabled: !!user && !!mint,
-    staleTime: 30_000,
-    retry: false,
-    queryFn: () => invokeEdge<BackerQuote>("coingecko-quote", { amount: 1, currency: "usd", mint }),
-  });
-
-  const blocked = launchProjectGate(projectQuery, project);
-  if (blocked) return blocked;
-  if (!project) return <BackerShell><BackerNotFound /></BackerShell>;
-
-  const cover = launchCover(project);
-  const links = projectLinks(project);
-  const linksText = links.map((item) => item.url).join("\n");
-  const tickerIssue = tickerError(ticker);
-  const tokenUsd = priceQuery.data ? priceQuery.data.token?.usd ?? null : undefined;
-  const state = launchState({ signedIn: !!user, mint, tokenUsd: priceQuery.error ? undefined : tokenUsd });
-  const offset = reduceMotion ? 0 : step >= lastStep.current ? 28 : -28;
-
-  // The project in the address always shows in the list, even when it is not among the latest.
-  const choices = picker.some((item) => item.id === project.id)
-    ? picker
-    : [{ id: project.id, title: project.title, mine: !!user && project.user_id === user.id, cover: /^https:/i.test(project.cover_image_url ?? "") ? project.cover_image_url : null }, ...picker];
-
-  const goTo = (next: number) =>
-    setSearchParams((prev) => {
-      const params = new URLSearchParams(prev);
-      if (next <= 1) params.delete("step"); else params.set("step", String(Math.min(LAUNCH_STEPS, next)));
-      return params;
-    }, { replace: true });
-
-  const submitMint = (event: React.FormEvent) => {
-    event.preventDefault();
-    if (!requireAuth(SIGN_IN_PROMPT)) return;
-    if (!isOwner) return;
-    const next = mintDraft.trim();
-    if (!isValidMint(next)) { setMintError("That doesn’t look like a Solana mint address."); return; }
-    if (tickerIssue) { setMintError("Fix the ticker on card 2 first."); return; }
-    setMintError("");
-    link.mutate(next);
+function launchReadyModel(input: {
+  projectId: string;
+  picker: PickerItem[];
+  user: { id: string } | null;
+  requireAuth: (prompt: string) => boolean;
+  reduceMotion: boolean | null;
+  stepState: ReturnType<typeof useLaunchStep>;
+  draft: ReturnType<typeof useLaunchDraft>;
+  project: NonNullable<ReturnType<typeof useLaunchProject>["data"]>;
+  mint: string | null;
+  link: ReturnType<typeof useLaunchLink>;
+  priceQuery: ReturnType<typeof useLaunchPrice>;
+}) {
+  const view = launchView(input);
+  return {
+    gate: null,
+    hasPrice: view.state === "linked" && typeof view.tokenUsd === "number",
+    card: launchCardProps(input, view),
   };
+}
 
-  const checklist = [
-    { label: "Name", value: project.title, ready: !!project.title },
-    { label: "Ticker", value: ticker, ready: !tickerIssue },
-    { label: "Description", value: story, ready: !!story },
-    { label: "Image", value: cover ?? "", shown: "Cover artwork link", ready: !!cover },
-    { label: "Links", value: linksText, ready: true },
+function launchView(input: Parameters<typeof launchReadyModel>[0]) {
+  const cover = launchCover(input.project);
+  const links = projectLinks(input.project);
+  const linksText = links.map((item) => item.url).join("\n");
+  const tickerIssue = tickerError(input.draft.ticker);
+  const tokenUsd = launchTokenUsd(input.priceQuery);
+  const state = launchState({ signedIn: !!input.user, mint: input.mint, tokenUsd: input.priceQuery.error ? undefined : tokenUsd });
+  return { cover, links, linksText, tickerIssue, tokenUsd, state };
+}
+
+function launchTokenUsd(priceQuery: ReturnType<typeof useLaunchPrice>) {
+  if (!priceQuery.data) return undefined;
+  return priceQuery.data.token?.usd ?? null;
+}
+
+function launchCardProps(input: Parameters<typeof launchReadyModel>[0], view: ReturnType<typeof launchView>) {
+  const current = input.project.id === input.projectId;
+  const isOwner = current && !!input.user && input.project.user_id === input.user.id;
+  return {
+    projectId: input.projectId,
+    project: input.project,
+    step: input.stepState.step,
+    offset: launchOffset(input.reduceMotion, input.stepState.step, input.stepState.lastStep.current),
+    reduceMotion: !!input.reduceMotion,
+    headingRef: input.stepState.headingRef,
+    goTo: input.stepState.goTo,
+    choices: launchChoices(input.picker, input.project, input.user),
+    guideOpen: input.draft.guideOpen,
+    setGuideOpen: input.draft.setGuideOpen,
+    signedIn: !!input.user,
+    requireAuth: input.requireAuth,
+    ticker: input.draft.ticker,
+    setTicker: input.draft.setTicker,
+    tickerIssue: view.tickerIssue,
+    story: input.draft.story,
+    setStory: input.draft.setStory,
+    cover: view.cover,
+    links: view.links,
+    linksText: view.linksText,
+    checklist: launchChecklist(input.project.title, input.draft, view),
+    state: view.state,
+    mint: input.mint,
+    priceQuery: input.priceQuery,
+    tokenUsd: view.tokenUsd,
+    mintDraft: input.draft.mintDraft,
+    setMintDraft: input.draft.setMintDraft,
+    mintError: input.draft.mintError,
+    setMintError: input.draft.setMintError,
+    submitMint: mintSubmit({ requireAuth: input.requireAuth, isOwner, draft: input.draft, tickerIssue: view.tickerIssue, link: input.link }),
+    link: input.link,
+    isOwner,
+    current,
+  };
+}
+
+function launchOffset(reduceMotion: boolean | null, step: number, lastStep: number) {
+  if (reduceMotion) return 0;
+  if (step >= lastStep) return 28;
+  return -28;
+}
+
+function launchChoices(picker: PickerItem[], project: { id: string; title: string; user_id: string; cover_image_url: string | null }, user: { id: string } | null | undefined) {
+  if (picker.some((item) => item.id === project.id)) return picker;
+  // The project in the address always shows in the list, even when it is not among the latest.
+  return [{ id: project.id, title: project.title, mine: !!user && project.user_id === user.id, cover: launchChoiceCover(project.cover_image_url) }, ...picker];
+}
+
+function launchChoiceCover(cover: string | null) {
+  if (/^https:/i.test(cover ?? "")) return cover;
+  return null;
+}
+
+function launchChecklist(title: string, draft: ReturnType<typeof useLaunchDraft>, view: ReturnType<typeof launchView>) {
+  return [
+    { label: "Name", value: title, ready: !!title },
+    { label: "Ticker", value: draft.ticker, ready: !view.tickerIssue },
+    { label: "Description", value: draft.story, ready: !!draft.story },
+    { label: "Image", value: view.cover ?? "", shown: "Cover artwork link", ready: !!view.cover },
+    { label: "Links", value: view.linksText, ready: true },
   ];
+}
 
-  return (
-    <BackerShell hasPrice={state === "linked" && typeof tokenUsd === "number"}>
-      <LaunchCard
-        projectId={projectId}
-        project={project}
-        step={step}
-        offset={offset}
-        reduceMotion={!!reduceMotion}
-        headingRef={headingRef}
-        goTo={goTo}
-        choices={choices}
-        guideOpen={guideOpen}
-        setGuideOpen={setGuideOpen}
-        signedIn={!!user}
-        requireAuth={requireAuth}
-        ticker={ticker}
-        setTicker={setTicker}
-        tickerIssue={tickerIssue}
-        story={story}
-        setStory={setStory}
-        cover={cover}
-        links={links}
-        linksText={linksText}
-        checklist={checklist}
-        state={state}
-        mint={mint}
-        priceQuery={priceQuery}
-        tokenUsd={tokenUsd}
-        mintDraft={mintDraft}
-        setMintDraft={setMintDraft}
-        mintError={mintError}
-        setMintError={setMintError}
-        submitMint={submitMint}
-        link={link}
-        isOwner={isOwner}
-        current={current}
-      />
-    </BackerShell>
-  );
-};
+function mintSubmit({
+  requireAuth, isOwner, draft, tickerIssue, link,
+}: {
+  requireAuth: (prompt: string) => boolean;
+  isOwner: boolean;
+  draft: ReturnType<typeof useLaunchDraft>;
+  tickerIssue: string | null;
+  link: ReturnType<typeof useLaunchLink>;
+}) {
+  return (event: React.FormEvent) => {
+    event.preventDefault();
+    const blocked = mintBlock({ requireAuth, isOwner, mint: draft.mintDraft, tickerIssue });
+    if (blocked.stop) return;
+    if (blocked.error) {
+      draft.setMintError(blocked.error);
+      return;
+    }
+    draft.setMintError("");
+    link.mutate(draft.mintDraft.trim());
+  };
+}
+
+function mintBlock({
+  requireAuth, isOwner, mint, tickerIssue,
+}: {
+  requireAuth: (prompt: string) => boolean;
+  isOwner: boolean;
+  mint: string;
+  tickerIssue: string | null;
+}) {
+  if (!requireAuth(SIGN_IN_PROMPT) || !isOwner) return { stop: true, error: "" };
+  if (!isValidMint(mint.trim())) return { stop: false, error: "That doesn’t look like a Solana mint address." };
+  if (tickerIssue) return { stop: false, error: "Fix the ticker on card 2 first." };
+  return { stop: false, error: "" };
+}
 
 /** The helper card itself. LaunchFlow keeps the queries and the form state. */
 function LaunchCard(props: {
