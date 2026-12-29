@@ -1,14 +1,26 @@
 /**
- * Interactive Cozal demo. Fan, Brand, and Artist each click through the real journey.
- * Nothing here charges a card or writes a row. The waitlist at the end uses the shared form.
+ * Interactive Cozal demo. Fan, Brand and Artist click through backing,
+ * rewards and following the work. Nothing is sent or charged.
+ * The detail panel always shows the current step, never an empty card.
  */
-import { useState } from "react";
-import { Link } from "react-router-dom";
-import { DEMO_PACKAGES, DEMO_PORTRAIT, DEMO_REWARDS } from "@/components/home/home-media";
-import { WaitlistForm } from "@/components/home/WaitlistForm";
-import { formatCadShort } from "@/lib/backer-format";
+import { useMemo, useState } from "react";
+import { DEMO_MEDIA, DEMO_PACKAGES, DEMO_REWARDS } from "@/components/home/home-media";
+import { RzWaitlist } from "@/components/rz/RzWaitlist";
 
 type Role = "fan" | "brand" | "artist";
+
+type Step = {
+  side: [string, string];
+  title: string;
+  body: string;
+  row: [string, string, string];
+  action: string;
+  result: string;
+  img: string;
+  imgAlt: string;
+  picks?: { name: string; meta: string }[];
+  end?: boolean;
+};
 
 const ROLES: { id: Role; label: string }[] = [
   { id: "fan", label: "Fan" },
@@ -16,285 +28,227 @@ const ROLES: { id: Role; label: string }[] = [
   { id: "artist", label: "Artist" },
 ];
 
+const STEPS: Record<Role, Step[]> = {
+  fan: [
+    {
+      side: ["Find a project", "See what Cozal is making."],
+      title: "Cozal: Live Run",
+      body: "Back the Live Run, pick a reward, and follow the rehearsals as they happen.",
+      row: ["Holy Water", "Release", DEMO_MEDIA.cover],
+      action: "See rewards",
+      result: "Open a project to see the rewards.",
+      img: DEMO_MEDIA.cyan,
+      imgAlt: "Cozal seated on cyan",
+    },
+    {
+      side: ["Pick a reward", "Front Row, Backstage or Producer Circle."],
+      title: "Pick a reward",
+      body: "These are the same CAD rewards listed on Cozal: Live Run.",
+      row: ["Front Row", "CA$25", DEMO_MEDIA.cover],
+      action: "Preview backing",
+      result: "Choose a reward, then preview backing.",
+      img: DEMO_MEDIA.cyan,
+      imgAlt: "Cozal seated on cyan",
+      picks: DEMO_REWARDS.map((item) => ({ name: item.name, meta: item.amount })),
+    },
+    {
+      side: ["Follow the work", "Updates land after you back."],
+      title: "Follow the work",
+      body: "After you back, Cozal posts rehearsals and stills so you can follow the Live Run.",
+      row: ["From the set", "New update", DEMO_MEDIA.wall],
+      action: "Join the waitlist",
+      result: "You previewed backing and following the work.",
+      img: DEMO_MEDIA.wall,
+      imgAlt: "Cozal against a stone wall",
+      end: true,
+    },
+  ],
+  brand: [
+    {
+      side: ["Meet the artist", "Start with the work."],
+      title: "Meet Cozal",
+      body: "A brand starts with the Live Run, then picks a package.",
+      row: ["Sefra", "Selected work", DEMO_MEDIA.sefra],
+      action: "See brand packages",
+      result: "Start with the artist’s work.",
+      img: DEMO_MEDIA.sefra,
+      imgAlt: "Cozal in a patterned headscarf, Sefra portrait",
+    },
+    {
+      side: ["Pick a package", "Presenting, Session or Content."],
+      title: "Brand packages",
+      body: "These are the same packages listed on the Cozal pitch. A request does not charge a card.",
+      row: ["Presenting partner", "Custom quote", DEMO_MEDIA.sefra],
+      action: "Preview this request",
+      result: "Choose a package to preview the request.",
+      img: DEMO_MEDIA.sefra,
+      imgAlt: "Cozal in a patterned headscarf, Sefra portrait",
+      picks: DEMO_PACKAGES.map((item) => ({ name: item.name, meta: "Custom quote" })),
+    },
+    {
+      side: ["Send interest", "The artist can review it."],
+      title: "Interest ready",
+      body: "On the real pitch, this request goes to Cozal. This preview sends nothing.",
+      row: ["Live Run", "Brand request", DEMO_MEDIA.sefra],
+      action: "Join the waitlist",
+      result: "You previewed a brand package.",
+      img: DEMO_MEDIA.sefra,
+      imgAlt: "Cozal in a patterned headscarf, Sefra portrait",
+      end: true,
+    },
+  ],
+  artist: [
+    {
+      side: ["Plan the project", "See the rewards fans can pick."],
+      title: "Live Run plan",
+      body: "Fans can pick Front Row, Backstage or Producer Circle, then follow the work.",
+      row: ["Front Row", "CA$25", DEMO_MEDIA.cover],
+      action: "See progress",
+      result: "See where the project stands.",
+      img: DEMO_MEDIA.cyan,
+      imgAlt: "Cozal seated on cyan",
+    },
+    {
+      side: ["Share an update", "Preview before it goes out."],
+      title: "Share an update",
+      body: "Give backers a look from the set so they can follow the work.",
+      row: ["From the set", "Draft", DEMO_MEDIA.wall],
+      action: "Post update",
+      result: "Preview the post before it goes out.",
+      img: DEMO_MEDIA.wall,
+      imgAlt: "Cozal against a stone wall",
+    },
+    {
+      side: ["Reach followers", "Fans see it after they back."],
+      title: "Update posted",
+      body: "Followers open the still and keep following the Live Run.",
+      row: ["From the set", "Published", DEMO_MEDIA.wall],
+      action: "Join the waitlist",
+      result: "Switch to Fan to see the same update.",
+      img: DEMO_MEDIA.wall,
+      imgAlt: "Cozal against a stone wall",
+      end: true,
+    },
+  ],
+};
+
 export function HomeDemo() {
   const [role, setRole] = useState<Role>("fan");
   const [step, setStep] = useState(0);
+  const [pick, setPick] = useState<string | null>(null);
+  const current = STEPS[role][step];
+  const roleIndex = ROLES.findIndex((item) => item.id === role);
+  const needsPick = !!current.picks;
+  const ready = !needsPick || !!pick;
 
-  const choose = (next: Role) => {
-    // One state drives the pill, the panel, and the step count.
+  const chooseRole = (next: Role) => {
     setRole(next);
     setStep(0);
+    setPick(null);
   };
 
+  const advance = () => {
+    if (current.end) {
+      document.getElementById("demo-waitlist")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (!ready) return;
+    setStep((value) => Math.min(2, value + 1));
+    setPick(null);
+  };
+
+  const row = useMemo(() => {
+    if (!pick || !current.picks) return current.row;
+    const chosen = current.picks.find((item) => item.name === pick);
+    if (!chosen) return current.row;
+    return [chosen.name, chosen.meta, current.row[2]] as [string, string, string];
+  }, [pick, current]);
+
   return (
-    <section id="demo" className="scroll-mt-24 px-5 py-12 sm:px-8 sm:py-20">
-      <div className="mx-auto max-w-[1280px]">
-        <h2 className="font-display text-[32px] font-medium leading-9 tracking-tight text-[#231F20] sm:text-[48px] sm:leading-[52px]">Try Rhoze</h2>
-        <p className="mt-3 max-w-xl text-base leading-6 text-[#231F20]/80">
-          Explore Cozal's project. Nothing is saved or charged.
-        </p>
-        <div className="mt-8 inline-flex rounded-full bg-white p-1 shadow-[0_10px_24px_-18px_rgba(35,31,32,0.35)]" role="tablist" aria-label="Demo role">
+    <section className="demo" id="demo">
+      <div className="wrap">
+        <div className="demo-head r">
+          <h2 className="h2">Try Rhoze</h2>
+          <p className="muted">Click through Cozal: Live Run the way a fan, a brand or an artist would.</p>
+        </div>
+        <div className="seg r" style={{ ["--i" as string]: 1 }} role="tablist" aria-label="See Rhoze as">
+          <span className="seg-ind" aria-hidden="true" style={{ transform: `translateX(${roleIndex * 100}%)` }} />
           {ROLES.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              data-liquid-glass="off"
-              aria-selected={role === item.id}
-              onClick={() => choose(item.id)}
-              className={`min-h-11 rounded-full px-4 text-sm font-medium ${role === item.id ? "bg-[#231F20] text-white" : "text-[#231F20]"}`}
-            >
-              {item.label}
-            </button>
+            <button key={item.id} role="tab" type="button" aria-selected={role === item.id} onClick={() => chooseRole(item.id)}>{item.label}</button>
           ))}
         </div>
-        <div className="mt-6 overflow-hidden rounded-[24px] bg-white shadow-[0_28px_70px_-32px_rgba(35,31,32,0.42)]">
-          {/* Phone drops the browser chrome so the working step stays on screen. */}
-          <DemoChrome step={step} />
-          <div className="grid md:grid-cols-[0.92fr_1.08fr]">
-            <img
-              src={DEMO_PORTRAIT}
-              alt="Cozal standing in a patterned shirt on a blue backdrop"
-              loading="lazy"
-              className="hidden h-full max-h-[420px] min-h-[22rem] w-full object-cover object-top md:block"
-            />
-            <div className="flex flex-col justify-center p-5 sm:p-6">
-              <img
-                src={DEMO_PORTRAIT}
-                alt=""
-                loading="lazy"
-                className="mb-3 h-24 w-full rounded-[20px] object-cover object-top md:hidden"
-              />
-              <DemoGoal step={step} />
-              {role === "fan" && <FanDemo step={step} onStep={setStep} />}
-              {role === "brand" && <BrandDemo step={step} onStep={setStep} />}
-              {role === "artist" && <ArtistDemo step={step} onStep={setStep} />}
+        <p className="small muted demo-note r" style={{ ["--i" as string]: 2 }}>Interactive preview. Nothing is sent or published.</p>
+
+        <div className="stage r" style={{ ["--i" as string]: 3 }}>
+          <div className="device" aria-live="polite">
+            <div className="device-screen">
+              <div className="app-top">
+                <span className="app-brand"><img src="/rz/rhoze-mark.png" alt="" />Rhoze</span>
+                <nav className="app-nav" aria-label="App sections"><span className="on">Discover</span><span>Following</span><span>Updates</span></nav>
+                <span className="app-tools">
+                  <span className="app-search" aria-hidden="true">Search artists</span>
+                  <button className="app-reset" type="button" onClick={() => chooseRole("fan")}>Reset</button>
+                  <span className="app-avatar" aria-hidden="true">You</span>
+                </span>
+              </div>
+              <div className="app-main">
+                <div className="app-media media">
+                  <img className="m-a" src={current.img} alt={current.imgAlt} />
+                  <div className="app-media-top"><span className="chip glass">Flagship project</span></div>
+                  <div className="app-media-cap"><span className="app-k">Cozal</span><b>Live Run</b><span className="app-k2">Rehearsals, the live set and the film</span></div>
+                </div>
+                <div className="app-body">
+                  <div className="app-body-head">
+                    <div className="prog" aria-hidden="true">
+                      <i className={step >= 0 ? "on" : ""} /><i className={step >= 1 ? "on" : ""} /><i className={step >= 2 ? "on" : ""} />
+                    </div>
+                    <p className="label muted app-role">Step {step + 1} of 3 · {ROLES.find((item) => item.id === role)?.label}</p>
+                  </div>
+                  <h3 className="h3 app-title">{current.title}</h3>
+                  <p className="app-text">{current.body}</p>
+                  {current.picks && (
+                    <div className="app-picks">
+                      {current.picks.map((item) => (
+                        <button key={item.name} type="button" className="app-pick" aria-pressed={pick === item.name} onClick={() => setPick(item.name)}>
+                          <b>{item.name}</b><span>{item.meta}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="app-row">
+                    <span className="row-thumb"><img src={row[2]} alt="" /></span>
+                    <span className="row-text"><b>{row[0]}</b><span className="small muted">{row[1]}</span></span>
+                    <span className="row-chev" aria-hidden="true">›</span>
+                  </div>
+                  <div className="app-actions">
+                    <button className={`btn app-action ${current.end ? "btn-primary" : "btn-ink"}`} type="button" disabled={!ready} onClick={advance}>{current.action}</button>
+                    {step > 0 && <button className="quiet app-back" type="button" onClick={() => { setStep(step - 1); setPick(null); }}>Back</button>}
+                  </div>
+                </div>
+              </div>
+              <div className="app-tabs" aria-hidden="true"><span className="on">Discover</span><span>Following</span><span>Updates</span><span>You</span></div>
             </div>
           </div>
+          <aside className="stage-side stage-right r">
+            <p className="label side-kicker">Your steps</p>
+            <ol className="steps">
+              {STEPS[role].map((item, i) => (
+                <li key={item.side[0]} className={i === step ? "cur" : i < step ? "done" : ""} onClick={() => { setStep(i); setPick(null); }}>
+                  <span><b>{item.side[0]}</b><span>{item.side[1]}</span></span>
+                </li>
+              ))}
+            </ol>
+            <p className="small muted side-foot">Pick a step to jump there.</p>
+          </aside>
         </div>
+        <p className="result-text r" aria-live="polite">{current.result}</p>
+        {current.end && (
+          <div className="demo-end" id="demo-waitlist">
+            <h3 className="h3">Want in early?</h3>
+            <RzWaitlist id="e2" note={false} />
+          </div>
+        )}
       </div>
     </section>
-  );
-}
-
-function DemoGoal({ step }: { step: number }) {
-  const width = step === 0 ? "8%" : step === 1 ? "46%" : "100%";
-  return (
-    <div className="mb-3 rounded-[20px] bg-[#F4F6F7] px-4 py-3 sm:mb-5 sm:py-4">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-[#231F20]/70">Goal · CAD</p>
-          {/* Phone keeps the goal smaller so See rewards stays on the first screen. */}
-          <p className="mt-1 text-2xl font-medium tabular-nums tracking-tight sm:text-3xl">{formatCadShort(10000)}</p>
-        </div>
-        <p className="text-sm text-[#231F20]/70">{formatCadShort(0)} pledged</p>
-      </div>
-      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[#231F20]/10">
-        <div className="h-full rounded-full bg-[#231F20] transition-[width] duration-300" style={{ width }} />
-      </div>
-    </div>
-  );
-}
-
-function DemoChrome({ step }: { step: number }) {
-  return (
-    <div className="hidden border-b border-[#231F20]/10 px-5 py-3 md:block">
-      <div className="flex items-center gap-2">
-        <span className="h-2.5 w-2.5 rounded-full bg-[#231F20]/15" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#231F20]/15" />
-        <span className="h-2.5 w-2.5 rounded-full bg-[#231F20]/15" />
-        <p className="ml-2 text-sm text-[#231F20]/70">rhoze / Cozal: Live Run</p>
-      </div>
-      <p className="mt-2 text-sm font-medium text-[#231F20]">Step {step + 1} of 3</p>
-    </div>
-  );
-}
-
-function FanDemo({ step, onStep }: { step: number; onStep: (step: number) => void }) {
-  const [reward, setReward] = useState<(typeof DEMO_REWARDS)[number] | null>(null);
-  if (step === 0) {
-    return (
-      <DemoIntro
-        title="Cozal: Live Run"
-        body="Help Cozal take his music live and on camera, with the team behind Sefra and Holy Water."
-        action="See rewards"
-        onAction={() => onStep(1)}
-        facts={DEMO_REWARDS.map((item) => `${item.name} · ${formatCadShort(item.amount)}`)}
-      />
-    );
-  }
-  if (step === 1) {
-    return (
-      <ChoiceStep
-        heading="Pick a reward"
-        action="Preview backing"
-        ready={!!reward}
-        onNext={() => onStep(2)}
-        items={DEMO_REWARDS.map((item) => ({
-          name: item.name,
-          meta: formatCadShort(item.amount),
-          detail: item.detail,
-          selected: reward?.name === item.name,
-          onPick: () => setReward(item),
-        }))}
-      />
-    );
-  }
-  return (
-    <DemoDone
-      title="Demo only. No payment was taken."
-      body={`You picked ${reward?.name ?? "a reward"}. ${reward?.detail ?? "On the real pitch, Back this opens checkout."}`}
-      href="/pitch/cozal-live-run"
-      label="Open Cozal: Live Run"
-    />
-  );
-}
-
-function BrandDemo({ step, onStep }: { step: number; onStep: (step: number) => void }) {
-  const [picked, setPicked] = useState<string | null>(null);
-  const chosen = DEMO_PACKAGES.find((item) => item.name === picked);
-  if (step === 0) {
-    return (
-      <DemoIntro
-        title="Partner on the Live Run"
-        body="A brand can read the packages and ask to take part. A request does not charge a card."
-        action="See brand packages"
-        onAction={() => onStep(1)}
-        facts={DEMO_PACKAGES.map((item) => item.name)}
-      />
-    );
-  }
-  if (step === 1) {
-    return (
-      <ChoiceStep
-        heading="Brand packages"
-        action="Preview this request"
-        ready={!!picked}
-        onNext={() => onStep(2)}
-        items={DEMO_PACKAGES.map((item) => ({
-          name: item.name,
-          meta: "Custom quote",
-          detail: item.detail,
-          selected: picked === item.name,
-          onPick: () => setPicked(item.name),
-        }))}
-      />
-    );
-  }
-  return (
-    <DemoDone
-      title="Demo only. No request was sent."
-      body={`${chosen?.name ?? "This package"}: ${chosen?.detail ?? "A brand request does not charge a card."}`}
-      href="/pitch/cozal-live-run?for=brands"
-      label="See brand packages"
-    />
-  );
-}
-
-function ArtistDemo({ step, onStep }: { step: number; onStep: (step: number) => void }) {
-  if (step === 0) {
-    return (
-      <DemoIntro
-        title="Cozal: Live Run"
-        body="The Live Run funds live sessions and streams, filmed with Rhozeland, so each moment also becomes video."
-        action="See progress"
-        onAction={() => onStep(1)}
-        facts={["Front Row · CA$25", "Backstage · CA$100", "Producer Circle · CA$500"]}
-      />
-    );
-  }
-  if (step === 1) {
-    return (
-      <div>
-        <p className="text-sm font-medium text-[#231F20]">Project progress</p>
-        <p className="mt-3 text-base leading-6 text-[#231F20]/80">
-          Funding closes February 13, 2027. Production dates are set with Cozal once the round closes.
-        </p>
-        <ul className="mt-4 grid gap-2">
-          <li className="rounded-2xl bg-[#F4F6F7] px-4 py-3 text-sm font-medium">Goal · {formatCadShort(10000)}</li>
-          <li className="rounded-2xl bg-[#F4F6F7] px-4 py-3 text-sm font-medium">{formatCadShort(0)} pledged in this preview</li>
-        </ul>
-        <StepAction step={1} label="Preview a fan update" onClick={() => onStep(2)} />
-      </div>
-    );
-  }
-  return (
-    <DemoDone
-      title="Demo only. No update was posted."
-      body="Front Row backers get their name in the thank-you credits and the recap of the Live Run."
-      href="/pitch/cozal-live-run"
-      label="Open Cozal: Live Run"
-    />
-  );
-}
-
-function ChoiceStep({ heading, action, ready, onNext, items }: {
-  heading: string;
-  action: string;
-  ready: boolean;
-  onNext: () => void;
-  items: { name: string; meta: string; detail: string; selected: boolean; onPick: () => void }[];
-}) {
-  return (
-    <div>
-      <p className="text-sm font-medium text-[#231F20]">{heading}</p>
-      <ul className="mt-4 grid gap-3">
-        {items.map((item) => (
-          <li key={item.name}>
-            <button type="button" data-liquid-glass="off" onClick={item.onPick} className={`w-full rounded-[18px] bg-[#F4F6F7] px-4 py-3 text-left ${item.selected ? "ring-2 ring-[#231F20]" : ""}`}>
-              <span className="flex items-baseline justify-between gap-3">
-                <span className="text-base font-medium">{item.name}</span>
-                <span className="text-sm tabular-nums text-[#231F20]/70">{item.meta}</span>
-              </span>
-              <span className="mt-1 block text-sm leading-5 text-[#231F20]/70">{item.detail}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <StepAction step={1} label={action} onClick={onNext} disabled={!ready} />
-    </div>
-  );
-}
-
-function DemoIntro({ title, body, action, onAction, facts }: { title: string; body: string; action: string; onAction: () => void; facts: string[] }) {
-  return (
-    <div className="flex flex-1 flex-col">
-      <h3 className="font-display text-2xl font-medium tracking-tight sm:text-3xl">{title}</h3>
-      <p className="mt-2 max-w-md text-base leading-6 text-[#231F20]/80 sm:mt-3">{body}</p>
-      <ul className="mt-3 grid gap-2 sm:mt-4">
-        {facts.map((fact) => (
-          <li key={fact} className="rounded-2xl bg-[#F4F6F7] px-4 py-2 text-sm font-medium text-[#231F20] sm:py-3">{fact}</li>
-        ))}
-      </ul>
-      <StepAction step={0} label={action} onClick={onAction} />
-    </div>
-  );
-}
-
-function DemoDone({ title, body, href, label }: { title: string; body: string; href: string; label: string }) {
-  return (
-    <div>
-      <p className="text-sm font-medium text-[#231F20] md:hidden">Step 3 of 3</p>
-      <h3 className="mt-2 font-display text-3xl font-medium tracking-tight">{title}</h3>
-      <p className="mt-3 max-w-md text-base leading-6 text-[#231F20]/80">{body}</p>
-      <Link to={href} data-liquid-glass="off" className="mt-5 inline-flex h-12 w-fit items-center rounded-full bg-[#231F20] px-5 text-sm font-medium text-white">
-        {label}
-      </Link>
-      {/* Each path ends on the same event waitlist as the hero. */}
-      <div id="demo-waitlist" className="mt-6">
-        <WaitlistForm id="rhoze-demo-email" compact />
-      </div>
-    </div>
-  );
-}
-
-function StepAction({ step, label, onClick, disabled = false }: { step: number; label: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <div className="mt-3 flex flex-wrap items-center gap-4 sm:mt-5">
-      <button type="button" data-liquid-glass="off" disabled={disabled} onClick={onClick} className="inline-flex h-12 items-center rounded-full bg-[#231F20] px-5 text-sm font-medium text-white disabled:opacity-40">
-        {label}
-      </button>
-      <p className="text-sm font-medium text-[#231F20]/70">Step {step + 1} of 3</p>
-    </div>
   );
 }

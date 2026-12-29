@@ -112,7 +112,9 @@ const AppLayout = () => {
   // Signed-out home and public pitch pages use the same text nav, so the old rail and dock stay off.
   const guestHome = !user && location.pathname === "/home";
   const guestPitch = !user && isGuestPitchPath(location.pathname);
-  const guestPublic = guestHome || guestPitch;
+  // Account uses the prototype bar, so the old dock stays off.
+  const accountPage = location.pathname === "/settings" || location.pathname === "/account/rewards";
+  const guestPublic = guestHome || guestPitch || accountPage;
 
   
 

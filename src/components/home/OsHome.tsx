@@ -1,67 +1,112 @@
 /**
- * Home is the front door. The waitlist sits in the hero, then a short Cozal demo.
- * Who it is for and how it works live inside that demo, so the page stays short.
+ * Home is the prototype page: hero, demo, flagship, who it is for, artists, event.
+ * The phone sticky waitlist hides over the demo and adds padding so it cannot cover content.
  */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { PRODUCT_NAME } from "@/lib/product-name";
-import { CurvedGallery } from "@/components/home/CurvedGallery";
 import { HomeDemo } from "@/components/home/HomeDemo";
 import { HomeHero } from "@/components/home/HomeHero";
-import { HomeNav } from "@/components/home/HomeNav";
-import { WaitlistForm } from "@/components/home/WaitlistForm";
-import { CLOSE_PORTRAIT, COZAL_RELEASES, HOME_ARTISTS } from "@/components/home/home-media";
+import { ARTIST_RAIL, COZAL_GALLERY, COZAL_RELEASES, EVENT_STILL, HERO_MEDIA, WHO_CARDS } from "@/components/home/home-media";
+import { RzApp } from "@/components/rz/RzApp";
+import { RzNav } from "@/components/rz/RzNav";
+import { RzRail } from "@/components/rz/RzRail";
+import { RzWaitlist } from "@/components/rz/RzWaitlist";
 
 const OsHome = () => {
   const { user } = useAuth();
-  const showSticky = useStickyWaitlist();
-  const demoInView = useSectionInView("demo");
-  const artistsInView = useSectionInView("artists-on-rhoze");
+  const sticky = useStickyJoin();
+
+  const openDemo = () => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dest = document.querySelector(".app-media");
+    const slot = document.querySelector(".stage-main .media");
+    const go = () => dest?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+    if (reduce || !slot || !dest) { go(); return; }
+    // Fly the hero portrait to the demo image, then fade it out.
+    const s = slot.getBoundingClientRect();
+    const fly = document.createElement("div");
+    fly.className = "fly";
+    fly.innerHTML = `<img src="${HERO_MEDIA.main}" alt="">`;
+    Object.assign(fly.style, { position: "fixed", zIndex: "90", overflow: "hidden", pointerEvents: "none", left: `${s.left}px`, top: `${s.top}px`, width: `${s.width}px`, height: `${s.height}px`, borderRadius: "32px" });
+    document.body.appendChild(fly);
+    go();
+    const start = performance.now();
+    const frame = (now: number) => {
+      const t = Math.min(1, (now - start) / 620);
+      const k = 1 - Math.pow(1 - t, 4);
+      const d = dest.getBoundingClientRect();
+      fly.style.left = `${s.left + (d.left - s.left) * k}px`;
+      fly.style.top = `${s.top + (d.top - s.top) * k}px`;
+      fly.style.width = `${s.width + (d.width - s.width) * k}px`;
+      fly.style.height = `${s.height + (d.height - s.height) * k}px`;
+      if (t < 1) requestAnimationFrame(frame);
+      else { fly.style.transition = "opacity 200ms"; fly.style.opacity = "0"; setTimeout(() => fly.remove(), 220); }
+    };
+    requestAnimationFrame(frame);
+  };
 
   return (
-    <div className="bg-[#F4F6F7] text-[#231F20]">
-      <HomeNav signedIn={!!user} />
-      <HomeHero />
-      <HomeDemo />
-      <Flagship />
-      <Artists />
-      <EventBand />
+    <RzApp padSticky={sticky}>
+      <RzNav signedIn={!!user} />
+      <main>
+        <HomeHero onDemo={openDemo} />
+        <HomeDemo />
+        <Flagship />
+        <Who />
+        <Artists />
+        <EventBand />
+      </main>
       <HomeFooter />
-      {/* The sticky join bar stays off the demo and the artist cards so it cannot cover them. */}
-      {showSticky && !demoInView && !artistsInView && !user && <StickyJoin />}
-    </div>
+      {sticky && !user && (
+        <div className="sticky-join show" aria-hidden="false">
+          <a className="btn btn-primary" href="#waitlist">Join the waitlist</a>
+        </div>
+      )}
+    </RzApp>
   );
 };
 
 function Flagship() {
   return (
-    <section className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 sm:py-[120px]" aria-labelledby="cozal-flagship">
-      <div className="grid items-center gap-8 lg:grid-cols-[0.78fr_1.22fr]">
-        <div>
-          <p className="text-sm font-medium text-[#231F20]/70">Open for backing</p>
-          <h2 id="cozal-flagship" className="mt-3 font-display text-[32px] font-medium leading-9 tracking-tight sm:text-[48px] sm:leading-[52px]">Cozal: Live Run</h2>
-          <p className="mt-4 max-w-xl text-base leading-6 text-[#231F20]/80 sm:text-lg sm:leading-7">
-            Cozal is taking the music from Holy Water and Sefra into a live run, filmed with the same team.
-          </p>
-          <Link to="/pitch/cozal-live-run" data-liquid-glass="off" className="mt-6 inline-flex h-12 items-center rounded-full bg-[#231F20] px-5 text-sm font-medium text-white">
-            View project
-          </Link>
+    <section className="flag" id="live-run">
+      <div className="wrap flag-grid">
+        <div className="flag-copy r">
+          <p className="eyebrow">Flagship project</p>
+          <h2 className="h2">Cozal: Live Run</h2>
+          <p className="muted">Cozal is taking the songs live. Follow the rehearsals and see how the team behind Sefra and Holy Water captures the set.</p>
+          <p className="label muted flag-k">Releases</p>
+          <div className="releases">
+            {COZAL_RELEASES.map((release) => (
+              <figure key={release.title}><img src={release.src} alt={`${release.title} cover art`} /><figcaption className="small">{release.title}</figcaption></figure>
+            ))}
+          </div>
+          <Link className="btn btn-ink" to="/pitch/cozal-live-run">View project</Link>
         </div>
-        {/* The gallery sits beside the introduction so the right half is the project, not empty canvas. */}
-        <CurvedGallery />
+        <div className="r" style={{ ["--i" as string]: 1 }}>
+          <RzRail items={[...COZAL_GALLERY]} label="Cozal gallery, use arrow keys" />
+        </div>
       </div>
-      <div className="mt-10">
-        <p className="text-sm font-medium text-[#231F20]/70">The records behind the Live Run</p>
-        <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-          {COZAL_RELEASES.map((release) => (
-            <li key={release.title}>
-              <img src={release.src} alt={release.title} loading="lazy" className="aspect-square w-full rounded-[12px] object-cover shadow-[0_16px_36px_-24px_rgba(35,31,32,0.4)]" />
-              <p className="mt-2 text-sm font-medium leading-5 text-[#231F20]">{release.title}</p>
-            </li>
+    </section>
+  );
+}
+
+function Who() {
+  return (
+    <section className="who">
+      <div className="wrap">
+        <h2 className="h2 r">Who it’s for</h2>
+        <div className="who-grid">
+          {WHO_CARDS.map((card, i) => (
+            <a key={card.role} className={`who-card r${card.role === "brand" ? " who-mid" : ""}`} style={{ ["--i" as string]: i }} href="#demo">
+              <div className="media"><img src={card.src} alt={card.alt} /></div>
+              <h3 className="h3">{card.title}</h3>
+              <p className="muted">{card.body}</p>
+            </a>
           ))}
-        </ul>
+        </div>
       </div>
     </section>
   );
@@ -69,45 +114,26 @@ function Flagship() {
 
 function Artists() {
   return (
-    <section id="artists-on-rhoze" className="mx-auto max-w-[1280px] scroll-mt-24 px-5 py-16 sm:px-8 sm:py-[120px]" aria-labelledby="artists-heading">
-      <h2 id="artists-heading" className="font-display text-[32px] font-medium leading-9 tracking-tight sm:text-[48px] sm:leading-[52px]">Artists on Rhoze</h2>
-      <p className="mt-3 max-w-xl text-base leading-6 text-[#231F20]/80">Open a project that is already on Rhoze.</p>
-      <ul className="mt-8 grid gap-4 md:grid-cols-2">
-        {HOME_ARTISTS.map((artist) => (
-          <li key={artist.name}>
-            <Link to={artist.href} className="block overflow-hidden rounded-[24px] bg-white shadow-[0_18px_40px_-28px_rgba(35,31,32,0.35)]">
-              <img src={artist.src} alt={artist.name} loading="lazy" className={`aspect-[4/5] w-full object-cover ${artist.position}`} />
-              <div className="flex items-baseline justify-between gap-3 px-5 py-4">
-                <p className="text-sm font-medium leading-5">{artist.name}</p>
-                <p className="text-sm leading-5 text-[#231F20]/70">{artist.detail}</p>
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ul>
+    <section className="artists" id="projects">
+      <div className="wrap"><h2 className="h2 r">Artists and projects</h2></div>
+      <div className="r" style={{ ["--i" as string]: 1 }}>
+        <RzRail items={[...ARTIST_RAIL]} label="Artists on Rhoze, use arrow keys" wide />
+      </div>
     </section>
   );
 }
 
 function EventBand() {
   return (
-    <section id="event-waitlist" className="mt-8 scroll-mt-24 bg-[#231F20] text-white">
-      <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-5 py-16 sm:px-8 sm:py-[120px] lg:grid-cols-[1.05fr_0.95fr]">
-        {/* The studio still makes the close feel like the same photographic page. */}
-        <img
-          src={CLOSE_PORTRAIT}
-          alt="Cozal recording in the studio"
-          className="aspect-[4/5] w-full rounded-[24px] object-cover object-[82%_center] shadow-[0_30px_70px_-28px_rgba(0,0,0,0.55)] lg:aspect-[5/6]"
-        />
-        <div>
-          <p className="text-sm font-medium text-white/70">Q1 2027 Rhozeland event</p>
-          <h2 className="mt-4 max-w-xl font-display text-[32px] font-medium leading-9 tracking-tight sm:text-[48px] sm:leading-[52px]">Join the event waitlist.</h2>
-          <p className="mt-5 max-w-lg text-base leading-6 text-white/80 sm:text-lg sm:leading-7">
-            Leave an email and we will write when the Q1 2027 Rhozeland event is announced.
-          </p>
-          {/* The form sits on the band itself. The extra rounded panel repeated the same event line. */}
-          <div className="mt-8 max-w-lg text-[#231F20]">
-            <WaitlistForm id="rhoze-event-email" compact tone="dark" />
+    <section className="event" id="event">
+      <div className="wrap">
+        <div className="event-band r">
+          <div className="event-media media"><img src={EVENT_STILL} alt="Guests at a Rhozeland community night" /></div>
+          <div className="event-copy">
+            <p className="eyebrow eyebrow-inv">Q1 2027</p>
+            <h2 className="h2">Meet us at the Rhozeland event.</h2>
+            <p className="event-sub">We’ll share the date and venue once confirmed.</p>
+            <RzWaitlist id="e3" note={false} />
           </div>
         </div>
       </div>
@@ -117,84 +143,44 @@ function EventBand() {
 
 function HomeFooter() {
   return (
-    <footer className="mx-auto flex max-w-[1280px] flex-wrap items-start justify-between gap-6 px-5 pb-28 pt-8 text-sm leading-5 text-[#231F20]/70 sm:px-8 sm:pb-12">
-      <p className="flex items-center gap-2">
-        <img src="/home/rhoze-mark.png" alt="" className="h-6 w-6 rounded-md object-cover" />
-        {PRODUCT_NAME} · Rhozeland
-      </p>
-      <div className="flex flex-wrap gap-4">
-        <Link to="/pitch?view=grid" className="inline-flex min-h-11 items-center underline underline-offset-4">Projects</Link>
-        <Link to="/auth" className="inline-flex min-h-11 items-center underline underline-offset-4">Sign in</Link>
+    <footer className="footer">
+      <div className="wrap">
+        <Link className="brand" to="/home"><img src="/rz/rhoze-mark.png" alt="" /><span>{PRODUCT_NAME}</span></Link>
+        <div className="links">
+          <a href="#demo">Try the demo</a>
+          <Link to="/pitch?view=grid">Projects</Link>
+          <Link to="/auth">Sign in</Link>
+          <a href="https://rhozeland.com">Rhozeland</a>
+          <LegalLinks always className="small muted" />
+        </div>
       </div>
-      <LegalLinks always className="text-sm leading-5 text-[#231F20]/70" />
     </footer>
   );
 }
 
-function StickyJoin() {
-  return (
-    <div className="fixed inset-x-4 bottom-4 z-30 md:hidden">
-      <a href="#waitlist" data-liquid-glass="off" className="flex h-12 items-center justify-center rounded-full bg-[#FAE704] text-sm font-medium text-[#231F20] shadow-lg">
-        Join the waitlist
-      </a>
-    </div>
-  );
-}
-
-/** Hide the sticky bar while a named section is on screen. */
-function useSectionInView(id: string) {
+/** Show the phone bar only after the hero form leaves, and never over the demo. */
+function useStickyJoin() {
   const [show, setShow] = useState(false);
   useEffect(() => {
-    const node = document.getElementById(id);
-    if (!node) return;
-    const observer = new IntersectionObserver(([entry]) => setShow(entry.isIntersecting), { threshold: 0.15 });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [id]);
+    const update = () => {
+      if (window.innerWidth > 900) { setShow(false); return; }
+      const hero = document.getElementById("waitlist");
+      const demo = document.getElementById("demo");
+      if (!hero || !demo) return;
+      const hf = hero.getBoundingClientRect();
+      const dm = demo.getBoundingClientRect();
+      const inDemo = dm.top < window.innerHeight * 0.6 && dm.bottom > window.innerHeight * 0.4;
+      setShow(hf.bottom < 64 && !inDemo);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
   return show;
-}
-
-function useStickyWaitlist() {
-  const [show, setShow] = useState(false);
-  useEffect(() => watchWaitlistForms(setShow), []);
-  return show;
-}
-
-/** Hide the bar once a waitlist form is already on screen. */
-function watchWaitlistForms(setShow: (show: boolean) => void) {
-  const nodes = waitlistNodes();
-  if (!nodes.hero) return;
-  const seen = { heroAway: false, eventOnScreen: false, demoOnScreen: false };
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) noteWaitlistEntry(entry, nodes, seen);
-    setShow(seen.heroAway && !seen.eventOnScreen && !seen.demoOnScreen);
-  }, { threshold: 0.2 });
-  observeWaitlist(observer, nodes);
-  return () => observer.disconnect();
-}
-
-function waitlistNodes() {
-  return {
-    hero: document.getElementById("waitlist"),
-    eventForm: document.getElementById("event-waitlist"),
-    demoForm: document.getElementById("demo-waitlist"),
-  };
-}
-
-function noteWaitlistEntry(
-  entry: IntersectionObserverEntry,
-  nodes: ReturnType<typeof waitlistNodes>,
-  seen: { heroAway: boolean; eventOnScreen: boolean; demoOnScreen: boolean },
-) {
-  if (entry.target === nodes.hero) seen.heroAway = !entry.isIntersecting;
-  if (entry.target === nodes.eventForm) seen.eventOnScreen = entry.isIntersecting;
-  if (entry.target === nodes.demoForm) seen.demoOnScreen = entry.isIntersecting;
-}
-
-function observeWaitlist(observer: IntersectionObserver, nodes: ReturnType<typeof waitlistNodes>) {
-  if (nodes.hero) observer.observe(nodes.hero);
-  if (nodes.eventForm) observer.observe(nodes.eventForm);
-  if (nodes.demoForm) observer.observe(nodes.demoForm);
 }
 
 export default OsHome;

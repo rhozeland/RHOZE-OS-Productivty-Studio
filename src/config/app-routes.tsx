@@ -55,6 +55,7 @@ import ProfileDetailPage from "@/pages/ProfileDetailPage";
 import MessagesPage from "@/pages/MessagesPage";
 import MyWorkPage from "@/pages/MyWorkPage";
 import SettingsPage from "@/pages/SettingsPage";
+import AccountPage from "@/pages/AccountPage";
 import PortfolioPage from "@/pages/PortfolioPage";
 import AdminPage from "@/pages/AdminPage";
 import CuratorPage from "@/pages/CuratorPage";
@@ -173,7 +174,9 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/my-work", element: <MyWorkPage /> },
   { path: "/network", element: <Navigate to="/messages" replace /> },
   { path: "/subscriptions", element: <SubscriptionsPage /> },
-  { path: "/settings", element: <SettingsPage /> },
+  { path: "/settings", element: <AccountPage /> },
+  { path: "/settings/manage", element: <SettingsPage /> },
+  { path: "/account/rewards", element: <AccountPage /> },
   { path: "/portfolio", element: <PortfolioPage /> },
   { path: "/fan/rewards", element: <Navigate to="/credits" replace /> },
   { path: "/settings/verification", element: <VerificationPage /> },
