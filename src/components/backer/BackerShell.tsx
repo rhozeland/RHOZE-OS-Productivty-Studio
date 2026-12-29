@@ -14,7 +14,7 @@ const BackerShell = ({ children, hasPrice = false, wide = false }: { children: R
   const palette = projectPalette(projectId || "rhozeland-backer");
 
   return (
-    <div className="backer-wash rz-desk -mx-4 -mt-4 min-h-[70vh] px-4 pb-10 pt-6 text-foreground md:-mx-8 md:px-8" data-palette={palette}>
+    <div className="backer-wash rz-desk -mx-4 -mt-4 min-h-[70vh] px-4 pb-28 pt-6 text-foreground md:-mx-8 md:px-8 md:pb-10" data-palette={palette}>
       <div className={`rz-desk-content mx-auto max-w-lg ${wide ? "md:max-w-5xl" : "md:max-w-3xl"}`}>
         <nav aria-label={`${PRODUCT_NAME} home`} className="rz-desk-nav mx-auto mb-6 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5 backdrop-blur-xl">
           <Link to="/home" aria-label={`${PRODUCT_NAME} home`} className="rz-desk-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground">

@@ -27,6 +27,7 @@ import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
+import { BACKING_OPENS_SOON, pitchTakesPayment } from "@/lib/pitch-seller";
 import { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
 import { HoverProjectVideo } from "@/components/pitch/HoverProjectVideo";
 import { projectPreviewVideo } from "@/lib/project-preview-video";
@@ -35,6 +36,8 @@ type Side = "artists" | "brands";
 
 interface ArtistPitch {
   id: string;
+  slug: string;
+  rhozeland_seller?: boolean | null;
   title: string;
   cover: string | null;
   creator: string | null;
@@ -83,6 +86,8 @@ async function loadArtistPitches(): Promise<ArtistPitch[]> {
   const raised = await listProgress(pitches.map((pitch) => pitch.id));
   return pitches.map((pitch) => ({
     id: pitch.id,
+    slug: pitch.slug,
+    rhozeland_seller: pitch.rhozeland_seller,
     title: pitch.title,
     cover: pitch.cover,
     creator: pitch.creator_name,
@@ -204,7 +209,7 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
             </div>
           )}
           <div className="mt-4">
-            <Button type="button" className="w-full rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>
+            <Button type="button" className="w-full rounded-full" disabled={!pitchTakesPayment(pitch)} onClick={() => setPledgeOpen(true)}>{pitchTakesPayment(pitch) ? "Back this" : BACKING_OPENS_SOON}</Button>
           </div>
           {canManage && (
             <div className="mt-3">
