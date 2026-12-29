@@ -777,7 +777,7 @@ function Avatar({ person, name, large = false }: { person: FlowPerson | undefine
   }
   const letters = name.split(/[^A-Za-z]+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase()).join("") || "R";
   return (
-    <span className={`grid ${size} shrink-0 place-items-center rounded-full rhoze-gradient font-medium text-[#231F20] ring-2 ring-white`}>
+    <span className={`grid ${size} shrink-0 place-items-center rounded-full bg-[#FAE704] font-medium text-[#231F20] ring-2 ring-white`}>
       {letters}
     </span>
   );

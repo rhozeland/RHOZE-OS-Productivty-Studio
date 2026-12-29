@@ -37,7 +37,7 @@ describe("AppSidebar", () => {
       expect(indexes[i]).toBeGreaterThan(indexes[i - 1]);
     }
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Home" }).querySelector(".rhoze-nav-lens")?.className).toContain("rhoze-gradient");
+    expect(screen.getByRole("link", { name: "Home" }).querySelector(".rhoze-nav-lens")?.className).toContain("bg-[#FAE704]");
     expect(document.querySelector("[data-sidebar='sidebar']")?.className).toContain("rhoze-glass-dock");
     expect(document.querySelector("[data-sidebar='sidebar']")?.className).toContain("rounded-[28px]");
   });
@@ -61,6 +61,6 @@ describe("AppSidebar", () => {
       expect(link).toHaveAttribute("title", label);
     }
     expect(screen.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Projects" }).querySelector(".rhoze-nav-lens")?.className).toContain("rhoze-gradient");
+    expect(screen.getByRole("link", { name: "Projects" }).querySelector(".rhoze-nav-lens")?.className).toContain("bg-[#FAE704]");
   });
 });

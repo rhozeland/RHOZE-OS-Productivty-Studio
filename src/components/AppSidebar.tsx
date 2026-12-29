@@ -87,7 +87,7 @@ const AppSidebar = () => {
           <motion.span
             layoutId="rhoze-nav-lens-desktop"
             aria-hidden
-            className="rhoze-nav-lens rhoze-gradient pointer-events-none absolute inset-0 z-0 rounded-full"
+            className="rhoze-nav-lens pointer-events-none absolute inset-0 z-0 rounded-full bg-[#FAE704]"
             transition={{ type: "spring", stiffness: 460, damping: 36, mass: 0.75 }}
           />
         )}
