@@ -174,9 +174,19 @@ async function markPaid(job: SettleJob): Promise<Response> {
   // Store the paying wallet so a missed goal can refund USDC to that wallet.
   if (chain.sender || chain.payer) paidUpdate.payer_wallet = chain.sender ?? chain.payer;
   if (Number.isFinite(chain.received)) paidUpdate.usdc_received = chain.received;
-  let { error: updateError } = await job.admin.from("pledges").update(paidUpdate).eq("id", job.pledgeId);
+  const updateError = await writePaidPledge(job, paidUpdate, rates, chain);
+  if (updateError?.code === "23505") return jsonResponse({ error: "This transaction was already used" }, 409);
+  if (updateError) throw updateError;
+  const pass = await issuePassForPaidPledge(job.admin, job.pledgeId, chain.sender ?? chain.payer);
+  // A failed email must not undo a paid USDC pledge.
+  await sendPaidPledgeReceipt(job.admin, job.pledgeId).catch(() => undefined);
+  return paidReceipt(job, pass);
+}
+
+async function writePaidPledge(job: SettleJob, paidUpdate: Record<string, unknown>, rates: NonNullable<SettleJob["rates"]>, chain: NonNullable<SettleJob["chain"]>) {
+  let { error } = await job.admin.from("pledges").update(paidUpdate).eq("id", job.pledgeId);
   // Older databases may not have the wallet columns yet. The payment still settles.
-  if (updateError && /payer_wallet|usdc_received/i.test(updateError.message)) {
+  if (error && /payer_wallet|usdc_received/i.test(error.message)) {
     const retry = await job.admin.from("pledges").update({
       status: "paid",
       tx_signature: job.signature,
@@ -184,14 +194,9 @@ async function markPaid(job: SettleJob): Promise<Response> {
       cad_sol_rate: rates.solCad,
       rate_at: rates.quotedAt,
     }).eq("id", job.pledgeId);
-    updateError = retry.error;
+    error = retry.error;
   }
-  if (updateError?.code === "23505") return jsonResponse({ error: "This transaction was already used" }, 409);
-  if (updateError) throw updateError;
-  const pass = await issuePassForPaidPledge(job.admin, job.pledgeId, chain.sender ?? chain.payer);
-  // A failed email must not undo a paid USDC pledge.
-  await sendPaidPledgeReceipt(job.admin, job.pledgeId).catch(() => undefined);
-  return paidReceipt(job, pass);
+  return error;
 }
 
 function paidReceipt(job: SettleJob, pass: { pass_id: string | null; on_chain_mint: string | null }): Response {

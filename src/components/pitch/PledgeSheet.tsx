@@ -96,16 +96,9 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
 
   const pay = async () => {
     setError("");
-    if (!user) {
-      setError("Sign in to back this pitch.");
-      return;
-    }
-    if (!amountOk) {
-      setError("Enter an amount in CAD.");
-      return;
-    }
-    if (!agreed || !agreement.data) {
-      setError("Check I agree before continuing to payment.");
+    const blocked = squareBlock({ signedIn: !!user, amountOk, agreed, agreementReady: !!agreement.data });
+    if (blocked) {
+      setError(blocked);
       return;
     }
     setBusy(true);
@@ -276,6 +269,13 @@ function FanReceipt({
       <Button type="button" className="w-full rounded-full" onClick={onClose}>Close</Button>
     </div>
   );
+}
+
+function squareBlock({ signedIn, amountOk, agreed, agreementReady }: { signedIn: boolean; amountOk: boolean; agreed: boolean; agreementReady: boolean }) {
+  if (!signedIn) return "Sign in to back this pitch.";
+  if (!amountOk) return "Enter an amount in CAD.";
+  if (!agreed || !agreementReady) return "Check I agree before continuing to payment.";
+  return "";
 }
 
 export default PledgeSheet;

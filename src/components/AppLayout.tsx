@@ -1,5 +1,5 @@
 import { onboardingRoute } from "@/lib/account-onboarding";
-import { listLivePitches } from "@/lib/pitch-db";
+import { CommandSearch } from "@/components/search/CommandSearch";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link, NavLink, useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
@@ -33,14 +33,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 import { cn } from "@/lib/utils";
-import {
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -52,26 +44,8 @@ import {
 import { resolveNavLink } from "@/hooks/useNavLink";
 import { useNavShortcuts } from "@/hooks/useNavShortcuts";
 import { useScrollRestoration } from "@/hooks/useScrollRestoration";
-import { NAV_SHORTCUTS, formatChord, formatLeader } from "@/lib/nav-shortcuts";
 import { APP_ROUTE_PATHS } from "@/config/app-routes";
 import { CelebrationProvider } from "@/components/hud/CelebrationProvider";
-
-// Creator-first ordering: Discover, Flow, Creators, Works/Offerings,
-// then Projects/Messages, then Events/Spaces (still searchable but
-// demoted — they're how you support a creator, not destinations).
-const PAGES: { name: string; path: string; icon: any; keywords?: string[] }[] = [
-  { name: "Home", path: "/home", icon: Search, keywords: ["start", "toronto"] },
-  { name: "Projects", path: "/pitch?view=grid", icon: Search, keywords: ["pitch", "back", "pledge", "projects"] },
-  { name: "Backed", path: "/pitch/pledges", icon: FolderKanban, keywords: ["pledges", "receipts", "backed"] },
-  { name: "Account", path: "/settings", icon: SettingsIcon, keywords: ["account", "profile"] },
-  { name: "Collab", path: "/collab", icon: Users, keywords: ["jobs", "collaborate", "partners", "brand", "listings"] },
-  { name: "Backer desk", path: "/backer", icon: Coins, keywords: ["back", "coingecko", "devnet", "sol"] },
-  { name: "Messages", path: "/messages", icon: User, keywords: ["dms", "inbox", "conversations", "chat"] },
-  { name: "Subscriptions", path: "/subscriptions", icon: Coins, keywords: ["subscribe", "tiers", "creators", "back"] },
-  { name: "Events", path: "/discover?view=events", icon: Calendar, keywords: ["shows", "tickets", "happening"] },
-  { name: "Spaces", path: "/discover?view=spaces", icon: Building2, keywords: ["studios", "venues", "rooms"] },
-  { name: "Settings", path: "/settings", icon: SettingsIcon, keywords: ["account", "profile", "wallet"] },
-];
 
 // Persistent top-nav links shown in header for both guests and signed-in users.
 // Sourced from the central NAV_ITEMS config — the matchPaths there (e.g. Drops →
@@ -138,8 +112,6 @@ const AppLayout = () => {
   
 
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-
   // Rotating placeholder for the top-bar search trigger.
   // Match what people can actually find: creators, pitches, and projects.
   const SEARCH_PLACEHOLDERS = ["Search creators...", "Search pitches...", "Search projects..."];
@@ -150,21 +122,6 @@ const AppLayout = () => {
     }, 3000);
     return () => clearInterval(id);
   }, []);
-
-  // Reset query when the palette closes so the next open starts clean.
-  useEffect(() => {
-    if (!searchOpen) setSearchQuery("");
-  }, [searchOpen]);
-
-  // Only run remote search after the user actually types something — avoids
-  // dumping every studio/creator/listing into the palette by default.
-  const trimmedQuery = searchQuery.trim();
-  // PostgREST `.or(...)` filters break on commas, parens, colons, and quotes
-  // because those are reserved separators in the filter grammar. Strip them
-  // (and ilike wildcards) so a stray "," or "(" never silently kills the search.
-  const safeQuery = trimmedQuery.replace(/[,():"'%*\\]/g, " ").replace(/\s+/g, " ").trim();
-  const queryEnabled = searchOpen && safeQuery.length >= 2;
-
 
   // The Backer desk, pitch card, and payout page must not tick the old credit streak.
   // That streak can write a reward and sits beside the admin approval queue.
@@ -250,94 +207,6 @@ const AppLayout = () => {
     return () => document.removeEventListener("keydown", down);
   }, []);
 
-  // Query-driven search — only fires once the user has typed ≥2 characters.
-  // Keeps the palette quiet by default (Pages only) and prevents an
-  // ever-growing dump of every studio/creator/listing in the system.
-  const { data: studios } = useQuery({
-    queryKey: ["search-studios", safeQuery],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("studios")
-        .select("id, name, city, category")
-        .eq("is_active", true)
-        .eq("status", "approved")
-        .or(`name.ilike.%${safeQuery}%,city.ilike.%${safeQuery}%,category.ilike.%${safeQuery}%`)
-        .limit(5);
-      return data ?? [];
-    },
-    enabled: queryEnabled,
-  });
-
-  const { data: listings } = useQuery({
-    queryKey: ["search-listings", safeQuery],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("marketplace_listings")
-        .select("id, title, category, description")
-        .eq("is_active", true)
-        .or(`title.ilike.%${safeQuery}%,category.ilike.%${safeQuery}%,description.ilike.%${safeQuery}%`)
-        .limit(5);
-      return data ?? [];
-    },
-    enabled: queryEnabled,
-  });
-
-  // Search the live pitches, including Cozal: Live Run, not only creator profiles.
-  const { data: pitches } = useQuery({
-    queryKey: ["search-pitches", safeQuery],
-    queryFn: async () => {
-      const rows = await listLivePitches();
-      const q = safeQuery.toLowerCase();
-      return rows.filter((pitch) => `${pitch.title} ${pitch.slug} ${pitch.summary}`.toLowerCase().includes(q)).slice(0, 6);
-    },
-    enabled: queryEnabled,
-  });
-
-  const { data: profiles } = useQuery({
-    queryKey: ["search-profiles", safeQuery],
-    queryFn: async () => {
-      // Match either display name OR @username so handles are findable.
-      const q = safeQuery.replace(/^@/, "");
-      const { data } = await supabase
-        .from("profiles")
-        .select("user_id, display_name, username")
-        .eq("is_public", true)
-        .or(`display_name.ilike.%${q}%,username.ilike.%${q}%`)
-        .limit(5);
-      return data ?? [];
-    },
-    enabled: queryEnabled,
-  });
-
-  const { data: coins } = useQuery({
-    queryKey: ["search-coins", safeQuery],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("coin_launches")
-        .select("id, ticker, name, mint_address")
-        .neq("status", "cancelled")
-        .or(`ticker.ilike.%${safeQuery}%,name.ilike.%${safeQuery}%,mint_address.ilike.%${safeQuery}%`)
-        .limit(5);
-      return data ?? [];
-    },
-    enabled: queryEnabled,
-  });
-
-  const { data: events } = useQuery({
-    queryKey: ["search-events", safeQuery],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("events")
-        .select("id, title, venue_name, starts_at")
-        .eq("status", "published")
-        .or(`title.ilike.%${safeQuery}%,venue_name.ilike.%${safeQuery}%`)
-        .limit(5);
-      return data ?? [];
-    },
-    enabled: queryEnabled,
-  });
-
-  // Header avatar
   const { data: myProfile } = useQuery({
     queryKey: ["my-profile-header", user?.id],
     queryFn: async () => {
@@ -536,137 +405,8 @@ const AppLayout = () => {
       </div>
 
 
-      {/* Command palette search */}
-      {/* Command palette search — Pages always visible; studios/listings/creators
-          only surface once the user has typed (>=2 chars). */}
-      <CommandDialog open={searchOpen} onOpenChange={setSearchOpen} shouldFilter={false}>
-        <CommandInput
-          placeholder="Search creators, pitches, and projects..."
-          value={searchQuery}
-          onValueChange={setSearchQuery}
-        />
-        <CommandList>
-          <CommandEmpty>
-            {queryEnabled ? "No results found." : "Type to search the network."}
-          </CommandEmpty>
-          <CommandGroup heading="Pages">
-            {PAGES.filter((page) => {
-              if (!trimmedQuery) return true;
-              const q = trimmedQuery.toLowerCase();
-              return (
-                page.name.toLowerCase().includes(q) ||
-                page.path.toLowerCase().includes(q) ||
-                (page.keywords ?? []).some((k) => k.toLowerCase().includes(q))
-              );
-            }).map((page) => {
-              const shortcut = NAV_SHORTCUTS.find((s) => s.path === page.path);
-              return (
-                <CommandItem key={page.path} value={`${page.name} ${page.path} ${(page.keywords ?? []).join(" ")}`} onSelect={() => goTo(page.path)}>
-                  <page.icon className="mr-2 h-4 w-4 text-muted-foreground" />
-                  {page.name}
-                  {shortcut && (
-                    <span className="ml-auto flex items-center gap-1">
-                      <kbd className="text-[10px] bg-muted px-1.5 py-0.5 rounded tabular-nums text-muted-foreground">
-                        {formatChord(shortcut.chord)}
-                      </kbd>
-                      <kbd className="text-[10px] bg-muted px-1.5 py-0.5 rounded tabular-nums text-muted-foreground">
-                        {formatLeader(shortcut.leaderKey)}
-                      </kbd>
-                    </span>
-                  )}
-                </CommandItem>
-              );
-            })}
-          </CommandGroup>
-          {queryEnabled && studios && studios.length > 0 && (
-            <CommandGroup heading="Spaces">
-              {studios.map((s) => (
-                <CommandItem key={s.id} onSelect={() => goTo(`/studios/${s.id}`)}>
-                  <Building2 className="mr-2 h-4 w-4 text-muted-foreground" />
-                  {s.name}
-                  {s.city && <span className="ml-auto text-xs text-muted-foreground">{s.city}</span>}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-          {queryEnabled && listings && listings.length > 0 && (
-            <CommandGroup heading="Marketplace">
-              {listings.map((l) => (
-                <CommandItem key={l.id} onSelect={() => goTo(`/creators/${l.id}`)}>
-                  <ShoppingBag className="mr-2 h-4 w-4 text-muted-foreground" />
-                  {l.title}
-                  <span className="ml-auto text-xs text-muted-foreground capitalize">{l.category}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-          {queryEnabled && pitches && pitches.length > 0 && (
-            <CommandGroup heading="Pitches">
-              {pitches.map((pitch) => (
-                <CommandItem key={pitch.id} value={`${pitch.title} ${pitch.slug}`} onSelect={() => goTo(`/pitch/${pitch.slug || pitch.id}`)}>
-                  <FolderKanban className="mr-2 h-4 w-4 text-muted-foreground" />
-                  {pitch.title}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-          {queryEnabled && profiles && profiles.length > 0 && (
-            <CommandGroup heading="Creators">
-              {profiles.map((p: any) => (
-                <CommandItem
-                  key={p.user_id}
-                  value={`${p.display_name ?? ""} @${p.username ?? ""} ${p.user_id}`}
-                  onSelect={() => goTo(`/profiles/${p.user_id}`)}
-                >
-                  <User className="mr-2 h-4 w-4 text-muted-foreground" />
-                  <span>{p.display_name || (p.username ? `@${p.username}` : "Untitled")}</span>
-                  {p.username && p.display_name && (
-                    <span className="ml-2 text-xs text-muted-foreground">@{p.username}</span>
-                  )}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-          {queryEnabled && coins && coins.length > 0 && (
-            <CommandGroup heading="Coins">
-              {coins.map((c) => (
-                <CommandItem
-                  key={c.id}
-                  value={`$${c.ticker} ${c.name ?? ""} ${c.mint_address ?? ""}`}
-                  onSelect={() => goTo(`/coin/${c.mint_address || c.ticker}`)}
-                >
-                  <Coins className="mr-2 h-4 w-4 text-emerald-500" />
-                  <span className="tabular-nums">${c.ticker}</span>
-                  <span className="ml-2 text-xs text-muted-foreground truncate">{c.name}</span>
-                  {c.mint_address && (
-                    <span className="ml-auto text-[10px] tabular-nums text-muted-foreground/70 truncate max-w-[140px]">
-                      {c.mint_address.slice(0, 4)}…{c.mint_address.slice(-6)}
-                    </span>
-                  )}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-          {queryEnabled && events && events.length > 0 && (
-            <CommandGroup heading="Events">
-              {events.map((e: any) => (
-                <CommandItem
-                  key={e.id}
-                  value={`${e.title} ${e.venue_name ?? ""}`}
-                  onSelect={() => goTo(`/spaces/events/${e.id}`)}
-                >
-                  <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
-                  <span className="truncate">{e.title}</span>
-                  {e.venue_name && (
-                    <span className="ml-auto text-xs text-muted-foreground truncate max-w-[120px]">{e.venue_name}</span>
-                  )}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          )}
-        </CommandList>
-      </CommandDialog>
-      
+      <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} onGo={goTo} />
+
       {/* v9.9: RoomsBottomNav retired — sidebar is the only primary nav. */}
       {user && <RoomsBottomNav /> && false}
       </CelebrationProvider>

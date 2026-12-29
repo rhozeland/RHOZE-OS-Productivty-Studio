@@ -19,48 +19,47 @@ const PledgeReceiptPage = () => {
     enabled: !!pledge?.agreement_version,
   });
 
-  if (!user) {
-    return (
-      <BackerShell>
-        <h1 className="font-display text-4xl">Receipt</h1>
-        <p className="mt-3 text-sm">Sign in to open your receipt.</p>
-      </BackerShell>
-    );
-  }
+  if (!user) return <ReceiptMessage title="Receipt" body="Sign in to open your receipt." />;
+  if (pledges.isPending) return <BackerShell><p className="text-sm">Loading the receipt.</p></BackerShell>;
+  if (!pledge) return <ReceiptMessage title="Receipt" body="This receipt is not on your account." back />;
+  return <ReceiptBody pledge={pledge} terms={agreement.data?.body} />;
+};
 
-  if (pledges.isPending) {
-    return <BackerShell><p className="text-sm">Loading the receipt.</p></BackerShell>;
-  }
+function ReceiptMessage({ title, body, back = false }: { title: string; body: string; back?: boolean }) {
+  return (
+    <BackerShell>
+      <h1 className="font-display text-4xl">{title}</h1>
+      <p className="mt-3 text-sm">{body}</p>
+      {back && <Link className="mt-4 inline-block text-sm underline" to="/pitch/pledges">Back to backed projects</Link>}
+    </BackerShell>
+  );
+}
 
-  if (!pledge) {
-    return (
-      <BackerShell>
-        <h1 className="font-display text-4xl">Receipt</h1>
-        <p className="mt-3 text-sm">This receipt is not on your account.</p>
-        <Link className="mt-4 inline-block text-sm underline" to="/pitch/pledges">Back to my pledges</Link>
-      </BackerShell>
-    );
-  }
-
+function ReceiptBody({ pledge, terms }: { pledge: { amount_cad: number; status: string; reward_tier: string | null; tx_signature: string | null; agreement_version: string; agreement_accepted_at: string | null; pitch_id: string }; terms?: string }) {
+  const rail = pledge.tx_signature ? "USDC on Solana" : "Card through Square";
   return (
     <BackerShell>
       <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Receipt</p>
       <h1 className="mt-2 font-display text-4xl">{formatCad(pledge.amount_cad)}</h1>
       <dl className="mt-6 space-y-2 text-sm">
-        <div className="flex justify-between gap-4"><dt>Status</dt><dd>{pledge.status}</dd></div>
-        <div className="flex justify-between gap-4"><dt>Reward</dt><dd>{pledge.reward_tier || "Pledge"}</dd></div>
-        <div className="flex justify-between gap-4"><dt>Paid with</dt><dd>{pledge.tx_signature ? "USDC on Solana" : "Card through Square"}</dd></div>
-        <div className="flex justify-between gap-4"><dt>Agreement</dt><dd>{pledge.agreement_version}</dd></div>
-        <div className="flex justify-between gap-4"><dt>Accepted</dt><dd>{pledge.agreement_accepted_at}</dd></div>
-        <div className="flex justify-between gap-4"><dt>Seller</dt><dd>Rhozeland Manifesto Design Inc.</dd></div>
+        <ReceiptRow label="Status" value={pledge.status} />
+        <ReceiptRow label="Reward" value={pledge.reward_tier || "Pledge"} />
+        <ReceiptRow label="Paid with" value={rail} />
+        <ReceiptRow label="Agreement" value={pledge.agreement_version} />
+        <ReceiptRow label="Accepted" value={pledge.agreement_accepted_at || ""} />
+        <ReceiptRow label="Seller" value="Rhozeland Manifesto Design Inc." />
       </dl>
       <section className="mt-8 rounded-2xl bg-muted px-4 py-4">
         <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Accepted terms</p>
-        <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{agreement.data?.body || "Loading the accepted terms."}</p>
+        <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{terms || "Loading the accepted terms."}</p>
       </section>
       <Link className="mt-6 inline-block text-sm underline" to={`/pitch/${pledge.pitch_id}`}>Open the pitch</Link>
     </BackerShell>
   );
-};
+}
+
+function ReceiptRow({ label, value }: { label: string; value: string }) {
+  return <div className="flex justify-between gap-4"><dt>{label}</dt><dd>{value}</dd></div>;
+}
 
 export default PledgeReceiptPage;

@@ -126,39 +126,8 @@ const PitchCardPage = () => {
   const title = project?.title || handoff?.title;
   const story = project?.description || handoff?.pitch;
 
-  // Wait for the pitch row on both id and slug links. /pitch/cozal-live-run is a slug,
-  // and calling it missing while the lookup is still running turns a live pitch into a dead end.
-  if (!!projectId && recordQuery.isLoading) {
-    return <BackerShell><PitchSkeleton /></BackerShell>;
-  }
-  if (recordQuery.data) {
-    return (
-      <OwnedPitchRecord
-        pitch={recordQuery.data}
-        raised={recordRaised.data ?? 0}
-        openPledge={wantsPledgeFromSearch(search)}
-        viewer={user}
-      />
-    );
-  }
-  // A failed pitch lookup is not the same as a missing pitch. Offer Retry instead of a dead end.
-  if (recordQuery.error) {
-    return <BackerShell><BackerNotice message={plainError(recordQuery.error, "This pitch couldn’t load.")} onRetry={() => { void recordQuery.refetch(); }} retrying={recordQuery.isFetching} /></BackerShell>;
-  }
-
-  if (handoffDraft) {
-    return (
-      <BackerShell wide>
-        <ClaimLaunch draft={{ ...handoffDraft, id: handoffDraft.id || projectId || null }} />
-      </BackerShell>
-    );
-  }
-
-  if (!isProjectId(projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
-  if (isBusy(projectQuery) || (!project && isBusy(handoffQuery))) return <BackerShell><PitchSkeleton /></BackerShell>;
-  const loadError = projectQuery.error || (!project && handoffQuery.error);
-  if (loadError) return <BackerShell><BackerNotice message={plainError(loadError, "This pitch couldn’t load.")} onRetry={() => { void (projectQuery.error ? projectQuery.refetch() : handoffQuery.refetch()); }} retrying={projectQuery.isFetching || handoffQuery.isFetching} /></BackerShell>;
-  if (!project && !handoff) return <BackerShell><BackerNotFound /></BackerShell>;
+  const early = pitchCardGate({ projectId, recordQuery, recordRaised, search, user, handoffDraft, projectQuery, handoffQuery, project, handoff });
+  if (early) return early;
 
   return (
     <BackerShell>
@@ -237,6 +206,37 @@ const PitchCardPage = () => {
     </BackerShell>
   );
 };
+
+function pitchCardGate(input: {
+  projectId?: string;
+  recordQuery: { isLoading: boolean; data: unknown; error: unknown; isFetching: boolean; refetch: () => unknown };
+  recordRaised: { data?: number };
+  search: URLSearchParams;
+  user: { id: string } | null;
+  handoffDraft: { id?: string | null } | null;
+  projectQuery: { isLoading: boolean; isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown };
+  handoffQuery: { isLoading: boolean; isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown };
+  project: unknown;
+  handoff: unknown;
+}) {
+  // Wait for the pitch row on both id and slug links. /pitch/cozal-live-run is a slug.
+  if (!!input.projectId && input.recordQuery.isLoading) return <BackerShell><PitchSkeleton /></BackerShell>;
+  if (input.recordQuery.data) {
+    return <OwnedPitchRecord pitch={input.recordQuery.data as never} raised={input.recordRaised.data ?? 0} openPledge={wantsPledgeFromSearch(input.search)} viewer={input.user as never} />;
+  }
+  if (input.recordQuery.error) {
+    return <BackerShell><BackerNotice message={plainError(input.recordQuery.error, "This pitch couldn’t load.")} onRetry={() => { void input.recordQuery.refetch(); }} retrying={input.recordQuery.isFetching} /></BackerShell>;
+  }
+  if (input.handoffDraft) {
+    return <BackerShell wide><ClaimLaunch draft={{ ...input.handoffDraft, id: input.handoffDraft.id || input.projectId || null } as never} /></BackerShell>;
+  }
+  if (!isProjectId(input.projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
+  if (isBusy(input.projectQuery) || (!input.project && isBusy(input.handoffQuery))) return <BackerShell><PitchSkeleton /></BackerShell>;
+  const loadError = input.projectQuery.error || (!input.project && input.handoffQuery.error);
+  if (loadError) return <BackerShell><BackerNotice message={plainError(loadError, "This pitch couldn’t load.")} onRetry={() => { void (input.projectQuery.error ? input.projectQuery.refetch() : input.handoffQuery.refetch()); }} retrying={input.projectQuery.isFetching || input.handoffQuery.isFetching} /></BackerShell>;
+  if (!input.project && !input.handoff) return <BackerShell><BackerNotFound /></BackerShell>;
+  return null;
+}
 
 export default PitchCardPage;
 

@@ -427,23 +427,30 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
         {note && <p className="mt-2 text-center text-xs text-[#231F20]/70">{note}</p>}
       </div>
 
+      <FlowSheets pitch={pitch} pledgeOpen={pledgeOpen} onPledge={setPledgeOpen} gate={gate} onGate={setGate} here={here} onSignIn={() => navigate(`/auth?redirect=${encodeURIComponent(here)}`)} />
+    </main>
+  );
+};
+
+function FlowSheets({ pitch, pledgeOpen, onPledge, gate, onGate, here, onSignIn }: { pitch: PitchRow | undefined; pledgeOpen: boolean; onPledge: (open: boolean) => void; gate: Gate | null; onGate: (gate: Gate | null) => void; here: string; onSignIn: () => void }) {
+  void here;
+  return (
+    <>
       {pitch && pitchTakesPayment(pitch) && (
-        <PledgeSheet open={pledgeOpen} onOpenChange={setPledgeOpen} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
+        <PledgeSheet open={pledgeOpen} onOpenChange={onPledge} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
       )}
-      <Sheet open={!!gate} onOpenChange={(open) => { if (!open) setGate(null); }}>
+      <Sheet open={!!gate} onOpenChange={(open) => { if (!open) onGate(null); }}>
         <SheetContent side="bottom" className="mx-auto max-w-md rounded-t-3xl">
           <SheetHeader>
             <SheetTitle className="font-display text-2xl">{gate ? GATE_COPY[gate] : "Sign in"}</SheetTitle>
             <SheetDescription>It's free, and you'll come back to this card.</SheetDescription>
           </SheetHeader>
-          <Button type="button" className="mt-6 w-full rounded-full" onClick={() => navigate(`/auth?redirect=${encodeURIComponent(here)}`)}>
-            Sign in
-          </Button>
+          <Button type="button" className="mt-6 w-full rounded-full" onClick={onSignIn}>Sign in</Button>
         </SheetContent>
       </Sheet>
-    </main>
+    </>
   );
-};
+}
 
 function EdgeButtons({
   onDeck,

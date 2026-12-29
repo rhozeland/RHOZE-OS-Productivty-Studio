@@ -374,9 +374,7 @@ const DiscoverPage = () => {
           />
         )}
 
-        {showCoins && (
-          <p className="text-sm text-muted-foreground">Artist coins are not listed here. Backing a pitch stays in Canadian dollars.</p>
-        )}
+        <CoinFilterNote show={showCoins} />
 
         {showArtists && (
           <section className="space-y-3">
@@ -442,5 +440,11 @@ const DiscoverPage = () => {
     </div>
   );
 };
+
+/** Coins stay off Discover. The note only appears when that filter is open. */
+function CoinFilterNote({ show }: { show: boolean }) {
+  if (!show) return null;
+  return <p className="text-sm text-muted-foreground">Artist coins are not listed here. Backing a pitch stays in Canadian dollars.</p>;
+}
 
 export default DiscoverPage;

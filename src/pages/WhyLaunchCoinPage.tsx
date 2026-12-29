@@ -113,6 +113,13 @@ export default function WhyLaunchCoinPage() {
   );
 }
 
+function interestSaveFailed(error: { code?: string; message: string } | null) {
+  if (!error) return false;
+  if (error.code === "23505") return false;
+  if (/duplicate/i.test(error.message) || /coin_interest/i.test(error.message)) return false;
+  return true;
+}
+
 /** Interest list for artist coins. This does not launch a coin. */
 function CoinInterest() {
   const [email, setEmail] = useState("");
@@ -128,7 +135,7 @@ function CoinInterest() {
     setBusy(true);
     const { error } = await supabase.from("coin_interest" as never).insert({ email: clean } as never);
     setBusy(false);
-    if (error && error.code !== "23505" && !/duplicate/i.test(error.message) && !/coin_interest/i.test(error.message)) {
+    if (interestSaveFailed(error)) {
       setNote("We couldn't save that email. Try again.");
       return;
     }

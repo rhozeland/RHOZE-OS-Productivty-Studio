@@ -247,35 +247,38 @@ function SupportersList({ count, people, loading, failed }: { count: number; peo
     <section className="mt-8 scroll-mt-44 rounded-[28px] bg-white/75 px-6 py-6 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl sm:px-8">
       <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Supporters</p>
       <p className="mt-2 font-display text-3xl tracking-tight">{backerCountLabel(count)}</p>
-      {loading && <p className="mt-3 text-sm font-light text-[#231F20]/60">Loading supporters.</p>}
-      {!loading && failed && (
-        <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/70">Supporter names could not load. The count above still comes from paid pledges.</p>
-      )}
-      {!loading && !failed && count === 0 && (
-        <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/70">No one has backed this yet. Paid pledges will show here.</p>
-      )}
-      {!loading && !failed && count > 0 && people.length === 0 && (
-        <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/70">Paid pledges are counted above. Names show when a backer has a public profile.</p>
-      )}
-      {!loading && !failed && people.length > 0 && (
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-          {people.map((person, index) => (
-            <li key={`${person.display_name}-${person.backed_at}-${index}`} className="flex items-center gap-3 rounded-[18px] bg-[#F4F6F7] px-3 py-3">
-              {person.avatar_url ? (
-                <img src={person.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" />
-              ) : (
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-sm font-medium text-[#231F20]/60">{person.display_name.slice(0, 1)}</span>
-              )}
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-medium">{person.display_name}</span>
-                <span className="block truncate text-xs font-light text-[#231F20]/55">{person.reward_tier || "Backed this pitch"}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <SupporterBody count={count} people={people} loading={loading} failed={failed} />
     </section>
   );
+}
+
+function SupporterBody({ count, people, loading, failed }: { count: number; people: PublicBacker[]; loading: boolean; failed: boolean }) {
+  if (loading) return <p className="mt-3 text-sm font-light text-[#231F20]/60">Loading supporters.</p>;
+  if (failed) return <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/70">Supporter names could not load. The count above still comes from paid pledges.</p>;
+  if (count === 0) return <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/70">No one has backed this yet. Paid pledges will show here.</p>;
+  if (people.length === 0) return <p className="mt-3 text-sm font-light leading-relaxed text-[#231F20]/70">Paid pledges are counted above. Names show when a backer has a public profile.</p>;
+  return (
+    <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+      {people.map((person, index) => <SupporterRow key={`${person.display_name}-${person.backed_at}-${index}`} person={person} />)}
+    </ul>
+  );
+}
+
+function SupporterRow({ person }: { person: PublicBacker }) {
+  return (
+    <li className="flex items-center gap-3 rounded-[18px] bg-[#F4F6F7] px-3 py-3">
+      <SupporterFace person={person} />
+      <span className="min-w-0">
+        <span className="block truncate text-sm font-medium">{person.display_name}</span>
+        <span className="block truncate text-xs font-light text-[#231F20]/55">{person.reward_tier || "Backed this pitch"}</span>
+      </span>
+    </li>
+  );
+}
+
+function SupporterFace({ person }: { person: PublicBacker }) {
+  if (person.avatar_url) return <img src={person.avatar_url} alt="" className="h-10 w-10 rounded-full object-cover" />;
+  return <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-sm font-medium text-[#231F20]/60">{person.display_name.slice(0, 1)}</span>;
 }
 
 function DoorTabs({ door, onChoose }: { door: DealDoor; onChoose: (next: DealDoor) => void }) {

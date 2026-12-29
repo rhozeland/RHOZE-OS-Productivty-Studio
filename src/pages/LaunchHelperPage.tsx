@@ -511,28 +511,9 @@ const LaunchHelperLive = () => {
 
   useEffect(() => { if (!projectId) document.title = "RhozeOS Launch Helper"; }, [projectId]);
 
-  if (projectId && !isProjectId(projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
-
+  const blocked = launchPickerState(projectId, listQuery);
+  if (blocked) return blocked;
   const projects = listQuery.data ?? [];
-  if (!projectId) {
-    if (isBusy(listQuery)) return <BackerShell><DeskSkeleton /></BackerShell>;
-    if (listQuery.error) return <BackerShell><BackerNotice message={plainError(listQuery.error, "Projects couldn’t load.")} onRetry={() => { void listQuery.refetch(); }} retrying={listQuery.isFetching} /></BackerShell>;
-    if (projects.length === 0) {
-      return (
-        <BackerShell>
-          <div className="mx-auto w-full max-w-[560px]">
-            <p className="rz-desk-meta">RhozeOS Launch Helper</p>
-            <h1 className="mt-2 font-display !text-[28px] leading-tight">{HEADING}</h1>
-            <p className="mt-2 text-sm text-muted-foreground">{SUBTITLE}</p>
-            <div className="rz-desk-empty mt-6 rounded-3xl border border-border/80 bg-card/90 px-6 py-10 text-center">
-              <p className="text-base text-muted-foreground">No public projects yet.</p>
-              <Button asChild className="mt-5"><Link to="/pitch">Open Pitch</Link></Button>
-            </div>
-          </div>
-        </BackerShell>
-      );
-    }
-  }
 
   const picker = projects.map((item) => ({
     id: item.id,
@@ -542,5 +523,28 @@ const LaunchHelperLive = () => {
   }));
   return <LaunchFlow projectId={projectId ?? projects[0].id} picker={picker} />;
 };
+
+function launchPickerState(projectId: string | undefined, listQuery: { data?: unknown[]; isLoading: boolean; isError: boolean; isFetching: boolean; error: unknown; refetch: () => unknown }) {
+  if (projectId && !isProjectId(projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
+  if (projectId) return null;
+  if (isBusy(listQuery)) return <BackerShell><DeskSkeleton /></BackerShell>;
+  if (listQuery.error) return <BackerShell><BackerNotice message={plainError(listQuery.error, "Projects couldn’t load.")} onRetry={() => { void listQuery.refetch(); }} retrying={listQuery.isFetching} /></BackerShell>;
+  if ((listQuery.data ?? []).length === 0) {
+    return (
+      <BackerShell>
+        <div className="mx-auto w-full max-w-[560px]">
+          <p className="rz-desk-meta">RhozeOS Launch Helper</p>
+          <h1 className="mt-2 font-display !text-[28px] leading-tight">{HEADING}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{SUBTITLE}</p>
+          <div className="rz-desk-empty mt-6 rounded-3xl border border-border/80 bg-card/90 px-6 py-10 text-center">
+            <p className="text-base text-muted-foreground">No public projects yet.</p>
+            <Button asChild className="mt-5"><Link to="/pitch">Open Pitch</Link></Button>
+          </div>
+        </div>
+      </BackerShell>
+    );
+  }
+  return null;
+}
 
 export default LaunchHelperPage;

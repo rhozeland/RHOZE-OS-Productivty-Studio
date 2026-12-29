@@ -143,6 +143,11 @@ const ChipRow = ({ keys }: { keys: OpenToKey[] }) =>
     </div>
   );
 
+function CardBackButton({ pitch, onBack }: { pitch: ArtistPitch; onBack: () => void }) {
+  const open = pitchTakesPayment(pitch);
+  return <Button type="button" className="w-full rounded-full" disabled={!open} onClick={onBack}>{open ? "Back this" : BACKING_OPENS_SOON}</Button>;
+}
+
 /** Cozal's card uses Holy Water or Sefra only. FUS keeps the face in the upper third of the frame. */
 function cardArt(pitch: ArtistPitch): { src: string | null; position: string } {
   if (/cozal/i.test(pitch.title)) {
@@ -209,7 +214,7 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
             </div>
           )}
           <div className="mt-4">
-            <Button type="button" className="w-full rounded-full" disabled={!pitchTakesPayment(pitch)} onClick={() => setPledgeOpen(true)}>{pitchTakesPayment(pitch) ? "Back this" : BACKING_OPENS_SOON}</Button>
+            <CardBackButton pitch={pitch} onBack={() => setPledgeOpen(true)} />
           </div>
           {canManage && (
             <div className="mt-3">

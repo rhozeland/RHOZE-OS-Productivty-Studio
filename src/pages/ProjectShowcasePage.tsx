@@ -79,21 +79,7 @@ const ProjectShowcasePage = () => {
           </Link>
         </section>
 
-        {project.hasToken && project.id !== "server-incognito" && (
-          <details className="mt-10 max-w-3xl">
-            <summary className="cursor-pointer text-xs text-[#231F20]/55">Proof</summary>
-            <p className="mt-3 text-xs font-light text-[#231F20]/60">On-chain proof</p>
-            <div className="mt-4">
-              <TokenChart project={project} />
-              <TokenMetrics project={project} />
-            </div>
-            <div className="mt-3 flex flex-wrap gap-3 text-xs">
-              {project.solscan && <a className="underline" href={project.solscan} target="_blank" rel="noreferrer">Open the record</a>}
-              {project.gecko && <a className="underline" href={project.gecko} target="_blank" rel="noreferrer">Pool</a>}
-            </div>
-            {project.mint && <p className="mt-2 break-all text-[11px] text-[#231F20]/45">{project.mint}</p>}
-          </details>
-        )}
+        <ProjectProof project={project} />
 
         {project.releases.length > 0 && (
           <section className="mt-8">
@@ -133,5 +119,24 @@ const ProjectShowcasePage = () => {
     </article>
   );
 };
+
+function ProjectProof({ project }: { project: NonNullable<ReturnType<typeof showcaseProject>> }) {
+  if (!project.hasToken || project.id === "server-incognito") return null;
+  return (
+    <details className="mt-10 max-w-3xl">
+      <summary className="cursor-pointer text-xs text-[#231F20]/55">Proof</summary>
+      <p className="mt-3 text-xs font-light text-[#231F20]/60">On-chain proof</p>
+      <div className="mt-4">
+        <TokenChart project={project} />
+        <TokenMetrics project={project} />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-3 text-xs">
+        {project.solscan && <a className="underline" href={project.solscan} target="_blank" rel="noreferrer">Open the record</a>}
+        {project.gecko && <a className="underline" href={project.gecko} target="_blank" rel="noreferrer">Pool</a>}
+      </div>
+      {project.mint && <p className="mt-2 break-all text-[11px] text-[#231F20]/45">{project.mint}</p>}
+    </details>
+  );
+}
 
 export default ProjectShowcasePage;

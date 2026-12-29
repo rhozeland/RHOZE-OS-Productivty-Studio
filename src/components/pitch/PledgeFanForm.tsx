@@ -47,22 +47,14 @@ export function PledgeFanForm(form: PledgeFanFormProps) {
         <li>3. Agree, then pay with Square or USDC.</li>
         <li>4. The pledge counts after payment is confirmed.</li>
       </ol>
-      {!form.signedIn && (
-        <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
-          Sign in to back this pitch.{" "}
-          <a className="underline underline-offset-4" href={signInTo}>Sign in</a>
-        </p>
-      )}
+      <SignInNote signedIn={form.signedIn} to={signInTo} />
       <TierPicks tiers={form.tiers} amount={form.amount} onPick={form.setAmount} />
       <label className="block space-y-2">
         <span className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">Amount in CAD</span>
         <Input inputMode="decimal" value={form.amount} onChange={(event) => form.setAmount(event.target.value)} placeholder="100" className="h-12 rounded-2xl text-lg tabular-nums" />
       </label>
-      {form.tier && <p className="text-sm text-muted-foreground">Reward: {form.tier.name}. {form.tier.description}</p>}
-      {/* Show the total and the seller before checkout starts. */}
-      {Number.isFinite(form.amountCad) && form.amountCad > 0 && (
-        <p className="text-sm">Total {formatCad(form.amountCad)} CAD. Where HST applies, it is included. Rhozeland Manifesto Design Inc. is the seller.</p>
-      )}
+      <RewardNote tier={form.tier} />
+      <TotalNote amountCad={form.amountCad} />
       <AgreementBox agreement={form.agreement} />
       <label className="flex items-start gap-3 text-sm">
         <Checkbox checked={form.agreed} onCheckedChange={(value) => form.setAgreed(value === true)} className="mt-0.5" />
@@ -86,6 +78,26 @@ export function PledgeFanForm(form: PledgeFanFormProps) {
       <DevnetLink form={form} />
     </form>
   );
+}
+
+function SignInNote({ signedIn, to }: { signedIn: boolean; to: string }) {
+  if (signedIn) return null;
+  return (
+    <p className="rounded-2xl bg-muted px-4 py-3 text-sm">
+      Sign in to back this pitch.{" "}
+      <a className="underline underline-offset-4" href={to}>Sign in</a>
+    </p>
+  );
+}
+
+function RewardNote({ tier }: { tier: RewardTier | null }) {
+  if (!tier) return null;
+  return <p className="text-sm text-muted-foreground">Reward: {tier.name}. {tier.description}</p>;
+}
+
+function TotalNote({ amountCad }: { amountCad: number }) {
+  if (!Number.isFinite(amountCad) || amountCad <= 0) return null;
+  return <p className="text-sm">Total {formatCad(amountCad)} CAD. Where HST applies, it is included. Rhozeland Manifesto Design Inc. is the seller.</p>;
 }
 
 function TierPicks({ tiers, amount, onPick }: { tiers: RewardTier[]; amount: string; onPick: (value: string) => void }) {

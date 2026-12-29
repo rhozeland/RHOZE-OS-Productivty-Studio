@@ -31,37 +31,8 @@ export function FanDoor({ content, gallery, onOpen, onBack, salesOpen = true }: 
     <div className="space-y-12">
       {hasText(content.overview) && <Block kicker="The work"><p className="max-w-xl text-lg font-light leading-relaxed">{content.overview}</p></Block>}
       {hasText(content.fans.story) && <Block kicker="Story"><p className="max-w-xl text-lg font-light leading-relaxed">{content.fans.story}</p></Block>}
-      {gallery.length > 0 && (
-        <Block kicker="Footage">
-          <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            {gallery.map((item) => (
-              <li key={item.id}>
-                <button type="button" onClick={() => onOpen(item)} className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-[22px] bg-[#F4F6F7]">
-                  <img src={item.kind === "video" ? item.poster || item.url : item.url} alt={item.caption} className={`h-full w-full ${item.fit === "cover" ? "object-cover" : "object-contain p-3"} ${mediaFocus(item.id)}`} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Block>
-      )}
-      {content.fans.rewards.length > 0 && (
-        <Block kicker="Rewards">
-          {/* Three Cozal tiers sit in one row on a wide screen so the last card is not left alone. */}
-          <ul className={`grid gap-3 ${content.fans.rewards.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-            {content.fans.rewards.map((reward) => (
-              <li key={reward.name}>
-                {/* Each tier opens Back this with that amount already filled in. */}
-                <button type="button" onClick={() => onBack(reward.min_cad)} disabled={!salesOpen} className="h-full w-full rounded-[22px] bg-[#F4F6F7] p-5 text-left">
-                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#231F20]/45">{formatCad(reward.min_cad)}</p>
-                  <p className="mt-2 font-display text-2xl">{reward.name}</p>
-                  {reward.description && <p className="mt-2 text-sm font-light text-[#231F20]/70">{reward.description}</p>}
-                  <p className="mt-4 text-sm font-medium">{salesOpen ? "Back this tier" : BACKING_OPENS_SOON}</p>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Block>
-      )}
+      <FanGallery gallery={gallery} onOpen={onOpen} />
+      <FanRewards rewards={content.fans.rewards} salesOpen={salesOpen} onBack={onBack} />
       {hasText(content.fans.refund_note) && <p className="text-sm font-light text-[#231F20]/70">{content.fans.refund_note}</p>}
       <Button type="button" className="h-12 rounded-full px-6" onClick={() => onBack()} disabled={!salesOpen}>{salesOpen ? "Back this" : BACKING_OPENS_SOON}</Button>
     </div>
@@ -234,6 +205,45 @@ function Block({ kicker, children }: { kicker: string; children: React.ReactNode
       <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/40">{kicker}</p>
       <div className="mt-5">{children}</div>
     </section>
+  );
+}
+
+function FanGallery({ gallery, onOpen }: { gallery: PitchMediaItem[]; onOpen: (item: PitchMediaItem) => void }) {
+  if (gallery.length === 0) return null;
+  return (
+    <Block kicker="Footage">
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+        {gallery.map((item) => (
+          <li key={item.id}>
+            <button type="button" onClick={() => onOpen(item)} className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-[22px] bg-[#F4F6F7]">
+              <img src={item.kind === "video" ? item.poster || item.url : item.url} alt={item.caption} className={`h-full w-full ${item.fit === "cover" ? "object-cover" : "object-contain p-3"} ${mediaFocus(item.id)}`} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Block>
+  );
+}
+
+function FanRewards({ rewards, salesOpen, onBack }: { rewards: DealContent["fans"]["rewards"]; salesOpen: boolean; onBack: (minCad?: number) => void }) {
+  if (rewards.length === 0) return null;
+  return (
+    <Block kicker="Rewards">
+      {/* Three Cozal tiers sit in one row on a wide screen so the last card is not left alone. */}
+      <ul className={`grid gap-3 ${rewards.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+        {rewards.map((reward) => (
+          <li key={reward.name}>
+            {/* Each tier opens Back this with that amount already filled in. */}
+            <button type="button" onClick={() => onBack(reward.min_cad)} disabled={!salesOpen} className="h-full w-full rounded-[22px] bg-[#F4F6F7] p-5 text-left">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#231F20]/45">{formatCad(reward.min_cad)}</p>
+              <p className="mt-2 font-display text-2xl">{reward.name}</p>
+              {reward.description && <p className="mt-2 text-sm font-light text-[#231F20]/70">{reward.description}</p>}
+              <p className="mt-4 text-sm font-medium">{salesOpen ? "Back this tier" : BACKING_OPENS_SOON}</p>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Block>
   );
 }
 
