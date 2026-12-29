@@ -4,6 +4,7 @@
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/edge-auth.ts";
 import { cadCents, squareLocation, squarePost } from "../_shared/square.ts";
+import { BACKING_CLOSED, pitchCanTakePayment } from "../_shared/seller-gate.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -22,8 +23,10 @@ Deno.serve(async (req) => {
     if (!request) return jsonResponse({ error: "That request was not found." }, 404);
     if (request.status !== "requested") return jsonResponse({ error: "This request is no longer waiting." }, 400);
 
-    const { data: pitch } = await db.from("pitches").select("id, title, creator_id").eq("id", request.pitch_id).maybeSingle();
+    const pitch = await loadPitch(db, request.pitch_id);
     if (!pitch || pitch.creator_id !== auth.userId) return jsonResponse({ error: "Only the creator can accept this." }, 403);
+    // A brand invoice is a Rhozeland sale. Other pitches cannot invoice yet.
+    if (!pitchCanTakePayment(pitch)) return jsonResponse({ error: BACKING_CLOSED }, 403);
 
     const { data: pack } = await db.from("sponsorship_packages").select("id, name, amount_cad").eq("id", request.package_id).maybeSingle();
     if (!pack) return jsonResponse({ error: "That package is no longer available." }, 400);
@@ -83,6 +86,15 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: err instanceof Error ? err.message : "The invoice was not sent." }, 400);
   }
 });
+
+/** Loads the pitch, including the seller flag when that column exists. */
+async function loadPitch(db: ReturnType<typeof serviceClient>, pitchId: string) {
+  const withSeller = await db.from("pitches").select("id, title, creator_id, slug, rhozeland_seller").eq("id", pitchId).maybeSingle();
+  if (!withSeller.error) return withSeller.data;
+  if (!/rhozeland_seller/i.test(withSeller.error.message)) return null;
+  const fallback = await db.from("pitches").select("id, title, creator_id, slug").eq("id", pitchId).maybeSingle();
+  return fallback.data;
+}
 
 async function customerFor(email: string, company: string): Promise<string> {
   const found = await squarePost({

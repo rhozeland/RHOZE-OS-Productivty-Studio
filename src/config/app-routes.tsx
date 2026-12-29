@@ -30,6 +30,7 @@ import PitchGuidePage from "@/pages/PitchGuidePage";
 import PitchPage from "@/pages/PitchPage";
 import HandoffPage from "@/pages/HandoffPage";
 import MyPledgesPage from "@/pages/MyPledgesPage";
+import PledgeReceiptPage from "@/pages/PledgeReceiptPage";
 import TermsPage from "@/pages/TermsPage";
 import BackerAgreementPage from "@/pages/BackerAgreementPage";
 import SponsorAgreementPage from "@/pages/SponsorAgreementPage";
@@ -112,6 +113,7 @@ export const APP_ROUTES: AppRoute[] = [
   // Rhozeland distribution. rhozeland.com sends a project_id to these two URLs.
   { path: "/pitch/new", element: <PitchGuidePage /> },
   { path: "/pitch/pledges", element: <MyPledgesPage /> },
+  { path: "/pitch/pledges/:pledgeId", element: <PledgeReceiptPage /> },
   { path: "/terms", element: <TermsPage /> },
   { path: "/agreements/backer", element: <BackerAgreementPage /> },
   { path: "/agreements/sponsor", element: <SponsorAgreementPage /> },

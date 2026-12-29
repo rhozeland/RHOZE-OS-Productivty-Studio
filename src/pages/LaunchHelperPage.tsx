@@ -30,6 +30,7 @@ import {
   isValidMint, launchCover, launchState, launchStep, linkedTokenPatch, projectLinks, tickerError,
 } from "@/lib/launch-helper";
 import { invalidateTokenAttachmentQueries } from "@/lib/token-attachment";
+import { COIN_LAUNCH_ENABLED } from "@/lib/feature-flags";
 
 const SIGN_IN_PROMPT = "Sign in to launch your own";
 const HEADING = "Tokenize this project (Optional)";
@@ -477,6 +478,22 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
 
 /** Guests see public projects; signed-in users also see their own. With no project in the address, the first one is preselected. */
 const LaunchHelperPage = () => {
+  // Coin launch stays in this file for later. The flag keeps the live flow off.
+  if (!COIN_LAUNCH_ENABLED) return <CoinsLater />;
+  return <LaunchHelperLive />;
+};
+
+function CoinsLater() {
+  return (
+    <BackerShell>
+      <h1 className="font-display text-4xl">Artist coins are coming later</h1>
+      <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground">Launching a coin is not available today. Backing a pitch stays in Canadian dollars. You can leave an email on the Solana page if you want to hear when fan access and perks open.</p>
+      <Link to="/why-coin" className="mt-6 inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-5 text-sm text-white">Read what Solana does today</Link>
+    </BackerShell>
+  );
+}
+
+const LaunchHelperLive = () => {
   const { projectId } = useParams();
   const { user } = useAuth();
   const listQuery = useQuery({

@@ -1,5 +1,5 @@
 /**
- * How a project makes money. Status only, unless the owner writes a figure into the line.
+ * How the budget is used. Status only, unless the owner writes a figure into the line.
  */
 export type IncomeStatus = "Live" | "Testing" | "Planned";
 

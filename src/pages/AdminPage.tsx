@@ -21,10 +21,12 @@ import AdminConciergeRequests from "@/components/admin/AdminConciergeRequests";
 import ConciergeProgramDashboard from "@/components/concierge/ConciergeProgramDashboard";
 import AdminTokenSubmissions from "@/components/admin/AdminTokenSubmissions";
 import AdminWalletChangeRequests from "@/components/admin/AdminWalletChangeRequests";
+import AdminSellerPitches from "@/components/admin/AdminSellerPitches";
+import AdminUsdcRefunds from "@/components/admin/AdminUsdcRefunds";
 
 const VALID_TABS = new Set([
   "overview", "rewards", "caps", "users", "badges", "studios", "ip",
-  "artists", "disputes", "withdrawals", "wallets", "moderation", "flow", "capital", "fees", "concierge", "tokens",
+  "artists", "disputes", "withdrawals", "wallets", "moderation", "flow", "capital", "fees", "concierge", "tokens", "sales", "refunds",
 ]);
 
 const AdminPage = () => {
@@ -121,6 +123,8 @@ const AdminPage = () => {
           <TabsTrigger value="tokens" className="gap-1.5 text-xs shrink-0">
             <Coins className="h-3.5 w-3.5" /> Tokens
           </TabsTrigger>
+          <TabsTrigger value="sales" className="gap-1.5 text-xs shrink-0">Sales</TabsTrigger>
+          <TabsTrigger value="refunds" className="gap-1.5 text-xs shrink-0">USDC refunds</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview"><AdminOverview /></TabsContent>
@@ -146,6 +150,8 @@ const AdminPage = () => {
           <AdminConciergeRequests />
         </TabsContent>
         <TabsContent value="tokens"><AdminTokenSubmissions /></TabsContent>
+        <TabsContent value="sales"><AdminSellerPitches /></TabsContent>
+        <TabsContent value="refunds"><AdminUsdcRefunds /></TabsContent>
       </Tabs>
     </div>
   );

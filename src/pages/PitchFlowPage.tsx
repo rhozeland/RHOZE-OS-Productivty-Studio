@@ -14,6 +14,7 @@ import { HouseProof } from "@/components/pitch/HouseProof";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
 import { PitchStory } from "@/components/pitch/PitchStory";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
+import { BACKING_OPENS_SOON, pitchTakesPayment } from "@/lib/pitch-seller";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
@@ -364,7 +365,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                     pitch={pitch}
                     raised={raised}
                     canManage={manageable.data?.has(pitch.id) ?? false}
-                    onPledge={() => setPledgeOpen(true)}
+                    onPledge={() => { if (pitchTakesPayment(pitch)) setPledgeOpen(true); }}
                     onSwipe={goPanel}
                   />
                 )}
@@ -414,7 +415,8 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                 onFollow={() => { if (creator) void toggleFollow(creator.userId); }}
                 onSave={() => { void toggleSave(); }}
                 onShare={() => { void share(); }}
-                onPledge={() => setPledgeOpen(true)}
+                onPledge={() => { if (pitchTakesPayment(pitch)) setPledgeOpen(true); }}
+                salesOpen={pitchTakesPayment(pitch)}
               />
             )}
           </motion.article>
@@ -425,7 +427,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
         {note && <p className="mt-2 text-center text-xs text-[#231F20]/70">{note}</p>}
       </div>
 
-      {pitch && (
+      {pitch && pitchTakesPayment(pitch) && (
         <PledgeSheet open={pledgeOpen} onOpenChange={setPledgeOpen} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
       )}
       <Sheet open={!!gate} onOpenChange={(open) => { if (!open) setGate(null); }}>
@@ -553,7 +555,7 @@ function PitchFace({
 }
 
 function ActionRail({
-  liked, likeCount, following, saved, copied, onLike, onFollow, onSave, onShare, onPledge,
+  liked, likeCount, following, saved, copied, onLike, onFollow, onSave, onShare, onPledge, salesOpen = true,
 }: {
   liked: boolean;
   likeCount: number;
@@ -565,6 +567,7 @@ function ActionRail({
   onSave: () => void;
   onShare: () => void;
   onPledge: () => void;
+  salesOpen?: boolean;
 }) {
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
   return (
@@ -588,7 +591,7 @@ function ActionRail({
         onClick={(event) => { event.stopPropagation(); onPledge(); }}
         className="h-11 shrink-0 rounded-full bg-[#231F20] px-3 text-xs font-medium text-white sm:px-4 sm:text-sm"
       >
-        Back this
+        {salesOpen ? "Back this" : BACKING_OPENS_SOON}
       </button>
     </div>
   );

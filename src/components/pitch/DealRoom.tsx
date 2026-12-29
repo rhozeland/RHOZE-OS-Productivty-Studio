@@ -17,6 +17,7 @@ import { backerCountLabel, type PublicBacker } from "@/lib/pitch-backers";
 import { BackstageCut } from "@/components/pitch/BackstageCut";
 import { daysLeftLabel, progressPercent } from "@/lib/pitch-status";
 import type { PitchMediaItem } from "@/lib/pitch-demos";
+import { BACKING_OPENS_SOON, pitchTakesPayment } from "@/lib/pitch-seller";
 
 export function DealRoom({
   pitch, raised, canManage, onBack, contentOverride, mediaOverride, backstageOpen = false,
@@ -53,13 +54,16 @@ export function DealRoom({
   const picked = roomCopy(pitch, contentOverride);
   const [open, setOpen] = useState<PitchMediaItem | null>(null);
   const confirmed = params.get("pledged") === "1";
+  // Only a pitch Rhozeland sells can open checkout. Other pitches stay readable.
+  const salesOpen = pitchTakesPayment(pitch);
+  const back = (minCad?: number) => { if (salesOpen) onBack(minCad); };
 
   return (
     <article className="mx-auto max-w-5xl pb-36 text-[#231F20]">
       {/* Extra bottom space keeps the last Back this button clear of the phone dock. */}
       <PaidNote show={confirmed} />
-      <DealHero pitch={pitch} hero={hero} tagline={picked.content.tagline} onBack={onBack} />
-      <GoalBar pitch={pitch} raised={liveRaised} backerCount={backerCount} canManage={canManage} onBack={onBack} />
+      <DealHero pitch={pitch} hero={hero} tagline={picked.content.tagline} onBack={back} salesOpen={salesOpen} />
+      <GoalBar pitch={pitch} raised={liveRaised} backerCount={backerCount} canManage={canManage} onBack={back} salesOpen={salesOpen} />
       <BackingNote />
       <SupportersList
         count={backerCount}
@@ -69,8 +73,8 @@ export function DealRoom({
       />
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
       <DoorTabs door={door} onChoose={(next) => setParams((prev) => nextDoorParams(prev, next), { replace: true })} />
-      <DoorBody door={door} content={picked.content} gallery={gallery} pitch={pitch} onOpen={setOpen} onBack={onBack} />
-      {pitch.slug === "cozal-live-run" && door === "fans" && <BackstageCut unlocked={backstageOpen} onBack={() => onBack(100)} />}
+      <DoorBody door={door} content={picked.content} gallery={gallery} pitch={pitch} onOpen={setOpen} onBack={back} salesOpen={salesOpen} />
+      {pitch.slug === "cozal-live-run" && door === "fans" && salesOpen && <BackstageCut unlocked={backstageOpen} onBack={() => back(100)} />}
       <FaqList faq={picked.content.faq} />
       <Light item={open} onClose={() => setOpen(null)} />
     </article>
@@ -117,9 +121,9 @@ function PaidNote({ show }: { show: boolean }) {
   return <p className="mb-6 rounded-[24px] bg-white px-5 py-4 text-sm font-light shadow-sm ring-1 ring-[#231F20]/10" role="status">Payment sent. This pledge counts after Square or the USDC transfer is confirmed. A card payment also sends a receipt by email.</p>;
 }
 
-function DealHero({ pitch, hero, tagline, onBack }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void }) {
+function DealHero({ pitch, hero, tagline, onBack, salesOpen }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean }) {
   // Cozal's portrait already leaves a blue field on the left. Keep the title there, off the shirt.
-  if (isCozalPortrait(hero)) return <CozalHero pitch={pitch} hero={hero} tagline={tagline} onBack={onBack} />;
+  if (isCozalPortrait(hero)) return <CozalHero pitch={pitch} hero={hero} tagline={tagline} onBack={onBack} salesOpen={salesOpen} />;
   return (
     <header className="overflow-hidden rounded-[36px] bg-[#231F20] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.4)]">
       {/* On a phone, 16:9 plus a tall min-height made this box wider than the screen and cropped Cozal. */}
@@ -137,7 +141,7 @@ function isCozalPortrait(hero: PitchMediaItem | undefined): hero is PitchMediaIt
   return hero.id === "cozal-hero" || hero.poster === "/projects/cozal/run/portrait-04.jpg" || hero.url === "/projects/cozal/run/portrait-04.jpg";
 }
 
-function CozalHero({ pitch, hero, tagline, onBack }: { pitch: PitchRow; hero: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void }) {
+function CozalHero({ pitch, hero, tagline, onBack, salesOpen }: { pitch: PitchRow; hero: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean }) {
   const src = hero.poster || hero.url;
   return (
     <header className="overflow-hidden rounded-[36px] bg-[#0818e4] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.4)]">
@@ -150,7 +154,7 @@ function CozalHero({ pitch, hero, tagline, onBack }: { pitch: PitchRow; hero: Pi
         <div className="flex flex-col justify-end p-14">
           <HeroCopy pitch={pitch} tagline={tagline} light className="" />
           {/* Desktop visitors should be able to back from the first screen. */}
-          <button type="button" className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-white px-6 text-sm font-medium text-[#231F20]" onClick={() => onBack()}>Back this</button>
+          <button type="button" className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-white px-6 text-sm font-medium text-[#231F20]" onClick={() => onBack()}>{salesOpen ? "Back this" : BACKING_OPENS_SOON}</button>
         </div>
         <div className="relative min-h-[32rem]">
           <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain object-bottom" />
@@ -159,7 +163,7 @@ function CozalHero({ pitch, hero, tagline, onBack }: { pitch: PitchRow; hero: Pi
       <div className="bg-white px-6 py-7 sm:hidden">
         <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
         {/* Phone visitors should see Back this without hunting below the fold. */}
-        <button type="button" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={() => onBack()}>Back this</button>
+        <button type="button" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={() => onBack()}>{salesOpen ? "Back this" : BACKING_OPENS_SOON}</button>
       </div>
     </header>
   );
@@ -199,7 +203,7 @@ function heroFocus(hero: PitchMediaItem): string {
   return "object-center";
 }
 
-function GoalBar({ pitch, raised, backerCount, canManage, onBack }: { pitch: PitchRow; raised: number; backerCount: number; canManage: boolean; onBack: (minCad?: number) => void }) {
+function GoalBar({ pitch, raised, backerCount, canManage, onBack, salesOpen }: { pitch: PitchRow; raised: number; backerCount: number; canManage: boolean; onBack: (minCad?: number) => void; salesOpen: boolean }) {
   const pct = progressPercent(raised, pitch.goal_cad);
   return (
     <div className="mt-8 flex flex-wrap items-end justify-between gap-8 rounded-[28px] bg-white/75 px-8 py-8 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl">
@@ -211,7 +215,7 @@ function GoalBar({ pitch, raised, backerCount, canManage, onBack }: { pitch: Pit
         <div className="mt-4 h-1 overflow-hidden rounded-full bg-[#231F20]/10"><div className="h-full rounded-full bg-[#231F20]" style={{ width: `${pct}%` }} /></div>
       </div>
       <div className="flex gap-3">
-        <Button type="button" className="h-12 rounded-full px-6" onClick={() => onBack()}>Back this</Button>
+        <Button type="button" className="h-12 rounded-full px-6" onClick={() => onBack()} disabled={!salesOpen}>{salesOpen ? "Back this" : BACKING_OPENS_SOON}</Button>
         {canManage && <ManagePitchLink pitchId={pitch.id} className="inline-flex h-12 items-center text-sm underline-offset-4 hover:underline" />}
       </div>
     </div>
@@ -222,7 +226,7 @@ function BackingNote() {
   return (
     // A first-time visitor should know what backing is before they pick a reward.
     <p className="mt-6 max-w-2xl text-base font-light leading-relaxed text-[#231F20]/75">
-      Backing means you pay in Canadian dollars to help this artist make the work. You pick a reward, sign in, then pay by card through Square or with USDC. If the goal is missed, you are refunded.
+      Backing means you pay Rhozeland in Canadian dollars to help this artist make the work. You pick a reward, sign in, then pay by card through Square or with USDC on Solana. If the goal is missed, you are refunded.
     </p>
   );
 }
@@ -277,9 +281,9 @@ function DoorTabs({ door, onChoose }: { door: DealDoor; onChoose: (next: DealDoo
   );
 }
 
-function DoorBody({ door, content, gallery, pitch, onOpen, onBack }: { door: DealDoor; content: DealContent; gallery: PitchMediaItem[]; pitch: PitchRow; onOpen: (item: PitchMediaItem) => void; onBack: (minCad?: number) => void }) {
+function DoorBody({ door, content, gallery, pitch, onOpen, onBack, salesOpen }: { door: DealDoor; content: DealContent; gallery: PitchMediaItem[]; pitch: PitchRow; onOpen: (item: PitchMediaItem) => void; onBack: (minCad?: number) => void; salesOpen: boolean }) {
   if (door === "brands") return <BrandDoor content={content} pitch={pitch} onKit={() => openMediaKit(pitch, content)} />;
-  return <FanDoor content={content} gallery={gallery} onOpen={onOpen} onBack={onBack} />;
+  return <FanDoor content={content} gallery={gallery} onOpen={onOpen} onBack={onBack} salesOpen={salesOpen} />;
 }
 
 function FaqList({ faq }: { faq: { q: string; a: string }[] }) {

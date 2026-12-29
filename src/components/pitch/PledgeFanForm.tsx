@@ -59,13 +59,17 @@ export function PledgeFanForm(form: PledgeFanFormProps) {
         <Input inputMode="decimal" value={form.amount} onChange={(event) => form.setAmount(event.target.value)} placeholder="100" className="h-12 rounded-2xl text-lg tabular-nums" />
       </label>
       {form.tier && <p className="text-sm text-muted-foreground">Reward: {form.tier.name}. {form.tier.description}</p>}
+      {/* Show the total and the seller before checkout starts. */}
+      {Number.isFinite(form.amountCad) && form.amountCad > 0 && (
+        <p className="text-sm">Total {formatCad(form.amountCad)} CAD. Where HST applies, it is included. Rhozeland Manifesto Design Inc. is the seller.</p>
+      )}
       <AgreementBox agreement={form.agreement} />
       <label className="flex items-start gap-3 text-sm">
         <Checkbox checked={form.agreed} onCheckedChange={(value) => form.setAgreed(value === true)} className="mt-0.5" />
         <span>I agree</span>
       </label>
       {/* Square and USDC both take a real payment. A missed goal refunds either rail. */}
-      <p className="text-sm text-muted-foreground">Pay by card through Square or with USDC on Solana. If the goal is missed, the pledge is refunded. <a className="underline underline-offset-4" href="/agreements/backer">Read the agreement</a></p>
+      <p className="text-sm text-muted-foreground">Pay by card through Square or with USDC on Solana. The wallet pays the Solana network fee. If the goal is missed, a card refund goes back to the card and a USDC refund is owed to the wallet that paid. <a className="underline underline-offset-4" href="/agreements/backer">Read the agreement</a></p>
       {form.error && <p className="text-sm text-destructive">{form.error}</p>}
       {/* Square stays the card rail. USDC is the second rail, not a replacement. */}
       <Button type="submit" className="w-full rounded-full" disabled={form.busy || !form.payReady || !form.signedIn}>

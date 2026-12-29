@@ -4,8 +4,10 @@
  * A public total counts only pledges Square has marked paid.
  */
 
-export const AGREEMENT_VERSION = "v2";
-export const SPONSORSHIP_AGREEMENT = "sponsorship v1";
+import { AGREEMENT_V3, AGREEMENT_VERSION as CURRENT_AGREEMENT } from "@/lib/legal-copy";
+
+export const AGREEMENT_VERSION = CURRENT_AGREEMENT;
+export const SPONSORSHIP_AGREEMENT = "sponsorship v2";
 
 /** Shown on the Investor tab. Not a pledge and not a payment. */
 export const INVESTOR_INTEREST_COPY = "Investment terms for this project are being prepared with a lawyer. Register your interest and we'll share terms when they're ready. No money is taken here.";
@@ -17,6 +19,7 @@ export const AMOUNT_RANGES = [
   "Over 100000 CAD",
 ] as const;
 
+/** Previous card-only text. New pledges accept AGREEMENT_V3. */
 export const AGREEMENT_V2 = `Your card is charged when you back this project.
 
 If the project does not reach its goal by the deadline, you get a full refund to your card.
@@ -26,6 +29,9 @@ Funds are released to the creator milestone by milestone.
 Rewards are as described on the pitch.
 
 This is not equity and it is not a security.`;
+
+/** Current backer agreement. New acceptances record this text. */
+export { AGREEMENT_V3 };
 
 export const AGREEMENT_V1 = `A pledge is a commitment, not a purchase.
 

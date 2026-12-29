@@ -43,6 +43,7 @@ import PledgeSheet from "@/components/pitch/PledgeSheet";
 import { PitchProgress } from "@/components/pitch/PitchFacts";
 import SupportPanel from "@/components/pitch/SupportPanel";
 import type { WalletPhase } from "@/lib/support-panel";
+import { pitchTakesPayment } from "@/lib/pitch-seller";
 
 const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRow; raised: number; openPledge?: boolean }) => {
   const { user } = useAuth();
@@ -109,8 +110,8 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
 
   return (
     <div className="pb-8">
-      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={(minCad) => { setPledgeAmount(minCad); setPledgeOpen(true); }} backstageOpen={!!holder.data?.unlocked} />
-      <PitchPledgeHost pitch={pitch} open={pledgeOpen} initialAmount={pledgeAmount} onOpenChange={(next) => { setPledgeOpen(next); if (!next) setPledgeAmount(undefined); }} />
+      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={(minCad) => { if (!pitchTakesPayment(pitch)) return; setPledgeAmount(minCad); setPledgeOpen(true); }} backstageOpen={!!holder.data?.unlocked} />
+      {pitchTakesPayment(pitch) && <PitchPledgeHost pitch={pitch} open={pledgeOpen} initialAmount={pledgeAmount} onOpenChange={(next) => { setPledgeOpen(next); if (!next) setPledgeAmount(undefined); }} />}
     </div>
   );
 };

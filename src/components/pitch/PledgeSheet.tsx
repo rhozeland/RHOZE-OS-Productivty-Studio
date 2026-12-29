@@ -196,7 +196,7 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
           <SheetTitle className="font-display text-2xl">Back this</SheetTitle>
           <SheetDescription>
             {mode === "fan"
-              ? `Back ${title || "this pitch"} in Canadian dollars. Pick a reward, sign in, then pay with a card through Square or with USDC on Solana. If the goal is not met, you are refunded.`
+              ? `Back ${title || "this pitch"} in Canadian dollars. Rhozeland Manifesto Design Inc. is the seller. Pick a reward, sign in, then pay with a card through Square or with USDC on Solana. If the goal is not met, you are refunded.`
               : `Ask to sponsor ${title || "this pitch"}. Nothing is charged until the creator accepts.`}
           </SheetDescription>
         </SheetHeader>

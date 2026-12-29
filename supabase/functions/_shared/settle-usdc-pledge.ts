@@ -9,6 +9,7 @@ import { jsonResponse } from "./cors.ts";
 import { coinGeckoKey, serviceClient } from "./edge-auth.ts";
 import { getSolRates } from "./coingecko.ts";
 import { issuePassForPaidPledge } from "./issue-backer-pass.ts";
+import { sendPaidPledgeReceipt } from "./pledge-receipt.ts";
 import { configuredNetwork, loadUsdcTransfer, quoteUnitsFromUsd, usdcSettled } from "./verify-usdc-pledge.ts";
 import { usdcUnitsToUsd } from "./usdc-pledge.ts";
 import {
@@ -163,16 +164,33 @@ function rejectAmount(job: SettleJob): Response | null {
 async function markPaid(job: SettleJob): Promise<Response> {
   const chain = job.chain!;
   const rates = job.rates!;
-  const { error: updateError } = await job.admin.from("pledges").update({
+  const paidUpdate: Record<string, unknown> = {
     status: "paid",
     tx_signature: job.signature,
     cluster: clusterForNetwork(chain.network),
     cad_sol_rate: rates.solCad,
     rate_at: rates.quotedAt,
-  }).eq("id", job.pledgeId);
+  };
+  // Store the paying wallet so a missed goal can refund USDC to that wallet.
+  if (chain.sender || chain.payer) paidUpdate.payer_wallet = chain.sender ?? chain.payer;
+  if (Number.isFinite(chain.received)) paidUpdate.usdc_received = chain.received;
+  let { error: updateError } = await job.admin.from("pledges").update(paidUpdate).eq("id", job.pledgeId);
+  // Older databases may not have the wallet columns yet. The payment still settles.
+  if (updateError && /payer_wallet|usdc_received/i.test(updateError.message)) {
+    const retry = await job.admin.from("pledges").update({
+      status: "paid",
+      tx_signature: job.signature,
+      cluster: clusterForNetwork(chain.network),
+      cad_sol_rate: rates.solCad,
+      rate_at: rates.quotedAt,
+    }).eq("id", job.pledgeId);
+    updateError = retry.error;
+  }
   if (updateError?.code === "23505") return jsonResponse({ error: "This transaction was already used" }, 409);
   if (updateError) throw updateError;
   const pass = await issuePassForPaidPledge(job.admin, job.pledgeId, chain.sender ?? chain.payer);
+  // A failed email must not undo a paid USDC pledge.
+  await sendPaidPledgeReceipt(job.admin, job.pledgeId).catch(() => undefined);
   return paidReceipt(job, pass);
 }
 

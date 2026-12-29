@@ -60,7 +60,7 @@ const SupportPanel = ({
             <>
               <Button type="button" variant="outline" className="w-full rounded-full" onClick={onConnect}>Connect wallet</Button>
               <p className="text-sm text-muted-foreground">
-                Hold the project coin only if you want holder updates. Its price can go up or down, so only spend what you're comfortable with.
+                A coin is optional and is not required to back this project.
               </p>
             </>
           )}

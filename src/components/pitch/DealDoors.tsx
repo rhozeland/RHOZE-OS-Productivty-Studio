@@ -16,14 +16,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import type { GatedDeal } from "@/lib/dealroom-file";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
+import { BACKING_OPENS_SOON } from "@/lib/pitch-seller";
 
 const MAIL = "collab@rhozeland.com";
 
-export function FanDoor({ content, gallery, onOpen, onBack }: {
+export function FanDoor({ content, gallery, onOpen, onBack, salesOpen = true }: {
   content: DealContent;
   gallery: PitchMediaItem[];
   onOpen: (item: PitchMediaItem) => void;
   onBack: (minCad?: number) => void;
+  salesOpen?: boolean;
 }) {
   return (
     <div className="space-y-12">
@@ -49,11 +51,11 @@ export function FanDoor({ content, gallery, onOpen, onBack }: {
             {content.fans.rewards.map((reward) => (
               <li key={reward.name}>
                 {/* Each tier opens Back this with that amount already filled in. */}
-                <button type="button" onClick={() => onBack(reward.min_cad)} className="h-full w-full rounded-[22px] bg-[#F4F6F7] p-5 text-left">
+                <button type="button" onClick={() => onBack(reward.min_cad)} disabled={!salesOpen} className="h-full w-full rounded-[22px] bg-[#F4F6F7] p-5 text-left">
                   <p className="text-[11px] uppercase tracking-[0.16em] text-[#231F20]/45">{formatCad(reward.min_cad)}</p>
                   <p className="mt-2 font-display text-2xl">{reward.name}</p>
                   {reward.description && <p className="mt-2 text-sm font-light text-[#231F20]/70">{reward.description}</p>}
-                  <p className="mt-4 text-sm font-medium">Back this tier</p>
+                  <p className="mt-4 text-sm font-medium">{salesOpen ? "Back this tier" : BACKING_OPENS_SOON}</p>
                 </button>
               </li>
             ))}
@@ -61,7 +63,7 @@ export function FanDoor({ content, gallery, onOpen, onBack }: {
         </Block>
       )}
       {hasText(content.fans.refund_note) && <p className="text-sm font-light text-[#231F20]/70">{content.fans.refund_note}</p>}
-      <Button type="button" className="h-12 rounded-full px-6" onClick={() => onBack()}>Back this</Button>
+      <Button type="button" className="h-12 rounded-full px-6" onClick={() => onBack()} disabled={!salesOpen}>{salesOpen ? "Back this" : BACKING_OPENS_SOON}</Button>
     </div>
   );
 }

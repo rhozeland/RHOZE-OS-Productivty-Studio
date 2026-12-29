@@ -374,7 +374,7 @@ export default function SupportSheet({
                 )}
 
                 <p className="text-[10px] text-center text-muted-foreground pt-2">
-                  Platform fee is tier-based (7–15%). The rest goes straight to {creatorName}.
+                  Backing a pitch is separate from any later coin feature.
                 </p>
               </TabsContent>
 

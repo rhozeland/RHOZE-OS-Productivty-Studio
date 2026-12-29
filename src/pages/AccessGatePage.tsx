@@ -68,7 +68,7 @@ const whitepaperSections = [
   },
   {
     title: "02 · The Thesis",
-    body: "Ownership is the missing primitive. When artists own their IP, fans own upside, and every action on the platform accrues value back to the people who created it — culture compounds instead of extracting.",
+    body: "Artists keep their work. Fans and brands can back a pitch in Canadian dollars and receive the listed reward.",
   },
   {
     title: "03 · The Stack",

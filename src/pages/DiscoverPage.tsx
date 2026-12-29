@@ -18,7 +18,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Loader2, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
-import CoinsInMotionLane from "@/components/discover/CoinsInMotionLane";
 import ActiveProjectsLane from "@/components/discover/ActiveProjectsLane";
 import {
   useSpaceRows,
@@ -338,8 +337,7 @@ const DiscoverPage = () => {
         </div>
       </motion.section>
 
-      {/* Pinned top — always visible regardless of filter */}
-      <CoinsInMotionLane />
+      {/* Price and sparkline feeds stay off. Discover leads with projects. */}
       <ActiveProjectsLane limit={12} />
 
       {/* Sticky filter bar */}
@@ -376,7 +374,9 @@ const DiscoverPage = () => {
           />
         )}
 
-        {showCoins && <CoinsInMotionLane />}
+        {showCoins && (
+          <p className="text-sm text-muted-foreground">Artist coins are not listed here. Backing a pitch stays in Canadian dollars.</p>
+        )}
 
         {showArtists && (
           <section className="space-y-3">

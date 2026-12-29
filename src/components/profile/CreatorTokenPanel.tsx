@@ -80,32 +80,13 @@ const CreatorTokenPanel = ({ mint, ticker, creatorName }: Props) => {
             <p className="text-[10px] text-muted-foreground tabular-nums truncate">{mint.slice(0, 8)}…{mint.slice(-6)}</p>
           </div>
         </div>
-        <div className="text-right">
-          <p className="font-display text-lg font-semibold tabular-nums leading-none">
-            {fmtPriceFull(m?.priceUsd ?? null)}
-          </p>
-          {m?.change24h != null && (
-            <p className={cn(
-              "mt-1 text-[11px] tabular-nums inline-flex items-center gap-0.5",
-              up ? "text-emerald-500" : "text-destructive",
-            )}>
-              {up ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-              {up ? "+" : ""}{m.change24h.toFixed(2)}% <span className="text-muted-foreground/70 font-normal">24h</span>
-            </p>
-          )}
-        </div>
+        {/* Price and 24h change stay off this card. */}
       </div>
 
-      {/* Sparkline */}
-      <Sparkline points={m?.sparkline7d ?? []} up={up} />
+      {/* Price charts stay off. A linked coin is not shown as a trading return. */}
 
       {/* Stats grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <Stat label="Market cap" value={fmtUsdCompact(m?.marketCapUsd ?? null)} />
-        <Stat label="Liquidity" value={fmtUsdCompact(m?.liquidityUsd ?? null)} />
-        <Stat label="Holders" value={fmtCount(m?.holderCount ?? null)} />
-        <Stat label="Top wallet" value={topPct != null ? `${topPct.toFixed(1)}%` : "—"} valueClassName={topPctColor} />
-      </div>
+      {/* Market figures stay off. Holding a coin is not a trading return. */}
 
       {/* CTA */}
       <a

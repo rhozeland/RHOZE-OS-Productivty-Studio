@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AGREEMENT_V1,
   AGREEMENT_V2,
+  AGREEMENT_V3,
   backerCount,
   closePitch,
   countsTowardGoal,
@@ -70,7 +71,11 @@ describe("pitch progress and status", () => {
     expect(daysLeftLabel("2026-12-14T00:00:00Z", new Date("2026-12-15T00:00:00Z"))).toBe("Ended");
     expect(AGREEMENT_V1).not.toMatch(/—|–/);
     expect(AGREEMENT_V2).not.toMatch(/—|–/);
-    expect(AGREEMENT_V2).toContain("full refund to your card");
-    expect(AGREEMENT_V2).toContain("not a security");
+    expect(AGREEMENT_V3).not.toMatch(/—|–/);
+    expect(AGREEMENT_V3).toContain("Rhozeland Manifesto Design Inc. is the seller");
+    expect(AGREEMENT_V3).toContain("USDC");
+    expect(AGREEMENT_V3).toContain("HST");
+    expect(AGREEMENT_V3).not.toContain("milestone by milestone");
+    expect(AGREEMENT_V3).toContain("not a security");
   });
 });

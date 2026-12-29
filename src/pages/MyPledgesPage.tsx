@@ -14,13 +14,15 @@ const MyPledgesPage = () => {
   return (
     <BackerShell>
       <h1 className="font-display text-4xl">My pledges</h1>
-      <p className="mt-2 text-sm text-muted-foreground">A pledge shows as paid after Square confirms the charge. If the goal isn't met, you're fully refunded.</p>
+      <p className="mt-2 text-sm text-muted-foreground">A pledge shows as paid after Square or the USDC transfer is confirmed. If the goal is missed, a card refund goes back to the card and a USDC refund is owed to the wallet that paid.</p>
       {pledges.isError && <p className="mt-4 text-sm text-destructive">Your pledges could not load.</p>}
       <ul className="mt-6 space-y-3">
         {(pledges.data ?? []).map((pledge) => (
           <li key={pledge.id} className="rounded-2xl border px-4 py-4 text-sm">
             <Link to={`/pitch/${pledge.pitch_id}`} className="font-medium underline underline-offset-2">{formatCad(pledge.amount_cad)}</Link>
             <p className="mt-1 text-muted-foreground">{pledge.status} · agreement {pledge.agreement_version}</p>
+            {/* A paid supporter can open the receipt and the terms they accepted. */}
+            <Link to={`/pitch/pledges/${pledge.id}`} className="mt-2 inline-block text-xs underline underline-offset-2">Open receipt</Link>
             <p className="mt-1 text-xs tabular-nums text-muted-foreground">
               {pledge.cad_sol_rate != null ? `${formatCad(pledge.cad_sol_rate)} per SOL` : DATA_UNAVAILABLE} · {formatRateTime(pledge.rate_at)}
             </p>

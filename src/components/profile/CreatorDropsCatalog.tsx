@@ -47,7 +47,7 @@ const CreatorDropsCatalog = ({ creatorId, isOwnProfile }: Props) => {
           <h3 className="font-display text-base font-semibold text-foreground">No launches yet</h3>
           <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-1">
             {isOwnProfile
-              ? "Use the post button to start a new launch — fans can then back you and share in the upside."
+              ? "Artist coins are coming later. Fans can still back a pitch in Canadian dollars."
               : "This creator hasn't launched any coins yet."}
           </p>
         </div>

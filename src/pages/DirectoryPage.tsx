@@ -57,7 +57,7 @@ const DirectoryPage = () => {
             </div>
             <div className="flex shrink-0 flex-col gap-2">
               {entry.href.startsWith("http") ? (
-                <a href={entry.href} aria-label="Visit the creative house" title="Visit the creative house" className="rz-directory-action">
+                <a href={entry.href} aria-label="Visit rhozeland.com" title="Visit rhozeland.com" className="rz-directory-action">
                   <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </a>
               ) : (

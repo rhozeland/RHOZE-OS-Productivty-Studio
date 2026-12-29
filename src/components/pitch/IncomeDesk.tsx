@@ -1,5 +1,5 @@
 /**
- * The owner edits how the project makes money. Rows move up, down, or off the list.
+ * The owner edits how the budget is used. Rows move up, down, or off the list.
  */
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,7 @@ export function IncomeDesk({ slug, pitchId }: { slug: string; pitchId: string })
 
   return (
     <section className="rounded-[28px] bg-white p-6 shadow-sm ring-1 ring-[#231F20]/10">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">How it makes money</p>
+      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">How the budget is used</p>
       <ul className="mt-4 space-y-3">
         {rows.map((row, index) => (
           <li key={`${row.label}-${index}`} className="grid gap-2 rounded-2xl bg-[#F4F6F7] p-3 sm:grid-cols-[1fr_1fr_auto]">

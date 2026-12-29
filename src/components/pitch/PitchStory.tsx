@@ -223,7 +223,7 @@ function StoryAsk({ pitch, funded }: { pitch: PitchRow; funded: { id: string; ph
 function StorySafety({ phases, notes }: { phases: { id: string; phase: string; status: string }[]; notes: { id: string; body: string; created_at: string }[] }) {
   return (
     <Section kicker="Safety">
-      <p className="max-w-xl text-base font-light leading-relaxed">Funds are released milestone by milestone, with receipts and updates. If the goal is not met, you are fully refunded. Nobody keeps the money.</p>
+      <p className="max-w-xl text-base font-light leading-relaxed">Rhozeland is the seller. If the goal is met, Rhozeland pays the artist under its own agreement. If the goal is missed, you are refunded.</p>
       {phases.length > 0 && (
         <ul className="mt-8 space-y-3">
           {phases.map((item) => (

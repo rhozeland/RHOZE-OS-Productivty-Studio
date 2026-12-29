@@ -7,7 +7,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { cadToSol, type SolCadQuote } from "@/lib/coingecko";
 import { COZAL_MEDIA, COZAL_PACKAGES, COZAL_PITCH_ID, FUS_PACKAGES, FUS_PITCH_ID, HOUSE_MILESTONES, HOUSE_PITCHES, HOUSE_SESSION_PHOTO, RHOZELAND_PITCH_ID, SERVER_PITCH_ID, SOLSTALGIA_PITCH_ID, houseCast, houseMedia, housePress, houseTrack, type Audience, type PitchMediaItem, type PressItem, type TrackWork } from "@/lib/pitch-demos";
 import { invokeEdge } from "@/lib/backer-api";
-import { AGREEMENT_V2, AGREEMENT_VERSION, type PitchStatus } from "@/lib/pitch-status";
+import { AGREEMENT_V3, AGREEMENT_VERSION, type PitchStatus } from "@/lib/pitch-status";
+import { pitchTakesPayment } from "@/lib/pitch-seller";
 import { noteSavedPledge } from "@/lib/pitch-intake";
 import { isBlockedPublicCopy, publicHouseLine } from "@/lib/public-showcase";
 import { leadWithCozal } from "@/lib/pitch-studio";
@@ -64,6 +65,8 @@ export type PitchRow = {
   story?: string | null;
   cultural_context?: string | null;
   contribution?: string | null;
+  /** True when Rhozeland is the seller and this pitch can take money. */
+  rhozeland_seller?: boolean;
 };
 
 export type MilestoneRow = {
@@ -125,6 +128,24 @@ export type ProgressRow = {
 };
 
 const PITCH_COLUMNS = "id, creator_id, slug, title, summary, cover, goal_cad, deadline, rewards, tokenize_interest, status, is_demo, created_at, published_at, story, cultural_context, contribution";
+const PITCH_COLUMNS_WITH_SELLER = `${PITCH_COLUMNS}, rhozeland_seller`;
+
+/** Reads pitches, and falls back if the seller column is not in the database yet. */
+async function pitchRows(build: (columns: string) => Query): Promise<Record<string, unknown>[]> {
+  const first = await build(PITCH_COLUMNS_WITH_SELLER);
+  if (!first.error) return first.data ?? [];
+  if (!/rhozeland_seller/i.test(first.error.message)) throw new Error(first.error.message);
+  return rows(build(PITCH_COLUMNS));
+}
+
+async function pitchOne(build: (columns: string) => Query): Promise<Record<string, unknown> | null> {
+  const first = await build(PITCH_COLUMNS_WITH_SELLER).maybeSingle();
+  if (!first.error) return first.data;
+  if (!/rhozeland_seller/i.test(first.error.message)) throw new Error(first.error.message);
+  const retry = await build(PITCH_COLUMNS).maybeSingle();
+  if (retry.error) throw new Error(retry.error.message);
+  return retry.data;
+}
 
 function numberOrNull(value: unknown): number | null {
   const number = Number(value);
@@ -172,6 +193,8 @@ function withHouseSheet(pitch: PitchRow): PitchRow {
     contribution: sheet.contribution,
     tokenize_interest: sheet.tokenize_interest,
     creator_name: sheet.creator_name,
+    // House sheets keep the published seller flag. Cozal is the pilot.
+    rhozeland_seller: sheet.rhozeland_seller ?? pitch.rhozeland_seller,
   };
 }
 
@@ -203,6 +226,11 @@ function pitchFrom(row: Record<string, unknown>, names: Map<string, string>): Pi
     story: typeof row.story === "string" ? row.story : null,
     cultural_context: typeof row.cultural_context === "string" ? row.cultural_context : null,
     contribution: typeof row.contribution === "string" ? row.contribution : null,
+    // Missing column means the seller migration is not applied yet. Cozal stays the pilot.
+    rhozeland_seller: pitchTakesPayment({
+      slug: String(row.slug ?? ""),
+      rhozeland_seller: typeof row.rhozeland_seller === "boolean" ? row.rhozeland_seller : null,
+    }),
   }));
 }
 
@@ -225,8 +253,8 @@ function isOoakPitch(pitch: { slug: string; title: string }): boolean {
 }
 
 export async function listLivePitches(): Promise<PitchRow[]> {
-  const data = await rows(
-    table("pitches").select(PITCH_COLUMNS).in("status", ["live", "funded", "missed"]).order("published_at", { ascending: false }).limit(60),
+  const data = await pitchRows((columns) =>
+    table("pitches").select(columns).in("status", ["live", "funded", "missed"]).order("published_at", { ascending: false }).limit(60),
   );
   const names = await namesFor(data.map((row) => String(row.creator_id)));
   const live = data.map((row) => pitchFrom(row, names)).filter((pitch) => !isOoakPitch(pitch));
@@ -240,8 +268,8 @@ export { isCozalPitch, leadWithCozal } from "@/lib/pitch-studio";
 
 /** Pitches the signed-in person created, newest first. */
 export async function listPitchesByCreator(userId: string): Promise<PitchRow[]> {
-  const data = await rows(
-    table("pitches").select(PITCH_COLUMNS).eq("creator_id", userId).order("created_at", { ascending: false }).limit(60),
+  const data = await pitchRows((columns) =>
+    table("pitches").select(columns).eq("creator_id", userId).order("created_at", { ascending: false }).limit(60),
   );
   const names = await namesFor(data.map((row) => String(row.creator_id)));
   return data.map((row) => pitchFrom(row, names)).filter((pitch) => !isOoakPitch(pitch));
@@ -254,8 +282,7 @@ export async function getPitch(id: string): Promise<PitchRow | null> {
   // A direct /pitch/ooak link should not bring the removed project back.
   if (/ooak/i.test(id)) return null;
   const column = PITCH_REF.test(id) ? "id" : "slug";
-  const { data, error } = await table("pitches").select(PITCH_COLUMNS).eq(column, id).maybeSingle();
-  if (error) throw new Error(error.message);
+  const data = await pitchOne((columns) => table("pitches").select(columns).eq(column, id));
   if (!data) return null;
   const names = await namesFor([String(data.creator_id)]);
   const pitch = pitchFrom(data, names);
@@ -299,8 +326,8 @@ export async function loadAgreementVersion(version: string): Promise<{ version: 
   const { data, error } = await table("agreement_versions").select("version, body_md").eq("version", version).maybeSingle();
   if (error) throw new Error(error.message);
   if (data?.body_md) return { version: String(data.version), body: String(data.body_md) };
-  // The sheet can show v2 before the SQL is applied. Checkout still requires the row.
-  if (version === AGREEMENT_VERSION) return { version: AGREEMENT_VERSION, body: AGREEMENT_V2 };
+  // The sheet can show v3 before the SQL is applied. Checkout still requires the row.
+  if (version === AGREEMENT_VERSION) return { version: AGREEMENT_VERSION, body: AGREEMENT_V3 };
   throw new Error("That agreement is not published yet.");
 }
 

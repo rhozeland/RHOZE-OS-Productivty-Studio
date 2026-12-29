@@ -107,7 +107,7 @@ const ProfileCoinTab = ({
             </h3>
             <p className="text-xs text-muted-foreground mt-1 max-w-sm mx-auto">
               {isOwnProfile
-                ? "Let fans back you with a few dollars each — they unlock your private feed, you get the upside."
+                ? "Artist coins are coming later, for fan access and perks."
                 : "This creator hasn't opened backing yet."}
             </p>
           </div>

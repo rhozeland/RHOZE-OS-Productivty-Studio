@@ -280,7 +280,7 @@ export default function PitchNewIdeaDialog({ open, onOpenChange }: Props) {
               ) : (
                 <div className="space-y-2">
                   <Textarea
-                    placeholder='e.g. "4-track EP about leaving Lagos. Want to launch a coin so day-one fans share the upside and unlock a remix pack."'
+                    placeholder='e.g. "4-track EP about leaving Lagos."'
                     value={aiPrompt}
                     onChange={(e) => setAiPrompt(e.target.value)}
                     rows={3}
@@ -488,7 +488,7 @@ export default function PitchNewIdeaDialog({ open, onOpenChange }: Props) {
             <p className="text-[11px] text-muted-foreground text-center leading-relaxed">
               Free to pitch — our A&R team reviews within 48 hours and replies in your Inbox.
               <br />
-              If we build it together, platform fee is 7–15% based on your tier. Everything else is yours.
+              Coin launch is not available today.
             </p>
 
           </div>
