@@ -108,6 +108,8 @@ const AppLayout = () => {
   const location = useLocation();
   const { user, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  // Signed-out home uses its own text nav, so the icon rail and dock stay off that page.
+  const guestHome = !user && location.pathname === "/home";
 
   
 
@@ -236,10 +238,10 @@ const AppLayout = () => {
     <SidebarProvider defaultOpen={false}>
       <CelebrationProvider>
       <div className="min-h-screen flex w-full">
-        <AppSidebar />
+        {!guestHome && <AppSidebar />}
         <div className="flex-1 flex flex-col min-w-0">
           <PaymentTestModeBanner />
-          <header className="sticky top-3 z-30 mx-3 mb-2 flex items-center justify-between gap-2 md:mx-5 md:gap-4">
+          {!guestHome && <header className="sticky top-3 z-30 mx-3 mb-2 flex items-center justify-between gap-2 md:mx-5 md:gap-4">
             <div className="rhoze-glass-dock flex h-12 min-w-0 items-center gap-1 rounded-full pl-1 pr-1.5 md:h-14 md:w-[min(28rem,42vw)] md:pr-3">
               <SidebarTrigger className="h-10 w-10 shrink-0 rounded-full md:h-11 md:w-11" />
               {/* Persistent top-nav links — visible on desktop for guests + signed-in.
@@ -394,14 +396,14 @@ const AppLayout = () => {
                 </>
               )}
             </div>
-          </header>
+          </header>}
           {/* Lift page text above the fixed mesh canvas. Plain headings otherwise sit behind it. */}
-          <main className="relative z-10 min-w-0 flex-1 overflow-x-clip p-4 pb-28 md:p-8 md:pb-12">
+          <main className={guestHome ? "relative z-10 min-w-0 flex-1 overflow-x-clip" : "relative z-10 min-w-0 flex-1 overflow-x-clip p-4 pb-36 md:p-8 md:pb-12"}>
             <Outlet />
           </main>
 
         </div>
-        <MobileBottomNav />
+        {!guestHome && <MobileBottomNav />}
       </div>
 
 

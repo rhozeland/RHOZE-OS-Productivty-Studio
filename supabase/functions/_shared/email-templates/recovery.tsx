@@ -25,7 +25,7 @@ export const RecoveryEmail = ({
 }: RecoveryEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Reset your password for Rhozeland</Preview>
+    <Preview>Reset your password for Rhoze</Preview>
     <Body style={main}>
       <Container style={container}>
         <Img
@@ -37,7 +37,7 @@ export const RecoveryEmail = ({
         />
         <Heading style={h1}>Reset your password</Heading>
         <Text style={text}>
-          We received a request to reset your Rhozeland password. Click
+          We received a request to reset your Rhoze password. Click
           the button below to choose a new one.
         </Text>
         <Button style={button} href={confirmationUrl}>

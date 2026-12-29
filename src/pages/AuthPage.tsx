@@ -121,7 +121,7 @@ const AuthPage = () => {
   };
 
   return (
-    <div className="rz-auth-page relative flex min-h-[100dvh] items-center justify-center overflow-x-clip px-4 pb-8 pt-28 sm:px-6">
+    <div className="rz-auth-page relative flex min-h-[100dvh] items-center justify-center overflow-x-clip bg-[#F4F6F7] px-4 pb-8 pt-28 text-[#231F20] sm:px-6">
       {/* Top nav */}
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: -10 }}
@@ -131,7 +131,7 @@ const AuthPage = () => {
       >
         <Link to="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
           <img src={rhozelandLogo} alt="Rhozeland" className="h-8 w-8" />
-          <span className="font-body text-lg font-medium tracking-tight text-foreground">Rhozeland</span>
+          <span className="font-body text-lg font-medium tracking-tight text-foreground">Rhoze</span>
         </Link>
         <div className="flex items-center gap-2">
           <Link to="/home" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card/80 px-4 text-xs font-medium text-foreground backdrop-blur-xl">Explore first <ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>

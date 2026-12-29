@@ -48,7 +48,7 @@ const ClaimLaunch = ({ draft }: { draft: HandoffDraft }) => {
       <div aria-hidden className="pointer-events-none absolute -right-10 top-24 h-40 w-40 rounded-full bg-[#7CD5F0]/45 blur-3xl" />
       <p className="relative text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/55">From rhozeland.com</p>
       <h1 className="relative mt-3 max-w-3xl text-4xl font-medium tracking-tight text-[#231F20] sm:text-5xl">
-        Claim & launch your project in RhozeOS
+        Claim & launch your project in Rhoze
       </h1>
       <p className="relative mt-4 max-w-2xl text-base font-light leading-relaxed text-[#231F20]/75">
         Rhozeland sent this project over. Review the details, then open it in Pitch.
@@ -72,9 +72,9 @@ const ClaimLaunch = ({ draft }: { draft: HandoffDraft }) => {
         <div className="rounded-[1.7rem] rz-liquid p-5 sm:p-6">
           <p className="text-sm font-light text-[#231F20]/70">
             {record.isFetching
-              ? "Checking RhozeOS for this project."
+              ? "Checking Rhoze for this project."
               : view.fromRecord
-                ? "This matches a project already in RhozeOS."
+                ? "This matches a project already in Rhoze."
                 : "These details came from the rhozeland.com link."}
           </p>
           <dl className="mt-3">

@@ -68,7 +68,7 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Rhozeland Studio <noreply@support.rhozeland.app>",
+        from: "Rhoze <noreply@support.rhozeland.app>",
         to: [to_email],
         subject: `✅ Booking Confirmed: ${service_title}`,
         html,
@@ -231,7 +231,7 @@ function buildEmailHtml(data: {
                 Questions? Reply to this email or reach out on the platform.
               </p>
               <p style="margin:8px 0 0;font-size:11px;color:#ccc;">
-                © ${new Date().getFullYear()} Rhozeland Studio. All rights reserved.
+                © ${new Date().getFullYear()} Rhozeland. All rights reserved.
               </p>
             </td>
           </tr>

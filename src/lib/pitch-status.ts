@@ -37,7 +37,7 @@ export const AGREEMENT_V1 = `A pledge is a commitment, not a purchase.
 
 Nothing is owed unless the goal is met.
 
-If the goal is missed, or the project is abandoned, the pledge is marked for a refund. RhozeOS does not move money and does not run a payment processor.
+If the goal is missed, or the project is abandoned, the pledge is marked for a refund. Rhoze does not move money and does not run a payment processor.
 
 This pledge is not equity and it is not a security.
 

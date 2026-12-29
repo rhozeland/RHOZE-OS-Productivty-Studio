@@ -34,7 +34,7 @@ import { COIN_LAUNCH_ENABLED } from "@/lib/feature-flags";
 
 const SIGN_IN_PROMPT = "Sign in to launch your own";
 const HEADING = "Tokenize this project (Optional)";
-const SUBTITLE = "RhozeOS is about people backing each other. Tokenization is an optional extra layer if you want it.";
+const SUBTITLE = "Rhoze is about people backing each other. Tokenization is an optional extra layer if you want it.";
 const PROJECT_FIELDS =
   "id, title, description, user_id, is_public, cover_image_url, pitch_media_url, public_slug, linked_token_mint, linked_token_ticker, linked_token_name";
 
@@ -123,7 +123,7 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
     if (!project) return;
     setTicker(project.linked_token_ticker ? cleanTickerInput(project.linked_token_ticker) || deriveLaunchTicker(project.title) : deriveLaunchTicker(project.title));
     setStory(clampDescription(project.description));
-    document.title = `${project.title} · RhozeOS Launch Helper`;
+    document.title = `${project.title} · Rhoze Launch Helper`;
   }, [project?.id, project?.title, project?.description, project?.linked_token_ticker]);
 
   // A newly picked project starts with a clean link form.
@@ -199,7 +199,7 @@ const LaunchFlow = ({ projectId, picker }: { projectId: string; picker: PickerIt
           <ArrowLeft className="h-4 w-4" /> Backer desk
         </Link>
 
-        <section className="rz-desk-section backer-card mt-4 flex flex-col" aria-label="RhozeOS Launch Helper">
+        <section className="rz-desk-section backer-card mt-4 flex flex-col" aria-label="Rhoze Launch Helper">
           <div className="flex items-center justify-between gap-3">
             <p className="rz-desk-meta">Launch Helper · DevNet · Pre-Audit</p>
             <p className="rz-desk-meta tabular-nums" aria-live="polite">Step {step} of {LAUNCH_STEPS}</p>
@@ -509,7 +509,7 @@ const LaunchHelperLive = () => {
     },
   });
 
-  useEffect(() => { if (!projectId) document.title = "RhozeOS Launch Helper"; }, [projectId]);
+  useEffect(() => { if (!projectId) document.title = "Rhoze Launch Helper"; }, [projectId]);
 
   const blocked = launchPickerState(projectId, listQuery);
   if (blocked) return blocked;
@@ -533,7 +533,7 @@ function launchPickerState(projectId: string | undefined, listQuery: { data?: un
     return (
       <BackerShell>
         <div className="mx-auto w-full max-w-[560px]">
-          <p className="rz-desk-meta">RhozeOS Launch Helper</p>
+          <p className="rz-desk-meta">Rhoze Launch Helper</p>
           <h1 className="mt-2 font-display !text-[28px] leading-tight">{HEADING}</h1>
           <p className="mt-2 text-sm text-muted-foreground">{SUBTITLE}</p>
           <div className="rz-desk-empty mt-6 rounded-3xl border border-border/80 bg-card/90 px-6 py-10 text-center">

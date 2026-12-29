@@ -28,7 +28,7 @@ export const InviteEmail = ({
 }: InviteEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>You've been invited to join Rhozeland</Preview>
+    <Preview>You've been invited to join Rhoze</Preview>
     <Body style={main}>
       <Container style={container}>
         <Img
@@ -41,7 +41,7 @@ export const InviteEmail = ({
         <Heading style={h1}>You've been invited ✦</Heading>
         <Text style={text}>
           You've been invited to join{' '}
-          <Link href={siteUrl} style={link}><strong>Rhozeland</strong></Link>.
+          <Link href={siteUrl} style={link}><strong>Rhoze</strong></Link>.
           Click below to accept and create your account.
         </Text>
         <Button style={button} href={confirmationUrl}>

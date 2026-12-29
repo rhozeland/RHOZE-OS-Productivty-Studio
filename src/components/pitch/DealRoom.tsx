@@ -155,19 +155,19 @@ function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands }: { pitch:
     else onBack();
   };
   return (
-    <header className="overflow-hidden rounded-[36px] bg-[#0818e4] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.4)]">
-      {/* Phone: a shorter crop keeps the head in frame and leaves room for the goal and Back this. */}
-      <div className="relative h-[34vh] min-h-[14rem] w-full overflow-hidden bg-[#0818e4] sm:hidden">
+    <header className="overflow-hidden rounded-[28px] bg-white shadow-[0_24px_60px_-32px_rgba(35,31,32,0.28)] ring-1 ring-[#231F20]/8">
+      {/* Phone: a short crop keeps the head in frame and leaves room for Back this above the dock. */}
+      <div className="relative h-[34vh] min-h-[14rem] w-full overflow-hidden bg-[#F4F6F7] sm:hidden">
         <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
       </div>
-      {/* Desktop: a 16:9 cover of this tall portrait only showed empty blue. Keep the full figure on the right. */}
-      <div className="relative hidden min-h-[32rem] w-full overflow-hidden bg-[#0818e4] sm:grid sm:grid-cols-[1.05fr_0.95fr] sm:aspect-[16/9]">
+      {/* Desktop: ink type on white, with the portrait kept whole on the right. */}
+      <div className="relative hidden min-h-[32rem] w-full overflow-hidden bg-white sm:grid sm:grid-cols-[1.05fr_0.95fr] sm:aspect-[16/9]">
         <div className="flex flex-col justify-end p-14">
-          <HeroCopy pitch={pitch} tagline={tagline} light className="" />
+          <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
           {/* Desktop visitors should be able to back from the first screen. */}
-          <button type="button" className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-white px-6 text-sm font-medium text-[#231F20]" onClick={run}>{action}</button>
+          <button type="button" className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={run}>{action}</button>
         </div>
-        <div className="relative min-h-[32rem]">
+        <div className="relative min-h-[32rem] bg-[#F4F6F7]">
           <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain object-bottom" />
         </div>
       </div>

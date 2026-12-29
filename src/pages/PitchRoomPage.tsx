@@ -178,7 +178,8 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
       <SinkTilt className="h-full rounded-[24px]">
       <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className="rz-project-depth flex h-full flex-col overflow-hidden rounded-[24px]">
         <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className="block">
-          <div className="relative aspect-[3/2] overflow-hidden bg-muted">
+          {/* Phone cover is a short band so the title, goal, and Back this clear the dock. */}
+          <div className="relative h-[112px] overflow-hidden bg-muted sm:aspect-[3/2] sm:h-auto">
             {art.src ? (
               <img src={art.src} alt="" className={`h-full w-full ${art.position}`} />
             ) : (
@@ -187,11 +188,11 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
             {preview && <HoverProjectVideo src={preview} active={previewActive} className={`h-full w-full ${art.position}`} />}
           </div>
         </Link>
-        <div className="flex flex-1 flex-col px-5 pb-5 pt-4 text-foreground">
+        <div className="flex flex-1 flex-col px-4 pb-4 pt-3 text-foreground sm:px-5 sm:pb-5 sm:pt-4">
           <h2 className="font-display text-2xl font-medium leading-tight">{displayTitle(pitch.title)}</h2>
-          {line && <p className="mt-2 line-clamp-1 text-sm text-muted-foreground">{line}</p>}
+          {line && <p className="mt-2 hidden line-clamp-1 text-sm text-muted-foreground sm:block">{line}</p>}
           {pitch.goalCad > 0 && (
-            <div className="mt-4">
+            <div className="mt-3 sm:mt-4">
               <p className="font-display text-3xl tabular-nums leading-none">{formatCad(pitch.goalCad)}</p>
               <div
                 className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/15"
@@ -205,9 +206,9 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
               </div>
             </div>
           )}
-          {deadline && <p className="mt-3 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{deadline}</p>}
+          {deadline && <p className="mt-3 hidden text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground sm:block">{deadline}</p>}
           {tiers.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
               {tiers.map((tier) => (
                 <span key={tier.key} className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">{tier.label}</span>
               ))}

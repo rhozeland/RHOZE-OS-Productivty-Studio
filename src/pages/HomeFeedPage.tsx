@@ -1,9 +1,9 @@
 import OsHome from "@/components/home/OsHome";
 
 const HomeFeedPage = () => (
-  <main className="relative min-h-[calc(100vh-3.5rem)] overflow-x-clip">
+  <div className="relative min-h-screen overflow-x-clip bg-[#F4F6F7]">
     <OsHome />
-  </main>
+  </div>
 );
 
 export default HomeFeedPage;

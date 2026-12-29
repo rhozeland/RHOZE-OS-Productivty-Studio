@@ -30,7 +30,7 @@ export const EmailChangeEmail = ({
 }: EmailChangeEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Confirm your email change for Rhozeland</Preview>
+    <Preview>Confirm your email change for Rhoze</Preview>
     <Body style={main}>
       <Container style={container}>
         <Img

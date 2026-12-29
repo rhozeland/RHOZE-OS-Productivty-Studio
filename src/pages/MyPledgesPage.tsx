@@ -13,12 +13,12 @@ const MyPledgesPage = () => {
   const pledges = useQuery({ queryKey: ["my-pledges"], queryFn: listMyPledges });
   return (
     <BackerShell>
-      <h1 className="font-display text-4xl">Backed projects</h1>
-      <p className="mt-2 text-sm text-muted-foreground">A pledge shows as paid after Square or the USDC transfer is confirmed. If the goal is missed, a card refund goes back to the card and a USDC refund is owed to the wallet that paid.</p>
+      <h1 className="font-display text-4xl text-[#231F20]">Backed projects</h1>
+      <p className="mt-2 text-sm text-[#231F20]/70">A pledge shows as paid after Square or the USDC transfer is confirmed. If the goal is missed, a card refund goes back to the card and a USDC refund is owed to the wallet that paid.</p>
       {pledges.isError && <p className="mt-4 text-sm text-destructive">Your pledges could not load.</p>}
       <ul className="mt-6 space-y-3">
         {(pledges.data ?? []).map((pledge) => (
-          <li key={pledge.id} className="rounded-2xl border px-4 py-4 text-sm">
+          <li key={pledge.id} className="rounded-[22px] bg-white px-4 py-4 text-sm text-[#231F20] ring-1 ring-[#231F20]/10">
             <Link to={`/pitch/${pledge.pitch_id}`} className="font-medium underline underline-offset-2">{formatCad(pledge.amount_cad)}</Link>
             <p className="mt-1 text-muted-foreground">{pledge.status} · agreement {pledge.agreement_version}</p>
             {/* A paid supporter can open the receipt and the terms they accepted. */}

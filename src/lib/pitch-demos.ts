@@ -246,7 +246,7 @@ export const HOUSE_MILESTONES: MilestoneRow[] = [
   phase(COZAL_PITCH_ID, 4, "Recap release", "A live recap film and live recordings for backers.", null, 5, "planned", 500),
   phase(RHOZELAND_PITCH_ID, 0, "Production kit and crew", "Cameras, sound, and the people who run the day.", null, 40, "planned", 16000),
   phase(RHOZELAND_PITCH_ID, 1, "Artist and brand projects", "The work made with artists and brands.", null, 30, "planned", 12000),
-  phase(RHOZELAND_PITCH_ID, 2, "RhozeOS launch in Toronto", "Open the live project OS in the city.", null, 20, "planned", 8000),
+  phase(RHOZELAND_PITCH_ID, 2, "Rhoze launch in Toronto", "Open the live project app in the city.", null, 20, "planned", 8000),
   phase(RHOZELAND_PITCH_ID, 3, "Showcase and recap", "A public showing and a recap of the season.", null, 10, "planned", 4000),
 ];
 

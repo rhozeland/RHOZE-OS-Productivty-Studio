@@ -135,7 +135,7 @@ export function DepthDiveGate() {
         }}
       >
         <div className="w-full max-w-lg text-center">
-          <p className="text-[11px] font-medium uppercase tracking-[0.22em]">RhozeOS</p>
+          <p className="text-[11px] font-medium uppercase tracking-[0.22em]">Rhoze</p>
           <div className="mt-4"><HeadlineCarousel /></div>
         </div>
         <button type="button" onClick={enter} aria-label="Swipe up to enter" data-liquid-glass="off" className="relative grid h-40 w-40 place-items-center overflow-visible rounded-full border-0 bg-transparent shadow-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground">

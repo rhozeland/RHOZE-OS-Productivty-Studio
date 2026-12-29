@@ -1,12 +1,12 @@
-# Rhozeland
+# Rhoze
 
-> A live project OS for Toronto. Fans and brands back artists in Canadian dollars.
+> Back the artists you love. Fans and brands back projects in Canadian dollars.
 
 Rhozeland is where creators pitch work, fans back it, and brands can request a package. Tokenizing a project is optional and is not required to take part.
 
 ## Pages
 
-- [Home](/home): What RhozeOS is, and projects open for backing.
+- [Home](/home): What Rhoze is, and projects open for backing.
 - [Pitch](/pitch): Flow Mode and the pitch grid. Cozal: Live Run is first.
 - [Directory](/directory): Creators, brands, and people on Rhozeland.
 - [Workspace](/workspace): Projects owned by the signed-in person.
