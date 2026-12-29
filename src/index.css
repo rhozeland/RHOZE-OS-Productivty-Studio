@@ -1385,3 +1385,20 @@ a[class*="bg-[#FAE704]"] {
   background-image: none !important;
   color: #231F20 !important;
 }
+
+/* Ink buttons stay solid #231F20. The glass sheen was turning them grey. */
+button[class*="bg-[#231F20]"],
+a[class*="bg-[#231F20]"],
+button.bg-primary:not(:disabled),
+a.bg-primary {
+  background-color: #231F20 !important;
+  background-image: none !important;
+  color: #fff !important;
+}
+
+/* Phone waitlist fields stay a full 48px, even inside a stacked flex column. */
+#rhoze-hero-email,
+#rhoze-event-email {
+  height: 48px !important;
+  min-height: 48px !important;
+}

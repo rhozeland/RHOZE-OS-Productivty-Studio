@@ -1,11 +1,20 @@
 /**
- * Real Rhozeland stills and the compressed Holy Water loop used on the homepage.
- * Cozal files already live in the repo. Other artists are optimized copies.
+ * Real Rhozeland stills used on the homepage.
+ * Hero, demo, artists, and the closing band each use a different Cozal photo.
  */
-export const HOME_LOOP = {
-  src: "/home/holy-water-loop.mp4",
-  poster: "/home/holy-water-poster.jpg",
+export const HERO_MEDIA = {
+  // Cyan seated: full figure, looking at the camera, the colour field fills the frame.
+  main: "/home/cozal-cyan-seated.jpg",
+  // Studio session sits behind the portrait so the hero has a second plane.
+  studio: "/home/cozal-studio.jpg",
+  cover: "/home/holy-water-cover.jpg",
 } as const;
+
+/** Best full-length Cozal portrait for the product demo. */
+export const DEMO_PORTRAIT = "/home/cozal-blue-stand.jpg";
+
+/** Closing band uses the studio still, not the demo or artists portrait. */
+export const CLOSE_PORTRAIT = "/home/cozal-studio.jpg";
 
 export const COZAL_RELEASES = [
   { title: "Holy Water", src: "/projects/cozal/holy-water.jpg" },
@@ -15,22 +24,20 @@ export const COZAL_RELEASES = [
   { title: "Sefra", src: "/projects/cozal/sefra.jpg" },
 ] as const;
 
+/** Full-figure studio portraits only. Close-ups stay off the first gallery card. */
 export const COZAL_GALLERY = [
+  { src: "/projects/cozal/run/portrait-04.jpg", caption: "Cozal, standing" },
+  { src: "/home/cozal-cyan-seated.jpg", caption: "Cozal, cyan" },
   { src: "/projects/cozal/run/portrait-01.jpg", caption: "Cozal, blue" },
-  { src: "/projects/cozal/run/portrait-03.jpg", caption: "Cozal, orange" },
-  { src: "/home/cozal-hood.webp", caption: "Holy Water" },
-  { src: "/projects/cozal/run/portrait-05.jpg", caption: "Cozal, cyan" },
-  { src: "/home/cozal-jacket.webp", caption: "Cozal, cyan" },
   { src: "/projects/cozal/run/portrait-06.jpg", caption: "Cozal, red" },
+  { src: "/home/cozal-wall.jpg", caption: "Holy Water" },
+  { src: "/home/cozal-studio.jpg", caption: "In the studio" },
 ] as const;
 
+/** Only pitches that are live on Rhoze. Cozal uses the seated portrait, not the demo still. */
 export const HOME_ARTISTS = [
-  { name: "Cozal", src: "/projects/cozal/run/portrait-04.jpg", href: "/pitch/cozal-live-run", position: "object-top" },
-  { name: "Ess B", src: "/home/ess-b.webp", href: "/pitch?view=grid", position: "object-[center_20%]" },
-  { name: "JSAL", src: "/home/jsal.webp", href: "/pitch?view=grid", position: "object-[center_30%]" },
-  { name: "Carina", src: "/home/carina.webp", href: "/pitch?view=grid", position: "object-[center_70%]" },
-  { name: "Semiah", src: "/home/semiah.webp", href: "/pitch?view=grid", position: "object-center" },
-  { name: "Fingaz", src: "/home/fingaz.webp", href: "/pitch?view=grid", position: "object-[center_35%]" },
+  { name: "Cozal", detail: "Live Run", src: "/home/cozal-blue-seated.jpg", href: "/pitch/cozal-live-run", position: "object-top" },
+  { name: "FUS Freestyles", detail: "Season 2", src: "/projects/fus/fus-card.jpg", href: "/pitch/fus-freestyles-season-2", position: "object-[center_40%]" },
 ] as const;
 
 /** Same reward names and prices as Cozal: Live Run. The demo never charges. */

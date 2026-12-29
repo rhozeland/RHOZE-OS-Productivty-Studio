@@ -2,7 +2,7 @@
  * The three doors. A block with nothing in it is not drawn.
  */
 import { Button } from "@/components/ui/button";
-import { formatCad } from "@/lib/backer-format";
+import { formatCadShort } from "@/lib/backer-format";
 import { downloadMediaKit } from "@/lib/pitch-media-kit";
 import type { DealContent, SourcedNumber } from "@/lib/deal-room";
 import { hasText } from "@/lib/deal-room";
@@ -34,7 +34,6 @@ export function FanDoor({ content, gallery, onOpen, onBack, salesOpen = true }: 
       <FanGallery gallery={gallery} onOpen={onOpen} />
       <FanRewards rewards={content.fans.rewards} salesOpen={salesOpen} onBack={onBack} />
       {hasText(content.fans.refund_note) && <p className="text-sm font-light text-[#231F20]/70">{content.fans.refund_note}</p>}
-      <Button type="button" className="h-12 rounded-full px-6" onClick={() => onBack()} disabled={!salesOpen}>{salesOpen ? "Back this" : BACKING_OPENS_SOON}</Button>
     </div>
   );
 }
@@ -58,7 +57,7 @@ export function BrandDoor({ content, pitch, onKit }: { content: DealContent; pit
             {brands.packages.map((item) => (
               <li key={item.name} className="rounded-[22px] bg-[#F4F6F7] p-5">
                 <p className="font-display text-2xl">{item.name}</p>
-                <p className="mt-1 text-sm tabular-nums">{item.price === "Custom quote" ? "Custom quote" : formatCad(Number(item.price))}</p>
+                <p className="mt-1 text-sm tabular-nums">{item.price === "Custom quote" ? "Custom quote" : formatCadShort(Number(item.price))}</p>
                 <ul className="mt-3 space-y-1 text-sm font-light text-[#231F20]/70">{item.deliverables.map((line) => <li key={line}>{line}</li>)}</ul>
                 <a className="mt-4 inline-block text-sm underline underline-offset-4" href={`mailto:${MAIL}?subject=${encodeURIComponent(`Book a call: ${item.name}`)}`}>Book a call</a>
               </li>
@@ -138,7 +137,7 @@ function TractionBlock({ items }: { items: SourcedNumber[] }) {
 
 function FundBlock({ items }: { items: { label: string; amount_cad: number }[] }) {
   if (items.length === 0) return null;
-  return <Block kicker="Use of funds"><ul className="space-y-3">{items.map((item) => <li key={item.label} className="flex justify-between gap-4 border-t border-[#231F20]/10 pt-3 text-sm"><span>{item.label}</span><span className="tabular-nums">{formatCad(item.amount_cad)}</span></li>)}</ul></Block>;
+  return <Block kicker="Use of funds"><ul className="space-y-3">{items.map((item) => <li key={item.label} className="flex justify-between gap-4 border-t border-[#231F20]/10 pt-3 text-sm"><span>{item.label}</span><span className="tabular-nums">{formatCadShort(item.amount_cad)}</span></li>)}</ul></Block>;
 }
 
 function MilestoneBlock({ items }: { items: { title: string; detail?: string }[] }) {
@@ -202,7 +201,7 @@ function NumberList({ items }: { items: SourcedNumber[] }) {
 function Block({ kicker, children }: { kicker: string; children: React.ReactNode }) {
   return (
     <section className="scroll-mt-44">
-      <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/40">{kicker}</p>
+      <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/70">{kicker}</p>
       <div className="mt-5">{children}</div>
     </section>
   );
@@ -215,8 +214,9 @@ function FanGallery({ gallery, onOpen }: { gallery: PitchMediaItem[]; onOpen: (i
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {gallery.map((item) => (
           <li key={item.id}>
-            <button type="button" onClick={() => onOpen(item)} className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-[22px] bg-[#F4F6F7]">
-              <img src={item.kind === "video" ? item.poster || item.url : item.url} alt={item.caption} className={`h-full w-full ${item.fit === "cover" ? "object-cover" : "object-contain p-3"} ${mediaFocus(item.id)}`} />
+            <button type="button" onClick={() => onOpen(item)} className="block aspect-[3/4] w-full overflow-hidden rounded-[22px] bg-[#231F20]">
+              {/* Fill the frame so a portrait does not sit in empty side bars. */}
+              <img src={item.kind === "video" ? item.poster || item.url : item.url} alt={item.caption} className={`h-full w-full object-cover ${mediaFocus(item.id)}`} />
             </button>
           </li>
         ))}
@@ -235,7 +235,7 @@ function FanRewards({ rewards, salesOpen, onBack }: { rewards: DealContent["fans
           <li key={reward.name}>
             {/* Each tier opens Back this with that amount already filled in. */}
             <button type="button" onClick={() => onBack(reward.min_cad)} disabled={!salesOpen} className="h-full w-full rounded-[22px] bg-[#F4F6F7] p-5 text-left">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#231F20]/45">{formatCad(reward.min_cad)}</p>
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#231F20]/70">{formatCadShort(reward.min_cad)}</p>
               <p className="mt-2 font-display text-2xl">{reward.name}</p>
               {reward.description && <p className="mt-2 text-sm font-light text-[#231F20]/70">{reward.description}</p>}
               <p className="mt-4 text-sm font-medium">{salesOpen ? "Back this tier" : BACKING_OPENS_SOON}</p>

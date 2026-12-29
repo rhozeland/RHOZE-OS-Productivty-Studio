@@ -119,20 +119,15 @@ const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initial
   const submit = async (withDevnet: boolean) => {
     setError("");
     setDevnetNote("");
-    if (!user) {
-      setError("Sign in to back this pitch.");
-      return;
-    }
-    if (!amountOk) {
-      setError("Enter an amount in CAD.");
-      return;
-    }
-    if (!agreed) {
-      setError("Check I agree to record the pledge.");
-      return;
-    }
-    if (!agreement.data) {
-      setError(agreement.error instanceof Error ? agreement.error.message : "The agreement could not load. Try again.");
+    const blocked = pledgeBlock({
+      signedIn: !!user,
+      amountOk,
+      agreed,
+      agreementReady: !!agreement.data,
+      agreementError: agreement.error,
+    });
+    if (blocked || !user || !agreement.data) {
+      if (blocked) setError(blocked);
       return;
     }
     setBusy(true);
@@ -293,6 +288,21 @@ function squareBlock({ signedIn, amountOk, agreed, agreementReady }: { signedIn:
   if (!signedIn) return "Sign in to back this pitch.";
   if (!amountOk) return "Enter an amount in CAD.";
   if (!agreed || !agreementReady) return "Check I agree before continuing to payment.";
+  return "";
+}
+
+/** Same checks as the card path, with the agreement load error kept for the pledge save. */
+function pledgeBlock({ signedIn, amountOk, agreed, agreementReady, agreementError }: {
+  signedIn: boolean;
+  amountOk: boolean;
+  agreed: boolean;
+  agreementReady: boolean;
+  agreementError: unknown;
+}) {
+  if (!signedIn) return "Sign in to back this pitch.";
+  if (!amountOk) return "Enter an amount in CAD.";
+  if (!agreed) return "Check I agree to record the pledge.";
+  if (!agreementReady) return agreementError instanceof Error ? agreementError.message : "The agreement could not load. Try again.";
   return "";
 }
 

@@ -5,10 +5,9 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import { BrandDoor, FanDoor, openMediaKit } from "@/components/pitch/DealDoors";
-import { formatCad } from "@/lib/backer-format";
+import { formatCadShort } from "@/lib/backer-format";
 import { dealContentFor, doorFromQuery, PUBLIC_DEAL_DOORS, type DealContent, type DealDoor } from "@/lib/deal-room";
 import { fileContent } from "@/lib/dealroom-file";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
@@ -106,11 +105,11 @@ function DealRoomBody({
   onDoor: (next: DealDoor) => void;
 }) {
   return (
-    <article className="mx-auto max-w-5xl pb-36 text-[#231F20]">
-      {/* Extra bottom space keeps the last Back this button clear of the phone dock. */}
+    <article className="mx-auto max-w-[1120px] pb-20 text-[#231F20] sm:pb-12">
+      {/* Wider than the old desk card, so the pitch sits with the homepage instead of the old rail. */}
       <PaidNote show={confirmed} />
       <DealHero pitch={pitch} hero={hero} tagline={content.tagline} onBack={onBack} salesOpen={salesOpen} brands={door === "brands"} />
-      <GoalBar pitch={pitch} raised={raised} backerCount={backerCount} canManage={canManage} onBack={onBack} salesOpen={salesOpen} />
+      <GoalBar pitch={pitch} raised={raised} backerCount={backerCount} canManage={canManage} />
       <BackingNote />
       <SupportersList count={backerCount} people={supporters} loading={supportersLoading} failed={supportersFailed} />
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
@@ -124,8 +123,12 @@ function DealRoomBody({
 }
 
 function CozalBackstage({ pitch, door, salesOpen, unlocked, onBack }: { pitch: PitchRow; door: DealDoor; salesOpen: boolean; unlocked: boolean; onBack: (minCad?: number) => void }) {
-  if (pitch.slug !== "cozal-live-run" || door !== "fans" || !salesOpen) return null;
+  if (!backstageReady(pitch.slug, door, salesOpen)) return null;
   return <BackstageCut unlocked={unlocked} onBack={() => onBack(100)} />;
+}
+
+function backstageReady(slug: string, door: DealDoor, salesOpen: boolean) {
+  return slug === "cozal-live-run" && door === "fans" && salesOpen;
 }
 
 function orderedClips(override: PitchMediaItem[] | undefined, data: PitchMediaItem[] | undefined): PitchMediaItem[] {
@@ -202,38 +205,41 @@ function CozalHero({ pitch, hero, tagline, onBack, salesOpen, brands }: { pitch:
     else onBack();
   };
   return (
-    <header className="overflow-hidden rounded-[28px] bg-white shadow-[0_24px_60px_-32px_rgba(35,31,32,0.28)] ring-1 ring-[#231F20]/8">
-      {/* Phone: a short crop keeps the head in frame and leaves room for Back this above the dock. */}
-      <div className="relative h-[34vh] min-h-[14rem] w-full overflow-hidden bg-[#F4F6F7] sm:hidden">
+    <header className="overflow-hidden rounded-[28px] bg-white shadow-[0_24px_60px_-32px_rgba(35,31,32,0.28)]">
+      {/* Phone: the portrait fills the frame. The head stays in the crop. */}
+      <div className="relative h-[42vh] min-h-[16rem] w-full overflow-hidden bg-[#2f4dff] sm:hidden">
         <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
       </div>
-      {/* Desktop: ink type on white, with the portrait kept whole on the right. */}
+      {/* Desktop: the portrait fills the right panel, with no empty side bars. */}
       <div className="relative hidden min-h-[32rem] w-full overflow-hidden bg-white sm:grid sm:grid-cols-[1.05fr_0.95fr] sm:aspect-[16/9]">
         <div className="flex flex-col justify-end p-14">
           <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
-          {/* Desktop visitors should be able to back from the first screen. */}
-          <button type="button" className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={run}>{action}</button>
+          {/* One primary action on the first screen. */}
+          <button type="button" data-liquid-glass="off" className="mt-8 inline-flex h-12 w-fit items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={run}>{action}</button>
         </div>
-        <div className="relative min-h-[32rem] bg-[#F4F6F7]">
-          <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain object-bottom" />
+        <div className="relative min-h-[32rem] bg-[#2f4dff]">
+          <img src={src} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />
         </div>
       </div>
       <div className="bg-white px-6 py-7 sm:hidden">
         <HeroCopy pitch={pitch} tagline={tagline} light={false} className="" />
         {/* Phone visitors should see Back this without hunting below the fold. */}
-        <button type="button" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={run}>{action}</button>
+        <button type="button" data-liquid-glass="off" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#231F20] px-6 text-sm font-medium text-white" onClick={run}>{action}</button>
       </div>
     </header>
   );
 }
 
 function HeroCopy({ pitch, tagline, light, className }: { pitch: PitchRow; tagline: string; light: boolean; className: string }) {
-  const kicker = light ? "text-white/70" : "text-[#231F20]/45";
+  const kicker = light ? "text-white/70" : "text-[#231F20]/70";
   const title = light ? "text-white" : "text-[#231F20]";
-  const body = light ? "text-white/85" : "text-[#231F20]/70";
+  const body = light ? "text-white/85" : "text-[#231F20]/80";
   return (
     <div className={className}>
-      <p className={`text-[11px] font-medium uppercase tracking-[0.22em] ${kicker}`}>Rhozeland</p>
+      <p className={`flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.22em] ${kicker}`}>
+        <img src="/home/rhoze-mark.png" alt="" className="h-5 w-5 rounded object-cover" />
+        Rhoze
+      </p>
       <h1 className={`mt-4 max-w-xl font-display text-5xl font-medium leading-[0.92] tracking-[-0.035em] sm:text-7xl ${title}`}>{pitch.title}</h1>
       {tagline && <p className={`mt-5 max-w-md text-base font-light leading-relaxed sm:text-lg ${body}`}>{tagline}</p>}
     </div>
@@ -261,21 +267,18 @@ function heroFocus(hero: PitchMediaItem): string {
   return "object-center";
 }
 
-function GoalBar({ pitch, raised, backerCount, canManage, onBack, salesOpen }: { pitch: PitchRow; raised: number; backerCount: number; canManage: boolean; onBack: (minCad?: number) => void; salesOpen: boolean }) {
+function GoalBar({ pitch, raised, backerCount, canManage }: { pitch: PitchRow; raised: number; backerCount: number; canManage: boolean }) {
   const pct = progressPercent(raised, pitch.goal_cad);
   return (
-    <div className="mt-8 flex flex-wrap items-end justify-between gap-8 rounded-[28px] bg-white/75 px-8 py-8 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl">
+    <div className="mt-8 flex flex-wrap items-end justify-between gap-8 rounded-[28px] bg-white px-8 py-8 shadow-[0_18px_40px_-28px_rgba(35,31,32,0.28)]">
       <div className="min-w-[12rem] flex-1">
-        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Goal</p>
-        <p className="mt-2 font-display text-5xl tabular-nums tracking-tight">{formatCad(pitch.goal_cad)}</p>
-        {/* Live CAD raised and the real backer count. Cozal has no coin, so no $0 token stats. */}
-        <p className="mt-2 text-sm font-light text-[#231F20]/60">{formatCad(raised)} pledged · {backerCountLabel(backerCount)} · {daysLeftLabel(pitch.deadline)}</p>
+        <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/70">Goal</p>
+        <p className="mt-2 font-display text-5xl tabular-nums tracking-tight">{formatCadShort(pitch.goal_cad)}</p>
+        {/* Live CAD raised and the real backer count. Whole dollars drop the cents. */}
+        <p className="mt-2 text-sm text-[#231F20]/70">{formatCadShort(raised)} pledged · {backerCountLabel(backerCount)} · {daysLeftLabel(pitch.deadline)}</p>
         <div className="mt-4 h-1 overflow-hidden rounded-full bg-[#231F20]/10"><div className="h-full rounded-full bg-[#231F20]" style={{ width: `${pct}%` }} /></div>
       </div>
-      <div className="flex gap-3">
-        <Button type="button" className="h-12 rounded-full px-6" onClick={() => onBack()} disabled={!salesOpen}>{salesOpen ? "Back this" : BACKING_OPENS_SOON}</Button>
-        {canManage && <ManagePitchLink pitchId={pitch.id} className="inline-flex h-12 items-center text-sm underline-offset-4 hover:underline" />}
-      </div>
+      {canManage && <ManagePitchLink pitchId={pitch.id} className="inline-flex h-12 items-center text-sm underline-offset-4 hover:underline" />}
     </div>
   );
 }
@@ -292,7 +295,7 @@ function BackingNote() {
 function SupportersList({ count, people, loading, failed }: { count: number; people: PublicBacker[]; loading: boolean; failed: boolean }) {
   return (
     <section className="mt-8 scroll-mt-44 rounded-[28px] bg-white/75 px-6 py-6 shadow-[var(--shadow-soft)] ring-1 ring-white backdrop-blur-xl sm:px-8">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Supporters</p>
+      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/70">Supporters</p>
       <p className="mt-2 font-display text-3xl tracking-tight">{backerCountLabel(count)}</p>
       <SupporterBody count={count} people={people} loading={loading} failed={failed} />
     </section>
@@ -350,7 +353,7 @@ function FaqList({ faq }: { faq: { q: string; a: string }[] }) {
   if (faq.length === 0) return null;
   return (
     <section className="mt-16">
-      <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/40">Questions</p>
+      <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/70">Questions</p>
       <ul className="mt-6 space-y-6">{faq.map((item) => <li key={item.q}><p className="font-medium">{item.q}</p><p className="mt-2 max-w-xl text-sm font-light leading-relaxed text-[#231F20]/70">{item.a}</p></li>)}</ul>
     </section>
   );

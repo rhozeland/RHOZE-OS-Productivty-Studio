@@ -1,5 +1,6 @@
 import { onboardingRoute } from "@/lib/account-onboarding";
 import { CommandSearch } from "@/components/search/CommandSearch";
+import { HomeNav } from "@/components/home/HomeNav";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, Link, NavLink, useLocation } from "react-router-dom";
 import { Outlet } from "react-router-dom";
@@ -108,8 +109,10 @@ const AppLayout = () => {
   const location = useLocation();
   const { user, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  // Signed-out home uses its own text nav, so the icon rail and dock stay off that page.
+  // Signed-out home and public pitch pages use the same text nav, so the old rail and dock stay off.
   const guestHome = !user && location.pathname === "/home";
+  const guestPitch = !user && isGuestPitchPath(location.pathname);
+  const guestPublic = guestHome || guestPitch;
 
   
 
@@ -238,10 +241,11 @@ const AppLayout = () => {
     <SidebarProvider defaultOpen={false}>
       <CelebrationProvider>
       <div className="min-h-screen flex w-full">
-        {!guestHome && <AppSidebar />}
+        {!guestPublic && <AppSidebar />}
         <div className="flex-1 flex flex-col min-w-0">
           <PaymentTestModeBanner />
-          {!guestHome && <header className="sticky top-3 z-30 mx-3 mb-2 flex items-center justify-between gap-2 md:mx-5 md:gap-4">
+          {guestPitch && <HomeNav signedIn={false} />}
+          {!guestPublic && <header className="sticky top-3 z-30 mx-3 mb-2 flex items-center justify-between gap-2 md:mx-5 md:gap-4">
             <div className="rhoze-glass-dock flex h-12 min-w-0 items-center gap-1 rounded-full pl-1 pr-1.5 md:h-14 md:w-[min(28rem,42vw)] md:pr-3">
               <SidebarTrigger className="h-10 w-10 shrink-0 rounded-full md:h-11 md:w-11" />
               {/* Persistent top-nav links — visible on desktop for guests + signed-in.
@@ -403,7 +407,7 @@ const AppLayout = () => {
           </main>
 
         </div>
-        {!guestHome && <MobileBottomNav />}
+        {!guestPublic && <MobileBottomNav />}
       </div>
 
 
@@ -415,5 +419,13 @@ const AppLayout = () => {
     </SidebarProvider>
   );
 };
+
+/** Signed-out visitors on the projects list or a pitch see the homepage bar. */
+function isGuestPitchPath(pathname: string) {
+  if (pathname === "/pitch") return true;
+  if (!pathname.startsWith("/pitch/")) return false;
+  if (pathname === "/pitch/new" || pathname.startsWith("/pitch/pledges")) return false;
+  return !pathname.endsWith("/studio");
+}
 
 export default AppLayout;

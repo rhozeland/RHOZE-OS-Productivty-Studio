@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { COZAL_GALLERY } from "@/components/home/home-media";
 
 export function CurvedGallery() {
-  const [active, setActive] = useState(2);
+  // Open on the standing portrait, not a close-up.
+  const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
   const startX = useRef<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -49,7 +50,7 @@ export function CurvedGallery() {
   return (
     <div ref={root} onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
       <div
-        className="relative mx-auto flex h-[380px] items-center justify-center overflow-hidden sm:h-[460px]"
+        className="relative mx-auto flex h-[440px] items-center justify-center overflow-hidden sm:h-[520px]"
         style={{ perspective: "1200px" }}
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -83,7 +84,7 @@ function GalleryCard({ item, offset }: { item: (typeof COZAL_GALLERY)[number]; o
   return (
     <figure
       aria-hidden={offset !== 0}
-      className="absolute h-[300px] w-[210px] overflow-hidden rounded-[22px] bg-white shadow-[0_18px_40px_-24px_rgba(35,31,32,0.45)] transition-transform duration-500 sm:h-[400px] sm:w-[270px]"
+      className="absolute h-[360px] w-[240px] overflow-hidden rounded-[24px] bg-white shadow-[0_18px_40px_-24px_rgba(35,31,32,0.45)] transition-transform duration-500 sm:h-[460px] sm:w-[300px]"
       style={{
         transform: `translateX(${offset * 62}%) rotateY(${offset * -32}deg) scale(${scale})`,
         zIndex: 10 - Math.abs(offset),

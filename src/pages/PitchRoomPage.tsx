@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { formatCad } from "@/lib/backer-format";
+import { formatCadShort } from "@/lib/backer-format";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
 import { SelectPill } from "@/components/motion/Tactile";
 import { SinkTilt } from "@/components/SinkTilt";
@@ -193,14 +193,15 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
           {line && <p className="mt-2 hidden line-clamp-1 text-sm text-muted-foreground sm:block">{line}</p>}
           {pitch.goalCad > 0 && (
             <div className="mt-3 sm:mt-4">
-              <p className="font-display text-3xl tabular-nums leading-none">{formatCad(pitch.goalCad)}</p>
+              {/* Whole dollars drop the cents, so the card reads CA$10,000. */}
+              <p className="font-display text-3xl tabular-nums leading-none">{formatCadShort(pitch.goalCad)}</p>
               <div
                 className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/15"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(pct)}
-                aria-label={`${formatCad(raised)} pledged of ${formatCad(pitch.goalCad)}`}
+                aria-label={`${formatCadShort(raised)} pledged of ${formatCadShort(pitch.goalCad)}`}
               >
                 <div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} />
               </div>

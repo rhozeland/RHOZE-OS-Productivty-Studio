@@ -6,7 +6,7 @@ export type WaitlistWelcomeState = "dismissed" | "joined";
 export const WAITLIST_WELCOME_KEY = "rhozeos.waitlist-welcome.v1";
 export const WAITLIST_REMINDER_KEY = "rhozeos.waitlist-reminder.v1";
 export const WAITLIST_REMINDER_DELAY_MS = 15_000;
-export const WAITLIST_EVENT_LINE = "Join for the Q1 2027 Rhozeland event. The date and venue will be posted when they are set.";
+export const WAITLIST_EVENT_LINE = "Join for the Q1 2027 Rhozeland event.";
 export const WAITLIST_SUCCESS_NOTE = "You're on the list. We'll write when the Q1 2027 Rhozeland event is announced.";
 
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;

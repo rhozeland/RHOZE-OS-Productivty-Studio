@@ -125,88 +125,39 @@ function useSearchHits(safeQuery: string, enabled: boolean) {
 function SearchHits({ hits, enabled, onGo }: { hits: ReturnType<typeof useSearchHits>; enabled: boolean; onGo: (path: string) => void }) {
   return (
     <>
-      <StudioHits rows={hits.studios} enabled={enabled} onGo={onGo} />
-      <ListingHits rows={hits.listings} enabled={enabled} onGo={onGo} />
-      <PitchHits rows={hits.pitches} enabled={enabled} onGo={onGo} />
-      <ProfileHits rows={hits.profiles} enabled={enabled} onGo={onGo} />
-      <CoinHits rows={hits.coins} enabled={enabled} onGo={onGo} />
-      <EventHits rows={hits.events} enabled={enabled} onGo={onGo} />
+      <HitGroup enabled={enabled} heading="Spaces" rows={hits.studios.map((studio) => hitRow(studio.id, studio.name, `/studios/${studio.id}`, Building2))} onGo={onGo} />
+      <HitGroup enabled={enabled} heading="Marketplace" rows={hits.listings.map((listing) => hitRow(listing.id, listing.title, `/creators/${listing.id}`, ShoppingBag))} onGo={onGo} />
+      <HitGroup enabled={enabled} heading="Pitches" rows={hits.pitches.map((pitch) => hitRow(pitch.id, pitch.title, `/pitch/${pitch.slug || pitch.id}`, FolderKanban, `${pitch.title} ${pitch.slug}`))} onGo={onGo} />
+      <HitGroup enabled={enabled} heading="Creators" rows={hits.profiles.map(profileHit)} onGo={onGo} />
+      <HitGroup enabled={enabled} heading="Coins" rows={hits.coins.map(coinHit)} onGo={onGo} />
+      <HitGroup enabled={enabled} heading="Events" rows={hits.events.map((event) => hitRow(event.id, event.title, `/spaces/events/${event.id}`, Calendar, `${event.title} ${event.venue_name ?? ""}`))} onGo={onGo} />
     </>
   );
 }
 
-function StudioHits({ rows, enabled, onGo }: { rows: { id: string; name: string }[]; enabled: boolean; onGo: (path: string) => void }) {
-  return (
-    <ResultGroup show={enabled && rows.length > 0} heading="Spaces">
-      {rows.map((studio) => (
-        <CommandItem key={studio.id} onSelect={() => onGo(`/studios/${studio.id}`)}>
-          <Building2 className="mr-2 h-4 w-4 text-muted-foreground" />
-          {studio.name}
-        </CommandItem>
-      ))}
-    </ResultGroup>
-  );
+type HitRow = { id: string; label: string; path: string; value?: string; icon: typeof Search; iconClass?: string };
+
+function hitRow(id: string, label: string, path: string, icon: typeof Search, value?: string): HitRow {
+  return { id, label, path, icon, value };
 }
 
-function ListingHits({ rows, enabled, onGo }: { rows: { id: string; title: string }[]; enabled: boolean; onGo: (path: string) => void }) {
-  return (
-    <ResultGroup show={enabled && rows.length > 0} heading="Marketplace">
-      {rows.map((listing) => (
-        <CommandItem key={listing.id} onSelect={() => onGo(`/creators/${listing.id}`)}>
-          <ShoppingBag className="mr-2 h-4 w-4 text-muted-foreground" />
-          {listing.title}
-        </CommandItem>
-      ))}
-    </ResultGroup>
-  );
+function profileHit(profile: { user_id: string; display_name: string | null; username: string | null }): HitRow {
+  const label = profile.display_name || (profile.username ? `@${profile.username}` : "Untitled");
+  return hitRow(profile.user_id, label, `/profiles/${profile.user_id}`, User, `${profile.display_name ?? ""} @${profile.username ?? ""} ${profile.user_id}`);
 }
 
-function PitchHits({ rows, enabled, onGo }: { rows: { id: string; title: string; slug: string }[]; enabled: boolean; onGo: (path: string) => void }) {
-  return (
-    <ResultGroup show={enabled && rows.length > 0} heading="Pitches">
-      {rows.map((pitch) => (
-        <CommandItem key={pitch.id} value={`${pitch.title} ${pitch.slug}`} onSelect={() => onGo(`/pitch/${pitch.slug || pitch.id}`)}>
-          <FolderKanban className="mr-2 h-4 w-4 text-muted-foreground" />
-          {pitch.title}
-        </CommandItem>
-      ))}
-    </ResultGroup>
-  );
+function coinHit(coin: { id: string; ticker: string; name: string | null; mint_address: string | null }): HitRow {
+  return { ...hitRow(coin.id, `$${coin.ticker}`, `/coin/${coin.mint_address || coin.ticker}`, Coins, `$${coin.ticker} ${coin.name ?? ""}`), iconClass: "text-emerald-500" };
 }
 
-function ProfileHits({ rows, enabled, onGo }: { rows: { user_id: string; display_name: string | null; username: string | null }[]; enabled: boolean; onGo: (path: string) => void }) {
+/** One result list for every search group, so the palette does not repeat the same row markup. */
+function HitGroup({ enabled, heading, rows, onGo }: { enabled: boolean; heading: string; rows: HitRow[]; onGo: (path: string) => void }) {
   return (
-    <ResultGroup show={enabled && rows.length > 0} heading="Creators">
-      {rows.map((profile) => (
-        <CommandItem key={profile.user_id} value={`${profile.display_name ?? ""} @${profile.username ?? ""} ${profile.user_id}`} onSelect={() => onGo(`/profiles/${profile.user_id}`)}>
-          <User className="mr-2 h-4 w-4 text-muted-foreground" />
-          {profile.display_name || (profile.username ? `@${profile.username}` : "Untitled")}
-        </CommandItem>
-      ))}
-    </ResultGroup>
-  );
-}
-
-function CoinHits({ rows, enabled, onGo }: { rows: { id: string; ticker: string; name: string | null; mint_address: string | null }[]; enabled: boolean; onGo: (path: string) => void }) {
-  return (
-    <ResultGroup show={enabled && rows.length > 0} heading="Coins">
-      {rows.map((coin) => (
-        <CommandItem key={coin.id} value={`$${coin.ticker} ${coin.name ?? ""}`} onSelect={() => onGo(`/coin/${coin.mint_address || coin.ticker}`)}>
-          <Coins className="mr-2 h-4 w-4 text-emerald-500" />
-          ${coin.ticker}
-        </CommandItem>
-      ))}
-    </ResultGroup>
-  );
-}
-
-function EventHits({ rows, enabled, onGo }: { rows: { id: string; title: string; venue_name: string | null }[]; enabled: boolean; onGo: (path: string) => void }) {
-  return (
-    <ResultGroup show={enabled && rows.length > 0} heading="Events">
-      {rows.map((event) => (
-        <CommandItem key={event.id} value={`${event.title} ${event.venue_name ?? ""}`} onSelect={() => onGo(`/spaces/events/${event.id}`)}>
-          <Calendar className="mr-2 h-4 w-4 text-muted-foreground" />
-          {event.title}
+    <ResultGroup show={enabled && rows.length > 0} heading={heading}>
+      {rows.map((row) => (
+        <CommandItem key={row.id} value={row.value} onSelect={() => onGo(row.path)}>
+          <row.icon className={`mr-2 h-4 w-4 ${row.iconClass ?? "text-muted-foreground"}`} />
+          {row.label}
         </CommandItem>
       ))}
     </ResultGroup>

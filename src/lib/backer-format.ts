@@ -7,6 +7,16 @@ export function formatCad(value: number): string {
   return new Intl.NumberFormat("en-CA", { style: "currency", currency: "CAD" }).format(value);
 }
 
+/** Pitch totals read as CA$10,000. Whole dollars drop the cents. */
+export function formatCadShort(value: number): string {
+  const whole = Number.isInteger(value);
+  const amount = new Intl.NumberFormat("en-CA", {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  }).format(value);
+  return `CA$${amount}`;
+}
+
 export function formatUsd(value: number): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
 }

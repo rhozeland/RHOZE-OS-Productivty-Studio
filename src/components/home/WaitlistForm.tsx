@@ -35,6 +35,7 @@ export function WaitlistForm({ id, compact = false }: { id: string; compact?: bo
     <form onSubmit={submit} className="w-full">
       <div className={`flex gap-3 ${compact ? "flex-col sm:flex-row" : "flex-col sm:flex-row"}`}>
         <label className="sr-only" htmlFor={id}>Email</label>
+        {/* shrink-0 keeps the 48px field from collapsing when the form stacks on a phone. */}
         <input
           id={id}
           type="email"
@@ -43,10 +44,10 @@ export function WaitlistForm({ id, compact = false }: { id: string; compact?: bo
           disabled={locked}
           onChange={(event) => setEmail(event.target.value)}
           placeholder="you@email.com"
-          className="h-12 min-w-0 flex-1 rounded-full border border-[#231F20]/15 bg-white px-4 text-base text-[#231F20] outline-none placeholder:text-[#231F20]/45 focus-visible:ring-2 focus-visible:ring-[#231F20]"
+          className="h-12 min-h-[48px] w-full shrink-0 rounded-full border border-[#231F20]/15 bg-white px-4 text-base text-[#231F20] outline-none placeholder:text-[#231F20]/45 focus-visible:ring-2 focus-visible:ring-[#231F20] sm:w-auto sm:flex-1"
         />
         {/* Yellow is the one accent, and only on this main action. */}
-        <button type="submit" disabled={locked} data-liquid-glass="off" className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-[#FAE704] px-5 text-sm font-medium text-[#231F20] disabled:opacity-60">
+        <button type="submit" disabled={locked} data-liquid-glass="off" className="inline-flex h-12 min-h-[48px] w-full shrink-0 items-center justify-center rounded-full bg-[#FAE704] px-5 text-sm font-medium text-[#231F20] disabled:opacity-60 sm:w-auto">
           {WAIT_LABEL[status]}
         </button>
       </div>
