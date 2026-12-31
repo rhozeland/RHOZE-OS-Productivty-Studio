@@ -21,8 +21,12 @@ describe("media frames fill", () => {
     expect(projectPreviewVideo(SERVER_PITCH_ID)).toBeNull();
   });
 
-  it("fills workspace covers instead of padding titled art", () => {
+  it("fills workspace covers instead of padding titled art", async () => {
     expect(workspaceCoverFit("/projects/cozal/holy-water.jpg")).toBe("cover");
+    const { readFileSync } = await import("node:fs");
+    const card = readFileSync("src/components/workspace/WorkspaceProjectCard.tsx", "utf8");
+    // Titled art uses the shared fill, which paints a blurred copy behind the whole square.
+    expect(card).toContain("CoverFill");
   });
 
   it("keeps the trimmed Solstalgia gallery stills on the showcase page", async () => {

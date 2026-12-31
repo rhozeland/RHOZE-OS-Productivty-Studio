@@ -37,7 +37,8 @@ interface PledgeSheetProps {
 const PledgeSheet = ({ open, onOpenChange, projectId, title, tiers = [], initialAmount, onRecorded }: PledgeSheetProps) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const quote = useSolCadQuote();
+  // Ask for the SOL rate only while the sheet is open, so /pitch loads with no CoinGecko call.
+  const quote = useSolCadQuote(open);
   const { publicKey, sendTransaction, connected } = useWallet();
   const { setVisible } = useWalletModal();
   const [amount, setAmount] = useState("");

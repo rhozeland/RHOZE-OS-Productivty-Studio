@@ -13,6 +13,7 @@ import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import { HouseProof } from "@/components/pitch/HouseProof";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
 import { PitchStory } from "@/components/pitch/PitchStory";
+import { CoverFill } from "@/components/media/CoverFill";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
 import { BACKING_OPENS_SOON, pitchTakesPayment } from "@/lib/pitch-seller";
 import { Button } from "@/components/ui/button";
@@ -388,27 +389,13 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
               </motion.div>
             </AnimatePresence>
 
-            <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center">
-              <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/75 px-3 py-2 shadow-sm ring-1 ring-white backdrop-blur-md" role="tablist" aria-label="Card panels">
-                {PANELS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={panel === item.id}
-                    aria-label={item.label}
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onClick={() => { setSlide(item.id === "project" ? "left" : item.id === "people" ? "right" : "up"); setPanel(item.id); }}
-                    className="grid place-items-center"
-                  >
-                    <span className={`block rounded-full ${panel === item.id ? "h-2 w-2 bg-[#231F20]" : "h-1.5 w-1.5 bg-[#231F20]/30"}`} />
-                  </button>
-                ))}
-                <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#231F20]/70">
-                  {PANELS.find((item) => item.id === panel)?.label}
-                </span>
-              </div>
-            </div>
+            <PanelTabs
+              panel={panel}
+              onPick={(id) => {
+                setSlide(id === "project" ? "left" : id === "people" ? "right" : "up");
+                setPanel(id);
+              }}
+            />
 
             {panel === "pitch" && (
               <ActionRail
@@ -437,6 +424,33 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
     </main>
   );
 };
+
+function PanelTabs({ panel, onPick }: { panel: FlowPanel; onPick: (id: FlowPanel) => void }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center">
+      <div className="rz-flow-glass pointer-events-auto flex items-center gap-2 rounded-full bg-white/75 px-3 py-2 shadow-sm ring-1 ring-white backdrop-blur-md" role="tablist" aria-label="Card panels">
+        {PANELS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={panel === item.id}
+            aria-label={item.label}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={() => onPick(item.id)}
+            className="grid place-items-center"
+          >
+            {/* Dots stay solid so the inactive marks still meet 3:1 on the glass. */}
+            <span className={`rz-flow-dot block rounded-full ${panel === item.id ? "is-on h-2 w-2" : "h-1.5 w-1.5"}`} />
+          </button>
+        ))}
+        <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#231F20]/70">
+          {PANELS.find((item) => item.id === panel)?.label}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 function FlowSheets({ pitch, pledgeOpen, onPledge, gate, onGate, here, onSignIn }: { pitch: PitchRow | undefined; pledgeOpen: boolean; onPledge: (open: boolean) => void; gate: Gate | null; onGate: (gate: Gate | null) => void; here: string; onSignIn: () => void }) {
   void here;
@@ -497,7 +511,7 @@ function GlassButton({
       aria-label={label}
       onPointerDown={onPointerDown}
       onClick={(event) => { event.stopPropagation(); onClick(); }}
-      className={`grid h-11 w-11 place-items-center rounded-full bg-white/75 text-[#231F20] shadow-sm ring-1 ring-white backdrop-blur-md ${className}`}
+      className={`rz-flow-glass grid h-11 w-11 place-items-center rounded-full bg-white/75 text-[#231F20] shadow-sm ring-1 ring-white backdrop-blur-md ${className}`}
     >
       {children}
     </button>
@@ -527,7 +541,7 @@ function PitchFace({
       <div className="absolute inset-x-0 bottom-0 h-80 bg-gradient-to-t from-[#231F20]/90 via-[#231F20]/55 to-transparent" />
       <button
         type="button"
-        className="absolute right-4 top-16 z-10 flex max-w-[42%] items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 text-left shadow-sm ring-1 ring-white backdrop-blur-md sm:left-4 sm:right-auto sm:max-w-[70%]"
+        className="rz-flow-glass absolute right-4 top-16 z-10 flex max-w-[42%] items-center gap-2 rounded-full bg-white/80 py-1 pl-1 pr-3 text-left text-[#231F20] shadow-sm ring-1 ring-white backdrop-blur-md sm:left-4 sm:right-auto sm:max-w-[70%]"
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => { event.stopPropagation(); onPeople(); }}
       >
@@ -584,7 +598,7 @@ function ActionRail({
 }) {
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
   return (
-    <div className="absolute inset-x-2 bottom-3 z-20 grid grid-cols-[repeat(4,minmax(0,1fr))_auto] items-center gap-0.5 rounded-full bg-white/80 p-1.5 shadow-sm ring-1 ring-white backdrop-blur-xl sm:inset-x-3 sm:gap-2 sm:p-2">
+    <div className="rz-flow-glass absolute inset-x-2 bottom-3 z-20 grid grid-cols-[repeat(4,minmax(0,1fr))_auto] items-center gap-0.5 rounded-full bg-white/80 p-1.5 shadow-sm ring-1 ring-white backdrop-blur-xl sm:inset-x-3 sm:gap-2 sm:p-2">
       <RailButton label={`Like, ${likeCount}`} onClick={onLike} onPointerDown={stop}>
         <Heart className={`h-4 w-4 ${liked ? "fill-[#F24CAE] text-[#F24CAE]" : ""}`} />
         <span className="max-w-[4ch] truncate text-xs tabular-nums">{likeCount}</span>
@@ -813,9 +827,9 @@ function FlowCover({ title, src }: { title: string; src: string }) {
   // The 2000px Holy Water art stays sharper on the tall card than the 1400px cover.
   const art = sharpCover(src);
   return (
-    <div className="absolute inset-0 bg-[#231F20]">
-      {/* Fill the tall card. Face-safe position keeps people in the crop. */}
-      <img src={art} alt="" className={`absolute inset-0 h-full w-full object-cover ${coverPosition(title, art)}`} />
+    <div className="absolute inset-0">
+      {/* Square album art keeps its title. A blurred copy of the same cover fills the tall card. */}
+      <CoverFill src={art} position={coverPosition(title, art)} frameClass="absolute inset-0" />
     </div>
   );
 }

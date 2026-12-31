@@ -18,6 +18,7 @@ import { DEFAULT_RAISE, parseRaiseConfig, type RaiseConfig } from "@/lib/raise-c
 import { supabase } from "@/integrations/supabase/client";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
 import { MISSED_GOAL_REFUND } from "@/lib/legal-copy";
+import { CoverFill } from "@/components/media/CoverFill";
 
 const MAIL = "collab@rhozeland.com";
 
@@ -171,20 +172,14 @@ function StoryGallery({ items, onOpen }: { items: PitchMediaItem[]; onOpen: (ite
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {items.map((item) => (
           <li key={item.id}>
-            <button type="button" onClick={() => onOpen(item)} className="grid aspect-[3/4] w-full place-items-center overflow-hidden rounded-[22px] bg-[#F4F6F7] text-left transition duration-500 hover:scale-[1.015]">
-              <img src={stillOf(item)} alt={item.caption} className={tileClass(item)} />
+            <button type="button" onClick={() => onOpen(item)} className="relative block aspect-[3/4] w-full overflow-hidden rounded-[22px] text-left transition duration-500 hover:scale-[1.015]">
+              <CoverFill src={stillOf(item)} alt={item.caption} position={mediaFocus(item.id)} frameClass="absolute inset-0" />
             </button>
           </li>
         ))}
       </ul>
     </Section>
   );
-}
-
-function tileClass(item: PitchMediaItem): string {
-  // Fill the tile. mediaFocus keeps faces in the crop.
-  const focus = mediaFocus(item.id);
-  return `h-full w-full object-cover ${focus}`;
 }
 
 function StoryProof({ track, press }: { track: TrackWork[]; press: { title: string; outlet?: string }[] }) {
@@ -353,7 +348,7 @@ function HeroFrame({ item }: { item: PitchMediaItem }) {
       </>
     );
   }
-  return <img src={item.url} alt="" className={`absolute inset-0 h-full w-full ${fit}`} />;
+  return <CoverFill src={item.url} position={mediaFocus(item.id)} frameClass="absolute inset-0" />;
 }
 
 function Section({ kicker, children }: { kicker: string; children: ReactNode }) {

@@ -2,6 +2,7 @@ import type { MouseEvent } from "react";
 import { SinkTilt } from "@/components/SinkTilt";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Pencil, Share2 } from "lucide-react";
+import { CoverFill } from "@/components/media/CoverFill";
 import { formatCad } from "@/lib/backer-format";
 import {
   workspaceCoverPosition,
@@ -111,7 +112,7 @@ function Cover({ project, title }: { project: WorkspaceProject; title: string })
       <div className="rhoze-cover-wash absolute inset-0" />
     );
   }
-  // Fill the card. Face-safe position keeps people in the crop.
+  // Fill the card. Titled square art stays whole; photos keep a face-safe crop.
   const position = workspaceCoverPosition(title);
-  return <img src={project.cover} alt="" className={`absolute inset-0 h-full w-full object-cover ${position}`} />;
+  return <CoverFill src={project.cover} position={position} frameClass="absolute inset-0" />;
 }

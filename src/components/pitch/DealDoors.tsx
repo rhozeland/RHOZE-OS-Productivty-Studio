@@ -7,6 +7,7 @@ import { downloadMediaKit } from "@/lib/pitch-media-kit";
 import type { DealContent, SourcedNumber } from "@/lib/deal-room";
 import { hasText } from "@/lib/deal-room";
 import { mediaFocus, type PitchMediaItem } from "@/lib/pitch-demos";
+import { CoverFill } from "@/components/media/CoverFill";
 import type { PitchRow } from "@/lib/pitch-db";
 import { InvestOffer } from "@/components/pitch/InvestOffer";
 import { DEFAULT_RAISE } from "@/lib/raise-config";
@@ -214,9 +215,9 @@ function FanGallery({ gallery, onOpen }: { gallery: PitchMediaItem[]; onOpen: (i
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         {gallery.map((item) => (
           <li key={item.id}>
-            <button type="button" onClick={() => onOpen(item)} className="block aspect-[3/4] w-full overflow-hidden rounded-[22px] bg-[#231F20]">
+            <button type="button" onClick={() => onOpen(item)} className="relative block aspect-[3/4] w-full overflow-hidden rounded-[22px]">
               {/* Fill the frame so a portrait does not sit in empty side bars. */}
-              <img src={item.kind === "video" ? item.poster || item.url : item.url} alt={item.caption} className={`h-full w-full object-cover ${mediaFocus(item.id)}`} />
+              <CoverFill src={item.kind === "video" ? item.poster || item.url : item.url} alt={item.caption} position={mediaFocus(item.id)} frameClass="absolute inset-0" />
             </button>
           </li>
         ))}

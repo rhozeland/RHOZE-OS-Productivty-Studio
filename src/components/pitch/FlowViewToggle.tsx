@@ -14,7 +14,7 @@ export function FlowViewToggle({
       <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/70">
         {view === "flow" ? "Flow Mode" : "Pitches"}
       </p>
-      <div role="group" aria-label="Pitch view" className="flex rounded-full bg-white/80 p-1 shadow-sm ring-1 ring-white">
+      <div role="group" aria-label="Pitch view" className="rz-flow-glass flex rounded-full bg-white/80 p-1 shadow-sm ring-1 ring-white">
         {(["flow", "grid"] as const).map((key) => (
           <button
             key={key}
