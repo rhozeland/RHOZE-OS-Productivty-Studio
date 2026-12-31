@@ -6,6 +6,7 @@ import {
 } from "../../supabase/functions/_shared/rhozeland-import-write";
 import type { MappedImport } from "../../supabase/functions/_shared/rhozeland-import-map";
 
+const imported = "We're making a brand campaign.";
 const mapped: MappedImport = {
   title: "Rhozeland",
   summary: "The original description from rhozeland.com.",
@@ -20,80 +21,46 @@ const mapped: MappedImport = {
 };
 
 describe("imported description refresh", () => {
-  it("overwrites a draft description that still matches the last import", async () => {
-    const imported = "We're making a brand campaign.";
-    const pitch = {
-      status: "draft",
-      summary: imported,
-      imported_summary_hash: await summaryHash(imported),
-    };
-    expect(await canRefreshImportedSummary(pitch, mapped)).toBe(true);
-  });
-
-  it("never overwrites a creator edit", async () => {
-    const imported = "We're making a brand campaign.";
-    const pitch = {
-      status: "draft",
-      summary: "My own rewrite of the project.",
-      imported_summary_hash: await summaryHash(imported),
-    };
-    expect(await canRefreshImportedSummary(pitch, mapped)).toBe(false);
-  });
-
-  it("fills a blank draft and leaves a live pitch alone", async () => {
-    expect(await canRefreshImportedSummary({ status: "draft", summary: "  " }, mapped)).toBe(true);
-    expect(await canRefreshImportedSummary({
-      status: "live",
-      summary: mapped.summary,
-      imported_summary_hash: await summaryHash(mapped.summary),
-    }, mapped)).toBe(false);
-  });
-
-  it("does not overwrite when the last imported hash is missing", async () => {
-    expect(await canRefreshImportedSummary({
-      status: "draft",
-      summary: "We're making a brand campaign.",
-      imported_summary_hash: null,
-    }, mapped)).toBe(false);
+  it("refreshes only an unedited draft description", async () => {
+    const hash = await summaryHash(imported);
+    const cases = [
+      { pitch: { status: "draft", summary: imported, imported_summary_hash: hash }, want: true },
+      { pitch: { status: "draft", summary: "My own rewrite of the project.", imported_summary_hash: hash }, want: false },
+      { pitch: { status: "draft", summary: "  " }, want: true },
+      { pitch: { status: "live", summary: mapped.summary, imported_summary_hash: await summaryHash(mapped.summary) }, want: false },
+      { pitch: { status: "draft", summary: imported, imported_summary_hash: null }, want: false },
+    ];
+    for (const item of cases) {
+      expect(await canRefreshImportedSummary(item.pitch, mapped)).toBe(item.want);
+    }
   });
 });
 
 describe("fillDraft", () => {
-  it("writes the new snapshot description onto an unedited draft", async () => {
-    const imported = "We're making a brand campaign.";
-    const updates: Record<string, unknown>[] = [];
-    const admin = fakeAdmin({
-      id: "pitch-1",
-      status: "draft",
-      cover: null,
-      summary: imported,
-      creator_id: "user-1",
-      goal_cad: null,
-      imported_summary_hash: await summaryHash(imported),
-    }, updates);
-
-    await fillDraft({ admin: admin as never, userId: "user-1", pitchId: "pitch-1", mapped });
-    expect(updates[0]?.summary).toBe(mapped.summary);
-    expect(updates[0]?.imported_summary_hash).toBe(await summaryHash(mapped.summary));
-  });
-
-  it("keeps a creator edit on refill", async () => {
-    const imported = "We're making a brand campaign.";
-    const updates: Record<string, unknown>[] = [];
-    const admin = fakeAdmin({
-      id: "pitch-1",
-      status: "draft",
-      cover: null,
-      summary: "My own rewrite of the project.",
-      creator_id: "user-1",
-      goal_cad: null,
-      imported_summary_hash: await summaryHash(imported),
-    }, updates);
-
-    await fillDraft({ admin: admin as never, userId: "user-1", pitchId: "pitch-1", mapped });
-    expect(updates[0]?.summary).toBeUndefined();
+  it("writes a new snapshot only when the draft description is still the last import", async () => {
+    const hash = await summaryHash(imported);
+    const kept = await refill({ summary: "My own rewrite of the project.", hash });
+    const refreshed = await refill({ summary: imported, hash });
+    expect(kept.summary).toBeUndefined();
+    expect(refreshed.summary).toBe(mapped.summary);
+    expect(refreshed.imported_summary_hash).toBe(await summaryHash(mapped.summary));
   });
 });
+
+async function refill(draft: { summary: string; hash: string }) {
+  const updates: Record<string, unknown>[] = [];
+  const pitch = {
+    id: "pitch-1",
+    status: "draft",
+    cover: null,
+    summary: draft.summary,
+    creator_id: "user-1",
+    goal_cad: null,
+    imported_summary_hash: draft.hash,
+  };
+  await fillDraft({ admin: fakeAdmin(pitch, updates) as never, userId: "user-1", pitchId: "pitch-1", mapped });
+  return updates[0] ?? {};
+}
 
 /** Minimal pitches client for fillDraft. Counts stay at 0 so missing pieces can insert. */
 function fakeAdmin(pitch: Record<string, unknown>, updates: Record<string, unknown>[]) {
@@ -112,7 +79,6 @@ function fakeAdmin(pitch: Record<string, unknown>, updates: Record<string, unkno
           return query;
         },
         eq() {
-          // Updates are awaited at eq(). Counts are awaited on the query itself.
           if (mode === "update") return Promise.resolve({ error: null });
           return query;
         },

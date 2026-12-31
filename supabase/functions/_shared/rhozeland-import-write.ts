@@ -117,21 +117,21 @@ async function draftPatch(pitch: PitchBits, mapped: MappedImport) {
   return patch;
 }
 
-async function loadDraftPitch(admin: Admin, pitchId: string): Promise<PitchBits | null> {
-  const withHash = await admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad, imported_summary_hash").eq("id", pitchId).maybeSingle();
+async function loadDraftPitch(job: WriteJob): Promise<PitchBits | null> {
+  const withHash = await job.admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad, imported_summary_hash").eq("id", job.pitchId).maybeSingle();
   if (!withHash.error) return withHash.data as PitchBits | null;
   // Older databases may not have the hash column yet. Keep the previous fill rules.
   if (!/imported_summary_hash/i.test(withHash.error.message ?? "")) return null;
-  const fallback = await admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad").eq("id", pitchId).maybeSingle();
+  const fallback = await job.admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad").eq("id", job.pitchId).maybeSingle();
   return (fallback.data as PitchBits | null) ?? null;
 }
 
-async function saveDraftPatch(admin: Admin, pitchId: string, patch: Record<string, unknown>) {
-  const saved = await admin.from("pitches").update(patch).eq("id", pitchId);
+async function saveDraftPatch(job: WriteJob, patch: Record<string, unknown>) {
+  const saved = await job.admin.from("pitches").update(patch).eq("id", job.pitchId);
   if (!saved.error) return;
   if (!/imported_summary_hash/i.test(saved.error.message ?? "")) return;
   const { imported_summary_hash: _hash, ...rest } = patch;
-  await admin.from("pitches").update(rest).eq("id", pitchId);
+  await job.admin.from("pitches").update(rest).eq("id", job.pitchId);
 }
 
 async function rowCount(admin: Admin, table: string, pitchId: string) {
@@ -154,9 +154,9 @@ async function missingPieces(job: WriteJob): Promise<MappedImport> {
 }
 
 export async function fillDraft(job: WriteJob) {
-  const pitch = await loadDraftPitch(job.admin, job.pitchId);
+  const pitch = await loadDraftPitch(job);
   if (!pitch) return;
   if (!canFillDraft(pitch, job.userId)) return;
-  await saveDraftPatch(job.admin, job.pitchId, await draftPatch(pitch, job.mapped));
+  await saveDraftPatch(job, await draftPatch(pitch, job.mapped));
   await writeMappedPieces({ ...job, mapped: await missingPieces(job) });
 }
