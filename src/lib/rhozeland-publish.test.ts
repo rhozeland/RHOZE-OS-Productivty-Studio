@@ -15,7 +15,7 @@ describe("rhozeland publish handoff", () => {
       roadmap: [{ title: "Mix", due_on: "2027-01-02" }],
     });
     expect(draft.title).toBe("Xmas song");
-    expect(draft.goalCad).toBe(1);
+    expect(draft.goalCad).toBeNull();
     expect(draft.cover).toBe("https://rhozeland.com/cover.jpg");
     expect(draft.milestones[0]?.title).toBe("Mix");
   });

@@ -26,8 +26,8 @@ function httpsCover(url: string | null | undefined) {
 function goalOf(snapshot: RhozelandSnapshot) {
   const pitch = snapshot.pitch;
   const goal = Number(pitch ? pitch.goal_cad : null);
-  if (!Number.isFinite(goal)) return 1;
-  if (goal <= 0) return 1;
+  // A blank goal stays unset. Do not invent CA$1.
+  if (!Number.isFinite(goal) || goal <= 0) return null;
   return goal;
 }
 

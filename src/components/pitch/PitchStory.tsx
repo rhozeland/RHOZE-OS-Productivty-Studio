@@ -13,6 +13,7 @@ import { downloadMediaKit } from "@/lib/pitch-media-kit";
 import { houseCast, mediaFocus, type PitchMediaItem, type TrackWork } from "@/lib/pitch-demos";
 import { listMilestones, listPackages, listPitchMedia, listUpdates, loadPitchTrust, type PitchRow, type SponsorPackage } from "@/lib/pitch-db";
 import { daysLeftLabel } from "@/lib/pitch-status";
+import { BACKING_OPENS_SOON, pitchTakesPayment } from "@/lib/pitch-seller";
 import { DEFAULT_RAISE, parseRaiseConfig, type RaiseConfig } from "@/lib/raise-config";
 import { supabase } from "@/integrations/supabase/client";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
@@ -146,7 +147,9 @@ function StoryGoal({ pitch, raised, canManage, onBack }: { pitch: PitchRow; rais
         <p className="mt-2 text-sm font-light text-[#231F20]/60">{formatCad(raised)} pledged · {daysLeftLabel(pitch.deadline)}</p>
       </div>
       <div className="flex flex-wrap gap-3">
-        <Button type="button" className="h-12 rounded-full px-6" onClick={onBack}>Back this</Button>
+        <Button type="button" className="h-12 rounded-full px-6" onClick={onBack} disabled={!pitchTakesPayment(pitch)}>
+          {pitchTakesPayment(pitch) ? "Back this" : BACKING_OPENS_SOON}
+        </Button>
         {canManage && <ManagePitchLink pitchId={pitch.id} className="inline-flex h-12 items-center text-sm text-[#231F20]/60 underline-offset-4 hover:underline" />}
       </div>
     </div>

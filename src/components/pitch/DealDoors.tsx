@@ -33,7 +33,7 @@ export function FanDoor({ content, gallery, onOpen, onBack, salesOpen = true }: 
       {hasText(content.fans.story) && <Block kicker="Story"><p className="max-w-xl text-lg font-light leading-relaxed">{content.fans.story}</p></Block>}
       <FanGallery gallery={gallery} onOpen={onOpen} />
       <FanRewards rewards={content.fans.rewards} salesOpen={salesOpen} onBack={onBack} />
-      {hasText(content.fans.refund_note) && <p className="text-sm font-light text-[#231F20]/70">{content.fans.refund_note}</p>}
+      {salesOpen && hasText(content.fans.refund_note) && <p className="text-sm font-light text-[#231F20]/70">{content.fans.refund_note}</p>}
     </div>
   );
 }

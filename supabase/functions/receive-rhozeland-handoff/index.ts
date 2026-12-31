@@ -1,10 +1,12 @@
 /**
  * Receive a rhozeland.com signed link on the server.
  * The token is not spent until the signed-in confirmed email matches.
+ * Imported work stays a draft. Backing stays closed until the owner sets a goal.
  */
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/edge-auth.ts";
 import { maskEmail, readHandoffToken } from "../_shared/handoff-jwt.ts";
+import { mapHandoffImport, type ImportFile } from "../_shared/rhozeland-import-map.ts";
 
 const EXPORT = "https://hdlpvcsxyxirywjkhsui.supabase.co/functions/v1/handoff-export";
 const FILES = "https://hdlpvcsxyxirywjkhsui.supabase.co/functions/v1/handoff-files";
@@ -16,6 +18,94 @@ function fail(status: number, error: string, message: string, extra: Record<stri
 function slugFrom(title: string) {
   const base = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "project";
   return `${base}-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+function safeName(name: string) {
+  return name.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 80) || "file";
+}
+
+async function writeMappedPieces(
+  admin: ReturnType<typeof serviceClient>,
+  userId: string,
+  pitchId: string,
+  mapped: ReturnType<typeof mapHandoffImport>,
+) {
+  if (mapped.milestones.length) {
+    await admin.from("pitch_milestones").insert(mapped.milestones.map((item) => ({ ...item, pitch_id: pitchId })));
+  }
+  if (mapped.members.length) {
+    await admin.from("pitch_members").insert(mapped.members.map((item) => ({ ...item, pitch_id: pitchId })));
+  }
+  if (mapped.media.length) {
+    await admin.from("pitch_media").insert(mapped.media.map((item) => ({ ...item, pitch_id: pitchId })));
+  }
+  for (const file of mapped.files) {
+    const copied = await copyFile(admin, userId, pitchId, file);
+    await admin.from("pitch_import_files").insert({
+      pitch_id: pitchId,
+      user_id: userId,
+      source_id: file.id ?? null,
+      name: file.name ?? "File",
+      kind: file.kind ?? "file",
+      size_bytes: file.size ?? null,
+      storage_path: copied.storagePath,
+      status: copied.status,
+    });
+  }
+}
+
+async function fillDraft(
+  admin: ReturnType<typeof serviceClient>,
+  userId: string,
+  pitchId: string,
+  mapped: ReturnType<typeof mapHandoffImport>,
+) {
+  const { data: pitch } = await admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad").eq("id", pitchId).maybeSingle();
+  if (!pitch || pitch.creator_id !== userId || pitch.status !== "draft") return;
+  const patch: Record<string, unknown> = { rhozeland_seller: false };
+  if (!pitch.cover && mapped.cover) patch.cover = mapped.cover;
+  // Keep a description the creator already saved. Fill it only when the draft is blank.
+  if (!String(pitch.summary ?? "").trim() && mapped.summary) patch.summary = mapped.summary;
+  // Drop the old CA$1 placeholder. Leave a real goal the owner already set.
+  if (mapped.goal_cad == null && !(Number(pitch.goal_cad) > 1)) patch.goal_cad = null;
+  else if (mapped.goal_cad && mapped.goal_cad > 0 && !(Number(pitch.goal_cad) > 1)) patch.goal_cad = mapped.goal_cad;
+  await admin.from("pitches").update(patch).eq("id", pitchId);
+
+  const [{ count: miles }, { count: members }, { count: media }, { count: files }] = await Promise.all([
+    admin.from("pitch_milestones").select("id", { count: "exact", head: true }).eq("pitch_id", pitchId),
+    admin.from("pitch_members").select("id", { count: "exact", head: true }).eq("pitch_id", pitchId),
+    admin.from("pitch_media").select("id", { count: "exact", head: true }).eq("pitch_id", pitchId),
+    admin.from("pitch_import_files").select("id", { count: "exact", head: true }).eq("pitch_id", pitchId),
+  ]);
+  await writeMappedPieces(admin, userId, pitchId, {
+    ...mapped,
+    milestones: miles ? [] : mapped.milestones,
+    members: members ? [] : mapped.members,
+    media: media ? [] : mapped.media,
+    files: files ? [] : mapped.files,
+  });
+}
+
+async function copyFile(admin: ReturnType<typeof serviceClient>, userId: string, pitchId: string, file: ImportFile) {
+  let storagePath: string | null = null;
+  let status = "listed";
+  if (file.url && /^https:\/\//i.test(file.url)) {
+    try {
+      const blob = await fetch(file.url);
+      if (blob.ok) {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        if (bytes.byteLength <= 200 * 1024 * 1024) {
+          storagePath = `${userId}/${pitchId}/${safeName(file.name ?? file.id ?? "file")}`;
+          const uploaded = await admin.storage.from("rhozeland-imports").upload(storagePath, bytes, { upsert: true });
+          status = uploaded.error ? "failed" : "copied";
+          if (uploaded.error) storagePath = null;
+        }
+      } else status = "failed";
+    } catch {
+      status = "failed";
+    }
+  }
+  return { storagePath, status };
 }
 
 Deno.serve(async (req) => {
@@ -56,22 +146,27 @@ Deno.serve(async (req) => {
     return fail(400, code, code === "already_opened" ? "This handoff was already opened." : "This handoff expired. Open the project again from rhozeland.com.");
   }
 
-  const snapshot = packet.snapshot as {
-    source_ref?: string;
-    project?: { title?: string; summary?: string; cover_url?: string | null; creator_name?: string };
-    pitch?: { goal_cad?: number | null };
-    roadmap?: { title?: string; due_on?: string | null }[];
-    account?: { email?: string; user_id?: string; name?: string; socials?: Record<string, string>; rewards?: { recent?: { kind?: string; points?: number; reference?: string; created_at?: string }[]; balance?: number }; points_balance?: number };
-    files?: { id?: string; name?: string; kind?: string; url?: string }[];
-  };
-
+  const snapshot = packet.snapshot as Record<string, unknown>;
   const sourceRef = String(snapshot.source_ref ?? claims.jti ?? token.slice(0, 24));
+  const filesRes = await fetch(`${FILES}?token=${encodeURIComponent(token)}`).catch(() => null);
+  const filesBody = filesRes ? await filesRes.json().catch(() => ({})) as Record<string, unknown> : {};
+  const mapped = mapHandoffImport(snapshot, filesBody);
+
   const { data: existing } = await admin.from("rhozeland_handoff_imports").select("pitch_id").eq("source_ref", sourceRef).maybeSingle();
   if (existing?.pitch_id) {
-    return jsonResponse({ ok: true, pitch_id: existing.pitch_id, reused: true });
+    // A second move must not create another pitch. If the first draft is still incomplete, fill the missing pieces.
+    await fillDraft(admin, auth.userId, existing.pitch_id, mapped);
+    return jsonResponse({ ok: true, pitch_id: existing.pitch_id, reused: true, title: mapped.title, summary: mapped.summary, cover: mapped.cover });
   }
 
-  const account = snapshot.account ?? {};
+  const account = (snapshot.account ?? {}) as {
+    email?: string;
+    user_id?: string;
+    name?: string;
+    socials?: Record<string, string>;
+    rewards?: { recent?: { kind?: string; points?: number; reference?: string; created_at?: string }[]; balance?: number };
+    points_balance?: number;
+  };
   await admin.from("rhozeland_account_links").upsert({
     user_id: auth.userId,
     rhozeland_user_id: String(account.user_id ?? claims.sub ?? email),
@@ -91,17 +186,14 @@ Deno.serve(async (req) => {
     })));
   }
 
-  const title = snapshot.project?.title?.trim() || "Imported project";
-  const deadline = new Date();
-  deadline.setDate(deadline.getDate() + 90);
   const { data: pitch, error } = await admin.from("pitches").insert({
     creator_id: auth.userId,
-    slug: slugFrom(title),
-    title,
-    summary: snapshot.project?.summary ?? "",
-    cover: snapshot.project?.cover_url ?? null,
-    goal_cad: 1,
-    deadline: deadline.toISOString(),
+    slug: slugFrom(mapped.title),
+    title: mapped.title,
+    summary: mapped.summary,
+    cover: mapped.cover,
+    goal_cad: mapped.goal_cad,
+    deadline: mapped.deadline,
     rewards: [],
     tokenize_interest: false,
     status: "draft",
@@ -118,47 +210,18 @@ Deno.serve(async (req) => {
     status: "draft",
   });
 
-  // Copy ticked files when rhozeland.com can sign download links.
-  const filesRes = await fetch(`${FILES}?token=${encodeURIComponent(token)}`).catch(() => null);
-  const filesBody = filesRes ? await filesRes.json().catch(() => ({})) as { files?: { id?: string; name?: string; kind?: string; url?: string; size?: number }[] } : {};
-  const files = filesBody.files ?? snapshot.files ?? [];
-  for (const file of files.slice(0, 40)) {
-    let storagePath: string | null = null;
-    let status = "listed";
-    if (file.url && /^https:\/\//i.test(file.url)) {
-      try {
-        const blob = await fetch(file.url);
-        if (blob.ok) {
-          const bytes = new Uint8Array(await blob.arrayBuffer());
-          if (bytes.byteLength <= 200 * 1024 * 1024) {
-            storagePath = `${auth.userId}/${pitch.id}/${file.name ?? file.id ?? "file"}`;
-            const uploaded = await admin.storage.from("rhozeland-imports").upload(storagePath, bytes, { upsert: true });
-            status = uploaded.error ? "failed" : "copied";
-            if (uploaded.error) storagePath = null;
-          }
-        } else status = "failed";
-      } catch {
-        status = "failed";
-      }
-    }
-    await admin.from("pitch_import_files").insert({
-      pitch_id: pitch.id,
-      user_id: auth.userId,
-      source_id: file.id ?? null,
-      name: file.name ?? "File",
-      kind: file.kind ?? "file",
-      size_bytes: file.size ?? null,
-      storage_path: storagePath,
-      status,
-    });
-  }
+  await writeMappedPieces(admin, auth.userId, pitch.id, mapped);
 
   return jsonResponse({
     ok: true,
     pitch_id: pitch.id,
-    title,
-    summary: snapshot.project?.summary ?? "",
-    cover: snapshot.project?.cover_url ?? null,
+    title: mapped.title,
+    summary: mapped.summary,
+    cover: mapped.cover,
+    video: mapped.video,
+    milestones: mapped.milestones,
+    roles: mapped.members,
+    files: mapped.files.map((file) => ({ name: file.name, kind: file.kind })),
     points: account.points_balance ?? account.rewards?.balance ?? 0,
   });
 });

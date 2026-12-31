@@ -11,7 +11,19 @@ import { HANDOFF_DEMO } from "@/lib/handoff-demo";
 import { RzApp } from "@/components/rz/RzApp";
 import { RzNav } from "@/components/rz/RzNav";
 
-type ReceiveResult = { ok?: boolean; pitch_id?: string; title?: string; summary?: string; cover?: string | null; message?: string; error?: string };
+type ReceiveResult = {
+  ok?: boolean;
+  pitch_id?: string;
+  title?: string;
+  summary?: string;
+  cover?: string | null;
+  video?: string | null;
+  milestones?: { title?: string }[];
+  roles?: { display_name?: string; role?: string }[];
+  files?: { name?: string; kind?: string }[];
+  message?: string;
+  error?: string;
+};
 
 export default function HandoffPage() {
   const { user, loading } = useAuth();
@@ -103,12 +115,27 @@ function HandoffReview({ demo, session }: { demo: boolean; session: ReturnType<t
 function ArrivedCard({ draft, demo }: { draft: ReceiveResult; demo: boolean }) {
   return (
     <div className="token-card">
-      {draft.cover && <img src={draft.cover} alt="" style={{ width: "100%", borderRadius: 20, marginBottom: 16 }} />}
+      {draft.video ? (
+        <video src={draft.video} poster={draft.cover ?? undefined} controls style={{ width: "100%", borderRadius: 20, marginBottom: 16 }} />
+      ) : draft.cover ? (
+        <img src={draft.cover} alt="" style={{ width: "100%", borderRadius: 20, marginBottom: 16 }} />
+      ) : null}
       <h2 className="h3">{draft.title}</h2>
+      {/* Show the creator's original description until they edit the summary field. */}
       <p className="muted" style={{ marginTop: 8 }}>{draft.summary}</p>
-      {demo && (
+      {(draft.milestones?.length || demo) && (
         <ul style={{ marginTop: 16 }}>
-          {HANDOFF_DEMO.files.map((file) => <li key={file.name}>{file.name} · {file.kind}</li>)}
+          {(demo ? [] : draft.milestones ?? []).map((item) => <li key={item.title}>{item.title}</li>)}
+        </ul>
+      )}
+      {(draft.roles?.length || demo) && (
+        <ul style={{ marginTop: 12 }}>
+          {(draft.roles ?? []).map((item) => <li key={`${item.display_name}-${item.role}`}>{item.display_name} · {item.role}</li>)}
+        </ul>
+      )}
+      {(draft.files?.length || demo) && (
+        <ul style={{ marginTop: 16 }}>
+          {(demo ? HANDOFF_DEMO.files : draft.files ?? []).map((file) => <li key={file.name}>{file.name} · {file.kind}</li>)}
         </ul>
       )}
     </div>
@@ -125,8 +152,8 @@ function FinishCard({ demo, session }: { demo: boolean; session: ReturnType<type
       <input id="handoff-title" value={session.title} onChange={(e) => session.setTitle(e.target.value)} style={fieldStyle} />
       <label className="small" htmlFor="handoff-summary">Summary</label>
       <textarea id="handoff-summary" value={session.summary} onChange={(e) => session.setSummary(e.target.value)} style={{ ...fieldStyle, minHeight: 96, height: "auto", padding: 12 }} />
-      <p className="small muted">Backing opens soon. This imported pitch does not take payment.</p>
-      {!demo && <button className="btn btn-primary" type="button" disabled={session.busy} onClick={() => void publish()} style={{ marginTop: 16 }}>Publish</button>}
+      <p className="small muted">Backing stays closed until you set a goal and open it. This imported pitch does not take payment.</p>
+      {!demo && <button className="btn btn-primary" type="button" disabled={session.busy} onClick={() => void publish()} style={{ marginTop: 16 }}>Publish showcase</button>}
     </div>
   );
 }

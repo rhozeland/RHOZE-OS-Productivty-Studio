@@ -86,7 +86,8 @@ Deno.serve(async (req) => {
       cover_url: project.cover_url ?? null,
       creator_name: body.account.display_name ?? null,
       pitch: project.summary ?? "",
-      goal_cad: project.goal_cad ?? 1,
+      // Leave a blank goal unset. A placeholder CA$1 would look like backing is open.
+      goal_cad: project.goal_cad && project.goal_cad > 0 ? project.goal_cad : null,
       slug: project.release_id,
       published: false,
       source: "rhozeland",

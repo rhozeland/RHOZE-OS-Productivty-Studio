@@ -11,8 +11,8 @@ import { RzApp } from "@/components/rz/RzApp";
 import { RzNav } from "@/components/rz/RzNav";
 import { PRODUCT_NAME } from "@/lib/product-name";
 
-type PitchCard = { id: string; title: string; cover_url: string | null; status: string; slug: string | null };
-type FileRow = { id: string; name: string; kind: string; storage_path: string | null; pitch_id: string };
+type PitchCard = { id: string; title: string; cover: string | null; status: string; slug: string | null; imported_from: string | null };
+type FileRow = { id: string; name: string; kind: string; storage_path: string | null; pitch_id: string; pitch_title?: string };
 type PointRow = { points: number; kind: string; created_at: string };
 
 function db() {
@@ -25,7 +25,9 @@ function useAccountData(userId: string | undefined) {
     queryKey: ["account-pitches", userId],
     enabled,
     queryFn: async () => {
-      const { data } = await db().from("pitches").select("id, title, cover_url, status, slug").eq("creator_id", userId).order("created_at", { ascending: false });
+      // pitches.cover is the real column. cover_url does not exist and made this list look empty.
+      const { data, error } = await db().from("pitches").select("id, title, cover, status, slug, imported_from").eq("creator_id", userId).order("created_at", { ascending: false });
+      if (error) throw new Error(error.message);
       return (data ?? []) as PitchCard[];
     },
   });
@@ -33,8 +35,14 @@ function useAccountData(userId: string | undefined) {
     queryKey: ["account-files", userId],
     enabled,
     queryFn: async () => {
-      const { data } = await db().from("pitch_import_files").select("id, name, kind, storage_path, pitch_id").eq("user_id", userId);
-      return (data ?? []) as FileRow[];
+      const { data, error } = await db().from("pitch_import_files").select("id, name, kind, storage_path, pitch_id").eq("user_id", userId);
+      if (error) throw new Error(error.message);
+      const files = (data ?? []) as FileRow[];
+      const ids = [...new Set(files.map((file) => file.pitch_id))];
+      if (!ids.length) return files;
+      const pitches = await db().from("pitches").select("id, title").in("id", ids);
+      const titles = new Map<string, string>((pitches.data ?? []).map((row: { id: string; title: string }) => [row.id, row.title]));
+      return files.map((file) => ({ ...file, pitch_title: titles.get(file.pitch_id) ?? file.pitch_id }));
     },
   });
   const points = useQuery({
@@ -138,7 +146,7 @@ function AccountProjects({ projects, preview, onPreview }: {
 }) {
   return (
     <section className="acc-sec" id="projects">
-      <div className="sec-title r"><h2 className="h2">Projects</h2><p className="small muted">Transferred from rhozeland.com</p></div>
+      <div className="sec-title r"><h2 className="h2">Transferred projects</h2><p className="small muted">Transferred from rhozeland.com</p></div>
       {projects.length === 0 ? <p className="muted" style={{ marginTop: 24 }}>No transferred projects yet.</p> : (
         <div className="proj-grid">
           {projects.map((project, i) => <ProjectCard key={project.id} project={project} index={i} onPreview={onPreview} />)}
@@ -158,8 +166,8 @@ function ProjectCard({ project, index, onPreview }: { project: PitchCard; index:
   const live = project.status === "live";
   return (
     <article className="proj r" style={{ ["--i" as string]: index }}>
-      <button className="proj-media media slot-btn" type="button" onClick={() => project.cover_url && onPreview({ src: project.cover_url, cap: project.title })}>
-        {project.cover_url ? <img src={project.cover_url} alt="" /> : null}
+      <button className="proj-media media slot-btn" type="button" onClick={() => project.cover && onPreview({ src: project.cover, cap: project.title })}>
+        {project.cover ? <img src={project.cover} alt="" /> : null}
       </button>
       <div className="proj-meta"><h3 className="h3">{project.title}</h3><p className="small muted">{project.status}</p></div>
       <div className="proj-foot">
@@ -170,19 +178,33 @@ function ProjectCard({ project, index, onPreview }: { project: PitchCard; index:
   );
 }
 
+function FileOpen({ path }: { path: string }) {
+  const [href, setHref] = useState("");
+  useEffect(() => {
+    let live = true;
+    // Copied files live in a private bucket, so the owner needs a short signed link.
+    void supabase.storage.from("rhozeland-imports").createSignedUrl(path, 600).then(({ data }) => {
+      if (live && data?.signedUrl) setHref(data.signedUrl);
+    });
+    return () => { live = false; };
+  }, [path]);
+  if (!href) return <span className="small muted">Preparing file</span>;
+  return <a className="quiet" href={href}>Open ↗</a>;
+}
+
 function AccountFiles({ files }: { files: FileRow[] }) {
   return (
     <section className="acc-sec" id="files">
-      <div className="sec-title r"><h2 className="h2">Files</h2><p className="small muted">Transferred from rhozeland.com</p></div>
+      <div className="sec-title r"><h2 className="h2">Transferred files</h2><p className="small muted">Transferred from rhozeland.com</p></div>
       <div className="files r" role="table" aria-label="Transferred files">
         <div className="frow fhead small muted" role="row"><span>Name</span><span>Project</span><span>Type</span><span className="fa">Access</span></div>
         {files.length === 0 && <p className="muted" style={{ padding: "24px 0" }}>No transferred files yet.</p>}
         {files.map((file) => (
           <div className="frow" role="row" key={file.id}>
             <span className="fname">{file.name}</span>
-            <span className="muted">{file.pitch_id}</span>
+            <span className="muted">{file.pitch_title || file.pitch_id}</span>
             <span className="muted">{file.kind}</span>
-            <span className="fa">{file.storage_path ? <a className="quiet" href={file.storage_path}>Open ↗</a> : <span className="small muted">Open on rhozeland.com</span>}</span>
+            <span className="fa">{file.storage_path ? <FileOpen path={file.storage_path} /> : <span className="small muted">Open on rhozeland.com</span>}</span>
           </div>
         ))}
       </div>

@@ -54,6 +54,7 @@ export type PitchRow = {
   summary: string;
   cover: string | null;
   goal_cad: number;
+  imported_from?: string | null;
   deadline: string;
   rewards: RewardTier[];
   tokenize_interest: boolean;
@@ -127,7 +128,7 @@ export type ProgressRow = {
   percent: number;
 };
 
-const PITCH_COLUMNS = "id, creator_id, slug, title, summary, cover, goal_cad, deadline, rewards, tokenize_interest, status, is_demo, created_at, published_at, story, cultural_context, contribution";
+const PITCH_COLUMNS = "id, creator_id, slug, title, summary, cover, goal_cad, deadline, rewards, tokenize_interest, status, is_demo, created_at, published_at, story, cultural_context, contribution, imported_from";
 const PITCH_COLUMNS_WITH_SELLER = `${PITCH_COLUMNS}, rhozeland_seller`;
 
 /** Reads pitches, and falls back if the seller column is not in the database yet. */
@@ -199,6 +200,8 @@ function withHouseSheet(pitch: PitchRow): PitchRow {
 }
 
 function presentCover(pitch: PitchRow): PitchRow {
+  // Imported pitches keep the creator's original description.
+  if (pitch.imported_from === "rhozeland") return pitch;
   const summary = publicHouseLine(pitch.summary);
   if (pitch.id === RHOZELAND_PITCH_ID || pitch.slug === "rhozeland-house") {
     return { ...pitch, cover: HOUSE_SESSION_PHOTO, summary: summary || "Toronto content house." };
@@ -214,7 +217,8 @@ function pitchFrom(row: Record<string, unknown>, names: Map<string, string>): Pi
     title: String(row.title ?? ""),
     summary: String(row.summary ?? ""),
     cover: typeof row.cover === "string" ? row.cover : null,
-    goal_cad: Number(row.goal_cad),
+    goal_cad: Number(row.goal_cad) || 0,
+    imported_from: typeof row.imported_from === "string" ? row.imported_from : null,
     deadline: String(row.deadline),
     rewards: tiers(row.rewards),
     tokenize_interest: !!row.tokenize_interest,
@@ -335,7 +339,7 @@ export type PitchWrite = {
   title: string;
   summary: string;
   cover: string | null;
-  goalCad: number;
+  goalCad: number | null;
   deadline: string;
   rewards: RewardTier[];
   tokenizeInterest: boolean;
@@ -373,7 +377,7 @@ export async function savePitchDraft(userId: string, draft: PitchWrite, existing
     title: draft.title.trim(),
     summary: draft.summary.trim(),
     cover: draft.cover,
-    goal_cad: draft.goalCad,
+    goal_cad: draft.goalCad && draft.goalCad > 0 ? draft.goalCad : null,
     deadline: new Date(`${draft.deadline}T23:59:59`).toISOString(),
     rewards: draft.rewards,
     tokenize_interest: draft.tokenizeInterest,
@@ -1123,18 +1127,28 @@ function mediaOnError(pitchId: string): PitchMediaItem[] {
   return [];
 }
 
+async function coverMedia(pitchId: string): Promise<PitchMediaItem[]> {
+  const { data } = await table("pitches").select("cover").eq("id", pitchId).maybeSingle();
+  const cover = typeof data?.cover === "string" ? data.cover : "";
+  if (!cover) return [];
+  const kind = /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(cover) ? "video" : "image";
+  return [{ id: `${pitchId}-cover`, kind, url: cover, caption: "Cover", sort: 0 }];
+}
+
 export async function listPitchMedia(pitchId: string): Promise<PitchMediaItem[]> {
-  // House pitches already have a curated set. Skip the missing pitch_media table so the page does not 404.
+  // House pitches already have a curated set. Skip the pitch_media table for those.
   const curated = curatedMedia(pitchId);
   if (curated.length) return curated;
   try {
     const data = await rows(
       table("pitch_media").select("id, kind, url, caption, sort").eq("pitch_id", pitchId).order("sort"),
     );
-    if (data.length === 0) return curated;
+    if (data.length === 0) return coverMedia(pitchId);
     return withHouseFilms(pitchId, savedMedia(data));
   } catch {
-    return mediaOnError(pitchId);
+    const fallback = mediaOnError(pitchId);
+    if (fallback.length) return fallback;
+    return coverMedia(pitchId);
   }
 }
 
