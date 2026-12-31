@@ -3,7 +3,9 @@
 export type Rec = Record<string, unknown>;
 
 export function rec(value: unknown): Rec {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  if (value == null) return {};
+  if (typeof value !== "object") return {};
+  if (Array.isArray(value)) return {};
   return value as Rec;
 }
 

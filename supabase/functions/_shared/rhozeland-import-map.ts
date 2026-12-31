@@ -89,9 +89,11 @@ function coverCandidates(snapshot: Rec, filesPayload: Rec): unknown[] {
   ];
 }
 
+const KNOWN_STATUS = new Set(["planned", "in_progress", "delivered", "verified"]);
+
 function knownStatus(raw: string): ImportMilestone["status"] | null {
-  if (raw === "planned" || raw === "in_progress" || raw === "delivered" || raw === "verified") return raw;
-  return null;
+  if (!KNOWN_STATUS.has(raw)) return null;
+  return raw as ImportMilestone["status"];
 }
 
 function inProgressStatus(raw: string, funded: number | null): boolean {
