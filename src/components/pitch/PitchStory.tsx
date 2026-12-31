@@ -282,7 +282,8 @@ function FanGifts({ rewards }: { rewards: PitchRow["rewards"] }) {
   return (
     <ul className="mt-8 grid gap-3 sm:grid-cols-2">
       {rewards.map((reward) => (
-        <li key={reward.name} className="rounded-[22px] bg-[#F4F6F7] p-5">
+        <li key={reward.name} className="rounded-[22px] bg-[#F4F6F7] p-5 text-[#231F20]">
+          {/* Flow reward names inherit the card color. The ink class remaps them in dark mode. */}
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/45">{formatCad(reward.min_cad)}</p>
           <p className="mt-2 font-display text-2xl">{reward.name}</p>
           {reward.description && <p className="mt-2 text-sm font-light leading-relaxed text-[#231F20]/70">{reward.description}</p>}

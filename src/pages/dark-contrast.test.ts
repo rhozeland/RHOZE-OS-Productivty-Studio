@@ -1,0 +1,23 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+describe("dark mode contrast on the three live spots", () => {
+  it("uses the light flat mark on the sign-in card in dark mode", () => {
+    const auth = readFileSync("src/pages/AuthPage.tsx", "utf8");
+    // The ink mark disappears on the dark tile. Dark mode swaps in the light file.
+    expect(auth).toContain("/rz/rhozeland-mark-mono-light.png");
+    expect(auth).toContain("/rz/rhozeland-mark-mono.png");
+    expect(auth).toContain("theme === \"dark\"");
+  });
+
+  it("gives reward cards and the People heading an ink class that remaps in dark mode", () => {
+    const doors = readFileSync("src/components/pitch/DealDoors.tsx", "utf8");
+    const flow = readFileSync("src/pages/PitchFlowPage.tsx", "utf8");
+    // Without text-[#231F20], those labels inherit ink after the card fill turns dark.
+    expect(doors).toContain("bg-[#F4F6F7] p-5 text-left text-[#231F20]");
+    expect(doors).toContain('data-liquid-glass="off"');
+    expect(flow).toContain("Made with Rhozeland");
+    expect(flow).toContain("bg-white/75 p-4 text-[#231F20]");
+    expect(flow).toContain('data-liquid-glass="off"');
+  });
+});
