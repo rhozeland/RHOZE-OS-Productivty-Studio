@@ -5,12 +5,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { COINGECKO_STALE_MS, fetchSolCadQuote, fetchTokenProof } from "@/lib/coingecko";
 
-export function useSolCadQuote() {
+export function useSolCadQuote(enabled = true) {
   return useQuery({
     queryKey: ["coingecko", "sol-cad"],
     queryFn: () => fetchSolCadQuote(),
     staleTime: COINGECKO_STALE_MS,
     retry: false,
+    // Closed pledge sheets stay quiet. A page load should not call CoinGecko.
+    enabled,
   });
 }
 

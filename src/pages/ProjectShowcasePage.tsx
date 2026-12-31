@@ -7,6 +7,8 @@ import { ArrowLeft } from "lucide-react";
 import { TokenChart, TokenMetrics } from "@/components/projects/TokenChart";
 import { showcaseProject } from "@/lib/rhozeland-projects";
 import { PRODUCT_NAME } from "@/lib/product-name";
+import { CoverFill } from "@/components/media/CoverFill";
+import { isTitledCover } from "@/lib/cover-fill";
 
 const StudioNote = () => (
   <article className="rhoze-stage relative overflow-hidden rounded-[2rem] px-5 py-10 sm:px-8">
@@ -60,7 +62,7 @@ const ProjectShowcasePage = () => {
 
         {project.image && (
           <div className="relative mt-8">
-            <img src={project.image} alt="" className={`aspect-video w-full rounded-[1.7rem] bg-[#F4F6F7] object-cover shadow-[0_30px_80px_-40px_rgba(35,31,32,.7)] ${showcaseFocus(project.image)}`} />
+            <CoverFill src={project.image} position={showcaseFocus(project.image)} frameClass="aspect-video w-full rounded-[1.7rem] shadow-[0_30px_80px_-40px_rgba(35,31,32,.7)]" />
           </div>
         )}
         {project.imageNote && <p className="mt-3 max-w-2xl text-sm font-light text-[#231F20]/65">{project.imageNote}</p>}
@@ -69,7 +71,7 @@ const ProjectShowcasePage = () => {
           <ul className="mt-5 flex gap-3 overflow-x-auto pb-2" aria-label="Project images">
             {project.gallery.map((still) => (
               <li key={still.src} className="w-56 shrink-0">
-                <img src={still.src} alt={still.caption} className={`aspect-[4/5] w-full rounded-2xl object-cover shadow-[0_18px_40px_-28px_rgba(35,31,32,.8)] ${showcaseFocus(still.src)}`} />
+                <CoverFill src={still.src} alt={still.caption} position={showcaseFocus(still.src)} frameClass={`${isTitledCover(still.src) ? "aspect-square" : "aspect-[4/5]"} w-full rounded-2xl shadow-[0_18px_40px_-28px_rgba(35,31,32,.8)]`} />
                 <p className="mt-2 text-xs font-light text-[#231F20]/70">{still.caption}</p>
               </li>
             ))}
@@ -95,7 +97,8 @@ const ProjectShowcasePage = () => {
             <ul className="mt-3 grid gap-3 sm:grid-cols-2">
               {project.releases.map((release) => (
                 <li key={release.title} className="overflow-hidden rounded-[1.4rem] rz-liquid">
-                  {release.image && <img src={release.image} alt="" className={`aspect-[4/3] w-full object-cover ${showcaseFocus(release.image)}`} />}
+                  {/* Square slots keep album titles whole. Wider stills stay 4/3 and face-safe. */}
+                  {release.image && <CoverFill src={release.image} alt={release.title} position={showcaseFocus(release.image)} frameClass={`${isTitledCover(release.image) ? "aspect-square" : "aspect-[4/3]"} w-full`} />}
                   <div className="p-4">
                     <p className="font-medium">{release.title}</p>
                     {release.detail && <p className="mt-1 text-sm font-light text-[#231F20]/70">{release.detail}</p>}

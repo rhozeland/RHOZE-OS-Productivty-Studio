@@ -54,10 +54,11 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
   const { user } = useAuth();
   const { requireAuth } = useAuthGate();
   const queryClient = useQueryClient();
-  const quote = useSolCadQuote();
   const { connected, publicKey } = useWallet();
   const { setVisible } = useWalletModal();
   const [pledgeOpen, setPledgeOpen] = useState(openPledge);
+  // The deal room does not need a SOL rate until Back this opens the sheet.
+  const quote = useSolCadQuote(pledgeOpen);
   const [pledgeAmount, setPledgeAmount] = useState<number | undefined>(undefined);
   // Scan-to-back links arrive with ?back=1 after the pitch has loaded.
   useEffect(() => {

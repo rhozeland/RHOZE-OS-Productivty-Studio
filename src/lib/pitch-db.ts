@@ -1067,67 +1067,12 @@ export type PitchTrust = {
   audience: Audience | null;
 };
 
-function asRecord(value: unknown): Record<string, unknown> | null {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  return value as Record<string, unknown>;
-}
-
-function readTrack(value: unknown): TrackWork[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    const row = asRecord(item);
-    if (!row || typeof row.title !== "string") return [];
-    const views = Number(row.views);
-    if (!Number.isFinite(views)) return [];
-    return [{
-      title: row.title,
-      views,
-      source: typeof row.source === "string" ? row.source : "",
-      as_of: typeof row.as_of === "string" ? row.as_of : "",
-      url: typeof row.url === "string" ? row.url : undefined,
-      case_study: typeof row.case_study === "string" ? row.case_study : undefined,
-    }];
-  });
-}
-
-function readPress(value: unknown): PressItem[] {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((item) => {
-    const row = asRecord(item);
-    if (!row || typeof row.title !== "string" || !row.title.trim()) return [];
-    return [{
-      title: row.title,
-      outlet: typeof row.outlet === "string" ? row.outlet : undefined,
-      url: typeof row.url === "string" ? row.url : undefined,
-    }];
-  });
-}
-
-function readAudience(value: unknown): Audience | null {
-  const row = asRecord(value);
-  if (!row) return null;
-  const who = typeof row.who === "string" ? row.who.trim() : "";
-  const where = typeof row.where === "string" ? row.where.trim() : "";
-  if (!who && !where) return null;
-  return { who: who || undefined, where: where || undefined };
-}
-
 export async function loadPitchTrust(pitchId: string): Promise<PitchTrust> {
   const known = houseTrack(pitchId);
   const fallback = { track: known, press: housePress(pitchId), audience: null as Audience | null };
-  try {
-    const { data, error } = await table("pitches").select("track_record, press, audience").eq("id", pitchId).maybeSingle();
-    if (error || !data) return fallback;
-    const track = readTrack(data.track_record);
-    const press = readPress(data.press);
-    return {
-      track: track.length ? track : fallback.track,
-      press: press.length ? press : housePress(pitchId),
-      audience: readAudience(data.audience),
-    };
-  } catch {
-    return fallback;
-  }
+  // Live pitches has no track_record, press, or audience columns. Asking for them returns 400.
+  // House pitches already carry their published track and press, so the page does not query those columns.
+  return fallback;
 }
 
 const CURATED_PITCHES = new Set([COZAL_PITCH_ID, SOLSTALGIA_PITCH_ID, SERVER_PITCH_ID, FUS_PITCH_ID, RHOZELAND_PITCH_ID]);

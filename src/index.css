@@ -1584,3 +1584,51 @@ html.dark [class*="bg-brand-yellow"] {
 html.dark [class*="bg-[#F4F6F7]"] {
   color: #231F20;
 }
+
+/* Dark mode remaps white glass to ink. These overlay controls keep off-white labels. */
+html.dark .rz-flow-glass,
+html.dark .rz-flow-glass button,
+html.dark .rz-flow-glass span {
+  color: #F4F6F7;
+}
+/* Panel dots are marks, not type. Inactive dots stay dark enough for 3:1. */
+.rz-flow-dot {
+  background-color: #5C5657;
+}
+.rz-flow-dot.is-on {
+  background-color: #231F20;
+}
+html.dark .rz-flow-dot {
+  background-color: #C5CBCE;
+}
+html.dark .rz-flow-dot.is-on {
+  background-color: #F4F6F7;
+}
+/* The yellow monogram on a glass chip stays ink on yellow. */
+html.dark .rz-flow-glass [class*="bg-[#FAE704]"] {
+  color: #231F20 !important;
+}
+/* Start pitch is a light circle in dark mode. The plus stays ink, never white on white. */
+html.dark a.rz-start-pitch,
+html.dark a[aria-label="Start pitch"] {
+  background-color: #F4F6F7 !important;
+  color: #231F20 !important;
+}
+html.dark a.rz-start-pitch svg,
+html.dark a[aria-label="Start pitch"] svg {
+  color: #231F20 !important;
+}
+/* Budget chips stay ink with off-white type in both themes. */
+.rz-status-chip {
+  background-color: #231F20 !important;
+  color: #F4F6F7 !important;
+}
+html.dark .rz-income-strip {
+  background-color: #2c2829 !important;
+  color: #F4F6F7 !important;
+}
+html.dark .rz-income-strip p,
+html.dark .rz-income-strip li,
+html.dark .rz-income-strip span:not(.rz-status-chip) {
+  color: #F4F6F7 !important;
+}
