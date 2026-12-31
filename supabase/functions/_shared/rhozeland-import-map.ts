@@ -148,10 +148,10 @@ function milestonePercent(row: Rec): number | null {
 function milestoneTitle(row: Rec): string {
   const title = firstText([row.title, row.name]) || "Milestone";
   const detail = text(row.deliverable);
-  if (!detail) return title.slice(0, 180);
-  if (detail === title) return title.slice(0, 180);
-  return `${title}: ${detail}`.slice(0, 180);
-  return title.slice(0, 180);
+  // Keep the full deliverable. The old 180-character cut hid the end of each imported beat.
+  if (!detail) return title;
+  if (detail === title) return title;
+  return `${title}: ${detail}`;
 }
 
 function milestoneFrom(item: unknown, index: number): ImportMilestone {
@@ -214,9 +214,20 @@ function addOpenRoles(snapshot: Rec, members: ImportMember[], seen: Set<string>)
   }
 }
 
+function ownerMember(snapshot: Rec): ImportMember | null {
+  const account = rec(snapshot.account);
+  const project = rec(snapshot.project);
+  const display_name = firstText([account.name, project.creator_name, snapshot.creator_name]);
+  if (!display_name) return null;
+  return { display_name: display_name.slice(0, 120), role: "Creator", email: null, split_percent: 0 };
+}
+
 export function mapMembers(snapshot: Rec): ImportMember[] {
   const members: ImportMember[] = [];
   const seen = new Set<string>();
+  // The owner leads the list. Open roles alone left Michael off the imported team.
+  const owner = ownerMember(snapshot);
+  if (owner) pushMember(members, seen, owner);
   addTeam(snapshot, members, seen);
   addOpenRoles(snapshot, members, seen);
   return members;

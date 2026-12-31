@@ -71,9 +71,15 @@ async function insertFiles(job: WriteJob) {
   }
 }
 
+function membersForWrite(job: WriteJob) {
+  return job.mapped.members.map((member) => (
+    member.role === "Creator" ? { ...member, user_id: job.userId } : member
+  ));
+}
+
 export async function writeMappedPieces(job: WriteJob) {
   await insertRows(job.admin, "pitch_milestones", job.pitchId, job.mapped.milestones);
-  await insertRows(job.admin, "pitch_members", job.pitchId, job.mapped.members);
+  await insertRows(job.admin, "pitch_members", job.pitchId, membersForWrite(job));
   await insertRows(job.admin, "pitch_media", job.pitchId, job.mapped.media);
   await insertFiles(job);
 }
@@ -153,10 +159,32 @@ async function missingPieces(job: WriteJob): Promise<MappedImport> {
   };
 }
 
+async function refreshCutMilestoneTitles(job: WriteJob) {
+  const { data } = await job.admin.from("pitch_milestones").select("id, title, sort_order").eq("pitch_id", job.pitchId);
+  for (const row of data ?? []) {
+    const mapped = job.mapped.milestones.find((item) => item.sort_order === Number(row.sort_order));
+    const stored = String(row.title ?? "");
+    // Repair titles the old 180-character mapper cut off. Leave a creator edit alone.
+    if (!mapped || stored.length !== 180 || mapped.title === stored || !mapped.title.startsWith(stored)) continue;
+    await job.admin.from("pitch_milestones").update({ title: mapped.title }).eq("id", row.id);
+  }
+}
+
+async function ensureOwnerMember(job: WriteJob) {
+  const owner = job.mapped.members.find((member) => member.role === "Creator");
+  if (!owner) return;
+  const { data } = await job.admin.from("pitch_members").select("id, user_id, display_name, role").eq("pitch_id", job.pitchId);
+  const rows = data ?? [];
+  if (rows.some((row) => row.user_id === job.userId || (row.role === "Creator" && row.display_name === owner.display_name))) return;
+  await job.admin.from("pitch_members").insert({ ...owner, user_id: job.userId, pitch_id: job.pitchId });
+}
+
 export async function fillDraft(job: WriteJob) {
   const pitch = await loadDraftPitch(job);
   if (!pitch) return;
   if (!canFillDraft(pitch, job.userId)) return;
   await saveDraftPatch(job, await draftPatch(pitch, job.mapped));
   await writeMappedPieces({ ...job, mapped: await missingPieces(job) });
+  await refreshCutMilestoneTitles(job);
+  await ensureOwnerMember(job);
 }

@@ -41,6 +41,7 @@ describe("rhozeland import mapping", () => {
     expect(mapped.milestones[1]?.percent_of_goal).toBe(20);
     expect(mapped.milestones[1]?.status).toBe("in_progress");
     expect(mapped.members.map((row) => row.display_name)).toEqual(["Rhozeland", "Model", "Photographer"]);
+    expect(mapped.milestones[0]?.title).toBe("Concept: Mood boards");
     expect(mapped.files[0]?.url).toBe("https://files.example/brief.pdf");
     expect(mapped.media.some((item) => item.kind === "video")).toBe(true);
   });
@@ -52,6 +53,29 @@ describe("rhozeland import mapping", () => {
     });
     expect(mapped.video).toBe("https://rhozeland.com/spot.mp4");
     expect(mapped.cover).toBe("https://rhozeland.com/spot.mp4");
+  });
+
+  it("keeps the full milestone deliverable instead of cutting it at 180 characters", () => {
+    const deliverable = "One six-page PDF presenting an open-invitation campaign concept, Toronto texture references, typography, and proposed audience priorities for client confirmation; includes one revision and concept approval checkpoint.";
+    const mapped = mapHandoffImport({
+      project: { title: "Rhozeland", summary: "Original line" },
+      roadmap: [{ title: "Define the Campaign Invitation", deliverable }],
+    });
+    expect(mapped.milestones[0]?.title).toBe(`Define the Campaign Invitation: ${deliverable}`);
+    expect(mapped.milestones[0]?.title.length).toBeGreaterThan(180);
+  });
+
+  it("adds the owner as creator when the snapshot only has open roles", () => {
+    const mapped = mapHandoffImport({
+      account: { name: "Michael" },
+      project: { title: "Rhozeland", summary: "Original line" },
+      roles: [{ name: "Model" }, { name: "Photographer" }],
+    });
+    expect(mapped.members.map((row) => [row.display_name, row.role])).toEqual([
+      ["Michael", "Creator"],
+      ["Model", "Open role"],
+      ["Photographer", "Open role"],
+    ]);
   });
 
   it("keeps snapshot files when handoff-files returns an empty list", () => {

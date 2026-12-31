@@ -15,7 +15,7 @@ import { formatCadShort } from "@/lib/backer-format";
 import { dealContentFor, dealFaqFor, doorFromQuery, PUBLIC_DEAL_DOORS, type DealContent, type DealDoor } from "@/lib/deal-room";
 import { fileContent } from "@/lib/dealroom-file";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
-import { listPitchMedia, listProgress, listPublicBackers, type PitchRow } from "@/lib/pitch-db";
+import { listMilestones, listPitchMedia, listProgress, listPublicBackers, type PitchRow } from "@/lib/pitch-db";
 import { backerCountLabel, type PublicBacker } from "@/lib/pitch-backers";
 import { BackstageCut } from "@/components/pitch/BackstageCut";
 import { daysLeftLabel, progressPercent } from "@/lib/pitch-status";
@@ -52,6 +52,12 @@ export function DealRoom({
     enabled: namesNeeded,
     retry: false,
   });
+  // Imported drafts keep their roadmap on the pitch page. House pitches keep their own published copy.
+  const importedMiles = useQuery({
+    queryKey: ["pitch-imported-milestones", pitch.id],
+    queryFn: () => listMilestones(pitch.id),
+    enabled: pitch.imported_from === "rhozeland",
+  });
   const clips = orderedClips(mediaOverride, media.data);
   const hero = clips.find((item) => item.hero) ?? clips[0];
   const gallery = clips.filter((item) => item.id !== hero?.id);
@@ -75,6 +81,7 @@ export function DealRoom({
       canManage={canManage}
       salesOpen={salesOpen}
       backingOpen={backingOpen}
+      importedMiles={importedMiles.data ?? []}
       confirmed={params.get("pledged") === "1"}
       supporters={supporters.data ?? []}
       supportersLoading={progress.isPending || (namesNeeded && supporters.isPending)}
@@ -90,7 +97,7 @@ export function DealRoom({
 
 /** The pitch page itself. DealRoom only loads the live numbers. */
 function DealRoomBody({
-  pitch, door, hero, gallery, content, raised, backerCount, canManage, salesOpen, backingOpen, confirmed,
+  pitch, door, hero, gallery, content, raised, backerCount, canManage, salesOpen, backingOpen, importedMiles, confirmed,
   supporters, supportersLoading, supportersFailed, backstageOpen, open, onOpen, onBack, onDoor,
 }: {
   pitch: PitchRow;
@@ -103,6 +110,7 @@ function DealRoomBody({
   canManage: boolean;
   salesOpen: boolean;
   backingOpen: boolean;
+  importedMiles: { title: string; phase: string }[];
   confirmed: boolean;
   supporters: PublicBacker[];
   supportersLoading: boolean;
@@ -127,6 +135,7 @@ function DealRoomBody({
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
       <DoorTabs door={door} onChoose={onDoor} />
       <DoorBody door={door} content={content} gallery={gallery} pitch={pitch} onOpen={onOpen} onBack={onBack} salesOpen={salesOpen} />
+      <ImportedMilestones items={importedMiles} />
       <CozalBackstage pitch={pitch} door={door} salesOpen={salesOpen} unlocked={backstageOpen} onBack={onBack} />
       {/* Live pitches keep the published FAQ. Drafts get the neutral closed-backing FAQ. */}
       <FaqList faq={backingOpen ? content.faq : dealFaqFor(false)} />
@@ -424,6 +433,16 @@ function DoorTabs({ door, onChoose }: { door: DealDoor; onChoose: (next: DealDoo
 function DoorBody({ door, content, gallery, pitch, onOpen, onBack, salesOpen }: { door: DealDoor; content: DealContent; gallery: PitchMediaItem[]; pitch: PitchRow; onOpen: (item: PitchMediaItem) => void; onBack: (minCad?: number) => void; salesOpen: boolean }) {
   if (door === "brands") return <BrandDoor content={content} pitch={pitch} onKit={() => openMediaKit(pitch, content)} />;
   return <FanDoor content={content} gallery={gallery} onOpen={onOpen} onBack={onBack} salesOpen={salesOpen} />;
+}
+
+function ImportedMilestones({ items }: { items: { title: string; phase: string }[] }) {
+  if (items.length === 0) return null;
+  return (
+    <section className="mt-16">
+      <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/70">Milestones</p>
+      <ul className="mt-6 space-y-4">{items.map((item) => <li key={`${item.phase}-${item.title}`}><p className="text-[11px] uppercase tracking-[0.14em] text-[#231F20]/45">{item.phase}</p><p className="mt-1 max-w-xl text-sm font-light leading-relaxed">{item.title}</p></li>)}</ul>
+    </section>
+  );
 }
 
 function FaqList({ faq }: { faq: { q: string; a: string }[] }) {

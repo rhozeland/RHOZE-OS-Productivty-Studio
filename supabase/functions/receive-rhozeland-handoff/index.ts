@@ -69,7 +69,18 @@ Deno.serve(async (req) => {
   if (existing?.pitch_id) {
     // A second move must not create another pitch. If the first draft is still incomplete, fill the missing pieces.
     await fillDraft({ admin, userId: auth.userId, pitchId: existing.pitch_id, mapped });
-    return jsonResponse({ ok: true, pitch_id: existing.pitch_id, reused: true, title: mapped.title, summary: mapped.summary, cover: mapped.cover });
+    return jsonResponse({
+      ok: true,
+      pitch_id: existing.pitch_id,
+      reused: true,
+      title: mapped.title,
+      summary: mapped.summary,
+      cover: mapped.cover,
+      video: mapped.video,
+      milestones: mapped.milestones,
+      roles: mapped.members,
+      files: mapped.files.map((file) => ({ name: file.name, kind: file.kind })),
+    });
   }
 
   const account = (snapshot.account ?? {}) as {
