@@ -19,6 +19,10 @@ function fromSaved(pitchId: string): Promise<Row[]> {
   })));
 }
 
+function blankMilestone(): Row {
+  return { phase: "Next", title: "", deliverable: "", targetDate: "", amountCad: "", percent: "" };
+}
+
 export function MilestoneDesk({ pitchId }: { pitchId: string }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [note, setNote] = useState("");
@@ -37,37 +41,43 @@ export function MilestoneDesk({ pitchId }: { pitchId: string }) {
     }
   };
 
-  const move = (index: number, direction: -1 | 1) => {
-    const next = rows.slice();
-    const target = index + direction;
-    if (target < 0 || target >= next.length) return;
-    const [row] = next.splice(index, 1);
-    next.splice(target, 0, row);
-    setRows(next);
-  };
-
   return (
     <section className="rounded-[28px] bg-white p-6 shadow-sm ring-1 ring-[#231F20]/10">
       <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">Milestones</p>
       <ul className="mt-4 space-y-3">
         {rows.map((row, index) => (
-          <li key={`${row.phase}-${index}`} className="grid gap-2 rounded-2xl bg-[#F4F6F7] p-3">
-            <Input value={row.phase} onChange={(event) => setRows(rows.map((item, i) => i === index ? { ...item, phase: event.target.value } : item))} placeholder="Phase" className="rounded-2xl" />
-            <Input value={row.title} onChange={(event) => setRows(rows.map((item, i) => i === index ? { ...item, title: event.target.value } : item))} placeholder="What happens" className="rounded-2xl" />
-            <Input value={row.deliverable} onChange={(event) => setRows(rows.map((item, i) => i === index ? { ...item, deliverable: event.target.value } : item))} placeholder="Deliverable" className="rounded-2xl" />
-            <div className="flex flex-wrap gap-2 text-xs">
-              <button type="button" className="underline" onClick={() => move(index, -1)}>Up</button>
-              <button type="button" className="underline" onClick={() => move(index, 1)}>Down</button>
-              <button type="button" className="underline" onClick={() => setRows(rows.filter((_, i) => i !== index))}>Remove</button>
-            </div>
-          </li>
+          <MilestoneEditor key={`${row.phase}-${index}`} row={row} index={index} rows={rows} onRows={setRows} />
         ))}
       </ul>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="rounded-full" onClick={() => setRows([...rows, { phase: "Next", title: "", deliverable: "", targetDate: "", amountCad: "", percent: "" }])}>Add a milestone</Button>
+        <Button type="button" variant="outline" className="rounded-full" onClick={() => setRows([...rows, blankMilestone()])}>Add a milestone</Button>
         <Button type="button" className="rounded-full" onClick={() => { void save(); }}>Save milestones</Button>
       </div>
       {note && <p className="mt-3 text-sm">{note}</p>}
     </section>
+  );
+}
+
+function MilestoneEditor({ row, index, rows, onRows }: { row: Row; index: number; rows: Row[]; onRows: (rows: Row[]) => void }) {
+  const patch = (next: Partial<Row>) => onRows(rows.map((item, i) => i === index ? { ...item, ...next } : item));
+  const move = (direction: -1 | 1) => {
+    const next = rows.slice();
+    const target = index + direction;
+    if (target < 0 || target >= next.length) return;
+    const [moved] = next.splice(index, 1);
+    next.splice(target, 0, moved);
+    onRows(next);
+  };
+  return (
+    <li className="grid gap-2 rounded-2xl bg-[#F4F6F7] p-3">
+      <Input value={row.phase} onChange={(event) => patch({ phase: event.target.value })} placeholder="Phase" className="rounded-2xl" />
+      <Input value={row.title} onChange={(event) => patch({ title: event.target.value })} placeholder="What happens" className="rounded-2xl" />
+      <Input value={row.deliverable} onChange={(event) => patch({ deliverable: event.target.value })} placeholder="Deliverable" className="rounded-2xl" />
+      <div className="flex flex-wrap gap-2 text-xs">
+        <button type="button" className="underline" onClick={() => move(-1)}>Up</button>
+        <button type="button" className="underline" onClick={() => move(1)}>Down</button>
+        <button type="button" className="underline" onClick={() => onRows(rows.filter((_, i) => i !== index))}>Remove</button>
+      </div>
+    </li>
   );
 }

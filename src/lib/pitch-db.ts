@@ -502,13 +502,17 @@ export async function listPitchPledges(pitchId: string): Promise<PledgeRow[]> {
   return data.map(pledgeFrom);
 }
 
-export async function listMilestones(pitchId: string): Promise<MilestoneRow[]> {
-  const house = HOUSE_MILESTONES.filter((item) => item.pitch_id === pitchId);
-  const listed = await table("pitch_milestones").select("id, pitch_id, phase, title, deliverable, target_date, amount_cad, percent_of_goal, status, sort_order").eq("pitch_id", pitchId).order("sort_order", { ascending: true });
-  const data = listed.error && /deliverable/i.test(listed.error.message)
-    ? await rows(table("pitch_milestones").select("id, pitch_id, phase, title, target_date, amount_cad, percent_of_goal, status, sort_order").eq("pitch_id", pitchId).order("sort_order", { ascending: true }))
-    : await rows(Promise.resolve(listed));
-  const mapped = data.map((row) => ({
+const MILESTONE_COLUMNS = "id, pitch_id, phase, title, target_date, amount_cad, percent_of_goal, status, sort_order";
+
+async function milestoneRows(pitchId: string): Promise<Record<string, unknown>[]> {
+  const listed = await table("pitch_milestones").select(`${MILESTONE_COLUMNS}, deliverable`).eq("pitch_id", pitchId).order("sort_order", { ascending: true });
+  if (!listed.error) return listed.data ?? [];
+  if (!/deliverable/i.test(listed.error.message)) throw new Error(listed.error.message);
+  return rows(table("pitch_milestones").select(MILESTONE_COLUMNS).eq("pitch_id", pitchId).order("sort_order", { ascending: true }));
+}
+
+function milestoneFromRow(row: Record<string, unknown>): MilestoneRow {
+  return {
     id: String(row.id),
     pitch_id: String(row.pitch_id),
     phase: String(row.phase),
@@ -519,13 +523,22 @@ export async function listMilestones(pitchId: string): Promise<MilestoneRow[]> {
     percent_of_goal: numberOrNull(row.percent_of_goal),
     status: String(row.status),
     sort_order: Number(row.sort_order) || 0,
-  }));
+  };
+}
+
+function houseMilestonesIfNeeded(pitchId: string, mapped: MilestoneRow[]): MilestoneRow[] | null {
+  const house = HOUSE_MILESTONES.filter((item) => item.pitch_id === pitchId);
   if (pitchId === COZAL_PITCH_ID && !mapped.some((item) => item.phase === "Booking and routing")) return house;
   if (pitchId === RHOZELAND_PITCH_ID && !mapped.some((item) => item.phase === "Production kit and crew")) return house;
   if (pitchId === FUS_PITCH_ID && !mapped.some((item) => item.phase === "Season planning and booking")) return house;
   if (pitchId === SOLSTALGIA_PITCH_ID && !mapped.some((item) => item.phase === "The playable mall")) return house;
   if (pitchId === SERVER_PITCH_ID && !mapped.some((item) => item.phase === "Vector Festival 2025")) return house;
-  return mapped.length ? mapped : house;
+  return mapped.length ? null : house;
+}
+
+export async function listMilestones(pitchId: string): Promise<MilestoneRow[]> {
+  const mapped = (await milestoneRows(pitchId)).map(milestoneFromRow);
+  return houseMilestonesIfNeeded(pitchId, mapped) ?? mapped;
 }
 
 export async function replaceMilestones(pitchId: string, milestones: PitchWrite["milestones"]): Promise<void> {

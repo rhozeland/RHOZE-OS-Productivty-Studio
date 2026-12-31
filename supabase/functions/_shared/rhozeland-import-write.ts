@@ -180,12 +180,12 @@ function joinedMilestone(mapped: { title: string; deliverable: string | null }) 
   return `${mapped.title}: ${mapped.deliverable}`;
 }
 
-export function importedMilestoneNeedsRefill(storedTitle: string, storedDeliverable: string, mapped: { title: string; deliverable: string | null }) {
+export function importedMilestoneNeedsRefill(stored: { title: string; deliverable: string }, mapped: { title: string; deliverable: string | null }) {
   const joined = joinedMilestone(mapped);
-  if (storedTitle === mapped.title && storedDeliverable === (mapped.deliverable ?? "")) return false;
+  if (stored.title === mapped.title && stored.deliverable === (mapped.deliverable ?? "")) return false;
   // Old imports stored "title: deliverable", sometimes cut at 180 characters.
-  if (storedTitle === joined || storedTitle === joined.slice(0, 180)) return true;
-  if (storedTitle === mapped.title && !storedDeliverable) return true;
+  if (stored.title === joined || stored.title === joined.slice(0, 180)) return true;
+  if (stored.title === mapped.title && !stored.deliverable) return true;
   return false;
 }
 
@@ -196,31 +196,31 @@ async function loadMilestoneRows(job: WriteJob) {
   return fallback.data ?? [];
 }
 
-async function saveImportedMilestone(job: WriteJob, id: string, mapped: { title: string; deliverable: string | null; target_date: string | null }) {
-  const saved = await job.admin.from("pitch_milestones").update({ title: mapped.title, deliverable: mapped.deliverable, target_date: mapped.target_date }).eq("id", id);
+async function saveImportedMilestone(job: WriteJob, row: { id: string; mapped: { title: string; deliverable: string | null; target_date: string | null } }) {
+  const saved = await job.admin.from("pitch_milestones").update({ title: row.mapped.title, deliverable: row.mapped.deliverable, target_date: row.mapped.target_date }).eq("id", row.id);
   if (!saved.error) return;
   if (!/deliverable/i.test(saved.error.message ?? "")) return;
-  await job.admin.from("pitch_milestones").update({ title: joinedMilestone(mapped).slice(0, 600), target_date: mapped.target_date }).eq("id", id);
+  await job.admin.from("pitch_milestones").update({ title: joinedMilestone(row.mapped).slice(0, 600), target_date: row.mapped.target_date }).eq("id", row.id);
 }
 
 async function refreshImportedMilestones(job: WriteJob) {
   for (const row of await loadMilestoneRows(job)) {
     const mapped = job.mapped.milestones.find((item) => item.sort_order === Number(row.sort_order));
     if (!mapped) continue;
-    if (!importedMilestoneNeedsRefill(String(row.title ?? ""), String(row.deliverable ?? ""), mapped)) continue;
-    await saveImportedMilestone(job, String(row.id), mapped);
+    if (!importedMilestoneNeedsRefill({ title: String(row.title ?? ""), deliverable: String(row.deliverable ?? "") }, mapped)) continue;
+    await saveImportedMilestone(job, { id: String(row.id), mapped });
   }
 }
 
-function ownerListed(rows: { user_id?: string | null; display_name?: string | null; role?: string | null }[], userId: string, ownerName: string) {
-  return rows.some((row) => row.user_id === userId) || rows.some((row) => row.role === "Creator" && row.display_name === ownerName);
+function ownerListed(check: { rows: { user_id?: string | null; display_name?: string | null; role?: string | null }[]; userId: string; ownerName: string }) {
+  return check.rows.some((row) => row.user_id === check.userId) || check.rows.some((row) => row.role === "Creator" && row.display_name === check.ownerName);
 }
 
 async function ensureOwnerMember(job: WriteJob) {
   const owner = job.mapped.members.find((member) => member.role === "Creator");
   if (!owner) return;
   const { data } = await job.admin.from("pitch_members").select("id, user_id, display_name, role").eq("pitch_id", job.pitchId);
-  if (ownerListed(data ?? [], job.userId, owner.display_name)) return;
+  if (ownerListed({ rows: data ?? [], userId: job.userId, ownerName: owner.display_name })) return;
   await job.admin.from("pitch_members").insert({ ...owner, user_id: job.userId, pitch_id: job.pitchId });
 }
 
