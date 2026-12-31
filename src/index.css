@@ -128,7 +128,7 @@
   .rz-auth-backdrop-wash { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, hsl(var(--canvas-base) / .75), hsl(var(--canvas-base) / .25) 60%, hsl(var(--canvas-base) / .12)), linear-gradient(hsl(var(--canvas-base) / .5), transparent 25%, transparent 75%, hsl(var(--canvas-base) / .65)); }
   /* Sign-in card is a solid white panel on the off-white page. */
   .rz-auth-card { border: 1px solid rgba(35, 31, 32, 0.08); background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 18px 40px -28px rgba(35, 31, 32, 0.28); }
-  .dark .rz-auth-card { background: hsl(var(--canvas-base) / .62); }
+  .dark .rz-auth-card { background: #2c2829; border-color: rgb(244 246 247 / 0.28); }
   .rz-auth-content > p, .rz-auth-content > div:last-child { color: hsl(var(--foreground) / .75); }
   .rz-auth-google { --google-fill: 0 0% 100%; --google-text: 0 0% 12%; --google-border: 140 1% 46%; background: hsl(var(--google-fill)); color: hsl(var(--google-text)); border: 1px solid hsl(var(--google-border)); box-shadow: none; }
   .rz-auth-google:hover { background: hsl(var(--google-fill)); filter: brightness(.97); }
@@ -232,7 +232,8 @@
     --secondary-foreground: var(--brand-ink);
 
     --muted: 0 0% 100% / 0.34;
-    --muted-foreground: 345 3% 38%;
+    /* 28% ink-grey stays above 4.5:1 even on pale glass. */
+    --muted-foreground: 345 8% 28%;
 
     --accent: var(--brand-pink);
     --accent-foreground: var(--brand-ink);
@@ -240,8 +241,9 @@
     --destructive: 0 72% 50%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 0 0% 100% / 0.62;
-    --input: 0 0% 100% / 0.45;
+    /* Visible ink rules. White hairlines disappeared on the off-white canvas. */
+    --border: 345 6% 13% / 0.28;
+    --input: 345 6% 13% / 0.38;
     --ring: var(--brand-ink);
 
     --radius: 0.75rem;
@@ -281,39 +283,41 @@
   }
 
   .dark {
+    /* Dark mode is ink ground, off-white type, yellow accent. */
     --canvas-top: 345 6% 16%;
     --canvas-base: 345 6% 13%;
-    --glass: 345 5% 20% / 0.62;
-    --glass-border: 0 0% 100% / 0.1;
+    --glass: 345 5% 20% / 0.92;
+    --glass-border: 200 16% 96% / 0.28;
     --shadow-soft: 0 1px 2px hsl(0 0% 0% / 0.3), 0 16px 40px -18px hsl(0 0% 0% / 0.6);
 
-    --background: 345 6% 13%;
+    --background: 345 6% 16%;
     --foreground: 200 16% 96%;
 
-    --card: 345 5% 17%;
+    --card: 345 5% 18%;
     --card-foreground: 200 16% 96%;
 
-    --popover: 345 5% 17%;
+    --popover: 345 5% 18%;
     --popover-foreground: 200 16% 96%;
 
-    --primary: 200 16% 96%;
+    --primary: 54 96% 50%;
     --primary-foreground: 345 6% 13%;
 
-    --secondary: 345 5% 21%;
-    --secondary-foreground: 200 16% 92%;
+    --secondary: 345 5% 22%;
+    --secondary-foreground: 200 16% 96%;
 
-    --muted: 345 5% 21%;
-    --muted-foreground: 200 8% 68%;
+    --muted: 345 5% 22%;
+    /* 86% off-white stays above 4.5:1 on lifted ink cards. */
+    --muted-foreground: 200 16% 92%;
 
-    --accent: var(--brand-pink);
+    --accent: 54 96% 50%;
     --accent-foreground: 345 6% 13%;
 
     --destructive: 0 70% 58%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 345 5% 25%;
-    --input: 345 5% 25%;
-    --ring: 200 16% 96%;
+    --border: 200 16% 96% / 0.42;
+    --input: 200 16% 96% / 0.62;
+    --ring: 54 96% 50%;
 
     --chart-up: 157 48% 62%;
     --chart-down: 0 78% 66%;
@@ -346,6 +350,11 @@
     /* Solid off-white behind every page. No tinted wash. */
     background: #F4F6F7;
     overflow-x: clip;
+  }
+
+  html.dark {
+    /* Dark canvas matches the ink token so off-white type has a real ground. */
+    background: #231F20;
   }
 
   body {
@@ -1093,6 +1102,15 @@
     0 16px 36px -16px rgba(35, 31, 32, 0.22),
     0 4px 10px -2px rgba(35, 31, 32, 0.06);
 }
+/* Dark dock stays ink so off-white labels are not sitting on white glass. */
+html.dark .rhoze-glass-dock {
+  background-color: rgba(44, 40, 41, 0.94);
+  border-color: rgb(244 246 247 / 0.28);
+  box-shadow:
+    inset 0 1px 0 rgb(244 246 247 / 0.08),
+    0 16px 36px -16px rgb(0 0 0 / 0.55);
+  color: #F4F6F7;
+}
 
 /* Pearlescent accent. Unlayered so it paints over leftover solid fills. Ink stays #231F20. */
 .rhoze-gradient,
@@ -1360,6 +1378,9 @@ body::before {
   /* Solid off-white. No blue, yellow, or spectral wash behind the page. */
   background: #F4F6F7;
 }
+html.dark .spectrum-bg {
+  background: #231F20;
+}
 /* Panels sit on the mesh as soft glass, not boxed slabs. */
 #root .min-h-screen,
 #root .min-h-svh {
@@ -1381,14 +1402,17 @@ body::before {
 .bg-\[\#F4F6F7\] {
   background-color: #F4F6F7 !important;
 }
+html.dark .bg-\[\#F4F6F7\] {
+  background-color: #231F20 !important;
+}
 .border-border,
 .border-input,
 .divide-border > :not([hidden]) ~ :not([hidden]) {
-  border-color: rgba(255, 255, 255, 0.55);
+  border-color: hsl(var(--border));
 }
 hr,
 [data-orientation="horizontal"].bg-border {
-  background-color: rgba(255, 255, 255, 0.45);
+  background-color: hsl(var(--border));
   border-color: transparent;
 }
 
@@ -1417,6 +1441,20 @@ a.bg-primary {
   background-image: none !important;
   color: #fff !important;
 }
+/* Dark primary is the yellow accent with ink labels. Never yellow type on white. */
+html.dark button.bg-primary:not(:disabled),
+html.dark a.bg-primary,
+html.dark button[class*="bg-[#FAE704]"],
+html.dark a[class*="bg-[#FAE704]"] {
+  background-color: #FAE704 !important;
+  background-image: none !important;
+  color: #231F20 !important;
+}
+html.dark button[class*="bg-[#231F20]"],
+html.dark a[class*="bg-[#231F20]"] {
+  background-color: #F4F6F7 !important;
+  color: #231F20 !important;
+}
 
 /* Phone waitlist fields stay a full 48px, even inside a stacked flex column. */
 #rhoze-hero-email,
@@ -1424,4 +1462,125 @@ a.bg-primary {
 #rhoze-demo-email {
   height: 48px !important;
   min-height: 48px !important;
+}
+
+/* Faded ink below ~70% misses 4.5:1 on paper. Lift those labels to the muted token. */
+[class*="text-[#231F20]/40"],
+[class*="text-[#231F20]/45"],
+[class*="text-[#231F20]/50"],
+[class*="text-[#231F20]/55"],
+[class*="text-[#231F20]/60"],
+[class*="text-[#231F20]/70"] {
+  color: hsl(var(--muted-foreground)) !important;
+}
+
+/* Glass buttons were locked to ink type. Dark glass needs off-white labels. */
+html.dark .rhoze-liquid-btn:not(.rhoze-liquid-ink):not([data-liquid-tone="ink"]),
+html.dark [data-liquid-glass="on"][data-liquid-tone="glass"] {
+  color: hsl(var(--foreground));
+}
+
+/*
+ * Hardcoded light surfaces stay readable in dark mode:
+ * white cards become lifted ink, ink type becomes off-white.
+ */
+html.dark [class*="bg-white"] {
+  background-color: #2c2829 !important;
+}
+html.dark [class*="text-[#231F20]"] {
+  color: #F4F6F7 !important;
+}
+html.dark [class*="text-black"] {
+  color: #F4F6F7 !important;
+}
+html.dark .rz-auth-page {
+  background: #231F20 !important;
+  color: #F4F6F7 !important;
+}
+html.dark .rz-auth-card {
+  background: #2c2829 !important;
+  color: #F4F6F7;
+}
+html.dark input,
+html.dark textarea,
+html.dark select {
+  color: #F4F6F7;
+  background-color: #2c2829;
+  border-color: rgb(244 246 247 / 0.42);
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: rgb(244 246 247 / 0.86);
+}
+
+/* Leftover zinc and status colours that missed AA on paper or ink. */
+.text-muted-foreground,
+[class*="text-muted-foreground/"] {
+  color: hsl(var(--muted-foreground)) !important;
+}
+.text-zinc-400,
+.text-zinc-500,
+[class*="text-zinc-500/"] {
+  color: hsl(var(--muted-foreground)) !important;
+}
+html.dark [class*="text-zinc-900"],
+html.dark [class*="text-zinc-800"],
+html.dark [class*="text-zinc-700"] {
+  color: #F4F6F7 !important;
+}
+html.dark .text-rose-500,
+html.dark .text-emerald-600 {
+  color: #F4F6F7 !important;
+}
+/* Access Gate stays a light poster. Dark remaps must not paint off-white type on that wash. */
+html.dark .bg-\[\#f4f4f6\] {
+  background-color: #f4f4f6 !important;
+  color: #231F20 !important;
+}
+html.dark .bg-\[\#f4f4f6\] [class*="text-zinc-900"],
+html.dark .bg-\[\#f4f4f6\] [class*="text-zinc-800"] {
+  color: #231F20 !important;
+}
+html.dark .bg-\[\#f4f4f6\] [class*="text-zinc-500"],
+html.dark .bg-\[\#f4f4f6\] .text-zinc-400 {
+  color: #3f3a3b !important;
+}
+/* Gate cards and fields stay light. The global dark card remap had turned them ink. */
+html.dark .bg-\[\#f4f4f6\] [class*="bg-white"] {
+  background-color: rgb(255 255 255 / 0.82) !important;
+}
+html.dark .bg-\[\#f4f4f6\] input,
+html.dark .bg-\[\#f4f4f6\] textarea {
+  color: #231F20 !important;
+  background-color: rgb(255 255 255 / 0.78) !important;
+  border-color: rgb(35 31 32 / 0.28) !important;
+}
+html.dark .bg-\[\#f4f4f6\] input::placeholder {
+  color: #3f3a3b !important;
+}
+.text-rose-500 { color: #9f1239 !important; }
+.text-emerald-600 { color: #047857 !important; }
+[class*="text-zinc-900/40"],
+[class*="text-zinc-900/50"],
+[class*="text-zinc-900/60"] {
+  color: #3f3a3b !important;
+}
+html.dark .bg-\[\#f4f4f6\] .text-rose-500 { color: #9f1239 !important; }
+html.dark .bg-\[\#f4f4f6\] .text-emerald-600 { color: #047857 !important; }
+.text-emerald-500 { color: #0f7a56 !important; }
+html.dark .text-emerald-500 { color: #7ddeb8 !important; }
+.text-brand-pink { color: #b42378 !important; }
+html.dark .text-brand-pink { color: #f7b3d8 !important; }
+.placeholder\:text-zinc-400::placeholder,
+input::placeholder {
+  color: hsl(var(--muted-foreground));
+}
+/* Yellow fills always keep ink labels. */
+html.dark [class*="bg-[#FAE704]"],
+html.dark [class*="bg-brand-yellow"] {
+  color: #231F20 !important;
+}
+/* Off-white chips and selected tabs keep ink labels. */
+html.dark [class*="bg-[#F4F6F7]"] {
+  color: #231F20;
 }

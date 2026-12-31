@@ -123,7 +123,7 @@ const AuthPage = () => {
 
   return (
     <RzApp>
-    <div className="rz-auth-page relative flex min-h-[100dvh] items-center justify-center overflow-x-clip bg-[#F4F6F7] px-4 pb-8 pt-28 text-[#231F20] sm:px-6">
+    <div className="rz-auth-page relative flex min-h-[100dvh] items-center justify-center overflow-x-clip bg-[#F4F6F7] px-4 pb-8 pt-28 text-[#231F20] sm:px-6 dark:bg-[#231F20] dark:text-[#F4F6F7]">
       {/* Same app bar as Home, with the Rhoze mark. */}
       <RzNav signedIn={false} />
 

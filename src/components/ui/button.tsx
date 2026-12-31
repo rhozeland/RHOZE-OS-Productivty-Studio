@@ -14,9 +14,10 @@ const buttonVariants = cva(
       variant: {
         default: "rhoze-glass-interactive bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_10px_24px_-16px_rgba(35,31,32,0.55)]",
         destructive: "rhoze-liquid-ink bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm",
-        outline: "border border-white/75 bg-white/45 text-[#231F20] shadow-[0_10px_24px_-18px_rgba(35,31,32,0.35)] backdrop-blur-xl hover:bg-white/70",
-        secondary: "border border-white/60 bg-white/40 text-secondary-foreground shadow-[0_10px_24px_-18px_rgba(35,31,32,0.28)] backdrop-blur-xl hover:bg-white/65",
-        ghost: "hover:bg-white/50",
+        // Outline and ghost follow theme tokens so dark mode keeps ink-or-paper labels.
+        outline: "border border-border bg-background text-foreground shadow-[0_10px_24px_-18px_rgba(35,31,32,0.35)] backdrop-blur-xl hover:bg-muted",
+        secondary: "border border-border bg-secondary text-secondary-foreground shadow-[0_10px_24px_-18px_rgba(35,31,32,0.28)] backdrop-blur-xl hover:bg-muted",
+        ghost: "text-foreground hover:bg-muted",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

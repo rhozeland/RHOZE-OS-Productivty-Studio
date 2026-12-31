@@ -1,7 +1,8 @@
 @font-face{font-family:Inter;src:url("/rz/inter-latin.woff2") format("woff2");font-weight:100 900;font-display:block}
 :root{
   --ink:#231F20;--paper:#F4F6F7;--white:#fff;--yellow:#FAE704;
-  --ink-72:rgb(35 31 32/.72);--ink-64:rgb(35 31 32/.64);--rule:rgb(35 31 32/.10);--rule-strong:rgb(35 31 32/.22);
+  /* 82% ink on paper is the muted floor that still clears 4.5:1. */
+  --ink-72:rgb(35 31 32/.82);--ink-64:rgb(35 31 32/.76);--rule:rgb(35 31 32/.22);--rule-strong:rgb(35 31 32/.38);
   --r-xl:28px;--r-lg:20px;--r-md:12px;--r-pill:999px;
   --sh-low:0 4px 16px rgb(35 31 32/.07);--sh-float:0 18px 48px -12px rgb(35 31 32/.20);--sh-media:0 30px 60px -24px rgb(35 31 32/.35);
   --open:cubic-bezier(.22,1,.36,1);--settle:cubic-bezier(.2,.8,.25,1.08);--exit:cubic-bezier(.4,0,1,1);--glide:cubic-bezier(.45,0,.25,1);
@@ -457,7 +458,7 @@ h1,h2,h3,p{margin:0}
   .app-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(280px,1fr) 380px;gap:0;padding:20px}
   .app-media{margin:0;height:auto;min-height:480px;width:100%;border-radius:20px}
   .app-media img{object-position:50% 28%}
-  .app-media::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(to top,rgb(35 31 32/.72),rgb(35 31 32/0));z-index:1;pointer-events:none}
+  .app-media::after{content:"";position:absolute;inset:auto 0 0 0;height:62%;background:linear-gradient(to top,rgb(35 31 32/.88),rgb(35 31 32/.35) 55%,rgb(35 31 32/0));z-index:1;pointer-events:none}
   .app-media-top{position:absolute;left:16px;top:16px;z-index:2}
   .app-media-cap{position:absolute;left:24px;bottom:22px;z-index:2;color:var(--paper);display:flex;flex-direction:column;gap:2px}
   .app-media-cap .app-k{font-size:14px;font-weight:560;opacity:.9}
@@ -513,7 +514,7 @@ h1,h2,h3,p{margin:0}
   .app-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(280px,1fr) 380px;gap:0;padding:20px}
   .app-media{margin:0;height:auto;min-height:480px;width:100%;border-radius:20px}
   .app-media img{object-position:50% 28%}
-  .app-media::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(to top,rgb(35 31 32/.72),rgb(35 31 32/0));z-index:1;pointer-events:none}
+  .app-media::after{content:"";position:absolute;inset:auto 0 0 0;height:62%;background:linear-gradient(to top,rgb(35 31 32/.88),rgb(35 31 32/.35) 55%,rgb(35 31 32/0));z-index:1;pointer-events:none}
   .app-media-top{display:flex;position:absolute;left:16px;top:16px;z-index:2}
   .app-media-cap{display:flex;position:absolute;left:24px;bottom:22px;z-index:2;color:var(--paper);flex-direction:column;gap:2px}
   .app-media-cap .app-k{font-size:14px;font-weight:560;opacity:.9}
@@ -721,6 +722,29 @@ button.quiet{border:0;background:transparent;padding:0;cursor:pointer;font-size:
 
 }
 html:has(.rz-app), body:has(.rz-app){overflow-x:clip;background:#F4F6F7}
+/* Dark prototype shell: ink paper, off-white ink, yellow accent. */
+html.dark{
+  --ink:#F4F6F7;--paper:#231F20;--white:#2c2829;--yellow:#FAE704;
+  --ink-72:rgb(244 246 247/.82);--ink-64:rgb(244 246 247/.76);--rule:rgb(244 246 247/.28);--rule-strong:rgb(244 246 247/.46);
+}
+html.dark:has(.rz-app), html.dark body:has(.rz-app){background:#231F20}
+html.dark .rz-app{background:var(--paper);color:var(--ink)}
+html.dark .nav-app, html.dark .nav-app.scrolled, html.dark .hero-film, html.dark .nav-pill{background:#231F20}
+html.dark .btn-primary{background:var(--yellow);color:#231F20}
+html.dark .btn-ink{background:#F4F6F7;color:#231F20}
+html.dark .btn-outline, html.dark .btn-white{background:#2c2829;color:#F4F6F7;border-color:var(--rule-strong)}
+html.dark .wl-row, html.dark .wl-done, html.dark .token-card, html.dark .app-pick{background:#2c2829;color:#F4F6F7}
+html.dark .wl input{color:#F4F6F7}
+html.dark .wl input::placeholder{color:rgb(244 246 247/.86)}
+html.dark .hero-montage-pause{background:#2c2829;color:#F4F6F7;border-color:var(--rule-strong)}
+html.dark .pill{background:rgb(44 40 41/.94);color:#F4F6F7}
+html.dark .pill nav a[aria-current]{background:#F4F6F7;color:#231F20}
+html.dark .mmenu{background:#231F20;color:#F4F6F7}
+/* Caption type stays off-white on photos even after --paper flips to ink. */
+html.dark .app-media-cap, html.dark .app-media-cap b{color:#F4F6F7}
+html.dark .app-avatar{color:#231F20}
+/* Glass chips stayed white while --ink flipped to off-white. */
+html.dark .glass, html.dark .chip.glass{background:rgb(44 40 41/.92);color:#F4F6F7}
 
 /* These sit outside .rz-app so the selectors match the real page nodes. */
 /* Split hero copy needs no inner card padding on desktop. Phone keeps the full-width fields. */
