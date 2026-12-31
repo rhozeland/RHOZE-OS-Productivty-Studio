@@ -21,12 +21,13 @@ export const HERO_CLIPS = [
     cropPhone: "50% 26%",
   },
   {
-    // Cozal himself, bald and in sunglasses, on the Holy Water set.
+    // Composed Holy Water portrait. Sunglasses, closed mouth, tunnel backdrop.
     src: "/rz/hero-cozal-holy-water.mp4",
     poster: "/rz/cozal-holy-water-cozal.jpg",
     caption: "Holy Water · Cozal",
-    cropDesk: "52% 28%",
-    cropPhone: "50% 26%",
+    // Face sits in the middle of the still. Phone keeps the head in the short band.
+    cropDesk: "50% 36%",
+    cropPhone: "50% 34%",
   },
   {
     // Early Lucky Charm frames only. Later frames of the full loop go soft.

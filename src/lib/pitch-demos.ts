@@ -12,8 +12,8 @@ export const RHOZELAND_PITCH_ID = "55555555-5555-4555-8555-555555555555";
 export const SOLSTALGIA_PITCH_ID = "11111111-1111-4111-8111-111111111111";
 export const SERVER_PITCH_ID = "22222222-2222-4222-8222-222222222222";
 export const FUS_PITCH_ID = "66666666-6666-4666-8666-666666666666";
-/** Wide graded production frame for the Rhozeland pitch. Not a face close-up. */
-export const HOUSE_SESSION_PHOTO = "/projects/rhozeland/production-wide.jpg";
+/** Rhozeland community night. The old production still was a Sefra performer, not the house. */
+export const HOUSE_SESSION_PHOTO = "/rz/ch05-community-night-guests.webp";
 
 export type TrackWork = {
   title: string;
@@ -52,7 +52,7 @@ export const COZAL_TRACK: TrackWork[] = [
 
 /** Cozal only. No family photo, no cropped single art. Holy Water footage of Cozal is the hero. */
 export const COZAL_MEDIA: PitchMediaItem[] = [
-  // Cozal on the Holy Water set, bald and in sunglasses. The Sefra scene performer is not his picture.
+  // Composed Holy Water portrait: sunglasses, closed mouth, tunnel backdrop. The outdoor close-up is not used.
   { id: "cozal-hero", kind: "video", url: "/projects/cozal/run/loop-holy-water-cozal.mp4", poster: "/projects/cozal/run/loop-holy-water-cozal-poster.jpg", caption: "Holy Water", sort: 0, fit: "cover", hero: true, stack: true },
   { id: "cozal-holy-art", kind: "image", url: "/projects/cozal/run/holy-water-art.jpg", caption: "Holy Water", sort: 1, fit: "contain" },
   { id: "cozal-p1", kind: "image", url: "/projects/cozal/run/portrait-01.jpg", caption: "Cozal", sort: 3, fit: "contain" },
@@ -407,8 +407,8 @@ export function houseMedia(pitchId: string): PitchMediaItem[] {
 /** JSAL's face is left of center and high. Crops keep that point in frame. */
 export function mediaFocus(id: string): string {
   if (id === "rz-jsal") return "object-[38%_20%]";
-  // Holy Water is a wide close-up. Keep Cozal's face in the upper half of the tile.
-  if (id === "cozal-hero") return "object-[50%_28%]";
+  // Composed Holy Water portrait. Keep Cozal's head in the middle of the tile.
+  if (id === "cozal-hero") return "object-[50%_36%]";
   // Pin the seated portrait to the bottom so the cyan field does not swallow the tile.
   if (id === "cozal-p5") return "object-bottom";
   return "";

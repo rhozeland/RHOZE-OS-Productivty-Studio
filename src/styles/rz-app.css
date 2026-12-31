@@ -697,9 +697,10 @@ button.quiet{border:0;background:transparent;padding:0;cursor:pointer;font-size:
     .hero-film .hero-sub{margin-top:12px}
     .hero-film .wl{margin-top:16px}
     .hero-actions{margin-top:14px}
-    .hero-montage-cap{right:12px;bottom:12px;top:auto}
+    /* Small corner pills. They sit on the bottom edge and stay off the faces. */
+    .hero-montage-cap{right:10px;bottom:8px;top:auto;height:28px;padding:0 8px;font-size:11px}
     .hero-montage-slide img,.hero-montage-slide video{object-position:var(--crop-phone,50% 22%)}
-    .hero-montage-pause{left:12px;right:auto;bottom:12px;top:auto}
+    .hero-montage-pause{left:10px;right:auto;bottom:8px;top:auto;height:28px;padding:0 8px;font-size:11px}
   }
   &.sticky-pad{padding-bottom:96px}
   &.scrolled .nav-app{background:#F4F6F7;box-shadow:0 1px 0 var(--rule)}

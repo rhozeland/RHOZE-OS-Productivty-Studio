@@ -265,10 +265,11 @@ function CozalLead({ hero }: { hero: PitchMediaItem }) {
   const poster = hero.poster || hero.url;
   return (
     <>
+      {/* Composed portrait sits near the middle. Keep the head in the tall hero crop. */}
       {reduce ? (
-        <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_28%] sm:object-[50%_30%]" />
+        <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_36%] sm:object-[50%_34%]" />
       ) : (
-        <video ref={video} src={hero.url} poster={poster} muted loop playsInline className="absolute inset-0 h-full w-full object-cover object-[50%_28%] sm:object-[50%_30%]" />
+        <video ref={video} src={hero.url} poster={poster} muted loop playsInline className="absolute inset-0 h-full w-full object-cover object-[50%_36%] sm:object-[50%_34%]" />
       )}
       {!reduce && (
         <button type="button" className="absolute bottom-4 right-4 z-10 inline-flex h-11 items-center rounded-full border border-[#231F20]/20 bg-[#F4F6F7] px-4 text-sm font-medium text-[#231F20]" onClick={() => setPaused((value) => !value)}>
@@ -332,7 +333,8 @@ function HeroStill({ hero }: { hero?: PitchMediaItem }) {
 
 function heroFocus(hero: PitchMediaItem): string {
   // Holy Water is a wide close-up. Keep Cozal's face in the upper half of the crop.
-  if (hero.id === "cozal-hero" || hero.poster === "/projects/cozal/run/portrait-04.jpg") return "object-[50%_28%]";
+  // Composed Holy Water portrait. Keep the head in the middle of the crop.
+  if (hero.id === "cozal-hero" || hero.poster === "/projects/cozal/run/portrait-04.jpg") return "object-[50%_36%]";
   return "object-center";
 }
 

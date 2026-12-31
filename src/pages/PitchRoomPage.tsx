@@ -155,13 +155,19 @@ function CardBackButton({ pitch, onBack }: { pitch: ArtistPitch; onBack: () => v
   );
 }
 
-/** Cozal's card shows Cozal himself on the Holy Water set. FUS keeps the face in the upper third of the frame. */
+/** Cozal's card uses the composed Holy Water portrait. Other cards keep faces in the 16:9 crop. */
 function cardArt(pitch: ArtistPitch): { src: string | null; position: string } {
   if (/cozal/i.test(pitch.title)) {
-    return { src: "/rz/cozal-holy-water-cozal.jpg", position: "object-cover object-[50%_28%]" };
+    // The composed portrait sits a little high, so the short featured crop keeps the head.
+    return { src: "/rz/cozal-holy-water-cozal.jpg", position: "object-cover object-[50%_32%]" };
   }
   if (/fus/i.test(pitch.title)) {
-    return { src: pitch.cover || "/projects/fus/fus-card.jpg", position: "object-cover object-[center_18%]" };
+    // FUS heads sit near the top of the still. A slight upward crop keeps the caps in frame.
+    return { src: pitch.cover || "/projects/fus/fus-card.jpg", position: "object-cover object-[center_22%]" };
+  }
+  if (/rhozeland/i.test(pitch.title)) {
+    // Community-night faces sit in the middle of the still.
+    return { src: pitch.cover, position: "object-cover object-[50%_42%]" };
   }
   return { src: pitch.cover, position: "object-cover object-center" };
 }
@@ -185,7 +191,8 @@ const ArtistCard = ({ pitch, canManage, featured }: { pitch: ArtistPitch; canMan
       <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className={`rz-project-card flex h-full flex-col overflow-hidden rounded-[24px] border border-[#231F20]/12 bg-white${featured ? " rz-featured-card" : ""}`}>
         <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className={featured ? "rz-featured-media block" : "block"}>
           {/* Same crop on phone and desktop so faces stay in the frame. */}
-          <div className={`relative overflow-hidden bg-muted ${featured ? "rz-featured-frame aspect-[16/10]" : "rz-soon-frame aspect-[4/3]"}`}>
+          {/* Coming soon thumbs stay 16:9 so a short strip cannot cut the tops of faces. */}
+          <div className={`relative overflow-hidden bg-muted ${featured ? "rz-featured-frame aspect-[16/10]" : "rz-soon-frame aspect-video"}`}>
             {art.src ? (
               <img src={art.src} alt="" className={`h-full w-full ${art.position}`} />
             ) : (
