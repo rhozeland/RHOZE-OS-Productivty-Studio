@@ -165,8 +165,8 @@ const AdminArtistVerifications = () => {
           {selected && (
             <div className="space-y-4">
               {videoUrl ? (
-                {/* Fill a fixed review frame so a tall clip does not sit in side bars. */}
-                <video src={videoUrl} controls className="h-64 w-full rounded-md object-cover" />
+                // Keep the review clip at its own size, the same player as before the media-fill change.
+                <video src={videoUrl} controls className="w-full rounded-md" />
               ) : (
                 <div className="flex items-center justify-center py-10 text-sm text-muted-foreground">
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Loading video…
