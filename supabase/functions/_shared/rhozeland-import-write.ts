@@ -1,8 +1,9 @@
 /** Writes mapped rhozeland.com pieces onto a draft pitch. */
-import type { ServiceClient } from "./edge-auth.ts";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ImportFile, MappedImport } from "./rhozeland-import-map.ts";
 
-type Admin = ServiceClient;
+/** Service-role client. Typed from the installed package so this module type-checks outside Deno. */
+type Admin = SupabaseClient;
 type PitchBits = {
   cover?: string | null;
   summary?: string | null;
@@ -59,7 +60,7 @@ function joinedTitle(item: Record<string, unknown>) {
 
 async function insertRows(admin: Admin, table: string, pitchId: string, rows: Record<string, unknown>[]) {
   if (!rows.length) return;
-  const payload = rows.map((item) => ({ ...item, pitch_id: pitchId }));
+  const payload: Record<string, unknown>[] = rows.map((item) => ({ ...item, pitch_id: pitchId }));
   const saved = await admin.from(table).insert(payload);
   if (!saved.error) return;
   if (table !== "pitch_milestones") return;
@@ -189,11 +190,14 @@ export function importedMilestoneNeedsRefill(stored: { title: string; deliverabl
   return false;
 }
 
-async function loadMilestoneRows(job: WriteJob) {
+/** A stored milestone row: the detail column is absent on databases that predate it. */
+type MilestoneRow = { id: unknown; title: unknown; deliverable?: unknown; sort_order: unknown };
+
+async function loadMilestoneRows(job: WriteJob): Promise<MilestoneRow[]> {
   const withDetail = await job.admin.from("pitch_milestones").select("id, title, deliverable, sort_order").eq("pitch_id", job.pitchId);
-  if (!withDetail.error) return withDetail.data ?? [];
+  if (!withDetail.error) return (withDetail.data ?? []) as MilestoneRow[];
   const fallback = await job.admin.from("pitch_milestones").select("id, title, sort_order").eq("pitch_id", job.pitchId);
-  return fallback.data ?? [];
+  return (fallback.data ?? []) as MilestoneRow[];
 }
 
 async function saveImportedMilestone(job: WriteJob, row: { id: string; mapped: { title: string; deliverable: string | null; target_date: string | null } }) {
