@@ -151,7 +151,8 @@ const ProjectStudioPage = () => {
         ) : (
           <div className="rhoze-cover-wash h-64 w-full sm:h-80" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+        {/* Stronger scrim so the white cover lines stay above 4.5:1 on pale photos. */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/10" />
         <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/70">Project</p>
           <h1 className="mt-2 font-display text-4xl font-medium leading-tight sm:text-5xl">{row.title}</h1>
