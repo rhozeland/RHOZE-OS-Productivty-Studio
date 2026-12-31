@@ -8,6 +8,7 @@ describe("dark mode contrast on the three live spots", () => {
     expect(auth).toContain("/rz/rhozeland-mark-mono-light.png");
     expect(auth).toContain("/rz/rhozeland-mark-mono.png");
     expect(auth).toContain("theme === \"dark\"");
+    expect(auth).toContain("function AuthMark");
   });
 
   it("gives reward cards and the People heading an ink class that remaps in dark mode", () => {

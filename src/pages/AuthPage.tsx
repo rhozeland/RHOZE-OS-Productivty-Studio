@@ -16,6 +16,14 @@ import { useTheme } from "@/contexts/ThemeContext";
 
 const REFERRAL_STORAGE_KEY = "pending_referral_code";
 
+// The sign-in tile swaps marks here so AuthPage itself stays the same size.
+function AuthMark() {
+  const { theme } = useTheme();
+  // Dark mode uses the light flat mark. The ink mark disappears on the dark tile.
+  const mark = theme === "dark" ? "/rz/rhozeland-mark-mono-light.png" : "/rz/rhozeland-mark-mono.png";
+  return <img src={mark} alt="" className="h-11 w-11 object-contain" />;
+}
+
 const AuthPage = () => {
   const [isSignUp, setIsSignUp] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -34,9 +42,6 @@ const AuthPage = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { theme } = useTheme();
-  // Dark mode uses the light flat mark. The ink mark disappears on the dark tile.
-  const mark = theme === "dark" ? "/rz/rhozeland-mark-mono-light.png" : "/rz/rhozeland-mark-mono.png";
   // Where to send the user after a successful sign in (e.g. ?redirect=/studios/abc)
   const redirectTo = searchParams.get("redirect") || "/home";
 
@@ -143,7 +148,7 @@ const AuthPage = () => {
           {/* Header */}
           <div className="text-center mb-7">
             <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[20px] border border-border bg-white shadow-sm">
-              <img src={mark} alt="" className="h-11 w-11 object-contain" />
+              <AuthMark />
             </div>
             <motion.h1
               initial={reduceMotion ? false : { opacity: 0, y: 10 }}
