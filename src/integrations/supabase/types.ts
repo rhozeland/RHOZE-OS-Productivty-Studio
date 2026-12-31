@@ -4205,6 +4205,7 @@ export type Database = {
         Row: {
           amount_cad: number | null
           created_at: string
+          deliverable: string | null
           id: string
           percent_of_goal: number | null
           phase: string
@@ -4213,7 +4214,6 @@ export type Database = {
           status: string
           target_date: string | null
           title: string
-          deliverable: string | null
         }
         ComputedFields: never
         Insert: {
