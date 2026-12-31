@@ -116,7 +116,8 @@ function StoryHero({ pitch, hero, panel }: { pitch: PitchRow; hero?: PitchMediaI
     <header className="overflow-hidden rounded-[36px] bg-[#F4F6F7] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.35)]">
       <div className={`relative bg-[#F4F6F7] ${frameClass(panel)}`}>
         {hero && <HeroFrame item={hero} />}
-        {overlay && <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />}
+        {/* Same ink scrim as the deal hero, so white summary text stays readable on a bright frame. */}
+        {overlay && <div className="absolute inset-x-0 bottom-0 h-[82%] bg-gradient-to-t from-[#231F20] via-[#231F20]/88 to-transparent" />}
         {overlay && <TitleBlock pitch={pitch} light />}
       </div>
       {stacked && <TitleBlock pitch={pitch} light={false} />}
@@ -126,8 +127,8 @@ function StoryHero({ pitch, hero, panel }: { pitch: PitchRow; hero?: PitchMediaI
 
 function TitleBlock({ pitch, light }: { pitch: PitchRow; light: boolean }) {
   const wrap = light ? "absolute inset-x-0 bottom-0 p-8 text-white sm:p-14" : "px-8 pb-10 pt-2 text-[#231F20] sm:px-14 sm:pb-14";
-  const ink = light ? "text-white/70" : "text-[#231F20]/45";
-  const body = light ? "text-white/80" : "text-[#231F20]/70";
+  const ink = light ? "text-white" : "text-[#231F20]/45";
+  const body = light ? "text-white" : "text-[#231F20]/70";
   return (
     <div className={wrap}>
       <p className={`text-[11px] font-medium uppercase tracking-[0.22em] ${ink}`}>Rhozeland</p>

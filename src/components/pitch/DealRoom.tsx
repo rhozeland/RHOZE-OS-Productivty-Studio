@@ -122,8 +122,8 @@ function DealRoomBody({
   onDoor: (next: DealDoor) => void;
 }) {
   return (
-    <article className="mx-auto mt-20 w-full max-w-[1280px] pb-20 text-[#231F20] min-[901px]:mt-24 sm:pb-12">
-      {/* Clear the fixed nav, then leave 16 px on phone and 24 px on desktop. */}
+    <article className="mx-auto mt-20 w-full max-w-[1280px] px-5 pb-20 text-[#231F20] min-[901px]:mt-24 sm:px-6 sm:pb-12">
+      {/* Phone gutters match the nav. Without this, lower headings sit on the screen edge. */}
       <PaidNote show={confirmed} />
       <DealHero pitch={pitch} hero={hero} tagline={content.tagline} onBack={onBack} salesOpen={salesOpen} brands={door === "brands"} raised={raised} backerCount={backerCount} />
       {/* Cozal already shows the goal beside Back this. Other pitches keep the separate goal card. */}
@@ -206,7 +206,8 @@ function DealHero({ pitch, hero, tagline, onBack, salesOpen, brands, raised, bac
       {/* On a phone, 16:9 plus a tall min-height made this box wider than the screen and cropped Cozal. */}
       <div className="relative aspect-[4/5] min-h-[22rem] w-full max-w-full overflow-hidden bg-[#231F20] sm:aspect-[16/9] sm:min-h-[32rem]">
         <HeroStill hero={hero} />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-transparent" />
+        {/* Ink scrim stays dark enough for white copy even when the film frame is bright. */}
+        <div className="absolute inset-x-0 bottom-0 h-[82%] bg-gradient-to-t from-[#231F20] via-[#231F20]/88 to-transparent" />
         <HeroCopy pitch={pitch} tagline={tagline} light className="absolute inset-x-0 bottom-0 p-8 sm:p-14" />
       </div>
     </header>
@@ -307,13 +308,15 @@ function FundingSummary({ pitch, raised, backerCount }: { pitch: PitchRow; raise
 }
 
 function HeroCopy({ pitch, tagline, light, className }: { pitch: PitchRow; tagline: string; light: boolean; className: string }) {
-  const kicker = light ? "text-white/70" : "text-[#231F20]/70";
+  const kicker = light ? "text-white" : "text-[#231F20]/70";
   const title = light ? "text-white" : "text-[#231F20]";
-  const body = light ? "text-white/85" : "text-[#231F20]/80";
+  const body = light ? "text-white" : "text-[#231F20]/80";
+  // Light copy sits on the ink scrim, so the mark has to be the light flat file.
+  const mark = light ? "/rz/rhozeland-mark-mono-light.png" : "/rz/rhozeland-mark-mono.png";
   return (
     <div className={className}>
       <p className={`flex items-center gap-2 text-sm font-medium leading-5 ${kicker}`}>
-        <img src="/rz/rhozeland-mark-mono.png" alt="" className="h-5 w-5 object-contain" />
+        <img src={mark} alt="" className="h-5 w-5 object-contain" />
         Rhozeland
       </p>
       <h1 className={`mt-4 max-w-xl font-display text-[40px] font-medium leading-[42px] tracking-[-0.02em] sm:text-[64px] sm:leading-[66px] ${title}`}>{pitchTitle(pitch.title)}</h1>
@@ -340,8 +343,9 @@ function HeroStill({ hero }: { hero?: PitchMediaItem }) {
   const poster = stillPoster(hero);
   // Fill the hero box completely so the dark header does not show as a strip under the picture.
   const crop = `absolute inset-0 h-full w-full object-cover ${heroFocus(hero)}`;
+  // A film plays behind the copy. The poster is only the first frame, and cover leaves no bars.
+  if (hero.kind === "video") return <video src={hero.url} poster={poster || undefined} autoPlay muted loop playsInline className={crop} />;
   if (poster) return <img src={poster} alt="" className={crop} />;
-  if (hero.kind === "video") return <video src={hero.url} poster={hero.poster} muted loop playsInline className={crop} />;
   return <img src={hero.url} alt="" className={crop} />;
 }
 
