@@ -27,6 +27,13 @@ import {
   pitchShareUrl,
   publicTokenTicker,
 } from "@/lib/pitch-studio";
+import {
+  pitchBackingOpen,
+  shareKitAnnouncement,
+  shareKitBackingLine,
+  shareKitQrAlt,
+  studioHeaderBackingLine,
+} from "@/lib/pitch-seller";
 
 const ROLES = ["owner", "manager", "editor", "viewer"] as const;
 
@@ -87,9 +94,9 @@ const ProjectStudioPage = () => {
   const ownerDesk = localOwner || (!demo && (isCreator || myRole === "owner"));
   const canInvite = isCreator || myRole === "owner" || myRole === "manager";
   const shareUrl = row ? pitchShareUrl(row.slug || row.id, window.location) : "";
-  const announcement = row
-    ? `${row.title} is open for backing in Canadian dollars on Rhoze. ${shareUrl}`
-    : "";
+  // Drafts and pitches with no goal must not advertise live backing.
+  const backingOpen = row ? pitchBackingOpen(row) : false;
+  const announcement = row ? shareKitAnnouncement(row.title, shareUrl, backingOpen) : "";
   const ticker = row ? publicTokenTicker(row.slug, metrics.data?.symbol ?? publicRead.data?.symbol) : null;
   const holders = metrics.data?.holderCount ?? publicRead.data?.holders ?? null;
   const marketUsd = metrics.data?.marketCapUsd ?? publicRead.data?.marketUsd ?? null;
@@ -156,7 +163,7 @@ const ProjectStudioPage = () => {
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/70">Project</p>
           <h1 className="mt-2 font-display text-4xl font-medium leading-tight sm:text-5xl">{row.title}</h1>
           <p className="mt-2 max-w-xl text-sm font-light text-white/80">
-            Private to the people who run this project. Backing on the pitch stays in Canadian dollars.
+            {studioHeaderBackingLine(backingOpen)}
           </p>
         </div>
       </header>
@@ -206,13 +213,13 @@ const ProjectStudioPage = () => {
             {row.cover && <img src={row.cover} alt="" className="aspect-[16/9] w-full object-cover" />}
             <div className="p-4">
               <p className="font-display text-2xl leading-tight">{row.title}</p>
-              <p className="mt-1 text-sm font-light text-[#231F20]/70">Open for backing in Canadian dollars.</p>
+              <p className="mt-1 text-sm font-light text-[#231F20]/70">{shareKitBackingLine(backingOpen)}</p>
               <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-[#231F20]/45">rhozeland.app</p>
             </div>
           </div>
           <img
             src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=12&data=${encodeURIComponent(pitchQrUrl(shareUrl))}`}
-            alt="QR code to scan and back this pitch"
+            alt={shareKitQrAlt(backingOpen)}
             className="h-36 w-36 rounded-2xl bg-white ring-1 ring-[#231F20]/10"
           />
         </div>

@@ -4367,6 +4367,7 @@ export type Database = {
           goal_cad: number | null
           id: string
           imported_from: string | null
+          imported_summary_hash: string | null
           investor_interest: boolean
           is_demo: boolean
           published_at: string | null
@@ -4394,6 +4395,7 @@ export type Database = {
           goal_cad?: number | null
           id?: string
           imported_from?: string | null
+          imported_summary_hash?: string | null
           investor_interest?: boolean
           is_demo?: boolean
           published_at?: string | null
@@ -4420,6 +4422,7 @@ export type Database = {
           goal_cad?: number | null
           id?: string
           imported_from?: string | null
+          imported_summary_hash?: string | null
           investor_interest?: boolean
           is_demo?: boolean
           published_at?: string | null

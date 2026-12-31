@@ -44,6 +44,7 @@ export function CommandSearch({ open, onOpenChange, onGo }: { open: boolean; onO
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange} shouldFilter={false}>
+      {/* CommandDialog already exposes a Search title. The input stays the visible control. */}
       <CommandInput placeholder="Search creators, pitches, and projects..." value={searchQuery} onValueChange={setSearchQuery} />
       <CommandList>
         <CommandEmpty>{queryEnabled ? "No results found." : "Type to search the network."}</CommandEmpty>
