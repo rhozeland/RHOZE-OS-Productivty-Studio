@@ -12,6 +12,7 @@ export { isVideoUrl };
 export type ImportMilestone = {
   phase: string;
   title: string;
+  deliverable: string | null;
   target_date: string | null;
   amount_cad: number | null;
   percent_of_goal: number | null;
@@ -145,20 +146,21 @@ function milestonePercent(row: Rec): number | null {
   return value;
 }
 
-function milestoneTitle(row: Rec): string {
-  const title = firstText([row.title, row.name]) || "Milestone";
-  const detail = text(row.deliverable);
-  if (!detail) return title.slice(0, 180);
-  if (detail === title) return title.slice(0, 180);
-  return `${title}: ${detail}`.slice(0, 180);
-  return title.slice(0, 180);
+const MILESTONE_TEXT_CAP = 600;
+
+function clipMilestoneText(value: string): string {
+  return value.slice(0, MILESTONE_TEXT_CAP);
 }
 
 function milestoneFrom(item: unknown, index: number): ImportMilestone {
   const row = rec(item);
+  const title = clipMilestoneText(firstText([row.title, row.name]) || "Milestone");
+  const detail = clipMilestoneText(text(row.deliverable));
   return {
     phase: text(row.phase) || "Production",
-    title: milestoneTitle(row),
+    // Keep title and deliverable apart. Joining them and cutting at 180 hid the end of each beat.
+    title,
+    deliverable: detail && detail !== title ? detail : null,
     target_date: firstText([dayStamp(row.target_date), dayStamp(row.due_on), dayStamp(row.due_at), dayStamp(row.date)]) || null,
     amount_cad: null,
     percent_of_goal: milestonePercent(row),
@@ -214,9 +216,20 @@ function addOpenRoles(snapshot: Rec, members: ImportMember[], seen: Set<string>)
   }
 }
 
+function ownerMember(snapshot: Rec): ImportMember | null {
+  const account = rec(snapshot.account);
+  const project = rec(snapshot.project);
+  const display_name = firstText([account.name, project.creator_name, snapshot.creator_name]);
+  if (!display_name) return null;
+  return { display_name: display_name.slice(0, 120), role: "Creator", email: null, split_percent: 0 };
+}
+
 export function mapMembers(snapshot: Rec): ImportMember[] {
   const members: ImportMember[] = [];
   const seen = new Set<string>();
+  // The owner leads the list. Open roles alone left Michael off the imported team.
+  const owner = ownerMember(snapshot);
+  if (owner) pushMember(members, seen, owner);
   addTeam(snapshot, members, seen);
   addOpenRoles(snapshot, members, seen);
   return members;

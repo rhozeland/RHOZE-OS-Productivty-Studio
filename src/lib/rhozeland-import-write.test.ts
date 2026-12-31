@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   canRefreshImportedSummary,
   fillDraft,
+  importedMilestoneNeedsRefill,
   summaryHash,
 } from "../../supabase/functions/_shared/rhozeland-import-write";
 import type { MappedImport } from "../../supabase/functions/_shared/rhozeland-import-map";
@@ -33,6 +34,21 @@ describe("imported description refresh", () => {
     for (const item of cases) {
       expect(await canRefreshImportedSummary(item.pitch, mapped)).toBe(item.want);
     }
+  });
+});
+
+describe("imported milestone refill", () => {
+  it("refills a truncated or joined import and leaves a creator edit alone", () => {
+    const mapped = {
+      title: "Define the Campaign Invitation",
+      deliverable: "One six-page PDF presenting an open-invitation campaign concept, Toronto texture references, typography, and proposed audience priorities for client confirmation; includes one revision and concept approval checkpoint.",
+    };
+    const joined = `${mapped.title}: ${mapped.deliverable}`;
+    expect(importedMilestoneNeedsRefill({ title: joined.slice(0, 180), deliverable: "" }, mapped)).toBe(true);
+    expect(importedMilestoneNeedsRefill({ title: joined, deliverable: "" }, mapped)).toBe(true);
+    expect(importedMilestoneNeedsRefill({ title: mapped.title, deliverable: "" }, mapped)).toBe(true);
+    expect(importedMilestoneNeedsRefill({ title: mapped.title, deliverable: mapped.deliverable }, mapped)).toBe(false);
+    expect(importedMilestoneNeedsRefill({ title: "My own milestone title", deliverable: "" }, mapped)).toBe(false);
   });
 });
 
