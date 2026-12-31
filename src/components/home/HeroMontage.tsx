@@ -1,7 +1,7 @@
 /**
- * Full-bleed montage of real Rhozeland work.
+ * Montage of real Rhozeland work on the hero stage.
  * Clips crossfade. Pause and reduced motion keep a still poster.
- * The headline stays still over the footage.
+ * The headline stays still beside the footage.
  */
 import { useEffect, useRef, useState } from "react";
 import { HERO_CLIPS } from "@/components/home/home-media";

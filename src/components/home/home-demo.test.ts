@@ -25,12 +25,20 @@ describe("homepage demo", () => {
     expect(HERO_CLIPS.length).toBeGreaterThan(3);
     expect(HERO_CLIPS.some((clip) => clip.caption.includes("Cozal"))).toBe(true);
     expect(HERO_CLIPS.some((clip) => clip.caption.includes("JSAL"))).toBe(true);
+    expect(HERO_CLIPS.some((clip) => clip.caption.includes("Ess B"))).toBe(true);
+    expect(HERO_CLIPS.some((clip) => clip.caption.includes("Carina"))).toBe(true);
     expect(HERO_CLIPS.map((clip) => clip.poster).join(" ")).not.toContain("cozal-portrait-blue-backdrop");
     const hero = readFileSync("src/components/home/HomeHero.tsx", "utf8");
     expect(hero).toContain("Explore Rhoze");
     expect(hero).toContain("/pitch?view=grid");
     expect(hero).not.toContain("cozal-portrait-blue-backdrop");
-    expect(DEMO_MEDIA.cyan).toBe("/rz/cozal-sefra-scene-poster.jpg");
+    expect(DEMO_MEDIA.cyan).toBe("/rz/cozal-holy-water-cozal.jpg");
+    // The reel opens on the sharp live JSAL clip, shown wide on the split stage.
+    expect(HERO_CLIPS[0].src).toBe("/rz/hero-jsal-live.mp4");
+    expect(HERO_CLIPS[0].cropDesk).toBe("52% 40%");
+    expect(HERO_CLIPS.map((clip) => clip.src).join(" ")).not.toContain("sefra-scene");
+    expect(HERO_CLIPS.map((clip) => clip.src).join(" ")).not.toContain("hero-phoenix");
+    expect(HERO_CLIPS.map((clip) => clip.src).join(" ")).not.toContain("hero-community");
   });
 
   it("uses the Rhoze mark on the homepage, not the multicolour cube", () => {

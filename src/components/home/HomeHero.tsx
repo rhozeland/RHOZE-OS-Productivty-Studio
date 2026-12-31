@@ -1,6 +1,6 @@
 /**
  * Cinematic hero. A montage of real Rhozeland work fills the stage.
- * Headline and waitlist sit beside it on a readable panel.
+ * Headline and waitlist sit beside it so the lead clip stays wide and readable.
  * Explore Rhoze lets a guest skip the landing page and browse the app.
  */
 import { Link } from "react-router-dom";
@@ -10,7 +10,7 @@ import { RzWaitlist } from "@/components/rz/RzWaitlist";
 export function HomeHero({ onDemo }: { onDemo: () => void }) {
   return (
     <section className="hero hero-film" id="waitlist">
-      <HeroMontage />
+      {/* Copy sits beside the reel on desktop so the wide lead clip is not covered. */}
       <div className="wrap hero-grid">
         <div className="hero-core hero-panel">
           <p className="eyebrow l" style={{ ["--i" as string]: 0 }}>Rhoze, from Rhozeland</p>
@@ -30,6 +30,7 @@ export function HomeHero({ onDemo }: { onDemo: () => void }) {
             </a>
           </div>
         </div>
+        <HeroMontage />
       </div>
     </section>
   );

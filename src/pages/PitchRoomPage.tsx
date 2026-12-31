@@ -147,7 +147,7 @@ function CardBackButton({ pitch, onBack }: { pitch: ArtistPitch; onBack: () => v
   const open = pitchTakesPayment(pitch);
   if (open) return <Button type="button" className="w-full rounded-full" onClick={onBack}>Back this</Button>;
   return (
-    <div className="flex flex-col gap-2">
+    <div className="rz-soon-actions flex flex-col gap-2">
       {/* Ink on off-white keeps the closed state readable. */}
       <p className="inline-flex h-12 items-center justify-center rounded-full border border-[#231F20]/20 bg-[#F4F6F7] text-sm font-medium text-[#231F20]">Backing opens soon</p>
       <Link to={`/pitch/${pitch.id}`} className="inline-flex h-11 items-center justify-center text-sm font-medium text-[#231F20] underline underline-offset-4">View project</Link>
@@ -155,11 +155,10 @@ function CardBackButton({ pitch, onBack }: { pitch: ArtistPitch; onBack: () => v
   );
 }
 
-/** Cozal's card uses Holy Water or Sefra only. FUS keeps the face in the upper third of the frame. */
+/** Cozal's card shows Cozal himself on the Holy Water set. FUS keeps the face in the upper third of the frame. */
 function cardArt(pitch: ArtistPitch): { src: string | null; position: string } {
   if (/cozal/i.test(pitch.title)) {
-    const src = pitch.cover && /holy-water|sefra/.test(pitch.cover) ? pitch.cover : "/projects/cozal/holy-water.jpg";
-    return { src, position: "object-cover object-bottom" };
+    return { src: "/rz/cozal-holy-water-cozal.jpg", position: "object-cover object-[50%_28%]" };
   }
   if (/fus/i.test(pitch.title)) {
     return { src: pitch.cover || "/projects/fus/fus-card.jpg", position: "object-cover object-[center_18%]" };
@@ -167,7 +166,7 @@ function cardArt(pitch: ArtistPitch): { src: string | null; position: string } {
   return { src: pitch.cover, position: "object-cover object-center" };
 }
 
-const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boolean }) => {
+const ArtistCard = ({ pitch, canManage, featured }: { pitch: ArtistPitch; canManage: boolean; featured?: boolean }) => {
   const [pledgeOpen, setPledgeOpen] = useState(false);
   const [rev, setRev] = useState(0);
   const [previewActive, setPreviewActive] = useState(false);
@@ -180,13 +179,13 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
   const line = publicHouseLine((pitch.offer.note || "").replace(/\s+/g, " ").trim());
 
   return (
-    <li className="flex min-w-0 flex-col">
+    <li className={`flex min-w-0 flex-col${featured ? " rz-featured-project" : ""}`}>
       {/* One light card: photo on top, the facts underneath, actions inside. */}
       <SinkTilt className="h-full rounded-[24px]">
-      <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className="rz-project-card flex h-full flex-col overflow-hidden rounded-[24px] border border-[#231F20]/12 bg-white">
-        <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className="block">
+      <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className={`rz-project-card flex h-full flex-col overflow-hidden rounded-[24px] border border-[#231F20]/12 bg-white${featured ? " rz-featured-card" : ""}`}>
+        <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className={featured ? "rz-featured-media block" : "block"}>
           {/* Same crop on phone and desktop so faces stay in the frame. */}
-          <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+          <div className={`relative overflow-hidden bg-muted ${featured ? "rz-featured-frame aspect-[16/10]" : "rz-soon-frame aspect-[4/3]"}`}>
             {art.src ? (
               <img src={art.src} alt="" className={`h-full w-full ${art.position}`} />
             ) : (
@@ -195,14 +194,15 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
             {preview && <HoverProjectVideo src={preview} active={previewActive} className={`h-full w-full ${art.position}`} />}
           </div>
         </Link>
-        <div className="flex flex-1 flex-col px-4 pb-4 pt-3 text-foreground sm:px-5 sm:pb-5 sm:pt-4">
+        <div className={`flex flex-1 flex-col px-4 pb-4 pt-3 text-foreground sm:px-5 sm:pb-5 sm:pt-4${featured ? " rz-featured-copy" : " rz-soon-copy"}`}>
           <h2 className="font-display text-2xl font-medium leading-tight">{displayTitle(pitch.title)}</h2>
-          {line && <p className="mt-2 line-clamp-2 text-sm text-[#231F20]/75">{line}</p>}
+          {/* Phone keeps the short line. Desktop coming soon hides it so the actions stay in view. */}
+          {line && <p className={`mt-2 text-sm text-[#231F20]/75 ${featured ? "line-clamp-2" : "rz-soon-line line-clamp-2"}`}>{line}</p>}
           {pitch.goalCad > 0 && (
-            <div className="mt-3 sm:mt-4">
+            <div className={featured ? "mt-3" : "mt-3 sm:mt-2"}>
               {/* Whole dollars drop the cents. Goal keeps the amount from reading as a ticket price. */}
               <p className="text-sm font-medium text-[#231F20]/70">Goal</p>
-              <p className="mt-1 font-display text-3xl tabular-nums leading-none">{formatCadShort(pitch.goalCad)}</p>
+              <p className={`mt-1 font-display tabular-nums leading-none ${featured ? "text-3xl" : "text-3xl sm:text-2xl"}`}>{formatCadShort(pitch.goalCad)}</p>
               {pitchTakesPayment(pitch) && (
                 <div
                   className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/15"
@@ -217,15 +217,15 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
               )}
             </div>
           )}
-          {deadline && <p className="mt-3 text-sm text-[#231F20]/75">Deadline {deadline}</p>}
+          {deadline && <p className={`text-sm text-[#231F20]/75 ${featured ? "mt-3" : "mt-3 sm:mt-2"}`}>Deadline {deadline}</p>}
           {tiers.length > 0 && (
-            <div className="mt-3 hidden flex-wrap gap-1.5 sm:flex">
+            <div className={`mt-3 hidden flex-wrap gap-1.5 sm:flex${featured ? "" : " rz-soon-chips"}`}>
               {tiers.map((tier) => (
                 <span key={tier.key} className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">{tier.label}</span>
               ))}
             </div>
           )}
-          <div className="mt-auto pt-4">
+          <div className={`mt-auto ${featured ? "pt-3" : "pt-4 sm:pt-3"}`}>
             <CardBackButton pitch={pitch} onBack={() => setPledgeOpen(true)} />
           </div>
           {canManage && (
@@ -336,14 +336,16 @@ function ProjectGroups({ pitches, canManage }: { pitches: ArtistPitch[]; canMana
   return (
     <>
       {open.length > 0 && (
-        <ul className="rz-room-grid mt-6">
-          {open.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} canManage={canManage?.has(pitch.id) ?? false} />)}
+        // Open projects sit as a wide featured row so desktop is not one lone card.
+        <ul className="rz-featured-list mt-5">
+          {open.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} canManage={canManage?.has(pitch.id) ?? false} featured />)}
         </ul>
       )}
       {soon.length > 0 && (
-        <section className="mt-10">
+        // Coming soon sits under the featured card, with the closed state and project link on each card.
+        <section className="mt-6 sm:mt-5">
           <h2 className="font-display text-2xl">Coming soon</h2>
-          <ul className="rz-room-grid mt-4">
+          <ul className="rz-room-grid mt-3">
             {soon.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} canManage={canManage?.has(pitch.id) ?? false} />)}
           </ul>
         </section>

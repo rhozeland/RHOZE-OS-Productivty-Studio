@@ -50,18 +50,17 @@ export const COZAL_TRACK: TrackWork[] = [
   { title: "Lisa", views: 21204, source: "YouTube", as_of: "2026-12-15" },
 ];
 
-/** Cozal only. No family photo, no cropped single art. The portrait is the hero. */
+/** Cozal only. No family photo, no cropped single art. Holy Water footage of Cozal is the hero. */
 export const COZAL_MEDIA: PitchMediaItem[] = [
-  // Sefra night walk. Poster is the 17s profile frame. The rejected blue portrait is not the lead.
-  { id: "cozal-hero", kind: "video", url: "/projects/cozal/run/loop-sefra-scene.mp4", poster: "/projects/cozal/run/loop-sefra-scene-poster.jpg", caption: "Sefra", sort: 0, fit: "cover", hero: true, stack: true },
+  // Cozal on the Holy Water set, bald and in sunglasses. The Sefra scene performer is not his picture.
+  { id: "cozal-hero", kind: "video", url: "/projects/cozal/run/loop-holy-water-cozal.mp4", poster: "/projects/cozal/run/loop-holy-water-cozal-poster.jpg", caption: "Holy Water", sort: 0, fit: "cover", hero: true, stack: true },
   { id: "cozal-holy-art", kind: "image", url: "/projects/cozal/run/holy-water-art.jpg", caption: "Holy Water", sort: 1, fit: "contain" },
-  { id: "cozal-p4", kind: "image", url: "/projects/cozal/run/portrait-04.jpg", caption: "Cozal", sort: 2, fit: "contain" },
   { id: "cozal-p1", kind: "image", url: "/projects/cozal/run/portrait-01.jpg", caption: "Cozal", sort: 3, fit: "contain" },
   { id: "cozal-p3", kind: "image", url: "/projects/cozal/run/portrait-03.jpg", caption: "Cozal", sort: 4, fit: "contain" },
   // The seated cyan portrait has empty sky above. Cover from the bottom keeps Cozal in the tile.
   { id: "cozal-p5", kind: "image", url: "/projects/cozal/run/portrait-05.jpg", caption: "Cozal", sort: 5, fit: "cover" },
-  { id: "cozal-session", kind: "image", url: "/projects/cozal/run/studio-session.jpg", caption: "Studio session", sort: 6, fit: "contain" },
-  { id: "cozal-sefra-title", kind: "video", url: "/projects/cozal/run/loop-sefra-title.mp4", poster: "/projects/cozal/run/loop-sefra-title-poster.jpg", caption: "Sefra", sort: 7, fit: "contain" },
+  { id: "cozal-session", kind: "image", url: "/projects/cozal/run/studio-session.jpg", caption: "Recording session", sort: 6, fit: "contain" },
+  // The Sefra title loop shows the project performer, not Cozal, so it stays off this page.
   { id: "cozal-jw", kind: "video", url: "/projects/cozal/run/loop-jw-marriott-muskoka.mp4", poster: "/projects/cozal/run/loop-jw-marriott-muskoka-poster.jpg", caption: "JW Marriott", sort: 8, fit: "contain" },
 ];
 
@@ -408,8 +407,8 @@ export function houseMedia(pitchId: string): PitchMediaItem[] {
 /** JSAL's face is left of center and high. Crops keep that point in frame. */
 export function mediaFocus(id: string): string {
   if (id === "rz-jsal") return "object-[38%_20%]";
-  // Cozal's standing portrait is taller than the hero. Pin the crop to the top so the head stays in frame.
-  if (id === "cozal-hero" || id === "cozal-p4") return "object-top";
+  // Holy Water is a wide close-up. Keep Cozal's face in the upper half of the tile.
+  if (id === "cozal-hero") return "object-[50%_28%]";
   // Pin the seated portrait to the bottom so the cyan field does not swallow the tile.
   if (id === "cozal-p5") return "object-bottom";
   return "";

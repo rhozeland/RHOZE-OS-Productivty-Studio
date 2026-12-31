@@ -670,6 +670,27 @@
 .rz-desk .rz-room-grid { display: grid; gap: 24px; align-items: stretch; grid-template-columns: 1fr; }
 @media (min-width: 901px) { .rz-desk .rz-room-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .rz-desk .rz-room-grid > li { min-width: 0; }
+/* Open projects fill the row. Phone stays one column. */
+.rz-desk .rz-featured-list { display: grid; gap: 24px; }
+.rz-desk .rz-featured-project { min-width: 0; }
+@media (min-width: 901px) {
+  .rz-desk .rz-featured-card { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr); align-items: stretch; }
+  /* Cap the featured card so Coming soon actions stay on the first desktop screen. */
+  .rz-desk .rz-featured-media { min-height: 0; height: 100%; }
+  .rz-desk .rz-featured-frame { aspect-ratio: auto; height: 100%; min-height: 256px; max-height: 256px; }
+  .rz-desk .rz-featured-copy { justify-content: center; padding: 16px 22px; }
+  .rz-desk .rz-featured-copy h2 { font-size: 28px; line-height: 1.15; }
+  /* Short coming-soon frames keep Backing opens soon and View project in view. */
+  .rz-desk .rz-soon-frame { aspect-ratio: auto; height: 96px; }
+  .rz-desk .rz-room-grid .rz-soon-copy { padding: 10px 16px 10px; }
+  .rz-desk .rz-room-grid .rz-soon-copy h2 { font-size: 22px; line-height: 1.2; }
+  /* Desktop coming soon drops the extra line and chips so both actions stay on the first screen. */
+  .rz-desk .rz-room-grid .rz-soon-line,
+  .rz-desk .rz-room-grid .rz-soon-chips { display: none; }
+  .rz-desk .rz-soon-actions { flex-direction: row; align-items: center; gap: 12px; }
+  .rz-desk .rz-soon-actions p { flex: 1; height: 44px; }
+  .rz-desk .rz-soon-actions a { flex: none; height: 44px; }
+}
 .rz-desk .rz-room-band { height: 72px; border-radius: 18px; overflow: hidden; }
 .rz-desk .rz-room-chip { font-size: 10px; font-weight: 500; line-height: 1.6; letter-spacing: .06em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); }
 .rz-desk .rz-room-pill { font-size: 12px; font-weight: 500; padding: 7px 14px; border: 1px solid hsl(var(--border)); background: hsl(var(--glass)); color: hsl(var(--muted-foreground)); }

@@ -144,7 +144,7 @@ const AuthPage = () => {
             <motion.h1
               initial={reduceMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.1 }}
+              transition={{ duration: 0.32, delay: 0.08 }}
               className="font-display text-3xl font-medium tracking-tight text-foreground"
             >
               {isSignUp ? "Create an account" : "Sign in to Rhoze"}
@@ -152,7 +152,7 @@ const AuthPage = () => {
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.95 }}
+              transition={{ duration: 0.28, delay: 0.16 }}
               className="mt-1.5 text-sm text-muted-foreground"
             >
               {isSignUp ? "Create an account. Bring your next project to life." : "Real projects. Your next chapter."}
@@ -286,7 +286,8 @@ const AuthPage = () => {
         </div>
 
         {/* Footer tagline */}
-        <p className="mt-6 text-center text-xs text-muted-foreground/60">
+        {/* Ink at 70% stays readable on the off-white sign-in page. */}
+        <p className="mt-6 text-center text-xs text-[#231F20]/70">
           © 2026 Rhozeland · <Link to="/" className="hover:text-foreground transition-colors">Back to home</Link>
         </p>
         <div className="mt-3 flex justify-center text-muted-foreground/70">

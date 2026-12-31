@@ -2,57 +2,47 @@
  * Real Rhozeland stills for the homepage.
  * Each section uses a different photo so nothing repeats on this page.
  */
-/** High-energy Rhozeland clips. Desktop and phone crops keep faces clear of the copy panel. */
+/** Sharp live and on-set clips. Soft or abstract frames were left out. */
 export const HERO_CLIPS = [
   {
-    src: "/rz/cozal-sefra-scene-loop.mp4",
-    poster: "/rz/cozal-sefra-scene-poster.jpg",
-    caption: "Sefra · Cozal",
-    cropDesk: "50% 0%",
-    cropPhone: "50% 8%",
-  },
-  {
-    src: "/rz/ch04-rising-phoenix-loop.mp4",
-    poster: "/rz/ch04-rising-phoenix-poster.jpg",
+    // Wide live lead. JSAL and the dancers stay in frame on desktop and phone.
+    src: "/rz/hero-jsal-live.mp4",
+    poster: "/rz/hero-jsal-live-poster.jpg",
     caption: "Rising Phoenix · JSAL",
-    cropDesk: "38% 42%",
-    cropPhone: "42% 36%",
+    // Split stage shows the full live group. Phone keeps the same faces in the short band.
+    cropDesk: "52% 40%",
+    cropPhone: "62% 40%",
   },
   {
-    src: "/rz/ch05-community-loop.mp4",
-    poster: "/rz/ch05-community-poster.jpg",
-    caption: "Rhozeland community night",
-    cropDesk: "72% 38%",
-    cropPhone: "68% 28%",
-  },
-  {
-    src: "/rz/ess-b-hero-loop.mp4",
-    poster: "/rz/ess-b-hero.jpg",
+    src: "/rz/hero-ess-b-live.mp4",
+    poster: "/rz/hero-ess-b-live-poster.jpg",
     caption: "Ess B",
-    cropDesk: "58% 32%",
-    cropPhone: "50% 22%",
+    cropDesk: "56% 30%",
+    cropPhone: "50% 26%",
   },
   {
-    src: "/rz/carina-lucky-charm-loop.mp4",
-    poster: "/rz/carina-lucky-charm-toronto.jpg",
+    // Cozal himself, bald and in sunglasses, on the Holy Water set.
+    src: "/rz/hero-cozal-holy-water.mp4",
+    poster: "/rz/cozal-holy-water-cozal.jpg",
+    caption: "Holy Water · Cozal",
+    cropDesk: "52% 28%",
+    cropPhone: "50% 26%",
+  },
+  {
+    // Early Lucky Charm frames only. Later frames of the full loop go soft.
+    src: "/rz/hero-carina-live.mp4",
+    poster: "/rz/hero-carina-live-poster.jpg",
     caption: "Lucky Charm · Carina",
-    cropDesk: "70% 48%",
-    cropPhone: "62% 42%",
-  },
-  {
-    src: "/rz/ch04-sefra-cozal-loop.mp4",
-    poster: "/rz/ch04-sefra-cozal-poster.jpg",
-    caption: "Sefra · Cozal",
-    cropDesk: "55% 30%",
-    cropPhone: "50% 22%",
+    cropDesk: "52% 18%",
+    cropPhone: "50% 16%",
   },
 ] as const;
 
-/** Demo lead still is the Sefra scene poster, not the cyan studio portrait. */
+/** Demo pictures show Cozal himself. The Sefra scene performer is not used as his face. */
 export const DEMO_MEDIA = {
-  cyan: "/rz/cozal-sefra-scene-poster.jpg",
+  cyan: "/rz/cozal-holy-water-cozal.jpg",
   wall: "/rz/cozal-holy-water-wall.jpg",
-  sefra: "/rz/cozal-sefra-portrait.jpg",
+  portrait: "/rz/cozal-portrait-red-close.jpg",
   cover: "/rz/cozal-holy-water-cover.jpg",
 } as const;
 
@@ -60,6 +50,7 @@ export const COZAL_RELEASES = [
   { title: "Holy Water", src: "/rz/cozal-holy-water-cover.jpg" },
   { title: "Lisa", src: "/rz/cozal-lisa-cover.jpg" },
   { title: "Angels in the Snow", src: "/rz/cozal-angels-in-the-snow-cover.jpg" },
+  // Sefra cover art is the release, labeled Sefra. It is not used as Cozal's portrait.
   { title: "Sefra", src: "/rz/cozal-sefra-portrait.jpg" },
 ] as const;
 

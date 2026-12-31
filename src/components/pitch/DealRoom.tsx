@@ -185,7 +185,7 @@ function PaidNote({ show }: { show: boolean }) {
 }
 
 function DealHero({ pitch, hero, tagline, onBack, salesOpen, brands, raised, backerCount }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean; brands: boolean; raised: number; backerCount: number }) {
-  // Cozal's portrait already leaves a blue field on the left. Keep the title there, off the shirt.
+  // Cozal's Holy Water hero uses a split layout so the title stays off his face.
   if (isCozalPortrait(hero)) return <CozalHero pitch={pitch} hero={hero} tagline={tagline} onBack={onBack} salesOpen={salesOpen} brands={brands} raised={raised} backerCount={backerCount} />;
   return (
     <header className="overflow-hidden rounded-[36px] bg-[#231F20] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.4)]">
@@ -266,9 +266,9 @@ function CozalLead({ hero }: { hero: PitchMediaItem }) {
   return (
     <>
       {reduce ? (
-        <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_12%] sm:object-[50%_16%]" />
+        <img src={poster} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_28%] sm:object-[50%_30%]" />
       ) : (
-        <video ref={video} src={hero.url} poster={poster} muted loop playsInline className="absolute inset-0 h-full w-full object-cover object-[50%_12%] sm:object-[50%_16%]" />
+        <video ref={video} src={hero.url} poster={poster} muted loop playsInline className="absolute inset-0 h-full w-full object-cover object-[50%_28%] sm:object-[50%_30%]" />
       )}
       {!reduce && (
         <button type="button" className="absolute bottom-4 right-4 z-10 inline-flex h-11 items-center rounded-full border border-[#231F20]/20 bg-[#F4F6F7] px-4 text-sm font-medium text-[#231F20]" onClick={() => setPaused((value) => !value)}>
@@ -331,7 +331,8 @@ function HeroStill({ hero }: { hero?: PitchMediaItem }) {
 }
 
 function heroFocus(hero: PitchMediaItem): string {
-  if (hero.id === "cozal-hero" || hero.poster === "/projects/cozal/run/portrait-04.jpg") return "object-top";
+  // Holy Water is a wide close-up. Keep Cozal's face in the upper half of the crop.
+  if (hero.id === "cozal-hero" || hero.poster === "/projects/cozal/run/portrait-04.jpg") return "object-[50%_28%]";
   return "object-center";
 }
 
