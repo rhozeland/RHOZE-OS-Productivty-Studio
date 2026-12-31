@@ -25,6 +25,7 @@ import BackerDeskPage from "@/pages/BackerDeskPage";
 import DirectoryPage from "@/pages/DirectoryPage";
 import ProjectShowcasePage from "@/pages/ProjectShowcasePage";
 import PitchCardPage from "@/pages/PitchCardPage";
+import ImportedDraftFixturePage from "@/pages/ImportedDraftFixturePage";
 import ProjectStudioPage from "@/pages/ProjectStudioPage";
 import PitchGuidePage from "@/pages/PitchGuidePage";
 import PitchPage from "@/pages/PitchPage";
@@ -125,6 +126,8 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/handoff", element: <HandoffPage /> },
   { path: "/pitch", element: <PitchPage /> },
   { path: "/pitch/:projectId/studio", element: <ProjectStudioPage /> },
+  // Local check for the private imported draft. Production sends this path back to Projects.
+  { path: "/pitch/imported-draft-fixture", element: <ImportedDraftFixturePage /> },
   { path: "/pitch/:projectId", element: <PitchCardPage /> },
   { path: "/collab", element: <CollabMarketPage /> },
   { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },

@@ -116,8 +116,8 @@ function StoryHero({ pitch, hero, panel }: { pitch: PitchRow; hero?: PitchMediaI
     <header className="overflow-hidden rounded-[36px] bg-[#F4F6F7] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.35)]">
       <div className={`relative bg-[#F4F6F7] ${frameClass(panel)}`}>
         {hero && <HeroFrame item={hero} />}
-        {/* Same ink scrim as the deal hero, so white summary text stays readable on a bright frame. */}
-        {overlay && <div className="absolute inset-x-0 bottom-0 h-[82%] bg-gradient-to-t from-[#231F20] via-[#231F20]/88 to-transparent" />}
+        {/* Same plain CSS scrim as the deal hero, so the fade stays in the built stylesheet. */}
+        {overlay && <div className="rz-hero-copy-scrim" />}
         {overlay && <TitleBlock pitch={pitch} light />}
       </div>
       {stacked && <TitleBlock pitch={pitch} light={false} />}
