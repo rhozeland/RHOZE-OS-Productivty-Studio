@@ -26,7 +26,8 @@ async function copyHttpsFile(admin: Admin, path: string, url: string): Promise<C
 }
 
 async function copyFile(job: WriteJob, file: ImportFile): Promise<CopyResult> {
-  if (!file.url || !/^https:\/\//i.test(file.url)) return { storagePath: null, status: "listed" };
+  if (!file.url) return { storagePath: null, status: "listed" };
+  if (!/^https:\/\//i.test(file.url)) return { storagePath: null, status: "listed" };
   const path = `${job.userId}/${job.pitchId}/${safeName(file.name ?? file.id ?? "file")}`;
   try {
     return await copyHttpsFile(job.admin, path, file.url);
@@ -105,7 +106,8 @@ async function missingPieces(job: WriteJob): Promise<MappedImport> {
 
 export async function fillDraft(job: WriteJob) {
   const { data: pitch } = await job.admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad").eq("id", job.pitchId).maybeSingle();
-  if (!canFillDraft(pitch, job.userId) || !pitch) return;
+  if (!pitch) return;
+  if (!canFillDraft(pitch, job.userId)) return;
   await job.admin.from("pitches").update(draftPatch(pitch, job.mapped)).eq("id", job.pitchId);
   await writeMappedPieces({ ...job, mapped: await missingPieces(job) });
 }

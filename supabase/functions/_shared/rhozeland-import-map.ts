@@ -60,10 +60,16 @@ function deadlineFrom(snapshot: Rec): string {
   return fallbackDeadline();
 }
 
+function missingValue(value: unknown): boolean {
+  if (value == null) return true;
+  return value === "";
+}
+
 function positiveGoal(value: unknown): number | null {
-  if (value == null || value === "") return null;
+  if (missingValue(value)) return null;
   const goal = Number(value);
-  if (!Number.isFinite(goal) || goal <= 0) return null;
+  if (!Number.isFinite(goal)) return null;
+  if (goal <= 0) return null;
   return goal;
 }
 
@@ -98,11 +104,14 @@ function knownStatus(raw: string): ImportMilestone["status"] | null {
 
 function inProgressStatus(raw: string, funded: number | null): boolean {
   if (funded != null && funded < 100) return true;
-  return raw.includes("fund") || raw.includes("progress");
+  if (raw.includes("fund")) return true;
+  return raw.includes("progress");
 }
 
 function deliveredStatus(raw: string): boolean {
-  return raw.includes("done") || raw.includes("complete") || raw.includes("deliver");
+  if (raw.includes("done")) return true;
+  if (raw.includes("complete")) return true;
+  return raw.includes("deliver");
 }
 
 function milestoneStatus(row: Rec): ImportMilestone["status"] {
@@ -114,18 +123,34 @@ function milestoneStatus(row: Rec): ImportMilestone["status"] {
   return "planned";
 }
 
+function firstDefined(values: unknown[]): unknown {
+  for (const value of values) {
+    if (!missingValue(value)) return value;
+  }
+  return null;
+}
+
+function inPercentRange(value: number): boolean {
+  if (!Number.isFinite(value)) return false;
+  if (value < 0) return false;
+  if (value > 100) return false;
+  return true;
+}
+
 function milestonePercent(row: Rec): number | null {
-  const raw = row.percent_of_goal ?? row.percent ?? row.funded_percent ?? row.percent_funded;
-  if (raw == null || raw === "") return null;
+  const raw = firstDefined([row.percent_of_goal, row.percent, row.funded_percent, row.percent_funded]);
+  if (raw == null) return null;
   const value = Number(String(raw).replace("%", ""));
-  if (!Number.isFinite(value) || value < 0 || value > 100) return null;
+  if (!inPercentRange(value)) return null;
   return value;
 }
 
 function milestoneTitle(row: Rec): string {
   const title = firstText([row.title, row.name]) || "Milestone";
   const detail = text(row.deliverable);
-  if (detail && detail !== title) return `${title}: ${detail}`.slice(0, 180);
+  if (!detail) return title.slice(0, 180);
+  if (detail === title) return title.slice(0, 180);
+  return `${title}: ${detail}`.slice(0, 180);
   return title.slice(0, 180);
 }
 
@@ -134,7 +159,7 @@ function milestoneFrom(item: unknown, index: number): ImportMilestone {
   return {
     phase: text(row.phase) || "Production",
     title: milestoneTitle(row),
-    target_date: dayStamp(row.target_date) || dayStamp(row.due_on) || dayStamp(row.due_at) || dayStamp(row.date),
+    target_date: firstText([dayStamp(row.target_date), dayStamp(row.due_on), dayStamp(row.due_at), dayStamp(row.date)]) || null,
     amount_cad: null,
     percent_of_goal: milestonePercent(row),
     status: milestoneStatus(row),
@@ -199,14 +224,18 @@ export function mapMembers(snapshot: Rec): ImportMember[] {
 
 function fileLooksVideo(file: ImportFile): boolean {
   const kind = text(file.kind).toLowerCase();
-  if (kind.includes("video") || kind === "film") return true;
+  if (kind.includes("video")) return true;
+  if (kind === "film") return true;
   return isVideoUrl(file.url);
 }
 
 function fileLooksImage(file: ImportFile): boolean {
   const kind = text(file.kind).toLowerCase();
-  if (kind.includes("image") || kind.includes("photo") || kind.includes("cover")) return true;
-  return !!file.url && /\.(png|jpe?g|webp|gif|avif)(\?|#|$)/i.test(file.url);
+  if (kind.includes("image")) return true;
+  if (kind.includes("photo")) return true;
+  if (kind.includes("cover")) return true;
+  if (!file.url) return false;
+  return /\.(png|jpe?g|webp|gif|avif)(\?|#|$)/i.test(file.url);
 }
 
 function firstFileUrl(files: ImportFile[], match: (file: ImportFile) => boolean): string | null {
@@ -215,12 +244,16 @@ function firstFileUrl(files: ImportFile[], match: (file: ImportFile) => boolean)
 
 function pickVideo(coverGuess: string | null, project: Rec, files: ImportFile[]): string | null {
   if (coverGuess && isVideoUrl(coverGuess)) return coverGuess;
-  return httpsUrl(project.video_url) || httpsUrl(project.video) || firstFileUrl(files, fileLooksVideo);
+  const fromProject = httpsUrl(project.video_url) || httpsUrl(project.video);
+  if (fromProject) return fromProject;
+  return firstFileUrl(files, fileLooksVideo);
 }
 
 function pickCover(coverGuess: string | null, video: string | null, files: ImportFile[]): string | null {
   if (coverGuess && !isVideoUrl(coverGuess)) return coverGuess;
-  return firstFileUrl(files, fileLooksImage) || video;
+  const image = firstFileUrl(files, fileLooksImage);
+  if (image) return image;
+  return video;
 }
 
 function mediaFromCover(cover: string | null, video: string | null): ImportMedia[] {
