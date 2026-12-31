@@ -4120,6 +4120,45 @@ export type Database = {
           },
         ]
       }
+      pitch_media: {
+        Row: {
+          caption: string
+          created_at: string
+          id: string
+          kind: string
+          pitch_id: string
+          sort: number
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          caption?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          pitch_id: string
+          sort?: number
+          url: string
+        }
+        Update: {
+          caption?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          pitch_id?: string
+          sort?: number
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pitch_media_pitch_id_fkey"
+            columns: ["pitch_id"]
+            isOneToOne: false
+            referencedRelation: "pitches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pitch_members: {
         Row: {
           created_at: string
@@ -4325,7 +4364,7 @@ export type Database = {
           creator_id: string
           cultural_context: string | null
           deadline: string
-          goal_cad: number
+          goal_cad: number | null
           id: string
           imported_from: string | null
           investor_interest: boolean
@@ -4352,7 +4391,7 @@ export type Database = {
           creator_id: string
           cultural_context?: string | null
           deadline: string
-          goal_cad: number
+          goal_cad?: number | null
           id?: string
           imported_from?: string | null
           investor_interest?: boolean
@@ -4378,7 +4417,7 @@ export type Database = {
           creator_id?: string
           cultural_context?: string | null
           deadline?: string
-          goal_cad?: number
+          goal_cad?: number | null
           id?: string
           imported_from?: string | null
           investor_interest?: boolean
