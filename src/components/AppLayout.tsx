@@ -109,12 +109,12 @@ const AppLayout = () => {
   const location = useLocation();
   const { user, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  // Signed-out home and public pitch pages use the same text nav, so the old rail and dock stay off.
-  const guestHome = !user && location.pathname === "/home";
+  // Home always uses the prototype bar, signed in or out, so the action dock cannot cover How it works.
+  const publicHome = location.pathname === "/home";
   const guestPitch = !user && isGuestPitchPath(location.pathname);
   // Account uses the prototype bar, so the old dock stays off.
   const accountPage = location.pathname === "/settings" || location.pathname === "/account/rewards" || location.pathname === "/handoff";
-  const guestPublic = guestHome || guestPitch || accountPage;
+  const guestPublic = publicHome || guestPitch || accountPage;
 
   
 
@@ -404,7 +404,7 @@ const AppLayout = () => {
             </div>
           </header>}
           {/* Lift page text above the fixed mesh canvas. Plain headings otherwise sit behind it. */}
-          <main className={guestHome || guestPitch ? "relative z-10 min-w-0 flex-1 overflow-x-clip" : "relative z-10 min-w-0 flex-1 overflow-x-clip p-4 pb-36 md:p-8 md:pb-12"}>
+          <main className={publicHome || guestPitch ? "relative z-10 min-w-0 flex-1 overflow-x-clip" : "relative z-10 min-w-0 flex-1 overflow-x-clip p-4 pb-36 md:p-8 md:pb-12"}>
             <Outlet />
           </main>
 

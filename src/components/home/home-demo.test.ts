@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PRODUCT_NAME } from "@/lib/product-name";
-import { DEMO_PACKAGES, DEMO_REWARDS, HERO_CLIPS, DEMO_MEDIA } from "@/components/home/home-media";
+import { ARTIST_RAIL, COZAL_GALLERY, DEMO_PACKAGES, DEMO_REWARDS, HERO_CLIPS, DEMO_MEDIA } from "@/components/home/home-media";
 
 describe("homepage demo", () => {
   it("uses the Rhoze name and the real Cozal rewards and packages", () => {
@@ -19,6 +19,8 @@ describe("homepage demo", () => {
     expect(demo).toContain("Brand packages");
     expect(demo).toContain("app-title");
     expect(demo).toContain("Step {demo.step + 1} of 3");
+    // How it works names the existing scan-to-back path in one line.
+    expect(demo).toContain("Scan the event poster QR, open the project, and tap Back.");
   });
 
   it("builds the hero from live and on-set clips, not a Cozal headshot", () => {
@@ -33,9 +35,16 @@ describe("homepage demo", () => {
     expect(hero).toContain("/pitch?view=grid");
     expect(hero).not.toContain("cozal-portrait-blue-backdrop");
     expect(DEMO_MEDIA.cyan).toBe("/rz/cozal-holy-water-cozal.jpg");
-    // The reel opens on the sharp live JSAL clip, shown wide on the split stage.
-    expect(HERO_CLIPS[0].src).toBe("/rz/hero-jsal-live.mp4");
-    expect(HERO_CLIPS[0].cropDesk).toBe("52% 40%");
+    // Homepage reel opens on Cozal, then Carina, Ess B, Fingaz, and JSAL last.
+    expect(HERO_CLIPS.map((clip) => clip.caption)).toEqual([
+      "Holy Water · Cozal",
+      "Lucky Charm · Carina",
+      "Ess B",
+      "Fingaz",
+      "Rising Phoenix · JSAL",
+    ]);
+    expect(HERO_CLIPS[0].src).toBe("/rz/hero-cozal-holy-water.mp4");
+    expect(HERO_CLIPS[4].cropDesk).toBe("52% 40%");
     expect(HERO_CLIPS.map((clip) => clip.src).join(" ")).not.toContain("sefra-scene");
     expect(HERO_CLIPS.map((clip) => clip.src).join(" ")).not.toContain("hero-phoenix");
     expect(HERO_CLIPS.map((clip) => clip.src).join(" ")).not.toContain("hero-community");
@@ -45,5 +54,12 @@ describe("homepage demo", () => {
     const nav = readFileSync("src/components/rz/RzNav.tsx", "utf8");
     expect(nav).toContain("/rz/rhozeland-mark-mono.png");
     expect(nav).not.toContain("rhozeland-logo");
+  });
+
+  it("keeps the Cozal gallery unique and the artist rail in house order", () => {
+    const gallery = COZAL_GALLERY.map((item) => item.src);
+    expect(new Set(gallery).size).toBe(gallery.length);
+    expect(gallery).not.toContain("/rz/cozal-holy-water-hood-close.jpg");
+    expect(ARTIST_RAIL.map((item) => item.cap).slice(0, 5)).toEqual(["Cozal", "Carina", "Ess B", "Fingaz", "JSAL"]);
   });
 });

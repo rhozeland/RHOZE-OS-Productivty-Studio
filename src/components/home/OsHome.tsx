@@ -5,11 +5,13 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useTheme } from "@/contexts/ThemeContext";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { PRODUCT_NAME } from "@/lib/product-name";
 import { HomeDemo } from "@/components/home/HomeDemo";
 import { HomeHero } from "@/components/home/HomeHero";
-import { ARTIST_RAIL, COZAL_GALLERY, COZAL_RELEASES, EVENT_STILL, WHO_CARDS } from "@/components/home/home-media";
+import { ARTIST_RAIL, COZAL_GALLERY, COZAL_RELEASES, WHO_CARDS } from "@/components/home/home-media";
+import { Briefcase, Mic, Users } from "lucide-react";
 import { RzApp } from "@/components/rz/RzApp";
 import { RzNav } from "@/components/rz/RzNav";
 import { RzRail } from "@/components/rz/RzRail";
@@ -69,19 +71,27 @@ function Flagship() {
   );
 }
 
+const WHO_ICONS = { fan: Users, brand: Briefcase, artist: Mic } as const;
+
 function Who() {
   return (
     <section className="who">
       <div className="wrap">
         <h2 className="h2 r">Who it’s for</h2>
-        <div className="who-grid">
-          {WHO_CARDS.map((card, i) => (
-            <a key={card.role} className={`who-card r${card.role === "brand" ? " who-mid" : ""}`} style={{ ["--i" as string]: i }} href="#demo">
-              <div className="media"><img src={card.src} alt={card.alt} /></div>
-              <h3 className="h3">{card.title}</h3>
-              <p className="muted">{card.body}</p>
-            </a>
-          ))}
+        {/* One compact row: icon, label, and a short line. No photos. */}
+        <div className="who-row">
+          {WHO_CARDS.map((card, i) => {
+            const Icon = WHO_ICONS[card.icon];
+            return (
+              <a key={card.role} className="who-chip r" style={{ ["--i" as string]: i }} href="#demo">
+                <span className="who-icon" aria-hidden="true"><Icon size={18} strokeWidth={1.8} /></span>
+                <span>
+                  <strong>{card.title}</strong>
+                  <span className="muted">{card.body}</span>
+                </span>
+              </a>
+            );
+          })}
         </div>
       </div>
     </section>
@@ -103,14 +113,11 @@ function EventBand() {
   return (
     <section className="event" id="event">
       <div className="wrap">
+        {/* Centred waitlist. No photo, and no photo-left split. */}
         <div className="event-band r">
-          <div className="event-media media"><img src={EVENT_STILL} alt="Guests at a Rhozeland community night" /></div>
-          <div className="event-copy">
-            <p className="eyebrow eyebrow-inv">Q1 2027</p>
-            <h2 className="h2">Meet us at the Rhozeland event.</h2>
-            <p className="event-sub">We’ll share the date and venue once confirmed.</p>
-            <RzWaitlist id="e3" note={false} />
-          </div>
+          <p className="eyebrow">Q1 2027</p>
+          <h2 className="h2">Meet us at the Rhozeland event.</h2>
+          <RzWaitlist id="e3" note={false} />
         </div>
       </div>
     </section>
@@ -118,10 +125,13 @@ function EventBand() {
 }
 
 function HomeFooter() {
+  const { theme } = useTheme();
+  // Light mark on the dark footer. The ink mark is for the paper footer.
+  const mark = theme === "dark" ? "/rz/rhozeland-mark-mono-light.png" : "/rz/rhozeland-mark-mono.png";
   return (
     <footer className="footer">
       <div className="wrap">
-        <Link className="brand" to="/home"><img src="/rz/rhozeland-mark-mono.png" alt="" /><span>{PRODUCT_NAME}</span></Link>
+        <Link className="brand" to="/home"><img src={mark} alt="" /><span>{PRODUCT_NAME}</span></Link>
         <div className="links">
           <a href="#demo">Try the demo</a>
           <Link to="/pitch?view=grid">Projects</Link>

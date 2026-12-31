@@ -56,7 +56,8 @@ export function HeroMontage() {
           style={{ ["--crop-desk" as string]: clip.cropDesk, ["--crop-phone" as string]: clip.cropPhone }}
         >
           <img src={clip.poster} alt="" />
-          {!reduce && (
+          {/* A still slide has no video. The rapper frame is a photo, not a loop. */}
+          {!reduce && !clip.still && (
             <video
               ref={(node) => { videos.current[i] = node; }}
               src={clip.src}

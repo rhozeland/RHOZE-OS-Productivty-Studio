@@ -361,10 +361,11 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                   />
                 )}
                 {panel === "project" && (
+                  /* Guests never see Manage on the public flow card. */
                   <ProjectFace
                     pitch={pitch}
                     raised={raised}
-                    canManage={manageable.data?.has(pitch.id) ?? false}
+                    canManage={!!user && (manageable.data?.has(pitch.id) ?? false)}
                     onPledge={() => { if (pitchTakesPayment(pitch)) setPledgeOpen(true); }}
                     onSwipe={goPanel}
                   />

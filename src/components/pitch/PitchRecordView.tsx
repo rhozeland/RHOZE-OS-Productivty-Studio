@@ -96,7 +96,8 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
 
   const memberRows = members.data ?? [];
   const myRole = memberRows.find((member) => member.user_id && member.user_id === user?.id)?.role ?? null;
-  const canManage = canOpenStudio(myRole, own);
+  // Guests never see Manage. Owner controls stay with the signed-in owner or editor.
+  const canManage = !!user && canOpenStudio(myRole, own);
 
   return (
     <PitchRecordBody
