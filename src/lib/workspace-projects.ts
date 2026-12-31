@@ -81,14 +81,17 @@ export function workspaceInitials(name: string): string {
   return letters || "R";
 }
 
-/** Artwork with a baked-in title is shown whole, the same way Flow Mode does. */
-export function workspaceCoverFit(src: string | null): "cover" | "contain" {
-  if (!src) return "cover";
-  return /holy-water|lisa\.jpg|angels-in-the-snow|greatest-gift/.test(src) ? "contain" : "cover";
+/** Covers always fill the card. The old contain path left bars around titled art. */
+export function workspaceCoverFit(_src: string | null): "cover" | "contain" {
+  return "cover";
 }
 
 export function workspaceCoverPosition(title: string): string {
-  return /fus/i.test(title) ? "object-[center_18%]" : "object-center";
+  // Tall workspace cards crop the sides. Keep the FUS performer's face in frame.
+  if (/fus/i.test(title)) return "object-[57%_18%]";
+  // Holy Water art puts Cozal's face left of center on the tall workspace card.
+  if (/cozal/i.test(title)) return "object-[32%_40%]";
+  return "object-center";
 }
 
 export function fromPitch(pitch: PitchRow): WorkspaceProject {

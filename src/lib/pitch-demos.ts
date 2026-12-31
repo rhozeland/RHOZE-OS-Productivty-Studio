@@ -34,7 +34,7 @@ export type PitchMediaItem = {
   url: string;
   caption: string;
   sort: number;
-  /** Square covers keep their titles. Photos can fill the tile. */
+  /** Every tile fills its frame. Face-safe crops live in mediaFocus. */
   fit?: "contain" | "cover";
   poster?: string;
   hero?: boolean;
@@ -54,14 +54,15 @@ export const COZAL_TRACK: TrackWork[] = [
 export const COZAL_MEDIA: PitchMediaItem[] = [
   // Composed Holy Water portrait: sunglasses, closed mouth, tunnel backdrop. The outdoor close-up is not used.
   { id: "cozal-hero", kind: "video", url: "/projects/cozal/run/loop-holy-water-cozal.mp4", poster: "/projects/cozal/run/loop-holy-water-cozal-poster.jpg", caption: "Holy Water", sort: 0, fit: "cover", hero: true, stack: true },
-  { id: "cozal-holy-art", kind: "image", url: "/projects/cozal/run/holy-water-art.jpg", caption: "Holy Water", sort: 1, fit: "contain" },
-  { id: "cozal-p1", kind: "image", url: "/projects/cozal/run/portrait-01.jpg", caption: "Cozal", sort: 3, fit: "contain" },
-  { id: "cozal-p3", kind: "image", url: "/projects/cozal/run/portrait-03.jpg", caption: "Cozal", sort: 4, fit: "contain" },
+  // Square Holy Water art fills the tile. The crop stays on Cozal's face, left of center.
+  { id: "cozal-holy-art", kind: "image", url: "/projects/cozal/run/holy-water-art.jpg", caption: "Holy Water", sort: 1, fit: "cover" },
+  { id: "cozal-p1", kind: "image", url: "/projects/cozal/run/portrait-01.jpg", caption: "Cozal", sort: 3, fit: "cover" },
+  { id: "cozal-p3", kind: "image", url: "/projects/cozal/run/portrait-03.jpg", caption: "Cozal", sort: 4, fit: "cover" },
   // The seated cyan portrait has empty sky above. Cover from the bottom keeps Cozal in the tile.
   { id: "cozal-p5", kind: "image", url: "/projects/cozal/run/portrait-05.jpg", caption: "Cozal", sort: 5, fit: "cover" },
-  { id: "cozal-session", kind: "image", url: "/projects/cozal/run/studio-session.jpg", caption: "Recording session", sort: 6, fit: "contain" },
+  { id: "cozal-session", kind: "image", url: "/projects/cozal/run/studio-session.jpg", caption: "Recording session", sort: 6, fit: "cover" },
   // The Sefra title loop shows the project performer, not Cozal, so it stays off this page.
-  { id: "cozal-jw", kind: "video", url: "/projects/cozal/run/loop-jw-marriott-muskoka.mp4", poster: "/projects/cozal/run/loop-jw-marriott-muskoka-poster.jpg", caption: "JW Marriott", sort: 8, fit: "contain" },
+  { id: "cozal-jw", kind: "video", url: "/projects/cozal/run/loop-jw-marriott-muskoka.mp4", poster: "/projects/cozal/run/loop-jw-marriott-muskoka-poster.jpg", caption: "JW Marriott", sort: 8, fit: "cover" },
 ];
 
 export const HOUSE_PITCHES: PitchRow[] = [
@@ -362,8 +363,9 @@ export function houseMedia(pitchId: string): PitchMediaItem[] {
       { id: "fus-hero", kind: "image", url: "/projects/fus/fus-card.jpg", caption: "FUS Freestyles", sort: 0, fit: "cover", hero: true },
       { id: "fus-ep1", kind: "image", url: "/projects/fus/season2/episode-1.jpg", caption: "Episode 1", sort: 1, fit: "cover" },
       { id: "fus-ep2", kind: "image", url: "/projects/fus/season2/episode-2.jpg", caption: "Episode 2", sort: 2, fit: "cover" },
-      { id: "fus-logo", kind: "image", url: "/projects/fus/season2/logo.png", caption: "FUS Freestyles", sort: 3, fit: "contain" },
-      { id: "fus-ep3", kind: "video", url: "/projects/fus/season2/loop-episode-3-highlight.mp4", poster: "/projects/fus/season2/loop-episode-3-highlight-poster.jpg", caption: "Episode 3 highlight", sort: 4, fit: "contain" },
+      { id: "fus-logo", kind: "image", url: "/projects/fus/season2/logo.png", caption: "FUS Freestyles", sort: 3, fit: "cover" },
+      // The episode 3 loop is a social frame with blue bars. The episode still fills the tile and keeps the faces.
+      { id: "fus-ep3", kind: "image", url: "/projects/fus/season2/episode-3.jpg", caption: "Episode 3 highlight", sort: 4, fit: "cover" },
     ];
   }
   if (pitchId === SOLSTALGIA_PITCH_ID) {
@@ -384,9 +386,10 @@ export function houseMedia(pitchId: string): PitchMediaItem[] {
       { id: "si-hero", kind: "image", url: "/projects/server-incognito/festival/installation-p005.jpg", caption: "InterAccess window. Liam Mackenzie Photography", sort: 0, fit: "cover", hero: true },
       { id: "si-009", kind: "image", url: "/projects/server-incognito/festival/installation-p009.jpg", caption: "Liam Mackenzie Photography", sort: 1, fit: "cover" },
       { id: "si-024", kind: "image", url: "/projects/server-incognito/festival/installation-p024.jpg", caption: "Liam Mackenzie Photography", sort: 2, fit: "cover" },
-      { id: "si-010", kind: "image", url: "/projects/server-incognito/festival/installation-p010.jpg", caption: "Liam Mackenzie Photography", sort: 3, fit: "contain" },
-      { id: "si-021", kind: "image", url: "/projects/server-incognito/festival/installation-p021.jpg", caption: "Liam Mackenzie Photography", sort: 4, fit: "contain" },
-      { id: "si-film", kind: "video", url: "/projects/server-incognito/festival/loop-internet-art-experience.mp4", poster: "/projects/server-incognito/festival/loop-internet-art-experience-poster.jpg", caption: "An internet art experience", sort: 5, fit: "contain" },
+      { id: "si-010", kind: "image", url: "/projects/server-incognito/festival/installation-p010.jpg", caption: "Liam Mackenzie Photography", sort: 3, fit: "cover" },
+      { id: "si-021", kind: "image", url: "/projects/server-incognito/festival/installation-p021.jpg", caption: "Liam Mackenzie Photography", sort: 4, fit: "cover" },
+      // The clip is tall. Cover from the lower half keeps the face in the 3:4 tile.
+      { id: "si-film", kind: "video", url: "/projects/server-incognito/festival/loop-internet-art-experience.mp4", poster: "/projects/server-incognito/festival/loop-internet-art-experience-poster.jpg", caption: "An internet art experience", sort: 5, fit: "cover" },
     ];
   }
   if (pitchId === RHOZELAND_PITCH_ID) {
@@ -409,8 +412,23 @@ export function mediaFocus(id: string): string {
   if (id === "rz-jsal") return "object-[38%_20%]";
   // Composed Holy Water portrait. Keep Cozal's head in the middle of the tile.
   if (id === "cozal-hero") return "object-[50%_36%]";
+  // Holy Water art puts Cozal's face left of center. Keep the eyes in the tile.
+  if (id === "cozal-holy-art") return "object-[32%_40%]";
+  // Portrait heads sit high. Crop from the top so the face stays in the 3:4 tile.
+  if (id === "cozal-p1" || id === "cozal-p3") return "object-[50%_12%]";
   // Pin the seated portrait to the bottom so the cyan field does not swallow the tile.
   if (id === "cozal-p5") return "object-bottom";
+  if (id === "cozal-session") return "object-[50%_28%]";
+  // JW Marriott close-up. Keep the face and guitar in the tall tile.
+  if (id === "cozal-jw") return "object-[50%_38%]";
+  // Episode art puts the performers on the right. Shift the crop so their faces stay in the tile.
+  if (id === "fus-ep1" || id === "fus-ep2" || id === "fus-ep3") return "object-[78%_36%]";
+  // Tall tiles crop the sides of the wide still. Keep the performer's face.
+  if (id === "fus-hero") return "object-[57%_22%]";
+  // Installation photos are tall. Center keeps the window and the prints.
+  if (id === "si-010" || id === "si-021") return "object-center";
+  // The festival clip puts the face in the lower half of the tall frame.
+  if (id === "si-film") return "object-[50%_78%]";
   return "";
 }
 

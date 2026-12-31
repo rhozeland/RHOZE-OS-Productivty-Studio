@@ -96,9 +96,7 @@ const EventSpotlightCard = ({
           )}
         </div>
 
-        {/* Portrait poster — 9:16 frame, image rendered with object-contain
-            so the full uploaded composition is visible (no crop/zoom-fill).
-            Background uses the avatar gradient as a passe-partout. */}
+        {/* Portrait poster fills the 9:16 frame. Cover keeps the picture edge to edge. */}
         <div
           className="relative w-[120px] sm:w-[140px] aspect-[9/16] shrink-0 overflow-hidden rounded-2xl border border-border/45"
           style={{ background: grad.background }}

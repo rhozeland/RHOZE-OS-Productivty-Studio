@@ -141,10 +141,18 @@ export function WorkspaceSmartBoard({ project, editable }: { project: WorkspaceP
 
 function EmptyBoard() { return <div className="flex min-h-48 flex-col items-center justify-center gap-2 text-center"><ImagePlus className="h-7 w-7 text-muted-foreground" /><p className="text-sm text-muted-foreground">Your next idea starts here.</p><p className="text-xs text-muted-foreground">Add a picture, video, link or note.</p></div>; }
 
-function ItemContent({ item }: { item: BoardItem }) {
-  return <div className="overflow-hidden rounded-[inherit]">
-    {item.content_type === "image" && item.file_url && <img src={item.file_url} alt={item.title || "Inspiration picture"} className="max-h-96 w-full object-cover" loading="lazy" />}
-    {item.content_type === "video" && item.file_url && <video src={item.file_url} controls playsInline preload="metadata" className="max-h-96 w-full" />}
+function ItemContent({ item, fill = false }: { item: BoardItem; fill?: boolean }) {
+  // Gallery cards size to the picture. Canvas cards have a fixed frame, so the media fills that frame.
+  const mediaClass = fill ? "absolute inset-0 h-full w-full object-cover" : "max-h-96 w-full object-cover";
+  return <div className={`overflow-hidden rounded-[inherit] ${fill ? "flex h-full flex-col" : ""}`}>
+    {item.content_type === "image" && item.file_url && (
+      fill ? <div className="relative min-h-0 flex-1"><img src={item.file_url} alt={item.title || "Inspiration picture"} className={mediaClass} loading="lazy" /></div>
+        : <img src={item.file_url} alt={item.title || "Inspiration picture"} className={mediaClass} loading="lazy" />
+    )}
+    {item.content_type === "video" && item.file_url && (
+      fill ? <div className="relative min-h-0 flex-1"><video src={item.file_url} controls playsInline preload="metadata" className={mediaClass} /></div>
+        : <video src={item.file_url} controls playsInline preload="metadata" className={mediaClass} />
+    )}
     <div className="space-y-2 p-4">
       {item.title && <h3 className="break-words text-sm font-medium">{item.title}</h3>}
       {item.content && <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">{item.content}</p>}
@@ -172,9 +180,10 @@ function CanvasItem({ item, index, selected, editable, scale, onSelect, onSave }
     }, (dx, dy) => { const r = next(dx, dy); setLocal(r); onSave({ position_x: r.x, position_y: r.y, item_width: r.w, item_height: r.h }); });
   };
   return <div ref={node} data-testid={`canvas-reference-${item.id}`} className="rz-smartboard-item absolute rounded-3xl" style={{ left: local.x, top: local.y, width: local.w, height: local.h, zIndex: selected ? 2 : 1 }} onClick={onSelect}>
-    <div className={`h-full overflow-auto rounded-3xl ${selected ? "rz-liquid" : ""}`}>
+    <div className={`flex h-full flex-col overflow-hidden rounded-3xl ${selected ? "rz-liquid" : ""}`}>
       {editable && <button type="button" aria-label={`Move ${item.title || "reference"}`} className="flex h-9 w-full cursor-grab items-center justify-center touch-none bg-muted/40" onPointerDown={(e) => gesture(e)}><Grip className="h-4 w-4" /></button>}
-      <ItemContent item={item} />
+      {/* Canvas tiles keep a fixed frame, so the picture or clip fills that frame. */}
+      <ItemContent item={item} fill />
     </div>
     {selected && editable && <SelectionFrame onResizeStart={(dir, e) => gesture(e, dir)} />}
   </div>;

@@ -117,11 +117,12 @@ const SmartboardPresentationPage = () => {
           }
         >
           {isImage && (
-            <div className="relative">
+            <div className={item.item_width && item.item_height ? "relative h-full" : "relative"}>
+              {/* Sized cards fill the frame. Unsized cards keep the picture's own shape. */}
               <img
                 src={item.file_url}
                 alt={item.title || "Image"}
-                className={`w-full object-cover ${fullSize ? "max-h-[70vh]" : ""}`}
+                className={`w-full object-cover ${fullSize ? "max-h-[70vh]" : item.item_width && item.item_height ? "h-full" : ""}`}
                 loading="lazy"
               />
               {item.title && (
@@ -133,10 +134,11 @@ const SmartboardPresentationPage = () => {
           )}
 
           {isVideo && (
-            <div>
+            <div className={item.item_width && item.item_height ? "h-full" : undefined}>
+              {/* Same fill as the still, so a sized clip covers the card. */}
               <video
                 src={item.file_url}
-                className={`w-full ${fullSize ? "max-h-[70vh]" : ""}`}
+                className={`w-full object-cover ${fullSize ? "max-h-[70vh]" : item.item_width && item.item_height ? "h-full" : ""}`}
                 controls
                 preload="metadata"
               />

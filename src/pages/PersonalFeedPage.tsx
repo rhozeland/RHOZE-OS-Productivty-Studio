@@ -110,7 +110,8 @@ function FeedCard({ item, profile }: { item: PersonalFeedItem; profile?: FeedPro
       {item.body && <p className="mt-3 whitespace-pre-wrap break-words text-sm font-light leading-relaxed text-foreground/85">{item.body}</p>}
       {(item.image || (item.media && item.mediaType === "image")) && <Link to={item.href} className="rz-feed-media mt-5 block overflow-hidden rounded-2xl"><img src={item.image || item.media!} alt={item.title} loading="lazy" className="max-h-[420px] w-full object-cover" /></Link>}
       {item.media && item.mediaType === "audio" && <audio aria-label={item.title} controls preload="none" src={item.media} className="mt-5 h-12 w-full" />}
-      {item.media && item.mediaType === "video" && <video aria-label={item.title} controls playsInline preload="none" poster={item.image ?? undefined} src={item.media} className="rz-feed-media mt-5 max-h-[420px] w-full rounded-2xl" />}
+      {/* Feed clips fill the same card as stills, so a tall video does not sit in side bars. */}
+      {item.media && item.mediaType === "video" && <video aria-label={item.title} controls playsInline preload="none" poster={item.image ?? undefined} src={item.media} className="rz-feed-media mt-5 max-h-[420px] w-full rounded-2xl object-cover" />}
       <footer className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3"><span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">{item.supporting ? <Heart className="h-3.5 w-3.5 text-brand-pink" /> : <Users className="h-3.5 w-3.5" />}{item.supporting ? "From work you support" : "From your following"}</span><Link to={item.href} className="inline-flex min-h-11 items-center gap-1.5 text-xs font-medium">{item.type === "work" ? "View work" : "Open project"}<ArrowUpRight className="h-3.5 w-3.5" /></Link></footer>
     </article>
   </motion.li>;

@@ -98,24 +98,22 @@ function fundedOf(phases: { id: string; phase: string; title: string; amount_cad
   return (phases ?? []).filter((item) => item.amount_cad != null && item.amount_cad > 0);
 }
 
-function frameClass(hero: PitchMediaItem | undefined, panel: boolean): string {
-  if (hero?.fit === "contain") return panel ? "aspect-[4/5]" : "aspect-[4/3]";
+function frameClass(panel: boolean): string {
   if (panel) return "aspect-[16/10]";
   return "aspect-[16/9] min-h-[32rem]";
 }
 
 function showOverlay(hero: PitchMediaItem | undefined): boolean {
   if (!hero) return false;
-  if (hero.fit === "contain") return false;
   return !hero.stack;
 }
 
 function StoryHero({ pitch, hero, panel }: { pitch: PitchRow; hero?: PitchMediaItem; panel: boolean }) {
   const overlay = showOverlay(hero);
-  const stacked = hero?.fit === "contain" || hero?.stack;
+  const stacked = Boolean(hero?.stack);
   return (
     <header className="overflow-hidden rounded-[36px] bg-[#F4F6F7] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.35)]">
-      <div className={`relative bg-[#F4F6F7] ${frameClass(hero, panel)}`}>
+      <div className={`relative bg-[#F4F6F7] ${frameClass(panel)}`}>
         {hero && <HeroFrame item={hero} />}
         {overlay && <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />}
         {overlay && <TitleBlock pitch={pitch} light />}
@@ -184,9 +182,9 @@ function StoryGallery({ items, onOpen }: { items: PitchMediaItem[]; onOpen: (ite
 }
 
 function tileClass(item: PitchMediaItem): string {
+  // Fill the tile. mediaFocus keeps faces in the crop.
   const focus = mediaFocus(item.id);
-  if (item.fit === "cover") return `h-full w-full object-cover ${focus}`;
-  return "h-full w-full object-contain p-3";
+  return `h-full w-full object-cover ${focus}`;
 }
 
 function StoryProof({ track, press }: { track: TrackWork[]; press: { title: string; outlet?: string }[] }) {
@@ -330,10 +328,11 @@ function StoryLight({ item, onClose }: { item: PitchMediaItem | null; onClose: (
     <AnimatePresence>
       {item && (
         <motion.button type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 grid place-items-center bg-[#231F20]/80 p-6" onClick={onClose}>
+          {/* The preview box hugs the picture, so a tall clip does not sit inside black side bars. */}
           {item.kind === "video" ? (
-            <video src={item.url} poster={item.poster} controls autoPlay className="max-h-[82vh] w-full max-w-5xl rounded-2xl bg-black object-contain" onClick={(event) => event.stopPropagation()} />
+            <video src={item.url} poster={item.poster} controls autoPlay className="max-h-[82vh] max-w-[min(100%,64rem)] rounded-2xl object-contain" onClick={(event) => event.stopPropagation()} />
           ) : (
-            <img src={item.url} alt={item.caption} className="max-h-[82vh] w-full max-w-5xl rounded-2xl object-contain" onClick={(event) => event.stopPropagation()} />
+            <img src={item.url} alt={item.caption} className="max-h-[82vh] max-w-[min(100%,64rem)] rounded-2xl object-contain" onClick={(event) => event.stopPropagation()} />
           )}
         </motion.button>
       )}
@@ -342,7 +341,8 @@ function StoryLight({ item, onClose }: { item: PitchMediaItem | null; onClose: (
 }
 
 function HeroFrame({ item }: { item: PitchMediaItem }) {
-  const fit = item.fit === "contain" ? "object-contain p-8 sm:p-14" : "object-cover";
+  // Hero media fills the frame. Face-safe position comes from mediaFocus.
+  const fit = `object-cover ${mediaFocus(item.id)}`;
   const poster = item.poster ?? "";
   if (item.kind === "video") {
     return (

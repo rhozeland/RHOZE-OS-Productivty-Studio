@@ -220,11 +220,13 @@ const AdminWorkVerifications = () => {
             {selected && (
               <div className="space-y-4">
                 {selected.work?.file_url && (
-                  <div className="rounded-md overflow-hidden border bg-muted/30 max-h-64 flex items-center justify-center">
+                  <div className="rounded-md overflow-hidden border bg-muted/30 h-64">
                     {selected.work.kind === "image" ? (
-                      <img src={selected.work.file_url} alt={selected.work.title} className="max-h-64 object-contain" />
+                      // Fill the review frame. A contain preview leaves empty bands around the work.
+                      <img src={selected.work.file_url} alt={selected.work.title} className="h-full w-full object-cover" />
                     ) : selected.work.kind === "video" ? (
-                      <video src={selected.work.file_url} controls className="max-h-64" />
+                      // Same fill as the still, so a clip does not sit in letterbox bars.
+                      <video src={selected.work.file_url} controls className="h-full w-full object-cover" />
                     ) : selected.work.kind === "audio" ? (
                       <audio src={selected.work.file_url} controls className="w-full" />
                     ) : (

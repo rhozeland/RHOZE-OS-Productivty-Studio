@@ -651,6 +651,11 @@ const SmartboardDetailPage = () => {
                   const isVideo = item.content_type === "video" && item.file_url;
                   const isAudio = item.content_type === "audio" && item.file_url;
                   const isPdf = item.content_type === "pdf" && item.file_url;
+                  // A resized card has a fixed frame. The picture or clip fills that frame.
+                  const sized = Boolean(item.item_width && item.item_height);
+                  const mediaClass = sized
+                    ? "absolute inset-0 h-full w-full object-cover"
+                    : "block w-full h-auto object-cover";
                   return (
                     <motion.div
                       key={item.id}
@@ -672,11 +677,11 @@ const SmartboardDetailPage = () => {
                         className="group relative rounded-xl overflow-hidden bg-card border border-border shadow-sm hover:shadow-md transition-shadow"
                       >
                       {isImage && (
-                        <div className="relative">
+                        <div className={sized ? "relative h-full" : "relative"}>
                           <img
                             src={item.file_url!}
                             alt={item.title || ""}
-                            className="block w-full h-auto"
+                            className={mediaClass}
                             loading="lazy"
                             onError={(e) => {
                               // Hide the broken image icon — leaves the title
@@ -693,8 +698,15 @@ const SmartboardDetailPage = () => {
                       )}
 
                       {isVideo && (
-                        <div className="relative">
-                          <video src={item.file_url!} className="block w-full h-auto" controls preload="metadata" playsInline />
+                        <div className={sized ? "flex h-full flex-col" : "relative"}>
+                          {/* Same fill as the still: a resized card covers the frame instead of sitting in bars. */}
+                          <video
+                            src={item.file_url!}
+                            className={sized ? "min-h-0 w-full flex-1 object-cover" : "block w-full h-auto object-cover"}
+                            controls
+                            preload="metadata"
+                            playsInline
+                          />
                           {item.title && (
                             <div className="p-3 pt-1">
                               <span className="text-sm font-medium text-foreground">{item.title}</span>

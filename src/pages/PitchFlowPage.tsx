@@ -801,33 +801,21 @@ function chipName(person: FlowPerson | undefined, pitch: PitchRow): string {
   return publicPersonName(person?.name || pitch.creator_name || fallback, fallback);
 }
 
-const FUS_LOOP = "/projects/fus/fus-flow.mp4";
 const FUS_POSTER = "/projects/fus/fus-card.jpg";
 
 function isFusCard(title: string): boolean {
   return /fus/i.test(title);
 }
 
-function useStillMotion(): boolean {
-  const [still, setStill] = useState(false);
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const apply = () => setStill(media.matches);
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
-  }, []);
-  return still;
-}
-
 function FlowCover({ title, src }: { title: string; src: string }) {
-  const still = useStillMotion();
-  if (isFusCard(title)) return <FusCover still={still} />;
+  // The FUS loop already cuts the performer's face. The still keeps the face and fills the card.
+  if (isFusCard(title)) return <FusCover />;
   // The 2000px Holy Water art stays sharper on the tall card than the 1400px cover.
   const art = sharpCover(src);
   return (
     <div className="absolute inset-0 bg-[#231F20]">
-      <BleedCover src={art} fit={coverFit(art)} position={coverPosition(title)} />
+      {/* Fill the tall card. Face-safe position keeps people in the crop. */}
+      <img src={art} alt="" className={`absolute inset-0 h-full w-full object-cover ${coverPosition(title, art)}`} />
     </div>
   );
 }
@@ -837,54 +825,17 @@ function sharpCover(src: string): string {
   return src;
 }
 
-// The loop is the wide livestream, cropped tall. Reduced motion keeps the still.
-function FusCover({ still }: { still: boolean }) {
-  if (still) return <img src={FUS_POSTER} alt="" className="absolute inset-0 h-full w-full object-cover object-top" />;
-  return (
-    <video
-      src={FUS_LOOP}
-      poster={FUS_POSTER}
-      muted
-      loop
-      autoPlay
-      playsInline
-      className="absolute inset-0 h-full w-full object-cover object-top"
-    />
-  );
+// The still fills the tall card. Shift right so the performer's face stays in the crop.
+function FusCover() {
+  return <img src={FUS_POSTER} alt="" className="absolute inset-0 h-full w-full object-cover object-[57%_18%]" />;
 }
 
-/** Artwork with a baked-in title is shown whole, on a blurred fill, so the words are not sliced. */
-function coverFit(src: string): "cover" | "contain" {
-  return /holy-water|lisa\.jpg|angels-in-the-snow|greatest-gift/.test(src) ? "contain" : "cover";
-}
-
-// The FUS face sits high in the wide frame. On the tall card, keep that face in the upper third.
-function coverPosition(title: string): string {
-  if (/fus/i.test(title)) return "object-[center_18%]";
+// The FUS face sits high and right of center. Holy Water art keeps Cozal's face, left of center.
+function coverPosition(title: string, src: string): string {
+  if (/fus/i.test(title)) return "object-[57%_18%]";
+  if (/holy-water/.test(src)) return "object-[32%_40%]";
+  if (/lisa\.jpg|angels-in-the-snow|greatest-gift/.test(src)) return "object-[50%_42%]";
   return "object-center";
-}
-
-function BleedCover({ src, fit, position }: { src: string; fit: "cover" | "contain"; position: string }) {
-  if (fit === "cover") {
-    return <img src={src} alt="" className={`absolute inset-0 h-full w-full object-cover ${position}`} />;
-  }
-  return (
-    <>
-      <img src={src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl" />
-      {/* Show the titled square whole, then fade its edges into the blurred fill so HOLY WATER stays readable. */}
-      <img
-        src={src}
-        alt=""
-        className="absolute inset-x-0 top-0 h-[74%] w-full object-contain object-top"
-        style={{
-          WebkitMaskImage: "linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, #000 84%, transparent)",
-          maskImage: "linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, #000 84%, transparent)",
-          WebkitMaskComposite: "source-in",
-          maskComposite: "intersect",
-        }}
-      />
-    </>
-  );
 }
 
 export default PitchFlowPage;

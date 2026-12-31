@@ -162,8 +162,8 @@ function cardArt(pitch: ArtistPitch): { src: string | null; position: string } {
     return { src: "/rz/cozal-holy-water-cozal.jpg", position: "object-cover object-[50%_32%]" };
   }
   if (/fus/i.test(pitch.title)) {
-    // FUS heads sit near the top of the still. A slight upward crop keeps the caps in frame.
-    return { src: pitch.cover || "/projects/fus/fus-card.jpg", position: "object-cover object-[center_22%]" };
+    // FUS heads sit high and a little right of center. Keep the performer in the 16:9 card.
+    return { src: pitch.cover || "/projects/fus/fus-card.jpg", position: "object-cover object-[57%_22%]" };
   }
   if (/rhozeland/i.test(pitch.title)) {
     // Community-night faces sit in the middle of the still.
