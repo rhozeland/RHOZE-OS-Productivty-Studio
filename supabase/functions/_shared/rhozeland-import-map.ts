@@ -2,15 +2,12 @@
  * Maps a rhozeland.com handoff-export snapshot and handoff-files payload
  * onto the Rhoze pitch rows. The creator's original description is kept as-is.
  */
+import { mergeImportFiles, type ImportFile } from "./rhozeland-import-files.ts";
+import { dayStamp, firstHttps, firstText, httpsUrl, isVideoUrl, list, rec, text, type Rec } from "./rhozeland-import-parse.ts";
 
-export type ImportFile = {
-  id?: string;
-  name?: string;
-  kind?: string;
-  url?: string | null;
-  size?: number | null;
-  open_on_rhozeland?: boolean;
-};
+export type { ImportFile };
+export { mergeImportFiles };
+export { isVideoUrl };
 
 export type ImportMilestone = {
   phase: string;
@@ -48,55 +45,6 @@ export type MappedImport = {
   files: ImportFile[];
   media: ImportMedia[];
 };
-
-type Rec = Record<string, unknown>;
-
-function rec(value: unknown): Rec {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
-  return value as Rec;
-}
-
-function text(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function httpsUrl(value: unknown): string | null {
-  const raw = text(value);
-  if (!/^https:\/\//i.test(raw)) return null;
-  return raw;
-}
-
-function list(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}
-
-function firstText(values: unknown[]): string {
-  for (const value of values) {
-    const next = text(value);
-    if (next) return next;
-  }
-  return "";
-}
-
-/** True when the URL looks like a film, not a still. */
-export function isVideoUrl(url: string | null | undefined): boolean {
-  if (!url) return false;
-  return /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url);
-}
-
-function firstHttps(values: unknown[]): string | null {
-  for (const value of values) {
-    const url = httpsUrl(value);
-    if (url) return url;
-  }
-  return null;
-}
-
-function dayStamp(value: unknown): string | null {
-  const day = text(value).slice(0, 10);
-  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) return day;
-  return null;
-}
 
 function fallbackDeadline(): string {
   const next = new Date();
@@ -141,69 +89,26 @@ function coverCandidates(snapshot: Rec, filesPayload: Rec): unknown[] {
   ];
 }
 
-function fileSize(row: Rec): number | null {
-  const size = Number(row.size ?? row.size_bytes);
-  if (!Number.isFinite(size)) return null;
-  return size;
-}
-
-function fileFrom(row: Rec): ImportFile {
-  return {
-    id: text(row.id) || undefined,
-    name: text(row.name) || "File",
-    kind: text(row.kind) || "file",
-    url: httpsUrl(row.url),
-    size: fileSize(row),
-    open_on_rhozeland: row.open_on_rhozeland === true,
-  };
-}
-
-function mergeFile(prev: ImportFile | undefined, item: ImportFile): ImportFile {
-  return {
-    id: item.id || prev?.id,
-    name: item.name || prev?.name || "File",
-    kind: item.kind || prev?.kind || "file",
-    url: item.url || prev?.url || null,
-    size: item.size ?? prev?.size ?? null,
-    open_on_rhozeland: item.open_on_rhozeland || prev?.open_on_rhozeland,
-  };
-}
-
-function addFile(byId: Map<string, ImportFile>, extras: ImportFile[], row: Rec) {
-  const item = fileFrom(row);
-  if (!item.id) {
-    extras.push(item);
-    return;
-  }
-  byId.set(item.id, mergeFile(byId.get(item.id), item));
-}
-
-/** Prefer signed download links from handoff-files, and keep snapshot rows that files omitted. */
-export function mergeImportFiles(snapshot: Rec, filesPayload: Rec): ImportFile[] {
-  const byId = new Map<string, ImportFile>();
-  const extras: ImportFile[] = [];
-  for (const row of list(snapshot.files)) addFile(byId, extras, rec(row));
-  for (const row of list(filesPayload.files)) addFile(byId, extras, rec(row));
-  return [...byId.values(), ...extras].slice(0, 40);
-}
-
 function knownStatus(raw: string): ImportMilestone["status"] | null {
   if (raw === "planned" || raw === "in_progress" || raw === "delivered" || raw === "verified") return raw;
   return null;
 }
 
-function fundedPercent(row: Rec): number | null {
-  return positiveGoal(row.funded_percent) ?? positiveGoal(row.percent_funded) ?? positiveGoal(row.percent);
+function inProgressStatus(raw: string, funded: number | null): boolean {
+  if (funded != null && funded < 100) return true;
+  return raw.includes("fund") || raw.includes("progress");
+}
+
+function deliveredStatus(raw: string): boolean {
+  return raw.includes("done") || raw.includes("complete") || raw.includes("deliver");
 }
 
 function milestoneStatus(row: Rec): ImportMilestone["status"] {
   const raw = text(row.status).toLowerCase().replace(/\s+/g, "_");
   const known = knownStatus(raw);
   if (known) return known;
-  const funded = fundedPercent(row);
-  if (funded != null && funded < 100) return "in_progress";
-  if (raw.includes("fund") || raw.includes("progress")) return "in_progress";
-  if (raw.includes("done") || raw.includes("complete") || raw.includes("deliver")) return "delivered";
+  if (inProgressStatus(raw, positiveGoal(row.funded_percent) ?? positiveGoal(row.percent))) return "in_progress";
+  if (deliveredStatus(raw)) return "delivered";
   return "planned";
 }
 
@@ -245,13 +150,9 @@ function roleName(value: unknown): string {
   return firstText([row.role, row.name, row.title, row.role_name]);
 }
 
-function memberKey(display: string, role: string): string {
-  return `${display.toLowerCase()}|${role.toLowerCase()}`;
-}
-
 function pushMember(out: ImportMember[], seen: Set<string>, member: ImportMember) {
   if (!member.display_name) return;
-  const key = memberKey(member.display_name, member.role);
+  const key = `${member.display_name.toLowerCase()}|${member.role.toLowerCase()}`;
   if (seen.has(key)) return;
   seen.add(key);
   out.push(member);
@@ -268,25 +169,29 @@ function teamMember(item: unknown): ImportMember {
 }
 
 function openRoleMember(item: unknown): ImportMember {
-  const role = roleName(item).slice(0, 120);
   // Open roles have no person yet. Store the role title so Model and Photographer still show.
-  return { display_name: role, role: "Open role", email: null, split_percent: 0 };
+  return { display_name: roleName(item).slice(0, 120), role: "Open role", email: null, split_percent: 0 };
 }
 
-function roleSources(snapshot: Rec): unknown[] {
+function addTeam(snapshot: Rec, members: ImportMember[], seen: Set<string>) {
+  const project = rec(snapshot.project);
+  for (const item of list(snapshot.team).concat(list(project.team))) pushMember(members, seen, teamMember(item));
+}
+
+function addOpenRoles(snapshot: Rec, members: ImportMember[], seen: Set<string>) {
   const project = rec(snapshot.project);
   const answers = rec(snapshot.answers ?? project.answers);
-  return [snapshot.roles, snapshot.open_roles, project.roles, project.open_roles, answers.roles];
+  const groups = [snapshot.roles, snapshot.open_roles, project.roles, project.open_roles, answers.roles];
+  for (const group of groups) {
+    for (const item of list(group)) pushMember(members, seen, openRoleMember(item));
+  }
 }
 
 export function mapMembers(snapshot: Rec): ImportMember[] {
-  const project = rec(snapshot.project);
   const members: ImportMember[] = [];
   const seen = new Set<string>();
-  for (const item of list(snapshot.team).concat(list(project.team))) pushMember(members, seen, teamMember(item));
-  for (const group of roleSources(snapshot)) {
-    for (const item of list(group)) pushMember(members, seen, openRoleMember(item));
-  }
+  addTeam(snapshot, members, seen);
+  addOpenRoles(snapshot, members, seen);
   return members;
 }
 
@@ -298,7 +203,7 @@ function fileLooksVideo(file: ImportFile): boolean {
 
 function fileLooksImage(file: ImportFile): boolean {
   const kind = text(file.kind).toLowerCase();
-  if (kind.includes("image") || kind.includes("photo") || kind.includes("cover") || kind === "still") return true;
+  if (kind.includes("image") || kind.includes("photo") || kind.includes("cover")) return true;
   return !!file.url && /\.(png|jpe?g|webp|gif|avif)(\?|#|$)/i.test(file.url);
 }
 

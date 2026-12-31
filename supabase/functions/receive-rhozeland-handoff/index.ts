@@ -6,7 +6,8 @@
 import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/edge-auth.ts";
 import { maskEmail, readHandoffToken } from "../_shared/handoff-jwt.ts";
-import { mapHandoffImport, type ImportFile } from "../_shared/rhozeland-import-map.ts";
+import { mapHandoffImport } from "../_shared/rhozeland-import-map.ts";
+import { fillDraft, writeMappedPieces } from "../_shared/rhozeland-import-write.ts";
 
 const EXPORT = "https://hdlpvcsxyxirywjkhsui.supabase.co/functions/v1/handoff-export";
 const FILES = "https://hdlpvcsxyxirywjkhsui.supabase.co/functions/v1/handoff-files";
@@ -18,116 +19,6 @@ function fail(status: number, error: string, message: string, extra: Record<stri
 function slugFrom(title: string) {
   const base = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "project";
   return `${base}-${crypto.randomUUID().slice(0, 8)}`;
-}
-
-function safeName(name: string) {
-  return name.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 80) || "file";
-}
-
-async function writeMappedPieces(
-  admin: ReturnType<typeof serviceClient>,
-  userId: string,
-  pitchId: string,
-  mapped: ReturnType<typeof mapHandoffImport>,
-) {
-  if (mapped.milestones.length) {
-    await admin.from("pitch_milestones").insert(mapped.milestones.map((item) => ({ ...item, pitch_id: pitchId })));
-  }
-  if (mapped.members.length) {
-    await admin.from("pitch_members").insert(mapped.members.map((item) => ({ ...item, pitch_id: pitchId })));
-  }
-  if (mapped.media.length) {
-    await admin.from("pitch_media").insert(mapped.media.map((item) => ({ ...item, pitch_id: pitchId })));
-  }
-  for (const file of mapped.files) {
-    const copied = await copyFile(admin, userId, pitchId, file);
-    await admin.from("pitch_import_files").insert({
-      pitch_id: pitchId,
-      user_id: userId,
-      source_id: file.id ?? null,
-      name: file.name ?? "File",
-      kind: file.kind ?? "file",
-      size_bytes: file.size ?? null,
-      storage_path: copied.storagePath,
-      status: copied.status,
-    });
-  }
-}
-
-function canFillDraft(pitch: { creator_id?: string; status?: string } | null, userId: string) {
-  if (!pitch) return false;
-  if (pitch.creator_id !== userId) return false;
-  return pitch.status === "draft";
-}
-
-function placeholderGoal(goal: unknown) {
-  return !(Number(goal) > 1);
-}
-
-function draftPatch(pitch: { cover?: string | null; summary?: string | null; goal_cad?: unknown }, mapped: ReturnType<typeof mapHandoffImport>) {
-  const patch: Record<string, unknown> = { rhozeland_seller: false };
-  if (!pitch.cover && mapped.cover) patch.cover = mapped.cover;
-  // Keep a description the creator already saved. Fill it only when the draft is blank.
-  if (!String(pitch.summary ?? "").trim() && mapped.summary) patch.summary = mapped.summary;
-  if (!placeholderGoal(pitch.goal_cad)) return patch;
-  // Drop the old CA$1 placeholder. Leave a real goal the owner already set.
-  patch.goal_cad = mapped.goal_cad && mapped.goal_cad > 0 ? mapped.goal_cad : null;
-  return patch;
-}
-
-async function rowCount(admin: ReturnType<typeof serviceClient>, table: string, pitchId: string) {
-  const { count } = await admin.from(table).select("id", { count: "exact", head: true }).eq("pitch_id", pitchId);
-  return count ?? 0;
-}
-
-async function missingPieces(admin: ReturnType<typeof serviceClient>, pitchId: string, mapped: ReturnType<typeof mapHandoffImport>) {
-  const miles = await rowCount(admin, "pitch_milestones", pitchId);
-  const members = await rowCount(admin, "pitch_members", pitchId);
-  const media = await rowCount(admin, "pitch_media", pitchId);
-  const files = await rowCount(admin, "pitch_import_files", pitchId);
-  return {
-    ...mapped,
-    milestones: miles ? [] : mapped.milestones,
-    members: members ? [] : mapped.members,
-    media: media ? [] : mapped.media,
-    files: files ? [] : mapped.files,
-  };
-}
-
-async function fillDraft(
-  admin: ReturnType<typeof serviceClient>,
-  userId: string,
-  pitchId: string,
-  mapped: ReturnType<typeof mapHandoffImport>,
-) {
-  const { data: pitch } = await admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad").eq("id", pitchId).maybeSingle();
-  if (!canFillDraft(pitch, userId)) return;
-  await admin.from("pitches").update(draftPatch(pitch, mapped)).eq("id", pitchId);
-  await writeMappedPieces(admin, userId, pitchId, await missingPieces(admin, pitchId, mapped));
-}
-
-async function uploadBytes(admin: ReturnType<typeof serviceClient>, path: string, bytes: Uint8Array) {
-  const uploaded = await admin.storage.from("rhozeland-imports").upload(path, bytes, { upsert: true });
-  if (uploaded.error) return { storagePath: null, status: "failed" };
-  return { storagePath: path, status: "copied" };
-}
-
-async function copyHttpsFile(admin: ReturnType<typeof serviceClient>, path: string, url: string) {
-  const blob = await fetch(url);
-  if (!blob.ok) return { storagePath: null, status: "failed" };
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  if (bytes.byteLength > 200 * 1024 * 1024) return { storagePath: null, status: "listed" };
-  return uploadBytes(admin, path, bytes);
-}
-
-async function copyFile(admin: ReturnType<typeof serviceClient>, userId: string, pitchId: string, file: ImportFile) {
-  if (!file.url || !/^https:\/\//i.test(file.url)) return { storagePath: null, status: "listed" };
-  const path = `${userId}/${pitchId}/${safeName(file.name ?? file.id ?? "file")}`;
-  try {
-    return await copyHttpsFile(admin, path, file.url);
-  } catch {
-    return { storagePath: null, status: "failed" };
-  }
 }
 
 Deno.serve(async (req) => {
@@ -177,7 +68,7 @@ Deno.serve(async (req) => {
   const { data: existing } = await admin.from("rhozeland_handoff_imports").select("pitch_id").eq("source_ref", sourceRef).maybeSingle();
   if (existing?.pitch_id) {
     // A second move must not create another pitch. If the first draft is still incomplete, fill the missing pieces.
-    await fillDraft(admin, auth.userId, existing.pitch_id, mapped);
+    await fillDraft({ admin, userId: auth.userId, pitchId: existing.pitch_id, mapped });
     return jsonResponse({ ok: true, pitch_id: existing.pitch_id, reused: true, title: mapped.title, summary: mapped.summary, cover: mapped.cover });
   }
 
@@ -232,7 +123,7 @@ Deno.serve(async (req) => {
     status: "draft",
   });
 
-  await writeMappedPieces(admin, auth.userId, pitch.id, mapped);
+  await writeMappedPieces({ admin, userId: auth.userId, pitchId: pitch.id, mapped });
 
   return jsonResponse({
     ok: true,

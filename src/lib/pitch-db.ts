@@ -209,16 +209,19 @@ function presentCover(pitch: PitchRow): PitchRow {
   return { ...pitch, summary };
 }
 
+function importSource(row: Record<string, unknown>): string | null {
+  return typeof row.imported_from === "string" ? row.imported_from : null;
+}
+
 function pitchFrom(row: Record<string, unknown>, names: Map<string, string>): PitchRow {
-  return presentCover(withHouseSheet({
+  const pitch = withHouseSheet({
     id: String(row.id),
     creator_id: String(row.creator_id),
     slug: String(row.slug ?? ""),
     title: String(row.title ?? ""),
     summary: String(row.summary ?? ""),
     cover: typeof row.cover === "string" ? row.cover : null,
-    goal_cad: Number(row.goal_cad) || 0,
-    imported_from: typeof row.imported_from === "string" ? row.imported_from : null,
+    goal_cad: Number(row.goal_cad),
     deadline: String(row.deadline),
     rewards: tiers(row.rewards),
     tokenize_interest: !!row.tokenize_interest,
@@ -235,7 +238,8 @@ function pitchFrom(row: Record<string, unknown>, names: Map<string, string>): Pi
       slug: String(row.slug ?? ""),
       rhozeland_seller: typeof row.rhozeland_seller === "boolean" ? row.rhozeland_seller : null,
     }),
-  }));
+  });
+  return presentCover({ ...pitch, imported_from: importSource(row) });
 }
 
 async function namesFor(ids: string[]): Promise<Map<string, string>> {
