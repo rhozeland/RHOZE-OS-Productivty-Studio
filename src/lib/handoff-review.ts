@@ -5,3 +5,7 @@ export function handoffReviewLinks(pitchId: string) {
     manage: `/pitch/${pitchId}/studio`,
   };
 }
+
+export function handoffHeading(reused?: boolean) {
+  return reused ? "This draft was updated" : "Bring this project to Rhoze";
+}

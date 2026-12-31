@@ -8,7 +8,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { invokeEdge } from "@/lib/backer-api";
 import { HANDOFF_DEMO } from "@/lib/handoff-demo";
-import { handoffReviewLinks } from "@/lib/handoff-review";
+import { handoffHeading, handoffReviewLinks } from "@/lib/handoff-review";
 import { RzApp } from "@/components/rz/RzApp";
 import { RzNav } from "@/components/rz/RzNav";
 
@@ -38,7 +38,7 @@ export default function HandoffPage() {
       <RzNav signedIn={!!user} />
       <main className="wrap page-pad">
         <p className="eyebrow">From rhozeland.com</p>
-        <h1 className="h1" style={{ marginTop: 16 }}>{session.draft?.reused ? "This draft was updated" : "Bring this project to Rhoze"}</h1>
+        <h1 className="h1" style={{ marginTop: 16 }}>{handoffHeading(session.draft?.reused)}</h1>
         {demo && <p className="muted" style={{ marginTop: 12 }}>Preview. Nothing is saved or published.</p>}
         <HandoffGate show={!demo && !user && !loading} token={token} />
         {session.error && <p role="alert" style={{ marginTop: 16 }}>{session.error}</p>}
@@ -144,20 +144,27 @@ function ArrivedCard({ draft, demo }: { draft: ReceiveResult; demo: boolean }) {
 }
 
 function FinishCard({ demo, session }: { demo: boolean; session: ReturnType<typeof useHandoffSession> }) {
+  const pitchId = session.draft?.pitch_id ?? "";
+  if (session.draft?.reused && pitchId) return <RefillCard pitchId={pitchId} />;
+  return <FirstImportCard demo={demo} session={session} pitchId={pitchId} />;
+}
+
+function RefillCard({ pitchId }: { pitchId: string }) {
+  const links = handoffReviewLinks(pitchId);
+  return (
+    <div className="token-card">
+      <h2 className="h3">Draft updated</h2>
+      <p className="small muted">The existing draft was refilled from rhozeland.com. It is still a draft. Backing stays closed until you set a goal and open it.</p>
+      <Link className="btn btn-primary" style={{ marginTop: 16 }} to={links.draft}>Open draft</Link>
+      <Link className="btn btn-outline" style={{ marginTop: 12 }} to={links.manage}>Review in Manage</Link>
+    </div>
+  );
+}
+
+function FirstImportCard({ demo, session, pitchId }: { demo: boolean; session: ReturnType<typeof useHandoffSession>; pitchId: string }) {
   const navigate = useNavigate();
   const publish = () => publishDraft({ demo, session, navigate });
-  const pitchId = session.draft?.pitch_id ?? "";
   const links = pitchId ? handoffReviewLinks(pitchId) : null;
-  if (session.draft?.reused && links) {
-    return (
-      <div className="token-card">
-        <h2 className="h3">Draft updated</h2>
-        <p className="small muted">The existing draft was refilled from rhozeland.com. It is still a draft. Backing stays closed until you set a goal and open it.</p>
-        <Link className="btn btn-primary" style={{ marginTop: 16 }} to={links.draft}>Open draft</Link>
-        <Link className="btn btn-outline" style={{ marginTop: 12 }} to={links.manage}>Review in Manage</Link>
-      </div>
-    );
-  }
   return (
     <div className="token-card">
       <h2 className="h3">Finish your pitch</h2>

@@ -50,17 +50,24 @@ async function copyFile(job: WriteJob, file: ImportFile): Promise<CopyResult> {
   }
 }
 
+function joinedTitle(item: Record<string, unknown>) {
+  const title = String(item.title ?? "");
+  const detail = String(item.deliverable ?? "");
+  if (!detail) return title;
+  return `${title}: ${detail}`.slice(0, 600);
+}
+
 async function insertRows(admin: Admin, table: string, pitchId: string, rows: Record<string, unknown>[]) {
   if (!rows.length) return;
   const payload = rows.map((item) => ({ ...item, pitch_id: pitchId }));
   const saved = await admin.from(table).insert(payload);
-  if (!saved.error || table !== "pitch_milestones" || !/deliverable/i.test(saved.error.message ?? "")) return;
+  if (!saved.error) return;
+  if (table !== "pitch_milestones") return;
+  if (!/deliverable/i.test(saved.error.message ?? "")) return;
   // Older databases may not have the deliverable column yet. Keep the full joined text.
   await admin.from(table).insert(payload.map((item) => {
-    const title = String(item.title ?? "");
-    const detail = String(item.deliverable ?? "");
     const { deliverable: _detail, ...rest } = item;
-    return { ...rest, title: detail ? `${title}: ${detail}`.slice(0, 600) : title };
+    return { ...rest, title: joinedTitle(item) };
   }));
 }
 
@@ -182,32 +189,38 @@ export function importedMilestoneNeedsRefill(storedTitle: string, storedDelivera
   return false;
 }
 
-async function refreshImportedMilestones(job: WriteJob) {
+async function loadMilestoneRows(job: WriteJob) {
   const withDetail = await job.admin.from("pitch_milestones").select("id, title, deliverable, sort_order").eq("pitch_id", job.pitchId);
-  const rows = withDetail.error
-    ? (await job.admin.from("pitch_milestones").select("id, title, sort_order").eq("pitch_id", job.pitchId)).data
-    : withDetail.data;
-  for (const row of rows ?? []) {
+  if (!withDetail.error) return withDetail.data ?? [];
+  const fallback = await job.admin.from("pitch_milestones").select("id, title, sort_order").eq("pitch_id", job.pitchId);
+  return fallback.data ?? [];
+}
+
+async function saveImportedMilestone(job: WriteJob, id: string, mapped: { title: string; deliverable: string | null; target_date: string | null }) {
+  const saved = await job.admin.from("pitch_milestones").update({ title: mapped.title, deliverable: mapped.deliverable, target_date: mapped.target_date }).eq("id", id);
+  if (!saved.error) return;
+  if (!/deliverable/i.test(saved.error.message ?? "")) return;
+  await job.admin.from("pitch_milestones").update({ title: joinedMilestone(mapped).slice(0, 600), target_date: mapped.target_date }).eq("id", id);
+}
+
+async function refreshImportedMilestones(job: WriteJob) {
+  for (const row of await loadMilestoneRows(job)) {
     const mapped = job.mapped.milestones.find((item) => item.sort_order === Number(row.sort_order));
     if (!mapped) continue;
-    const storedTitle = String(row.title ?? "");
-    const storedDeliverable = String(row.deliverable ?? "");
-    if (!importedMilestoneNeedsRefill(storedTitle, storedDeliverable, mapped)) continue;
-    const patch = { title: mapped.title, deliverable: mapped.deliverable, target_date: mapped.target_date };
-    const saved = await job.admin.from("pitch_milestones").update(patch).eq("id", row.id);
-    // Older databases may not have the deliverable column yet. Keep the full joined text, capped at 600.
-    if (saved.error && /deliverable/i.test(saved.error.message ?? "")) {
-      await job.admin.from("pitch_milestones").update({ title: joinedMilestone(mapped).slice(0, 600), target_date: mapped.target_date }).eq("id", row.id);
-    }
+    if (!importedMilestoneNeedsRefill(String(row.title ?? ""), String(row.deliverable ?? ""), mapped)) continue;
+    await saveImportedMilestone(job, String(row.id), mapped);
   }
+}
+
+function ownerListed(rows: { user_id?: string | null; display_name?: string | null; role?: string | null }[], userId: string, ownerName: string) {
+  return rows.some((row) => row.user_id === userId) || rows.some((row) => row.role === "Creator" && row.display_name === ownerName);
 }
 
 async function ensureOwnerMember(job: WriteJob) {
   const owner = job.mapped.members.find((member) => member.role === "Creator");
   if (!owner) return;
   const { data } = await job.admin.from("pitch_members").select("id, user_id, display_name, role").eq("pitch_id", job.pitchId);
-  const rows = data ?? [];
-  if (rows.some((row) => row.user_id === job.userId || (row.role === "Creator" && row.display_name === owner.display_name))) return;
+  if (ownerListed(data ?? [], job.userId, owner.display_name)) return;
   await job.admin.from("pitch_members").insert({ ...owner, user_id: job.userId, pitch_id: job.pitchId });
 }
 
