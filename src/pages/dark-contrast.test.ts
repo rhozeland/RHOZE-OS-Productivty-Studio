@@ -21,4 +21,14 @@ describe("dark mode contrast on the three live spots", () => {
     expect(flow).toContain("bg-white/75 p-4 text-[#231F20]");
     expect(flow).toContain('data-liquid-glass="off"');
   });
+
+  it("keeps deal-page copy off the phone edge and puts an ink scrim behind hero text", () => {
+    const room = readFileSync("src/components/pitch/DealRoom.tsx", "utf8");
+    const story = readFileSync("src/components/pitch/PitchStory.tsx", "utf8");
+    // The article gutter is what keeps Story and FAQ off the screen edge at 390px.
+    expect(room).toContain("px-5 pb-20");
+    expect(room).toContain("from-[#231F20] via-[#231F20]/88 to-transparent");
+    expect(story).toContain("from-[#231F20] via-[#231F20]/88 to-transparent");
+    expect(room).toContain("hero.kind === \"video\"");
+  });
 });
