@@ -371,13 +371,18 @@ function milestonePayload(pitchId: string, milestones: PitchWrite["milestones"])
     });
 }
 
+function savedGoal(goal: number | null): number | null {
+  if (goal && goal > 0) return goal;
+  return null;
+}
+
 export async function savePitchDraft(userId: string, draft: PitchWrite, existingId?: string | null): Promise<string> {
   const row = {
     creator_id: userId,
     title: draft.title.trim(),
     summary: draft.summary.trim(),
     cover: draft.cover,
-    goal_cad: draft.goalCad && draft.goalCad > 0 ? draft.goalCad : null,
+    goal_cad: savedGoal(draft.goalCad),
     deadline: new Date(`${draft.deadline}T23:59:59`).toISOString(),
     rewards: draft.rewards,
     tokenize_interest: draft.tokenizeInterest,

@@ -54,6 +54,46 @@ async function writeMappedPieces(
   }
 }
 
+function canFillDraft(pitch: { creator_id?: string; status?: string } | null, userId: string) {
+  if (!pitch) return false;
+  if (pitch.creator_id !== userId) return false;
+  return pitch.status === "draft";
+}
+
+function placeholderGoal(goal: unknown) {
+  return !(Number(goal) > 1);
+}
+
+function draftPatch(pitch: { cover?: string | null; summary?: string | null; goal_cad?: unknown }, mapped: ReturnType<typeof mapHandoffImport>) {
+  const patch: Record<string, unknown> = { rhozeland_seller: false };
+  if (!pitch.cover && mapped.cover) patch.cover = mapped.cover;
+  // Keep a description the creator already saved. Fill it only when the draft is blank.
+  if (!String(pitch.summary ?? "").trim() && mapped.summary) patch.summary = mapped.summary;
+  if (!placeholderGoal(pitch.goal_cad)) return patch;
+  // Drop the old CA$1 placeholder. Leave a real goal the owner already set.
+  patch.goal_cad = mapped.goal_cad && mapped.goal_cad > 0 ? mapped.goal_cad : null;
+  return patch;
+}
+
+async function rowCount(admin: ReturnType<typeof serviceClient>, table: string, pitchId: string) {
+  const { count } = await admin.from(table).select("id", { count: "exact", head: true }).eq("pitch_id", pitchId);
+  return count ?? 0;
+}
+
+async function missingPieces(admin: ReturnType<typeof serviceClient>, pitchId: string, mapped: ReturnType<typeof mapHandoffImport>) {
+  const miles = await rowCount(admin, "pitch_milestones", pitchId);
+  const members = await rowCount(admin, "pitch_members", pitchId);
+  const media = await rowCount(admin, "pitch_media", pitchId);
+  const files = await rowCount(admin, "pitch_import_files", pitchId);
+  return {
+    ...mapped,
+    milestones: miles ? [] : mapped.milestones,
+    members: members ? [] : mapped.members,
+    media: media ? [] : mapped.media,
+    files: files ? [] : mapped.files,
+  };
+}
+
 async function fillDraft(
   admin: ReturnType<typeof serviceClient>,
   userId: string,
@@ -61,51 +101,33 @@ async function fillDraft(
   mapped: ReturnType<typeof mapHandoffImport>,
 ) {
   const { data: pitch } = await admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad").eq("id", pitchId).maybeSingle();
-  if (!pitch || pitch.creator_id !== userId || pitch.status !== "draft") return;
-  const patch: Record<string, unknown> = { rhozeland_seller: false };
-  if (!pitch.cover && mapped.cover) patch.cover = mapped.cover;
-  // Keep a description the creator already saved. Fill it only when the draft is blank.
-  if (!String(pitch.summary ?? "").trim() && mapped.summary) patch.summary = mapped.summary;
-  // Drop the old CA$1 placeholder. Leave a real goal the owner already set.
-  if (mapped.goal_cad == null && !(Number(pitch.goal_cad) > 1)) patch.goal_cad = null;
-  else if (mapped.goal_cad && mapped.goal_cad > 0 && !(Number(pitch.goal_cad) > 1)) patch.goal_cad = mapped.goal_cad;
-  await admin.from("pitches").update(patch).eq("id", pitchId);
+  if (!canFillDraft(pitch, userId)) return;
+  await admin.from("pitches").update(draftPatch(pitch, mapped)).eq("id", pitchId);
+  await writeMappedPieces(admin, userId, pitchId, await missingPieces(admin, pitchId, mapped));
+}
 
-  const [{ count: miles }, { count: members }, { count: media }, { count: files }] = await Promise.all([
-    admin.from("pitch_milestones").select("id", { count: "exact", head: true }).eq("pitch_id", pitchId),
-    admin.from("pitch_members").select("id", { count: "exact", head: true }).eq("pitch_id", pitchId),
-    admin.from("pitch_media").select("id", { count: "exact", head: true }).eq("pitch_id", pitchId),
-    admin.from("pitch_import_files").select("id", { count: "exact", head: true }).eq("pitch_id", pitchId),
-  ]);
-  await writeMappedPieces(admin, userId, pitchId, {
-    ...mapped,
-    milestones: miles ? [] : mapped.milestones,
-    members: members ? [] : mapped.members,
-    media: media ? [] : mapped.media,
-    files: files ? [] : mapped.files,
-  });
+async function uploadBytes(admin: ReturnType<typeof serviceClient>, path: string, bytes: Uint8Array) {
+  const uploaded = await admin.storage.from("rhozeland-imports").upload(path, bytes, { upsert: true });
+  if (uploaded.error) return { storagePath: null, status: "failed" };
+  return { storagePath: path, status: "copied" };
+}
+
+async function copyHttpsFile(admin: ReturnType<typeof serviceClient>, path: string, url: string) {
+  const blob = await fetch(url);
+  if (!blob.ok) return { storagePath: null, status: "failed" };
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  if (bytes.byteLength > 200 * 1024 * 1024) return { storagePath: null, status: "listed" };
+  return uploadBytes(admin, path, bytes);
 }
 
 async function copyFile(admin: ReturnType<typeof serviceClient>, userId: string, pitchId: string, file: ImportFile) {
-  let storagePath: string | null = null;
-  let status = "listed";
-  if (file.url && /^https:\/\//i.test(file.url)) {
-    try {
-      const blob = await fetch(file.url);
-      if (blob.ok) {
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        if (bytes.byteLength <= 200 * 1024 * 1024) {
-          storagePath = `${userId}/${pitchId}/${safeName(file.name ?? file.id ?? "file")}`;
-          const uploaded = await admin.storage.from("rhozeland-imports").upload(storagePath, bytes, { upsert: true });
-          status = uploaded.error ? "failed" : "copied";
-          if (uploaded.error) storagePath = null;
-        }
-      } else status = "failed";
-    } catch {
-      status = "failed";
-    }
+  if (!file.url || !/^https:\/\//i.test(file.url)) return { storagePath: null, status: "listed" };
+  const path = `${userId}/${pitchId}/${safeName(file.name ?? file.id ?? "file")}`;
+  try {
+    return await copyHttpsFile(admin, path, file.url);
+  } catch {
+    return { storagePath: null, status: "failed" };
   }
-  return { storagePath, status };
 }
 
 Deno.serve(async (req) => {

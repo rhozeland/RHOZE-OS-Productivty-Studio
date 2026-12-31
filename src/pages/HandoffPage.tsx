@@ -112,32 +112,31 @@ function HandoffReview({ demo, session }: { demo: boolean; session: ReturnType<t
   );
 }
 
+function ArrivedMedia({ draft }: { draft: ReceiveResult }) {
+  const frame = { width: "100%", borderRadius: 20, marginBottom: 16 } as const;
+  if (draft.video) return <video src={draft.video} poster={draft.cover ?? undefined} controls style={frame} />;
+  if (draft.cover) return <img src={draft.cover} alt="" style={frame} />;
+  return null;
+}
+
+function ArrivedList({ items }: { items: string[] }) {
+  if (!items.length) return null;
+  return <ul style={{ marginTop: 16 }}>{items.map((item) => <li key={item}>{item}</li>)}</ul>;
+}
+
 function ArrivedCard({ draft, demo }: { draft: ReceiveResult; demo: boolean }) {
+  const miles = demo ? [] : (draft.milestones ?? []).map((item) => item.title ?? "Milestone");
+  const roles = (draft.roles ?? []).map((item) => `${item.display_name} · ${item.role}`);
+  const files = (demo ? HANDOFF_DEMO.files : draft.files ?? []).map((file) => `${file.name} · ${file.kind}`);
   return (
     <div className="token-card">
-      {draft.video ? (
-        <video src={draft.video} poster={draft.cover ?? undefined} controls style={{ width: "100%", borderRadius: 20, marginBottom: 16 }} />
-      ) : draft.cover ? (
-        <img src={draft.cover} alt="" style={{ width: "100%", borderRadius: 20, marginBottom: 16 }} />
-      ) : null}
+      <ArrivedMedia draft={draft} />
       <h2 className="h3">{draft.title}</h2>
       {/* Show the creator's original description until they edit the summary field. */}
       <p className="muted" style={{ marginTop: 8 }}>{draft.summary}</p>
-      {(draft.milestones?.length || demo) && (
-        <ul style={{ marginTop: 16 }}>
-          {(demo ? [] : draft.milestones ?? []).map((item) => <li key={item.title}>{item.title}</li>)}
-        </ul>
-      )}
-      {(draft.roles?.length || demo) && (
-        <ul style={{ marginTop: 12 }}>
-          {(draft.roles ?? []).map((item) => <li key={`${item.display_name}-${item.role}`}>{item.display_name} · {item.role}</li>)}
-        </ul>
-      )}
-      {(draft.files?.length || demo) && (
-        <ul style={{ marginTop: 16 }}>
-          {(demo ? HANDOFF_DEMO.files : draft.files ?? []).map((file) => <li key={file.name}>{file.name} · {file.kind}</li>)}
-        </ul>
-      )}
+      <ArrivedList items={miles} />
+      <ArrivedList items={roles} />
+      <ArrivedList items={files} />
     </div>
   );
 }
