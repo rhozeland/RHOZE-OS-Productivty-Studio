@@ -56,7 +56,8 @@ export function BrandDoor({ content, pitch, onKit }: { content: DealContent; pit
           {/* Three packages share one row on a wide screen so the last card is not stranded. */}
           <ul className={`grid gap-4 ${brands.packages.length >= 3 ? "lg:grid-cols-3" : "sm:grid-cols-2"}`}>
             {brands.packages.map((item) => (
-              <li key={item.name} className="rounded-[22px] bg-[#F4F6F7] p-5">
+              <li key={item.name} className="rounded-[22px] bg-[#F4F6F7] p-5 text-[#231F20]">
+                {/* Ink labels remap to off-white once dark mode turns this card ink. */}
                 <p className="font-display text-2xl">{item.name}</p>
                 <p className="mt-1 text-sm tabular-nums">{item.price === "Custom quote" ? "Custom quote" : formatCadShort(Number(item.price))}</p>
                 <ul className="mt-3 space-y-1 text-sm font-light text-[#231F20]/70">{item.deliverables.map((line) => <li key={line}>{line}</li>)}</ul>
@@ -71,7 +72,8 @@ export function BrandDoor({ content, pitch, onKit }: { content: DealContent; pit
         <Block kicker="Past work">
           <ul className="grid gap-3 sm:grid-cols-2">
             {brands.past_brand_work.map((item) => (
-              <li key={item.url} className="rounded-[22px] bg-[#F4F6F7] p-5">
+              <li key={item.url} className="rounded-[22px] bg-[#F4F6F7] p-5 text-[#231F20]">
+                {/* Same card remap as the reward tiers: inherited ink would vanish on the dark fill. */}
                 <a className="font-medium underline underline-offset-4" href={item.url} target="_blank" rel="noreferrer">{item.title}</a>
                 <p className="mt-2 text-xs uppercase tracking-[0.14em] text-[#231F20]/50">Produced with Rhozeland</p>
               </li>
@@ -235,7 +237,8 @@ function FanRewards({ rewards, salesOpen, onBack }: { rewards: DealContent["fans
         {rewards.map((reward) => (
           <li key={reward.name}>
             {/* Each tier opens Back this with that amount already filled in. */}
-            <button type="button" onClick={() => onBack(reward.min_cad)} disabled={!salesOpen} className="h-full w-full rounded-[22px] bg-[#F4F6F7] p-5 text-left">
+            {/* text-[#231F20] remaps to off-white in dark mode. Glass stays off so the sheen cannot wash the card gray. */}
+            <button type="button" data-liquid-glass="off" onClick={() => onBack(reward.min_cad)} disabled={!salesOpen} className="h-full w-full rounded-[22px] bg-[#F4F6F7] p-5 text-left text-[#231F20]">
               <p className="text-[11px] uppercase tracking-[0.16em] text-[#231F20]/70">{formatCadShort(reward.min_cad)}</p>
               <p className="mt-2 font-display text-2xl">{reward.name}</p>
               {reward.description && <p className="mt-2 text-sm font-light text-[#231F20]/70">{reward.description}</p>}

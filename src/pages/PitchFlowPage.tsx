@@ -702,7 +702,8 @@ function PeopleFace({
           {people.map((person, index) => (
             <PersonCard key={person.key} person={person} index={index} line={line} counts={counts} followed={followed} onFollow={onFollow} />
           ))}
-          <a href="https://www.rhozeland.com" className="block rounded-[24px] bg-white/75 p-4 shadow-sm ring-1 ring-white backdrop-blur-xl" onPointerDown={(event) => event.stopPropagation()}>
+          {/* Ink class remaps to off-white in dark mode. Glass stays off so the heading keeps a solid card behind it. */}
+          <a href="https://www.rhozeland.com" data-liquid-glass="off" className="block rounded-[24px] bg-white/75 p-4 text-[#231F20] shadow-sm ring-1 ring-white backdrop-blur-xl" onPointerDown={(event) => event.stopPropagation()}>
             <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#231F20]/50">Content house</p>
             <p className="mt-1 text-base font-medium">Made with Rhozeland</p>
             <p className="mt-1 text-sm font-light text-[#231F20]/70">The portfolio lives at rhozeland.com</p>
