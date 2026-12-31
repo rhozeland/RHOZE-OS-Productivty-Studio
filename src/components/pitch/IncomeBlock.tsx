@@ -1,5 +1,5 @@
 /**
- * How the project makes money. A chip says Live, Testing, or Planned.
+ * How the budget is used. A chip says Live, Testing, or Planned.
  * Figures appear only when the owner typed them into the line.
  */
 import { useQuery } from "@tanstack/react-query";
@@ -19,7 +19,7 @@ export function IncomeBlock({ pitchId, slug, compact = false }: { pitchId: strin
   if (compact) return <IncomeStrip streams={streams} />;
   return (
     <section>
-      <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/40">How it makes money</p>
+      <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/40">How the budget is used</p>
       <ul className="mt-5 space-y-4">
         {streams.map((row) => (
           <li key={row.label} className="flex items-start justify-between gap-4">
@@ -38,7 +38,7 @@ export function IncomeBlock({ pitchId, slug, compact = false }: { pitchId: strin
 function IncomeStrip({ streams }: { streams: IncomeStream[] }) {
   return (
     <section className="mt-8 rounded-[28px] bg-white/80 px-8 py-5 shadow-sm ring-1 ring-white">
-      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">How it makes money</p>
+      <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/45">How the budget is used</p>
       <ul className="mt-3 flex flex-wrap gap-2">
         {streams.map((row) => (
           <li key={row.label} className="inline-flex items-center gap-2 rounded-full bg-[#F4F6F7] px-3 py-1 text-sm">

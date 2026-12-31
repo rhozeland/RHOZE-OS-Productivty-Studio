@@ -30,7 +30,7 @@ const LaunchCoinCard = ({
         )}
       </span>
       <span className="mt-0.5 block text-xs text-muted-foreground">
-        {mint ? "This project is tokenized. Open the RhozeOS Launch Helper to review it." : "Optional. People can back this project just fine without it."}
+        {mint ? "This project is tokenized. Open the Rhoze Launch Helper to review it." : "Optional. People can back this project just fine without it."}
       </span>
     </span>
     <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground" />

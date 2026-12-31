@@ -5,7 +5,7 @@ import { PRIMARY_NAV, isPrimaryNavActive } from "@/config/primary-nav";
 
 const lensSpring = { type: "spring" as const, stiffness: 460, damping: 36, mass: 0.75 };
 
-// Same five destinations as the left capsule, in the same order.
+// Same four destinations as the left rail, in the same order.
 const MobileBottomNav = () => {
   const { pathname, search } = useLocation();
 
@@ -35,7 +35,7 @@ const MobileBottomNav = () => {
                 <motion.span
                   layoutId="rhoze-nav-lens-mobile"
                   aria-hidden
-                  className="rhoze-nav-lens rhoze-gradient pointer-events-none absolute inset-0 z-0 rounded-full"
+                  className="pointer-events-none absolute inset-0 z-0 rounded-full bg-[#FAE704]"
                   transition={lensSpring}
                 />
               )}

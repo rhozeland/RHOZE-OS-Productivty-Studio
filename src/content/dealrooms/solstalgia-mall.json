@@ -25,7 +25,7 @@
       }
     ],
     "reward_note": "Reward tiers are editable defaults set by the owner. Merch items come from the roadmap book.",
-    "refund_note": "If the goal is not reached by the deadline, backers are refunded. Payments go through Square and you get a receipt."
+    "refund_note": "If the goal is not reached by the deadline, backers are refunded. Pay by card through Square or with USDC on Solana."
   },
   "brands": {
     "audience": "Fans of liminal, analog and retro horror, a visual language already popular online, plus streamers and clip creators who play horror games. Audience numbers and demographics have not been published yet, so none are claimed.",
@@ -181,7 +181,7 @@
     },
     {
       "q": "What if the goal is missed?",
-      "a": "You are refunded. Nobody is charged if the round does not reach $25,000 CAD by June 1, 2027."
+      "a": "You pay when you back this pitch. If the round does not reach $25,000 CAD by June 1, 2027, you are refunded."
     },
     {
       "q": "How can a brand or artist appear in the mall?",

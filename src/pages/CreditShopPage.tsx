@@ -28,7 +28,6 @@ import {
 import RewardsExplainerV2 from "@/components/credits/RewardsExplainerV2";
 import CreatorsPassTracks from "@/components/credits/CreatorsPassTracks";
 import VerifiedIPHub from "@/components/credits/VerifiedIPHub";
-import BuyRhozeSection from "@/components/credits/BuyRhozeSection";
 import MyPassRedesign from "@/components/credits/MyPassRedesign";
 
 import { format, formatDistanceToNow } from "date-fns";
@@ -55,7 +54,7 @@ const CreditShopPage = () => {
       <div className="space-y-8">
         <div>
           <h1 className="font-display text-3xl font-bold text-foreground">Creator Pass</h1>
-          <p className="text-muted-foreground">Tiers unlock by holding $RHOZE or showing up — no subscriptions.</p>
+          <p className="text-muted-foreground">Rhoze points have no cash value. Earn them by taking part.</p>
         </div>
         <CreatorsPassTracks />
         <TierMatrix />
@@ -128,7 +127,6 @@ const AuthenticatedCreditShopPage = ({ user }: { user: NonNullable<ReturnType<ty
       <Tabs value={activeTab} onValueChange={setTab}>
         <TabsList className="flex-wrap h-auto">
           <TabsTrigger value="pass" className="gap-1.5 text-foreground rhoze-gradient-active data-[state=active]:font-semibold data-[state=active]:shadow-none"><Award className="h-3.5 w-3.5" /> My Pass</TabsTrigger>
-          <TabsTrigger value="topup" className="gap-1.5 text-foreground rhoze-gradient-active data-[state=active]:font-semibold data-[state=active]:shadow-none"><Wallet className="h-3.5 w-3.5" /> Top up</TabsTrigger>
           <TabsTrigger value="leaderboard" className="gap-1.5 text-foreground rhoze-gradient-active data-[state=active]:font-semibold data-[state=active]:shadow-none"><Trophy className="h-3.5 w-3.5" /> Leaderboard</TabsTrigger>
         </TabsList>
 
@@ -153,15 +151,14 @@ const AuthenticatedCreditShopPage = ({ user }: { user: NonNullable<ReturnType<ty
           <ActivityFeed userId={user.id} />
         </TabsContent>
 
-        {/* ═══════ Top up — buy/swap $RHOZE in its own surface ═══════ */}
+        {/* Buying points is closed. Rhoze points have no cash value. */}
         <TabsContent value="topup" className="mt-4 space-y-6">
           <div className="space-y-1.5">
-            <h2 className="font-display text-xl font-bold text-foreground">Top up $RHOZE</h2>
+            <h2 className="font-display text-xl font-bold text-foreground">Rhoze points</h2>
             <p className="text-sm text-muted-foreground max-w-2xl">
-              Buy $RHOZE with card or crypto to unlock tiers, back creators, and trade artist coins.
+              Points cannot be bought, sold, or withdrawn. Earn them by taking part.
             </p>
           </div>
-          <BuyRhozeSection />
         </TabsContent>
 
         {/* ═══════ Leaderboard — same board as rhozeland.com ═══════ */}

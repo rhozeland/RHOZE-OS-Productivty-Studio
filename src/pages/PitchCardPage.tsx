@@ -126,34 +126,8 @@ const PitchCardPage = () => {
   const title = project?.title || handoff?.title;
   const story = project?.description || handoff?.pitch;
 
-  // Wait for the pitches table. A missing projects row is not "not found" yet.
-  if (isProjectId(projectId) && recordQuery.isPending) {
-    return <BackerShell><PitchSkeleton /></BackerShell>;
-  }
-  if (recordQuery.data) {
-    return (
-      <OwnedPitchRecord
-        pitch={recordQuery.data}
-        raised={recordRaised.data ?? 0}
-        openPledge={wantsPledgeFromSearch(search)}
-        viewer={user}
-      />
-    );
-  }
-
-  if (handoffDraft) {
-    return (
-      <BackerShell wide>
-        <ClaimLaunch draft={{ ...handoffDraft, id: handoffDraft.id || projectId || null }} />
-      </BackerShell>
-    );
-  }
-
-  if (!isProjectId(projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
-  if (isBusy(projectQuery) || (!project && isBusy(handoffQuery))) return <BackerShell><PitchSkeleton /></BackerShell>;
-  const loadError = projectQuery.error || (!project && handoffQuery.error);
-  if (loadError) return <BackerShell><BackerNotice message={plainError(loadError, "This pitch couldn’t load.")} onRetry={() => { void (projectQuery.error ? projectQuery.refetch() : handoffQuery.refetch()); }} retrying={projectQuery.isFetching || handoffQuery.isFetching} /></BackerShell>;
-  if (!project && !handoff) return <BackerShell><BackerNotFound /></BackerShell>;
+  const early = pitchCardGate({ projectId, recordQuery, recordRaised, search, user, handoffDraft, projectQuery, handoffQuery, project, handoff });
+  if (early) return early;
 
   return (
     <BackerShell>
@@ -232,6 +206,58 @@ const PitchCardPage = () => {
     </BackerShell>
   );
 };
+
+function pitchCardGate(input: {
+  projectId?: string;
+  recordQuery: { isLoading: boolean; data: unknown; error: unknown; isFetching: boolean; refetch: () => unknown };
+  recordRaised: { data?: number };
+  search: URLSearchParams;
+  user: { id: string } | null;
+  handoffDraft: { id?: string | null } | null;
+  projectQuery: { isLoading: boolean; isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown };
+  handoffQuery: { isLoading: boolean; isError: boolean; error: unknown; isFetching: boolean; refetch: () => unknown };
+  project: unknown;
+  handoff: unknown;
+}) {
+  return recordGate(input) ?? draftGate(input) ?? projectGate(input);
+}
+
+/** A saved pitch wins, including a slug link such as /pitch/cozal-live-run. */
+function recordGate(input: Parameters<typeof pitchCardGate>[0]) {
+  if (input.projectId && input.recordQuery.isLoading) return <BackerShell><PitchSkeleton /></BackerShell>;
+  if (input.recordQuery.data) {
+    return <OwnedPitchRecord pitch={input.recordQuery.data as never} raised={input.recordRaised.data ?? 0} openPledge={wantsPledgeFromSearch(input.search)} viewer={input.user as never} />;
+  }
+  if (!input.recordQuery.error) return null;
+  return <BackerShell><BackerNotice message={plainError(input.recordQuery.error, "This pitch couldn’t load.")} onRetry={() => { void input.recordQuery.refetch(); }} retrying={input.recordQuery.isFetching} /></BackerShell>;
+}
+
+function draftGate(input: Parameters<typeof pitchCardGate>[0]) {
+  if (!input.handoffDraft) return null;
+  return <BackerShell wide><ClaimLaunch draft={{ ...input.handoffDraft, id: input.handoffDraft.id || input.projectId || null } as never} /></BackerShell>;
+}
+
+function projectGate(input: Parameters<typeof pitchCardGate>[0]) {
+  if (!isProjectId(input.projectId)) return <BackerShell><BackerNotFound /></BackerShell>;
+  if (projectStillLoading(input)) return <BackerShell><PitchSkeleton /></BackerShell>;
+  const loadError = projectLoadError(input);
+  if (loadError) return <BackerShell><BackerNotice message={plainError(loadError, "This pitch couldn’t load.")} onRetry={() => { void retryProject(input); }} retrying={input.projectQuery.isFetching || input.handoffQuery.isFetching} /></BackerShell>;
+  if (!input.project && !input.handoff) return <BackerShell><BackerNotFound /></BackerShell>;
+  return null;
+}
+
+function projectStillLoading(input: Parameters<typeof pitchCardGate>[0]) {
+  return isBusy(input.projectQuery) || (!input.project && isBusy(input.handoffQuery));
+}
+
+function projectLoadError(input: Parameters<typeof pitchCardGate>[0]) {
+  return input.projectQuery.error || (!input.project && input.handoffQuery.error);
+}
+
+function retryProject(input: Parameters<typeof pitchCardGate>[0]) {
+  if (input.projectQuery.error) return input.projectQuery.refetch();
+  return input.handoffQuery.refetch();
+}
 
 export default PitchCardPage;
 

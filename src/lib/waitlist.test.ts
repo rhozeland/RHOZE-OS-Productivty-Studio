@@ -6,6 +6,7 @@ import {
   rememberWaitlistReminder,
   rememberWaitlistWelcome,
   saveWaitlist,
+  hideWaitlistPill,
   skipWaitlistWelcome,
   WAITLIST_REMINDER_DELAY_MS,
   WAITLIST_REMINDER_KEY,
@@ -35,6 +36,7 @@ describe("saveWaitlist", () => {
     const result = await saveWaitlist("person@example.com");
 
     expect(result.status).toBe("done");
+    expect(result.note).toMatch(/Q1 2027 Rhozeland event/);
   });
 
   it("returns a readable error when the request throws", async () => {
@@ -85,5 +87,20 @@ describe("waitlist visit memory", () => {
     expect(skipWaitlistWelcome("?back=1")).toBe(true);
     expect(skipWaitlistWelcome("pledge=1")).toBe(true);
     expect(skipWaitlistWelcome("?for=brands")).toBe(false);
+  });
+
+  it("skips the welcome when someone opens a pitch page directly", () => {
+    expect(skipWaitlistWelcome("", "/pitch/cozal-live-run")).toBe(true);
+    expect(skipWaitlistWelcome("", "/home")).toBe(false);
+  });
+
+  it("hides the floating waitlist pill on Home, where the card is already there", () => {
+    expect(hideWaitlistPill("/home")).toBe(true);
+    expect(hideWaitlistPill("/workspace")).toBe(false);
+  });
+
+  it("keeps the waitlist pill off Pitch, so Back this stays clear", () => {
+    expect(hideWaitlistPill("/pitch")).toBe(true);
+    expect(hideWaitlistPill("/pitch/cozal-live-run")).toBe(true);
   });
 });

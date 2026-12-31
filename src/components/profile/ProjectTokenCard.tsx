@@ -217,7 +217,7 @@ const ProjectTokenCard = ({ creatorId, creatorName, className }: Props) => {
         </div>
 
         {/* 3-stat row */}
-        <div className="grid grid-cols-3 gap-3 mb-4 pb-4 border-b border-white/10">
+        <div className="hidden">
           <div>
             <p className="text-[9px] uppercase tracking-[0.14em] text-slate-500 font-bold">Market cap</p>
             <p className="text-sm font-display font-bold tabular-nums mt-0.5 text-white">
@@ -250,11 +250,11 @@ const ProjectTokenCard = ({ creatorId, creatorName, className }: Props) => {
         </div>
 
         <p className="text-slate-400 text-xs leading-relaxed mb-3">
-          Back {name}'s work directly. Trade ${token.ticker} on Solana.
+          A linked coin is optional. Backing this work stays in Canadian dollars.
         </p>
 
-        {/* 7d sparkline */}
-        <div className="mb-5">
+        {/* Price charts stay off. */}
+        <div className="mb-5 hidden">
           <Sparkline points={metrics?.sparkline7d ?? []} />
           <p className="text-[9px] uppercase tracking-[0.14em] text-slate-500 font-bold mt-1">
             7-day price

@@ -110,7 +110,7 @@ export const BackerEmpty = ({
 
 export const BackerNotFound = () => (
   <div className="backer-card mt-6 rounded-3xl border border-border/80 bg-card/95 px-6 py-12 text-center shadow-sm">
-    <p className="rz-desk-meta">RhozeOS</p>
+    <p className="rz-desk-meta">Rhoze</p>
     <h1 className="mt-3 font-display text-3xl">Project not found</h1>
     <p className="mx-auto mt-3 max-w-sm text-sm text-muted-foreground">
       This link doesn't match a project you can see. It may be private or no longer available.

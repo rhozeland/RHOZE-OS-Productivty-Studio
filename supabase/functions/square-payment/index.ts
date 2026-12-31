@@ -79,7 +79,7 @@ serve(async (req) => {
         },
         source_id: source_id,
         location_id: location_id,
-        note: description || "Rhozeland Studio Booking",
+        note: description || "Rhozeland booking",
         autocomplete: true,
       }),
     });

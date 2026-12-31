@@ -74,7 +74,7 @@ const SupportCreatorSheet = ({
       key: "shares",
       icon: TrendingUp,
       label: "Back their career",
-      blurb: "Buy a Share and own a slice of the upside.",
+      blurb: "Back this artist in Canadian dollars and receive the listed reward.",
       accent: "from-emerald-500/15 to-emerald-500/0 border-emerald-500/30",
       enabled: hasShares,
       onClick: () => {

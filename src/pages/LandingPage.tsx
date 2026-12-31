@@ -574,7 +574,7 @@ const LandingPage = () => {
               <span className="font-display text-base font-bold">Rhozeland</span>
             </div>
             <p className="text-xs text-muted-foreground leading-relaxed">
-              The build-in-public creative house for artists and the fans who back them.
+              Fans and brands backing artists in Toronto.
             </p>
             <div className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-[0.18em] text-muted-foreground pt-1">
               <Sparkles className="h-3 w-3" /> Made in Rhozeland

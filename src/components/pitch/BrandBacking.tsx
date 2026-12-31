@@ -124,7 +124,8 @@ function PackageChoice({ item, on, onPick }: { item: SponsorPackage; on: boolean
   return (
     <button type="button" aria-pressed={on} onClick={onPick} className={`w-full rounded-2xl border px-4 py-3 text-left ${on ? "border-[#231F20] bg-white" : "border-transparent bg-muted"}`}>
       <p className="text-sm font-medium">{item.name}</p>
-      <p className="text-sm tabular-nums">{formatCad(item.amount_cad)}</p>
+      {/* A zero amount is a custom quote, not a free package. */}
+      <p className="text-sm tabular-nums">{item.amount_cad > 0 ? formatCad(item.amount_cad) : "Custom quote"}</p>
       {item.deliverables.length > 0 && (
         <ul className="mt-2 list-disc pl-4 text-sm font-light text-[#231F20]/75">
           {item.deliverables.map((line) => <li key={line}>{line}</li>)}

@@ -94,7 +94,7 @@ const BuyRhozeSection = () => {
         className="surface-card p-5 sm:p-6"
       >
         <div className="flex items-center gap-2 text-xs tabular-nums uppercase tracking-wider text-muted-foreground mb-2">
-          <Coins className="h-3.5 w-3.5" /> Buy $RHOZE
+          <Coins className="h-3.5 w-3.5" /> Rhoze points cannot be bought
         </div>
         <h3 className="font-display text-2xl font-bold text-foreground">
           Two ways to load up.

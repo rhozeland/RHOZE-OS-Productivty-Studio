@@ -14,15 +14,15 @@ export const ACCOUNT_TYPES: { id: AccountType; title: string; blurb: string; bul
   {
     id: "creator",
     title: "Creator",
-    blurb: "Get paid for your work. Prove what you ship. Launch a coin with help.",
-    bullets: ["Get hired and collaborate", "Build a fanbase that backs you", "Launch your coin with Rhozeland"],
+    blurb: "Pitch the work. Get backed by fans and brands.",
+    bullets: ["Start a pitch", "Get backed in Canadian dollars", "Tokenize later if you want"],
     cta: "Continue as Creator",
   },
   {
     id: "fan",
     title: "Supporter / Fan",
-    blurb: "Discover real artists. See them building. Back them before they blow up.",
-    bullets: ["Discover rising artists", "Back artists and own your rank", "Earn $RHOZE rewards"],
+    blurb: "Find artists you care about. Back the work in Canadian dollars.",
+    bullets: ["Discover artists", "Back a pitch", "Follow what happens next"],
     cta: "Continue as Supporter",
   },
   {
@@ -43,9 +43,9 @@ const ONBOARDING_ROUTES: Record<AccountType, string> = {
 };
 
 const ACCOUNT_HOMES: Record<AccountType, string> = {
-  creator: "/home",
-  fan: "/home",
-  brand: "/pitch",
+  creator: "/pitch/new",
+  fan: "/pitch/cozal-live-run",
+  brand: "/pitch/cozal-live-run?for=brands",
   investor: "/backer",
 };
 

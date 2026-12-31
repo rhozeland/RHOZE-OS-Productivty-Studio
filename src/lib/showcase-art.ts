@@ -76,7 +76,8 @@ const ART: Record<string, ArtRow> = {
     releases: [],
   },
   cozal: {
-    oneLiner: "Cozal is taking his music on the road. Back a run of live shows across Ontario, with the marketing and content to grow every stop.",
+    // Dates and venues are not set, so the card does not invent a tour.
+    oneLiner: "Help Cozal take his music live and on camera, with the team behind Sefra and Holy Water.",
     place: "Toronto",
     image: "/projects/cozal/holy-water.jpg",
     imageNote: "Holy Water, from the live run.",
@@ -86,9 +87,9 @@ const ART: Record<string, ArtRow> = {
 };
 
 const COZAL_EXTRAS: ShowcaseRelease[] = [
-  { title: "Lisa", detail: "Catalog visual from the Rhozeland creative house archive.", image: "/projects/cozal/lisa.jpg" },
-  { title: "Angels in the Snow", detail: "Catalog visual from the Rhozeland creative house archive.", image: "/projects/cozal/angels-in-the-snow.jpg" },
-  { title: "My Greatest Gift of Life", detail: "Catalog visual from the Rhozeland creative house archive.", image: "/projects/cozal/greatest-gift.jpg" },
+  { title: "Lisa", detail: "Catalog visual from the Rhozeland archive.", image: "/projects/cozal/lisa.jpg" },
+  { title: "Angels in the Snow", detail: "Catalog visual from the Rhozeland archive.", image: "/projects/cozal/angels-in-the-snow.jpg" },
+  { title: "My Greatest Gift of Life", detail: "Catalog visual from the Rhozeland archive.", image: "/projects/cozal/greatest-gift.jpg" },
   { title: "JW Marriott session", detail: "JW Marriott work with Cozal in Toronto.", image: "/projects/cozal/studio.jpg" },
 ];
 

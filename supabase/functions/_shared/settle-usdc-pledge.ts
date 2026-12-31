@@ -9,6 +9,7 @@ import { jsonResponse } from "./cors.ts";
 import { coinGeckoKey, serviceClient } from "./edge-auth.ts";
 import { getSolRates } from "./coingecko.ts";
 import { issuePassForPaidPledge } from "./issue-backer-pass.ts";
+import { sendPaidPledgeReceipt } from "./pledge-receipt.ts";
 import { configuredNetwork, loadUsdcTransfer, quoteUnitsFromUsd, usdcSettled } from "./verify-usdc-pledge.ts";
 import { usdcUnitsToUsd } from "./usdc-pledge.ts";
 import {
@@ -162,18 +163,56 @@ function rejectAmount(job: SettleJob): Response | null {
 
 async function markPaid(job: SettleJob): Promise<Response> {
   const chain = job.chain!;
+  const updateError = await writePaidPledge(job, paidFields(job), job.rates!, chain);
+  const blocked = paidWriteError(updateError);
+  if (blocked) return blocked;
+  const pass = await issuePassForPaidPledge(job.admin, job.pledgeId, payingWallet(chain));
+  // A failed email must not undo a paid USDC pledge.
+  await sendPaidPledgeReceipt(job.admin, job.pledgeId).catch(() => undefined);
+  return paidReceipt(job, pass);
+}
+
+/** The paid row. Wallet and USDC amount are stored when the chain read has them. */
+function paidFields(job: SettleJob): Record<string, unknown> {
+  const chain = job.chain!;
   const rates = job.rates!;
-  const { error: updateError } = await job.admin.from("pledges").update({
+  const paidUpdate: Record<string, unknown> = {
     status: "paid",
     tx_signature: job.signature,
     cluster: clusterForNetwork(chain.network),
     cad_sol_rate: rates.solCad,
     rate_at: rates.quotedAt,
-  }).eq("id", job.pledgeId);
+  };
+  const wallet = payingWallet(chain);
+  if (wallet) paidUpdate.payer_wallet = wallet;
+  if (Number.isFinite(chain.received)) paidUpdate.usdc_received = chain.received;
+  return paidUpdate;
+}
+
+function payingWallet(chain: NonNullable<SettleJob["chain"]>) {
+  return chain.sender ?? chain.payer ?? null;
+}
+
+function paidWriteError(updateError: { code?: string } | null) {
   if (updateError?.code === "23505") return jsonResponse({ error: "This transaction was already used" }, 409);
   if (updateError) throw updateError;
-  const pass = await issuePassForPaidPledge(job.admin, job.pledgeId, chain.sender ?? chain.payer);
-  return paidReceipt(job, pass);
+  return null;
+}
+
+async function writePaidPledge(job: SettleJob, paidUpdate: Record<string, unknown>, rates: NonNullable<SettleJob["rates"]>, chain: NonNullable<SettleJob["chain"]>) {
+  let { error } = await job.admin.from("pledges").update(paidUpdate).eq("id", job.pledgeId);
+  // Older databases may not have the wallet columns yet. The payment still settles.
+  if (error && /payer_wallet|usdc_received/i.test(error.message)) {
+    const retry = await job.admin.from("pledges").update({
+      status: "paid",
+      tx_signature: job.signature,
+      cluster: clusterForNetwork(chain.network),
+      cad_sol_rate: rates.solCad,
+      rate_at: rates.quotedAt,
+    }).eq("id", job.pledgeId);
+    error = retry.error;
+  }
+  return error;
 }
 
 function paidReceipt(job: SettleJob, pass: { pass_id: string | null; on_chain_mint: string | null }): Response {

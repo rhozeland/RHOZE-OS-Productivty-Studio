@@ -24,11 +24,10 @@ const LaunchLadder = () => {
           Pick your path
         </p>
         <h2 className="font-display text-2xl sm:text-3xl font-semibold">
-          Three ways to launch
+          If you tokenize later
         </h2>
         <p className="text-sm text-muted-foreground max-w-xl mx-auto">
-          From "I'll do it myself" to "build my whole campaign" — pick the
-          level of help that matches where you are.
+          Tokenizing is optional. If you choose it later, pick the level of help that matches where you are.
         </p>
       </div>
 
@@ -40,12 +39,10 @@ const LaunchLadder = () => {
           </div>
           <h3 className="font-display text-lg font-semibold">Do it yourself</h3>
           <p className="text-xs text-muted-foreground mt-1.5 flex-1">
-            You know your audience and you're ready to ship. Launch on Solana
-            in 30 seconds. Link it here when you're done — admin approves
-            same-day.
+            You know your audience and you want to tokenize later. Launch on Solana, then link it here. Admin reviews the link.
           </p>
           <Button variant="outline" className="w-full mt-4 gap-2 rounded-full" onClick={() => setLaunchOpen(true)}>
-            Launch on Solana
+            Tokenize later
             <ArrowUpRight className="h-3.5 w-3.5" />
           </Button>
           <p className="text-[10px] text-muted-foreground/70 text-center mt-2">

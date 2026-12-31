@@ -18,7 +18,7 @@ import {
   memoBindsPledge,
   memoTextsFromParsed,
 } from "../../supabase/functions/_shared/usdc-pledge-bind";
-import { passBelongsToUser, verifiedWallet } from "../../supabase/functions/_shared/holder-gate-access";
+import { passBelongsToUser, pledgeOpensBackstage, verifiedWallet } from "../../supabase/functions/_shared/holder-gate-access";
 import { signatureToBase58 } from "@/lib/usdc-pledge";
 
 describe("USDC pledge math", () => {
@@ -107,5 +107,13 @@ describe("Backstage holder access", () => {
   it("uses a coin wallet only after that wallet is verified and locked", () => {
     expect(verifiedWallet({ wallet_address: "Wallet111", wallet_locked: true })).toBe("Wallet111");
     expect(verifiedWallet({ wallet_address: "Wallet111", wallet_locked: false })).toBeNull();
+  });
+
+  it("opens Cozal Backstage only at the Backstage reward", () => {
+    const cozal = "33333333-3333-4333-8333-333333333333";
+    expect(pledgeOpensBackstage({ pitchId: cozal, amountCad: 25, rewardTier: "Front Row", status: "paid" })).toBe(false);
+    expect(pledgeOpensBackstage({ pitchId: cozal, amountCad: 100, rewardTier: "Backstage", status: "paid" })).toBe(true);
+    expect(pledgeOpensBackstage({ pitchId: cozal, amountCad: 500, rewardTier: "Producer Circle", status: "paid" })).toBe(true);
+    expect(pledgeOpensBackstage({ pitchId: cozal, amountCad: 100, rewardTier: "Backstage", status: "pending" })).toBe(false);
   });
 });

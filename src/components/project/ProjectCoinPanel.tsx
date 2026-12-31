@@ -208,63 +208,11 @@ const ProjectCoinPanel = ({ projectId, isOwner, project }: Props) => {
             <p className="text-[11px] text-slate-400 truncate mt-1">{displayName}</p>
           )}
         </div>
-        <div className="text-right shrink-0">
-          <div className="font-display text-2xl font-bold tabular-nums leading-none">
-            {fmtPrice(metrics?.priceUsd ?? null)}
-          </div>
-          {metrics?.change24h != null && (
-            <div
-              className={cn(
-                "mt-1 text-[10px] font-semibold inline-flex items-center gap-0.5",
-                up ? "text-emerald-400" : "text-rose-400",
-              )}
-            >
-              {up ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
-              {up ? "+" : ""}
-              {metrics.change24h.toFixed(2)}%
-            </div>
-          )}
-        </div>
+        {/* Price and 24h change stay off this card. */}
       </div>
 
-      {/* Chart */}
-      <div className="relative px-2 pt-3">
-        {metricsLoading && !metrics ? (
-          <div className="h-16 grid place-items-center">
-            <Loader2 className="h-4 w-4 animate-spin text-slate-500" />
-          </div>
-        ) : (
-          <Sparkline points={metrics?.sparkline7d ?? []} up={up} />
-        )}
-        <div className="px-3 -mt-1 flex items-center justify-between text-[9px] uppercase tracking-widest text-slate-500">
-          <span>7d price</span>
-          <span className="inline-flex items-center gap-1">
-            <BarChart3 className="h-2.5 w-2.5" /> Solana · birdeye
-          </span>
-        </div>
-      </div>
-
-      {/* Stats grid */}
-      <div className="relative px-5 py-4 grid grid-cols-3 gap-3 border-t border-white/5">
-        <Stat
-          icon={<Coins className="h-3 w-3" />}
-          label="Market cap"
-          value={fmtUsdCompact(metrics?.marketCapUsd ?? null)}
-        />
-        <Stat
-          icon={<Users className="h-3 w-3" />}
-          label="Holders"
-          value={fmtCount(metrics?.holderCount ?? null)}
-        />
-        <Stat
-          icon={<BarChart3 className="h-3 w-3" />}
-          label="Volume"
-          value={fmtUsdCompact(metrics?.volumeUsd ?? null)}
-        />
-      </div>
-
-      {/* Creator rewards analytics */}
-      <div className="relative mx-5 mb-4 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5">
+      {/* Price, volume, and trade rewards stay off this card. */}
+      <div className="hidden">
         <div className="flex items-start gap-2.5">
           <div className="h-8 w-8 rounded-lg bg-emerald-500/15 grid place-items-center shrink-0">
             <Wallet className="h-4 w-4 text-emerald-400" />
@@ -300,22 +248,7 @@ const ProjectCoinPanel = ({ projectId, isOwner, project }: Props) => {
 
       {/* Distinct action buttons */}
       <div className="relative px-5 pb-5 flex items-center gap-2">
-        <a
-          href={pumpUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex-1 inline-flex items-center justify-center gap-1.5 h-11 rounded-xl bg-white text-slate-950 font-semibold text-sm hover:bg-slate-100 transition-colors"
-        >
-          Trade ${ticker ?? "coin"} <ExternalLink className="h-3.5 w-3.5" />
-        </a>
-        <a
-          href={chartUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-1.5 h-11 px-4 rounded-xl border border-white/15 bg-white/5 text-white text-sm font-medium hover:bg-white/10 transition-colors"
-        >
-          <BarChart3 className="h-4 w-4" /> Chart
-        </a>
+        {/* Trade and chart links stay off. */}
         {isOwner && (
           <>
             <button

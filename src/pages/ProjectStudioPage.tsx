@@ -88,7 +88,7 @@ const ProjectStudioPage = () => {
   const canInvite = isCreator || myRole === "owner" || myRole === "manager";
   const shareUrl = row ? pitchShareUrl(row.slug || row.id, window.location) : "";
   const announcement = row
-    ? `${row.title} is open for backing in Canadian dollars on RhozeOS. ${shareUrl}`
+    ? `${row.title} is open for backing in Canadian dollars on Rhoze. ${shareUrl}`
     : "";
   const ticker = row ? publicTokenTicker(row.slug, metrics.data?.symbol ?? publicRead.data?.symbol) : null;
   const holders = metrics.data?.holderCount ?? publicRead.data?.holders ?? null;
@@ -138,7 +138,7 @@ const ProjectStudioPage = () => {
   };
 
   if (pitch.isPending) return <p className="text-sm">Loading the project.</p>;
-  if (!row) return <p className="text-sm">That project is not in RhozeOS.</p>;
+  if (!row) return <p className="text-sm">That project is not in Rhoze.</p>;
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 pb-16 text-[#231F20]">

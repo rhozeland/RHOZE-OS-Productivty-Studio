@@ -61,7 +61,7 @@ function requireSameAccount(check: { snapshot: RhozelandSnapshot; email?: string
   if (sameAccount(check.snapshot, check.email)) return;
   const account = check.snapshot.account;
   const expected = account && account.email ? account.email : "the same email";
-  throw new Error(`Sign in to RhozeOS with ${expected} to publish this project on your account.`);
+  throw new Error(`Sign in to Rhoze with ${expected} to publish this project on your account.`);
 }
 
 export async function finishHandoff(request: HandoffOwner) {

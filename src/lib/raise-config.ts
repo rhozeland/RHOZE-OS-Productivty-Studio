@@ -2,7 +2,7 @@
  * The words and numbers a lawyer may change later.
  * Studio saves them on the pitch. The page uses these defaults until then.
  */
-import { AGREEMENT_V2 } from "@/lib/pitch-status";
+import { AGREEMENT_V3 } from "@/lib/pitch-status";
 
 export type RaiseConfig = {
   agreementVersion: string;
@@ -15,8 +15,8 @@ export type RaiseConfig = {
 };
 
 export const DEFAULT_RAISE: RaiseConfig = {
-  agreementVersion: "v2",
-  agreementBody: AGREEMENT_V2,
+  agreementVersion: "v3",
+  agreementBody: AGREEMENT_V3,
   sponsorBody: "A sponsorship request does not charge a card. When it is accepted, Square emails an invoice for the package. A brand package is not equity and it is not a security.",
   capCad: null,
   discountPercent: null,

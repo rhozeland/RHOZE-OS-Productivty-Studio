@@ -105,7 +105,8 @@ function withServerDates(line: { slug: string; body: string }): string {
 
 function mapFans(raw: Raw, slug: string) {
   const fans = (raw.fans ?? {}) as Raw;
-  const note = [text(fans.refund_note), text(fans.reward_note)].filter(Boolean).join(" ");
+  // reward_note is owner copy. The public page only prints the refund line.
+  const note = text(fans.refund_note);
   return {
     story: withServerDates({ slug, body: plain(fans.story) }),
     rewards: rows(fans.rewards).map(rewardOf),

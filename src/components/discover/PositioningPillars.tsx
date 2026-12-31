@@ -19,7 +19,7 @@ const PILLARS: Pillar[] = [
   { icon: Check,        label: "Real creative work",   sub: "Vetted humans",      from: "170 70% 55%", to: "200 80% 60%" },
   { icon: ShieldCheck,  label: "Verified provenance",  sub: "On-chain proof",     from: "260 70% 65%", to: "292 75% 65%" },
   { icon: Zap,          label: "Instant settlement",   sub: "Paid in seconds",    from: "38 95% 60%",  to: "20 90% 62%" },
-  { icon: TrendingUp,   label: "Shared upside",        sub: "Back early, earn",   from: "330 80% 65%", to: "300 75% 65%" },
+  { icon: TrendingUp,   label: "Back an artist",        sub: "Pay in CAD",   from: "330 80% 65%", to: "300 75% 65%" },
 ];
 
 const PositioningPillars = () => {

@@ -25,7 +25,7 @@ export const MagicLinkEmail = ({
 }: MagicLinkEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Your login link for Rhozeland</Preview>
+    <Preview>Your login link for Rhoze</Preview>
     <Body style={main}>
       <Container style={container}>
         <Img
@@ -37,7 +37,7 @@ export const MagicLinkEmail = ({
         />
         <Heading style={h1}>Your login link</Heading>
         <Text style={text}>
-          Click below to log in to Rhozeland. This link will expire shortly.
+          Click below to log in to Rhoze. This link will expire shortly.
         </Text>
         <Button style={button} href={confirmationUrl}>
           Log In

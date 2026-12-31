@@ -55,18 +55,17 @@ values
     '00000000-0000-4000-8000-00000000d3a0',
     'cozal-live-run',
     'Cozal: Live Run',
-    'Cozal is taking his music on the road. Back a run of live shows across Ontario, with the marketing and content to grow every stop.',
+    'Help Cozal take his music live and on camera, with the team behind Sefra and Holy Water.',
     '/projects/cozal/holy-water.jpg',
     10000,
     '2027-02-13T23:59:59Z',
     '[
-      {"name":"Supporter","min_cad":15,"description":"Your name in the recap credits, and early access to the recap film.","limit":null},
-      {"name":"Front row","min_cad":35,"description":"A presale ticket to a show, plus Supporter perks.","limit":null},
-      {"name":"Collector","min_cad":75,"description":"Signed merch and exclusive live recordings, plus Front row perks.","limit":null},
-      {"name":"Inner circle","min_cad":150,"description":"A meet and greet at a show, plus everything above.","limit":null}
+      {"name":"Front Row","min_cad":25,"description":"Your name in the thank-you credits and the recap of the Live Run.","limit":null},
+      {"name":"Backstage","min_cad":100,"description":"Everything in Front Row, plus a behind-the-scenes cut from the live sessions before it is public.","limit":null},
+      {"name":"Producer Circle","min_cad":500,"description":"Everything in Backstage, plus a credit as a supporter on the main release and an invitation to a private listening session.","limit":null}
     ]'::jsonb,
     false, 'live', true, now(),
-    'Cozal has built his catalog with Rhozeland: Lisa, Oba Oba, Angels In The Snow, Holy Water, Sefra and My Greatest Gift Of Life, with Sefra past 100,000 YouTube views. The next step is the stage. This run funds the shows and the marketing behind them, so every performance reaches new fans and comes back as content.'
+    'Cozal is a Canadian singer and songwriter from Toronto. The Live Run funds live sessions and streams, filmed with Rhozeland, so each moment also becomes video. Dates and venues will be posted when they are set.'
   )
 on conflict (id) do update set
   title = excluded.title,
@@ -126,25 +125,25 @@ begin
     (
       '33333333-3333-4333-8333-000000000501',
       '33333333-3333-4333-8333-333333333333',
-      'Show partner',
-      500,
-      '["Logo on stage visuals at one show","Shoutout from stage","3 tagged posts"]'::jsonb,
+      'Presenting partner',
+      0,
+      '["Naming on the Live Run, logo on stream and recap, a branded segment, short-form videos and photos."]'::jsonb,
       0
     ),
     (
       '33333333-3333-4333-8333-000000000502',
       '33333333-3333-4333-8333-333333333333',
-      'Content partner',
-      1500,
-      '["Product placed in tour content","One branded short","6 months usage rights","Reach report"]'::jsonb,
+      'Session partner',
+      0,
+      '["One live session carries your brand, with short-form videos and photos cut for your channels."]'::jsonb,
       1
     ),
     (
       '33333333-3333-4333-8333-000000000503',
       '33333333-3333-4333-8333-333333333333',
-      'Presenting partner',
-      3000,
-      '["Presented by on all tour content","Banner at every show","Three branded shorts","Reach report"]'::jsonb,
+      'Content partner',
+      0,
+      '["Short-form videos and photos made for your brand using the Live Run footage."]'::jsonb,
       2
     );
 end $$;

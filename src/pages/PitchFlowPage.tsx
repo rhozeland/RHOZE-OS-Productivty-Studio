@@ -14,6 +14,7 @@ import { HouseProof } from "@/components/pitch/HouseProof";
 import { MilestoneBar } from "@/components/pitch/MilestoneBar";
 import { PitchStory } from "@/components/pitch/PitchStory";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
+import { BACKING_OPENS_SOON, pitchTakesPayment } from "@/lib/pitch-seller";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useAuth } from "@/contexts/AuthContext";
@@ -50,6 +51,7 @@ import {
 } from "@/lib/pitch-flow";
 import { showcaseProject } from "@/lib/rhozeland-projects";
 import { leadWithCozal } from "@/lib/pitch-studio";
+import { backerCountLabel } from "@/lib/pitch-backers";
 
 const PANELS: { id: FlowPanel; label: string }[] = [
   { id: "project", label: "Project" },
@@ -311,6 +313,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
   };
 
   const raised = pitch ? progress.data?.get(pitch.id)?.total_pledged ?? 0 : 0;
+  const backerCount = pitch ? progress.data?.get(pitch.id)?.backer_count ?? 0 : 0;
   const creator = people.data?.[0];
   const here = `${location.pathname}${location.search}`;
 
@@ -350,6 +353,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                   <PitchFace
                     pitch={pitch}
                     raised={raised}
+                    backerCount={backerCount}
                     creator={creator}
                     burst={burst}
                     onCoverClick={onCoverClick}
@@ -361,7 +365,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                     pitch={pitch}
                     raised={raised}
                     canManage={manageable.data?.has(pitch.id) ?? false}
-                    onPledge={() => setPledgeOpen(true)}
+                    onPledge={() => { if (pitchTakesPayment(pitch)) setPledgeOpen(true); }}
                     onSwipe={goPanel}
                   />
                 )}
@@ -411,7 +415,8 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                 onFollow={() => { if (creator) void toggleFollow(creator.userId); }}
                 onSave={() => { void toggleSave(); }}
                 onShare={() => { void share(); }}
-                onPledge={() => setPledgeOpen(true)}
+                onPledge={() => { if (pitchTakesPayment(pitch)) setPledgeOpen(true); }}
+                salesOpen={pitchTakesPayment(pitch)}
               />
             )}
           </motion.article>
@@ -422,23 +427,30 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
         {note && <p className="mt-2 text-center text-xs text-[#231F20]/70">{note}</p>}
       </div>
 
-      {pitch && (
-        <PledgeSheet open={pledgeOpen} onOpenChange={setPledgeOpen} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
+      <FlowSheets pitch={pitch} pledgeOpen={pledgeOpen} onPledge={setPledgeOpen} gate={gate} onGate={setGate} here={here} onSignIn={() => navigate(`/auth?redirect=${encodeURIComponent(here)}`)} />
+    </main>
+  );
+};
+
+function FlowSheets({ pitch, pledgeOpen, onPledge, gate, onGate, here, onSignIn }: { pitch: PitchRow | undefined; pledgeOpen: boolean; onPledge: (open: boolean) => void; gate: Gate | null; onGate: (gate: Gate | null) => void; here: string; onSignIn: () => void }) {
+  void here;
+  return (
+    <>
+      {pitch && pitchTakesPayment(pitch) && (
+        <PledgeSheet open={pledgeOpen} onOpenChange={onPledge} projectId={pitch.id} title={pitch.title} tiers={pitch.rewards} />
       )}
-      <Sheet open={!!gate} onOpenChange={(open) => { if (!open) setGate(null); }}>
+      <Sheet open={!!gate} onOpenChange={(open) => { if (!open) onGate(null); }}>
         <SheetContent side="bottom" className="mx-auto max-w-md rounded-t-3xl">
           <SheetHeader>
             <SheetTitle className="font-display text-2xl">{gate ? GATE_COPY[gate] : "Sign in"}</SheetTitle>
             <SheetDescription>It's free, and you'll come back to this card.</SheetDescription>
           </SheetHeader>
-          <Button type="button" className="mt-6 w-full rounded-full" onClick={() => navigate(`/auth?redirect=${encodeURIComponent(here)}`)}>
-            Sign in
-          </Button>
+          <Button type="button" className="mt-6 w-full rounded-full" onClick={onSignIn}>Sign in</Button>
         </SheetContent>
       </Sheet>
-    </main>
+    </>
   );
-};
+}
 
 function EdgeButtons({
   onDeck,
@@ -487,10 +499,11 @@ function GlassButton({
 }
 
 function PitchFace({
-  pitch, raised, creator, burst, onCoverClick, onPeople,
+  pitch, raised, backerCount, creator, burst, onCoverClick, onPeople,
 }: {
   pitch: PitchRow;
   raised: number;
+  backerCount: number;
   creator: FlowPerson | undefined;
   burst: boolean;
   onCoverClick: () => void;
@@ -526,6 +539,7 @@ function PitchFace({
               <div className="h-full rounded-full bg-white" style={{ width: `${pct}%` }} />
             </div>
             <p className="mt-1 text-xs tabular-nums text-white/80">{formatCad(raised)} pledged</p>
+            <p className="text-xs tabular-nums text-white/80">{backerCountLabel(backerCount)}</p>
           </div>
         )}
         <h1 className="line-clamp-2 font-display text-[28px] font-medium leading-[0.95] tracking-tight drop-shadow-[0_2px_16px_rgba(35,31,32,0.9)] sm:text-4xl">{pitch.title}</h1>
@@ -548,7 +562,7 @@ function PitchFace({
 }
 
 function ActionRail({
-  liked, likeCount, following, saved, copied, onLike, onFollow, onSave, onShare, onPledge,
+  liked, likeCount, following, saved, copied, onLike, onFollow, onSave, onShare, onPledge, salesOpen = true,
 }: {
   liked: boolean;
   likeCount: number;
@@ -560,6 +574,7 @@ function ActionRail({
   onSave: () => void;
   onShare: () => void;
   onPledge: () => void;
+  salesOpen?: boolean;
 }) {
   const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
   return (
@@ -583,7 +598,7 @@ function ActionRail({
         onClick={(event) => { event.stopPropagation(); onPledge(); }}
         className="h-11 shrink-0 rounded-full bg-[#231F20] px-3 text-xs font-medium text-white sm:px-4 sm:text-sm"
       >
-        Back this
+        {salesOpen ? "Back this" : BACKING_OPENS_SOON}
       </button>
     </div>
   );
@@ -769,7 +784,7 @@ function Avatar({ person, name, large = false }: { person: FlowPerson | undefine
   }
   const letters = name.split(/[^A-Za-z]+/).filter(Boolean).slice(0, 2).map((word) => word[0]?.toUpperCase()).join("") || "R";
   return (
-    <span className={`grid ${size} shrink-0 place-items-center rounded-full rhoze-gradient font-medium text-[#231F20] ring-2 ring-white`}>
+    <span className={`grid ${size} shrink-0 place-items-center rounded-full bg-[#FAE704] font-medium text-[#231F20] ring-2 ring-white`}>
       {letters}
     </span>
   );
@@ -802,11 +817,18 @@ function useStillMotion(): boolean {
 function FlowCover({ title, src }: { title: string; src: string }) {
   const still = useStillMotion();
   if (isFusCard(title)) return <FusCover still={still} />;
+  // The 2000px Holy Water art stays sharper on the tall card than the 1400px cover.
+  const art = sharpCover(src);
   return (
     <div className="absolute inset-0 bg-[#231F20]">
-      <BleedCover src={src} fit={coverFit(src)} position={coverPosition(title)} />
+      <BleedCover src={art} fit={coverFit(art)} position={coverPosition(title)} />
     </div>
   );
+}
+
+function sharpCover(src: string): string {
+  if (src === "/projects/cozal/holy-water.jpg") return "/projects/cozal/run/holy-water-art.jpg";
+  return src;
 }
 
 // The loop is the wide livestream, cropped tall. Reduced motion keeps the still.
@@ -843,7 +865,18 @@ function BleedCover({ src, fit, position }: { src: string; fit: "cover" | "conta
   return (
     <>
       <img src={src} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl" />
-      <img src={src} alt="" className="absolute inset-0 h-full w-full object-contain" />
+      {/* Show the titled square whole, then fade its edges into the blurred fill so HOLY WATER stays readable. */}
+      <img
+        src={src}
+        alt=""
+        className="absolute inset-x-0 top-0 h-[74%] w-full object-contain object-top"
+        style={{
+          WebkitMaskImage: "linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, #000 84%, transparent)",
+          maskImage: "linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, #000 84%, transparent)",
+          WebkitMaskComposite: "source-in",
+          maskComposite: "intersect",
+        }}
+      />
     </>
   );
 }

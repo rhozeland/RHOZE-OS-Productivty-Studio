@@ -1,6 +1,6 @@
 /**
- * Cozal Backstage cut. Holders of a confirmed Backer Pass see the film.
- * Everyone else sees a locked preview and a one-tap Back to unlock button.
+ * Cozal Backstage cut. A paid Backstage or Producer Circle pledge opens the film.
+ * Front Row alone stays locked. Everyone else sees a preview and a Back to unlock button.
  */
 import { Button } from "@/components/ui/button";
 
@@ -39,8 +39,9 @@ function LockedCut({ onBack }: { onBack: () => void }) {
       <img src={PREVIEW} alt="" className="aspect-video w-full object-cover opacity-40" />
       <div className="absolute inset-0 grid place-items-center p-6 text-center">
         <div>
-          <p className="text-sm font-light text-white/80">This cut stays locked until you back the Live Run.</p>
-          <Button type="button" className="mt-4 h-12 rounded-full px-6" onClick={onBack}>Back to unlock</Button>
+          <p className="text-sm font-light text-white/80">Backstage opens this cut. Front Row does not.</p>
+          {/* Call with no amount so the click event is not treated as a CAD figure. */}
+          <Button type="button" className="mt-4 h-12 rounded-full px-6" onClick={() => onBack()}>Back to unlock</Button>
         </div>
       </div>
     </div>

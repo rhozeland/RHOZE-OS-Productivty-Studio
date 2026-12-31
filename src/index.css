@@ -126,7 +126,8 @@
   .rz-auth-poster figcaption { position: absolute; inset: auto 0 0; display: flex; flex-direction: column; gap: 3px; padding: 36px 14px 16px; color: hsl(var(--primary-foreground)); background: linear-gradient(transparent, hsl(var(--brand-ink) / .88)); font-size: 12px; font-weight: 500; }
   .rz-auth-poster figcaption span + span { font-size: 10px; font-weight: 300; opacity: .85; }
   .rz-auth-backdrop-wash { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 50%, hsl(var(--canvas-base) / .75), hsl(var(--canvas-base) / .25) 60%, hsl(var(--canvas-base) / .12)), linear-gradient(hsl(var(--canvas-base) / .5), transparent 25%, transparent 75%, hsl(var(--canvas-base) / .65)); }
-  .rz-auth-card { border: 1px solid hsl(var(--glass-border)); background: hsl(var(--canvas-base) / .52); backdrop-filter: blur(40px) saturate(1.15); -webkit-backdrop-filter: blur(40px) saturate(1.15); box-shadow: inset 0 1px 0 hsl(var(--primary-foreground) / .6), inset 0 -1px 0 hsl(var(--foreground) / .08), 0 8px 16px -10px hsl(var(--brand-ink) / .22), 0 28px 64px -22px hsl(var(--brand-ink) / .3); }
+  /* Sign-in card is a solid white panel on the off-white page. */
+  .rz-auth-card { border: 1px solid rgba(35, 31, 32, 0.08); background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 18px 40px -28px rgba(35, 31, 32, 0.28); }
   .dark .rz-auth-card { background: hsl(var(--canvas-base) / .62); }
   .rz-auth-content > p, .rz-auth-content > div:last-child { color: hsl(var(--foreground) / .75); }
   .rz-auth-google { --google-fill: 0 0% 100%; --google-text: 0 0% 12%; --google-border: 140 1% 46%; background: hsl(var(--google-fill)); color: hsl(var(--google-text)); border: 1px solid hsl(var(--google-border)); box-shadow: none; }
@@ -342,11 +343,8 @@
   }
 
   html {
-    background:
-      radial-gradient(58% 64% at 78% 22%, rgba(176,214,234,.55), transparent 70%),
-      radial-gradient(52% 58% at 86% 78%, rgba(244,232,178,.46), transparent 68%),
-      radial-gradient(48% 54% at 62% 48%, rgba(202,226,238,.36), transparent 72%),
-      #FCFDFE;
+    /* Solid off-white behind every page. No tinted wash. */
+    background: #F4F6F7;
     overflow-x: clip;
   }
 
@@ -669,8 +667,30 @@
 .rz-desk details .rz-desk-empty { border: 0; box-shadow: none; background: transparent; padding: 20px 8px; }
 .rz-desk .rz-desk-credit { font-size: 10px; letter-spacing: 0; }
 /* Cards start at the top of each cell so action buttons stay under their own card. */
-.rz-desk .rz-room-grid { display: grid; gap: 20px; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+.rz-desk .rz-room-grid { display: grid; gap: 24px; align-items: stretch; grid-template-columns: 1fr; }
+@media (min-width: 901px) { .rz-desk .rz-room-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .rz-desk .rz-room-grid > li { min-width: 0; }
+/* Open projects fill the row. Phone stays one column. */
+.rz-desk .rz-featured-list { display: grid; gap: 24px; }
+.rz-desk .rz-featured-project { min-width: 0; }
+@media (min-width: 901px) {
+  .rz-desk .rz-featured-card { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.75fr); align-items: stretch; }
+  /* Cap the featured card so Coming soon actions stay on the first desktop screen. */
+  .rz-desk .rz-featured-media { min-height: 0; height: 100%; }
+  .rz-desk .rz-featured-frame { aspect-ratio: auto; height: 100%; min-height: 256px; max-height: 256px; }
+  .rz-desk .rz-featured-copy { justify-content: center; padding: 16px 22px; }
+  .rz-desk .rz-featured-copy h2 { font-size: 28px; line-height: 1.15; }
+  /* Coming soon thumbs stay 16:9. The old 96px strip cut the tops of faces. */
+  .rz-desk .rz-soon-frame { aspect-ratio: 16 / 9; height: auto; }
+  .rz-desk .rz-room-grid .rz-soon-copy { padding: 10px 16px 10px; }
+  .rz-desk .rz-room-grid .rz-soon-copy h2 { font-size: 22px; line-height: 1.2; }
+  /* Desktop coming soon drops the extra line and chips so both actions stay on the first screen. */
+  .rz-desk .rz-room-grid .rz-soon-line,
+  .rz-desk .rz-room-grid .rz-soon-chips { display: none; }
+  .rz-desk .rz-soon-actions { flex-direction: row; align-items: center; gap: 12px; }
+  .rz-desk .rz-soon-actions p { flex: 1; height: 44px; }
+  .rz-desk .rz-soon-actions a { flex: none; height: 44px; }
+}
 .rz-desk .rz-room-band { height: 72px; border-radius: 18px; overflow: hidden; }
 .rz-desk .rz-room-chip { font-size: 10px; font-weight: 500; line-height: 1.6; letter-spacing: .06em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); }
 .rz-desk .rz-room-pill { font-size: 12px; font-weight: 500; padding: 7px 14px; border: 1px solid hsl(var(--border)); background: hsl(var(--glass)); color: hsl(var(--muted-foreground)); }
@@ -1061,33 +1081,16 @@
   }
 }
 
-/* Milky frosted capsule. Spotlight sits in the fill; the rim is a 1.5px specular flare. */
+/* Neutral frosted capsule. White glass only, no tinted wash. */
 .rhoze-glass-dock {
-  background-color: rgba(255, 255, 255, 0.42);
-  background-image:
-    radial-gradient(
-      240px 180px at var(--mx, 50%) var(--my, 28%),
-      rgba(255, 255, 255, 0.62),
-      rgba(186, 230, 253, 0.2) 34%,
-      rgba(249, 168, 212, 0.08) 52%,
-      transparent 72%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.58) 0%,
-      rgba(255, 255, 255, 0.34) 48%,
-      rgba(255, 255, 255, 0.48) 100%
-    );
-  -webkit-backdrop-filter: blur(28px) saturate(165%) brightness(1.04);
-  backdrop-filter: blur(28px) saturate(165%) brightness(1.04);
-  border: 1.5px solid rgba(255, 255, 255, 0.72);
+  background-color: rgba(255, 255, 255, 0.78);
+  background-image: none;
+  -webkit-backdrop-filter: blur(24px);
+  backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
   box-shadow:
-    inset 0 1.5px 2px rgba(255, 255, 255, 0.95),
-    inset 0 -1.5px 3px rgba(255, 255, 255, 0.35),
-    inset 0 0 14px rgba(255, 255, 255, 0.22),
-    0 0 22px -10px rgba(186, 230, 253, calc(0.22 + var(--pointer-active) * 0.4)),
-    0 24px 50px -12px rgba(35, 31, 32, 0.2),
-    0 12px 24px -8px rgba(35, 31, 32, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 16px 36px -16px rgba(35, 31, 32, 0.22),
     0 4px 10px -2px rgba(35, 31, 32, 0.06);
 }
 
@@ -1223,6 +1226,12 @@
   opacity: calc(0.42 + var(--pointer-active, 0) * 0.58);
 }
 
+/* Dock rim stays white. The shared glass edge was tinted blue and pink. */
+.rhoze-glass-dock::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.25));
+  opacity: 0.7;
+}
+
 .dark .rhoze-gradient,
 .dark .rhoze-gradient-active[data-state="active"] {
   color: #231F20;
@@ -1262,40 +1271,34 @@
  */
 .rhoze-liquid-btn:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not(.rhoze-gradient):not(.rhoze-glass-dock):not(.rhoze-liquid-ink):not([data-liquid-tone="ink"]):not([data-liquid-keep="native"]),
 [data-liquid-glass="on"][data-liquid-tone="glass"]:not(:disabled):not([aria-disabled="true"]):not([data-liquid-keep="native"]) {
+  /* Neutral white sheen only. No blue or pink pearl on buttons. */
   background-image: radial-gradient(
     140% 120% at var(--mx, 28%) var(--my, 18%),
-    rgba(255, 255, 255, 0.9) 0%,
-    rgba(186, 230, 253, 0.34) 30%,
-    rgba(249, 168, 212, 0.15) 52%,
+    rgba(255, 255, 255, 0.55) 0%,
     transparent 74%
   );
   border: 1.5px solid rgba(255, 255, 255, 0.82);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
-    0 0 0 1px rgba(186, 230, 253, 0.22),
-    0 0 16px -6px rgba(196, 181, 253, calc(0.18 + var(--pointer-active, 0) * 0.38)),
     0 10px 18px -14px rgba(35, 31, 32, 0.2);
 }
 .rhoze-liquid-ink:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not([data-liquid-keep="native"]),
 [data-liquid-glass="on"][data-liquid-tone="ink"]:not(:disabled):not([aria-disabled="true"]):not(.rhoze-glass-interactive):not([data-liquid-keep="native"]) {
+  /* Ink buttons keep a white sheen, with no tinted glow. */
   background-image: radial-gradient(
     150px 96px at var(--mx, 50%) var(--my, 38%),
-    rgba(255, 255, 255, 0.3),
-    rgba(186, 230, 253, 0.16) 36%,
-    rgba(249, 168, 212, 0.08) 54%,
+    rgba(255, 255, 255, 0.22),
     transparent 74%
   );
   border: 1.5px solid rgba(255, 255, 255, 0.34);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.26),
-    0 0 0 1px rgba(186, 230, 253, 0.18),
-    0 0 16px -6px rgba(196, 181, 253, calc(0.2 + var(--pointer-active, 0) * 0.36));
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 [data-liquid-glass="on"][data-liquid-keep="native"]:not([data-liquid-tone="ink"]) {
+  /* Native controls keep a white sheen, with no blue wash. */
   background-image: radial-gradient(
     120% 120% at var(--mx, 30%) var(--my, 20%),
     rgba(255, 255, 255, 0.72) 0%,
-    rgba(186, 230, 253, 0.28) 42%,
     transparent 72%
   );
 }
@@ -1303,7 +1306,6 @@
   background-image: radial-gradient(
     120% 120% at var(--mx, 40%) var(--my, 30%),
     rgba(255, 255, 255, 0.28),
-    rgba(186, 230, 253, 0.12) 46%,
     transparent 74%
   );
 }
@@ -1355,18 +1357,8 @@ body::before {
   z-index: 0;
   display: block;
   pointer-events: none;
-  background:
-    radial-gradient(58% 64% at 78% 22%, rgba(176,214,234,.55), transparent 70%),
-    radial-gradient(52% 58% at 86% 78%, rgba(244,232,178,.46), transparent 68%),
-    radial-gradient(48% 54% at 62% 48%, rgba(202,226,238,.36), transparent 72%),
-    #FCFDFE;
-}
-.spectrum-bg[data-fallback="true"] {
-  background:
-    radial-gradient(58% 64% at 78% 22%, rgba(176,214,234,.55), transparent 70%),
-    radial-gradient(52% 58% at 86% 78%, rgba(244,232,178,.46), transparent 68%),
-    radial-gradient(48% 54% at 62% 48%, rgba(202,226,238,.36), transparent 72%),
-    #FCFDFE;
+  /* Solid off-white. No blue, yellow, or spectral wash behind the page. */
+  background: #F4F6F7;
 }
 /* Panels sit on the mesh as soft glass, not boxed slabs. */
 #root .min-h-screen,
@@ -1381,13 +1373,13 @@ body::before {
 .bg-background\/90,
 .bg-background\/95,
 .bg-secondary,
-.bg-muted,
-.bg-\[\#F4F6F7\] {
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
+.bg-muted {
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
+/* Off-white stays solid so the page does not pick up a tinted wash. */
 .bg-\[\#F4F6F7\] {
-  background-color: rgba(255, 255, 255, 0.42) !important;
+  background-color: #F4F6F7 !important;
 }
 .border-border,
 .border-input,
@@ -1407,3 +1399,29 @@ hr,
 #root .rz-auth-page .rz-auth-card button:not(.rz-auth-google) { color: hsl(var(--foreground)) !important; }
 .rz-auth-page .rz-auth-content > p, .rz-auth-page .rz-auth-content > div:last-child { background: hsl(var(--canvas-base) / .52); backdrop-filter: blur(24px); border-radius: 16px; padding: 10px; }
 .rz-auth-header > a:first-child { background: hsl(var(--canvas-base) / .94); border-radius: 999px; padding: 8px 14px; }
+
+/* Yellow is the one accent. Glass paint must not wash the waitlist button. */
+button[class*="bg-[#FAE704]"],
+a[class*="bg-[#FAE704]"] {
+  background-color: #FAE704 !important;
+  background-image: none !important;
+  color: #231F20 !important;
+}
+
+/* Ink buttons stay solid #231F20. The glass sheen was turning them grey. */
+button[class*="bg-[#231F20]"],
+a[class*="bg-[#231F20]"],
+button.bg-primary:not(:disabled),
+a.bg-primary {
+  background-color: #231F20 !important;
+  background-image: none !important;
+  color: #fff !important;
+}
+
+/* Phone waitlist fields stay a full 48px, even inside a stacked flex column. */
+#rhoze-hero-email,
+#rhoze-event-email,
+#rhoze-demo-email {
+  height: 48px !important;
+  min-height: 48px !important;
+}

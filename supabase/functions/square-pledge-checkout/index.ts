@@ -5,8 +5,9 @@ import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/edge-auth.ts";
 import { cadCents, squareLocation, squarePost } from "../_shared/square.ts";
 import { fetchPointsBalance, maxPointsForPledge, redeemPoints } from "../_shared/rhozeland-sign.ts";
+import { BACKING_CLOSED, pitchCanTakePayment } from "../_shared/seller-gate.ts";
 
-const AGREEMENT = "v2";
+const AGREEMENT = "v3";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -23,9 +24,11 @@ Deno.serve(async (req) => {
     if (!/^[0-9a-f-]{36}$/i.test(pitchId)) return jsonResponse({ error: "Choose a pitch." }, 400);
 
     const db = serviceClient();
-    const { data: pitch, error: pitchError } = await db.from("pitches").select("id, slug, title, status").eq("id", pitchId).maybeSingle();
-    if (pitchError || !pitch) return jsonResponse({ error: "This pitch could not be found." }, 404);
+    const pitch = await loadPitch(db, pitchId);
+    if (!pitch) return jsonResponse({ error: "This pitch could not be found." }, 404);
     if (pitch.status !== "live") return jsonResponse({ error: "This pitch is not open for backing." }, 400);
+    // Only a pitch Rhozeland sells can open Square checkout.
+    if (!pitchCanTakePayment(pitch)) return jsonResponse({ error: BACKING_CLOSED }, 403);
 
     const { data: agreement, error: agreementError } = await db.from("agreement_versions").select("version, body_md, body_sha256").eq("version", AGREEMENT).maybeSingle();
     if (agreementError || !agreement) return jsonResponse({ error: "The fan agreement is not published yet." }, 400);
@@ -128,6 +131,15 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: err instanceof Error ? err.message : "Checkout did not start." }, 400);
   }
 });
+
+/** Loads the pitch, including the seller flag when that column exists. */
+async function loadPitch(db: ReturnType<typeof serviceClient>, pitchId: string) {
+  const withSeller = await db.from("pitches").select("id, slug, title, status, rhozeland_seller").eq("id", pitchId).maybeSingle();
+  if (!withSeller.error) return withSeller.data;
+  if (!/rhozeland_seller/i.test(withSeller.error.message)) return null;
+  const fallback = await db.from("pitches").select("id, slug, title, status").eq("id", pitchId).maybeSingle();
+  return fallback.data;
+}
 
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));

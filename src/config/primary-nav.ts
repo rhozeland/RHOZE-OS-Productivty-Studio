@@ -1,15 +1,11 @@
-import { Compass, FolderKanban, Gem, Home, Rss, type LucideIcon } from "lucide-react";
+import { FolderKanban, Heart, Home, User, type LucideIcon } from "lucide-react";
 
 /**
- * The five left-rail destinations, in order.
- *
- * Home        → /home          the Toronto project OS
- * Discover    → /pitch         Pitch in Flow Mode (swipe deck, grid on the same page)
- * Directory   → /directory     public directory. /backer is the same page
- * Workspace   → /workspace     the signed-in person's projects
- * Feed        → /feed          the works feed (Flow Mode)
+ * Four plainly named destinations.
+ * Home, Projects, Backed, Account.
+ * Feed, Directory, Workspace, and Marketplace stay off this list.
  */
-export type PrimaryNavId = "home" | "discover" | "directory" | "workspace" | "feed";
+export type PrimaryNavId = "home" | "projects" | "backed" | "account";
 
 export interface PrimaryNavItem {
   id: PrimaryNavId;
@@ -20,16 +16,15 @@ export interface PrimaryNavItem {
 
 export const PRIMARY_NAV: readonly PrimaryNavItem[] = [
   { id: "home", label: "Home", icon: Home, path: "/home" },
-  { id: "discover", label: "Discover", icon: Compass, path: "/pitch" },
-  { id: "directory", label: "Directory", icon: Gem, path: "/directory" },
-  { id: "workspace", label: "Workspace", icon: FolderKanban, path: "/workspace" },
-  { id: "feed", label: "Feed", icon: Rss, path: "/feed" },
+  { id: "projects", label: "Projects", icon: FolderKanban, path: "/pitch?view=grid" },
+  { id: "backed", label: "Backed", icon: Heart, path: "/pitch/pledges" },
+  { id: "account", label: "Account", icon: User, path: "/settings" },
 ];
 
 const under = (pathname: string, path: string) =>
   pathname === path || pathname.startsWith(`${path}/`);
 
-/** Which rail item is current. Detail routes stay with their parent. */
+/** Which rail item is current. A backed-projects page is not the project list. */
 export const isPrimaryNavActive = (
   id: PrimaryNavId,
   pathname: string,
@@ -37,8 +32,8 @@ export const isPrimaryNavActive = (
 ): boolean => {
   void search;
   if (id === "home") return under(pathname, "/home");
-  if (id === "discover") return under(pathname, "/pitch");
-  if (id === "directory") return under(pathname, "/directory") || pathname === "/backer";
-  if (id === "feed") return under(pathname, "/feed");
-  return under(pathname, "/workspace") || under(pathname, "/projects");
+  if (id === "backed") return under(pathname, "/pitch/pledges");
+  if (id === "account") return under(pathname, "/settings") || under(pathname, "/profile") || pathname === "/auth";
+  if (pathname.startsWith("/pitch/pledges")) return false;
+  return under(pathname, "/pitch") || under(pathname, "/project");
 };

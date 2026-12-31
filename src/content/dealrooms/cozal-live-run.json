@@ -25,7 +25,7 @@
       }
     ],
     "reward_note": "Reward tiers are editable defaults set by the owner.",
-    "refund_note": "If the goal is not reached by the deadline, backers are refunded. Payments go through Square and you get a receipt."
+    "refund_note": "If the project does not reach its goal by the deadline, you get a full refund. A card refund goes back to the same card. A USDC refund is owed to the wallet that paid."
   },
   "brands": {
     "audience": "People who listen to up-tempo electronic, pop and funk, mostly in Toronto and online through YouTube and social. Detailed age and location data has not been published yet, and it will be added to the media kit once it is available.",
@@ -50,17 +50,17 @@
       {
         "name": "Presenting partner",
         "price_cad": null,
-        "includes": "Naming on the Live Run, logo on stream and recap, a branded segment, short-form videos and photos. Custom quote."
+        "includes": "Naming on the Live Run, logo on stream and recap, a branded segment, short-form videos and photos."
       },
       {
         "name": "Session partner",
         "price_cad": null,
-        "includes": "One live session carries your brand, with short-form videos and photos cut for your channels. Custom quote."
+        "includes": "One live session carries your brand, with short-form videos and photos cut for your channels."
       },
       {
         "name": "Content partner",
         "price_cad": null,
-        "includes": "Short-form videos and photos made for your brand using the Live Run footage. Custom quote."
+        "includes": "Short-form videos and photos made for your brand using the Live Run footage."
       }
     ],
     "timeline": "Funding closes February 13, 2027. Production dates are set with Cozal once the round closes. Brand deliverables are agreed before any filming.",
@@ -164,7 +164,7 @@
     },
     {
       "q": "What happens if the goal is not reached?",
-      "a": "You are refunded. Nobody is charged for a round that does not reach its goal by February 13, 2027."
+      "a": "You pay when you back this pitch. If the project does not reach its goal by the deadline, you get a full refund. A card refund goes back to the same card. A USDC refund is owed to the wallet that paid."
     },
     {
       "q": "Can a brand get involved?",

@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { TokenChart, TokenMetrics } from "@/components/projects/TokenChart";
 import { showcaseProject } from "@/lib/rhozeland-projects";
+import { PRODUCT_NAME } from "@/lib/product-name";
 
 const StudioNote = () => (
   <article className="rhoze-stage relative overflow-hidden rounded-[2rem] px-5 py-10 sm:px-8">
@@ -13,12 +14,12 @@ const StudioNote = () => (
     <div className="relative max-w-2xl">
       <h1 className="mt-2 text-4xl font-medium tracking-tight">Rhozeland is a Toronto content house.</h1>
       <p className="mt-3 text-base font-light leading-relaxed text-[#231F20]/75">
-        The portfolio lives at rhozeland.com. RhozeOS is the project OS for creators and brands in Toronto.
+        The portfolio lives at rhozeland.com. {PRODUCT_NAME} is where fans and brands back artists in Toronto.
         The loyalty coin is not a pitch on this board.
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
-        <a href="https://www.rhozeland.com" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">Visit the creative house</a>
-        <Link to="/home" className="inline-flex min-h-11 items-center rounded-full rhoze-gradient px-4 text-sm font-medium text-[#231F20]">Back to RhozeOS</Link>
+        <a href="https://www.rhozeland.com" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">Visit rhozeland.com</a>
+        <Link to="/home" className="inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm font-medium text-white">Back to Home</Link>
       </div>
     </div>
   </article>
@@ -32,7 +33,7 @@ const ProjectShowcasePage = () => {
   if (!project) {
     return (
       <div className="mx-auto max-w-3xl">
-        <h1 className="text-3xl font-medium tracking-tight">That project is not in RhozeOS.</h1>
+        <h1 className="text-3xl font-medium tracking-tight">That project is not in {PRODUCT_NAME}.</h1>
         <Link to="/home" className="mt-4 inline-flex min-h-11 items-center underline">Back home</Link>
       </div>
     );
@@ -43,7 +44,7 @@ const ProjectShowcasePage = () => {
       {/* Flat light ground. The old wash left a teal strip under the app header. */}
       <div className="relative mx-auto max-w-5xl">
         <Link to="/home" className="inline-flex min-h-11 items-center gap-1 text-sm text-[#231F20]/70">
-          <ArrowLeft className="h-4 w-4" /> RhozeOS
+          <ArrowLeft className="h-4 w-4" /> {PRODUCT_NAME}
         </Link>
         <p className="mt-4 text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/55">{project.place}</p>
         <h1 className="mt-2 text-4xl font-medium tracking-tight sm:text-6xl">{project.name}</h1>
@@ -72,26 +73,13 @@ const ProjectShowcasePage = () => {
           <p className="mt-2 text-sm font-light leading-relaxed text-[#231F20]/75">
             Open the pitch and read the goal in Canadian dollars.
           </p>
-          <Link to="/pitch" className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
+          {/* Cozal's live pitch is the deal room, not the Flow deck. */}
+          <Link to={project.id === "cozal" ? "/pitch/cozal-live-run" : "/pitch"} className="mt-4 inline-flex min-h-11 items-center rounded-full bg-[#231F20] px-4 text-sm text-white">
             Open the pitch
           </Link>
         </section>
 
-        {project.hasToken && project.id !== "server-incognito" && (
-          <details className="mt-10 max-w-3xl">
-            <summary className="cursor-pointer text-xs text-[#231F20]/55">Proof</summary>
-            <p className="mt-3 text-xs font-light text-[#231F20]/60">On-chain proof</p>
-            <div className="mt-4">
-              <TokenChart project={project} />
-              <TokenMetrics project={project} />
-            </div>
-            <div className="mt-3 flex flex-wrap gap-3 text-xs">
-              {project.solscan && <a className="underline" href={project.solscan} target="_blank" rel="noreferrer">Open the record</a>}
-              {project.gecko && <a className="underline" href={project.gecko} target="_blank" rel="noreferrer">Pool</a>}
-            </div>
-            {project.mint && <p className="mt-2 break-all text-[11px] text-[#231F20]/45">{project.mint}</p>}
-          </details>
-        )}
+        <ProjectProof project={project} />
 
         {project.releases.length > 0 && (
           <section className="mt-8">
@@ -131,5 +119,24 @@ const ProjectShowcasePage = () => {
     </article>
   );
 };
+
+function ProjectProof({ project }: { project: NonNullable<ReturnType<typeof showcaseProject>> }) {
+  if (!project.hasToken || project.id === "server-incognito") return null;
+  return (
+    <details className="mt-10 max-w-3xl">
+      <summary className="cursor-pointer text-xs text-[#231F20]/55">Proof</summary>
+      <p className="mt-3 text-xs font-light text-[#231F20]/60">On-chain proof</p>
+      <div className="mt-4">
+        <TokenChart project={project} />
+        <TokenMetrics project={project} />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-3 text-xs">
+        {project.solscan && <a className="underline" href={project.solscan} target="_blank" rel="noreferrer">Open the record</a>}
+        {project.gecko && <a className="underline" href={project.gecko} target="_blank" rel="noreferrer">Pool</a>}
+      </div>
+      {project.mint && <p className="mt-2 break-all text-[11px] text-[#231F20]/45">{project.mint}</p>}
+    </details>
+  );
+}
 
 export default ProjectShowcasePage;

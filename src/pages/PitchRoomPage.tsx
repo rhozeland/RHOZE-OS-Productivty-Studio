@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { formatCad } from "@/lib/backer-format";
+import { formatCadShort } from "@/lib/backer-format";
 import { MAX_PITCH_MESSAGE, OPEN_TO, deadlineLabel, openToFor, type OpenToKey } from "@/lib/pitch-room";
 import { SelectPill } from "@/components/motion/Tactile";
 import { SinkTilt } from "@/components/SinkTilt";
@@ -27,6 +27,7 @@ import { readRhozelandHandoff } from "@/lib/rhozeland-handoff";
 import ClaimLaunch from "@/components/pitch/ClaimLaunch";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import PledgeSheet from "@/components/pitch/PledgeSheet";
+import { pitchTakesPayment } from "@/lib/pitch-seller";
 import { PitchRoomIntro } from "@/components/pitch/StudioCampaigns";
 import { HoverProjectVideo } from "@/components/pitch/HoverProjectVideo";
 import { projectPreviewVideo } from "@/lib/project-preview-video";
@@ -35,6 +36,8 @@ type Side = "artists" | "brands";
 
 interface ArtistPitch {
   id: string;
+  slug: string;
+  rhozeland_seller?: boolean | null;
   title: string;
   cover: string | null;
   creator: string | null;
@@ -83,6 +86,8 @@ async function loadArtistPitches(): Promise<ArtistPitch[]> {
   const raised = await listProgress(pitches.map((pitch) => pitch.id));
   return pitches.map((pitch) => ({
     id: pitch.id,
+    slug: pitch.slug,
+    rhozeland_seller: pitch.rhozeland_seller,
     title: pitch.title,
     cover: pitch.cover,
     creator: pitch.creator_name,
@@ -138,19 +143,36 @@ const ChipRow = ({ keys }: { keys: OpenToKey[] }) =>
     </div>
   );
 
-/** Cozal's card uses Holy Water or Sefra only. FUS keeps the face in the upper third of the frame. */
+function CardBackButton({ pitch, onBack }: { pitch: ArtistPitch; onBack: () => void }) {
+  const open = pitchTakesPayment(pitch);
+  if (open) return <Button type="button" className="w-full rounded-full" onClick={onBack}>Back this</Button>;
+  return (
+    <div className="rz-soon-actions flex flex-col gap-2">
+      {/* Ink on off-white keeps the closed state readable. */}
+      <p className="inline-flex h-12 items-center justify-center rounded-full border border-[#231F20]/20 bg-[#F4F6F7] text-sm font-medium text-[#231F20]">Backing opens soon</p>
+      <Link to={`/pitch/${pitch.id}`} className="inline-flex h-11 items-center justify-center text-sm font-medium text-[#231F20] underline underline-offset-4">View project</Link>
+    </div>
+  );
+}
+
+/** Cozal's card uses the composed Holy Water portrait. Other cards keep faces in the 16:9 crop. */
 function cardArt(pitch: ArtistPitch): { src: string | null; position: string } {
   if (/cozal/i.test(pitch.title)) {
-    const src = pitch.cover && /holy-water|sefra/.test(pitch.cover) ? pitch.cover : "/projects/cozal/holy-water.jpg";
-    return { src, position: "object-cover object-bottom" };
+    // The composed portrait sits a little high, so the short featured crop keeps the head.
+    return { src: "/rz/cozal-holy-water-cozal.jpg", position: "object-cover object-[50%_32%]" };
   }
   if (/fus/i.test(pitch.title)) {
-    return { src: pitch.cover || "/projects/fus/fus-card.jpg", position: "object-cover object-[center_18%]" };
+    // FUS heads sit near the top of the still. A slight upward crop keeps the caps in frame.
+    return { src: pitch.cover || "/projects/fus/fus-card.jpg", position: "object-cover object-[center_22%]" };
+  }
+  if (/rhozeland/i.test(pitch.title)) {
+    // Community-night faces sit in the middle of the still.
+    return { src: pitch.cover, position: "object-cover object-[50%_42%]" };
   }
   return { src: pitch.cover, position: "object-cover object-center" };
 }
 
-const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boolean }) => {
+const ArtistCard = ({ pitch, canManage, featured }: { pitch: ArtistPitch; canManage: boolean; featured?: boolean }) => {
   const [pledgeOpen, setPledgeOpen] = useState(false);
   const [rev, setRev] = useState(0);
   const [previewActive, setPreviewActive] = useState(false);
@@ -163,12 +185,14 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
   const line = publicHouseLine((pitch.offer.note || "").replace(/\s+/g, " ").trim());
 
   return (
-    <li className="flex min-w-0 flex-col">
+    <li className={`flex min-w-0 flex-col${featured ? " rz-featured-project" : ""}`}>
       {/* One light card: photo on top, the facts underneath, actions inside. */}
       <SinkTilt className="h-full rounded-[24px]">
-      <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className="rz-project-depth flex h-full flex-col overflow-hidden rounded-[24px]">
-        <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className="block">
-          <div className="relative aspect-[3/2] overflow-hidden bg-muted">
+      <article onMouseEnter={() => setPreviewActive(true)} onMouseLeave={() => setPreviewActive(false)} onFocusCapture={() => setPreviewActive(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPreviewActive(false); }} className={`rz-project-card flex h-full flex-col overflow-hidden rounded-[24px] border border-[#231F20]/12 bg-white${featured ? " rz-featured-card" : ""}`}>
+        <Link to={`/pitch/${pitch.id}`} aria-label={`Open pitch: ${displayTitle(pitch.title)}`} className={featured ? "rz-featured-media block" : "block"}>
+          {/* Same crop on phone and desktop so faces stay in the frame. */}
+          {/* Coming soon thumbs stay 16:9 so a short strip cannot cut the tops of faces. */}
+          <div className={`relative overflow-hidden bg-muted ${featured ? "rz-featured-frame aspect-[16/10]" : "rz-soon-frame aspect-video"}`}>
             {art.src ? (
               <img src={art.src} alt="" className={`h-full w-full ${art.position}`} />
             ) : (
@@ -177,34 +201,39 @@ const ArtistCard = ({ pitch, canManage }: { pitch: ArtistPitch; canManage: boole
             {preview && <HoverProjectVideo src={preview} active={previewActive} className={`h-full w-full ${art.position}`} />}
           </div>
         </Link>
-        <div className="flex flex-1 flex-col px-5 pb-5 pt-4 text-foreground">
+        <div className={`flex flex-1 flex-col px-4 pb-4 pt-3 text-foreground sm:px-5 sm:pb-5 sm:pt-4${featured ? " rz-featured-copy" : " rz-soon-copy"}`}>
           <h2 className="font-display text-2xl font-medium leading-tight">{displayTitle(pitch.title)}</h2>
-          {line && <p className="mt-2 line-clamp-1 text-sm text-muted-foreground">{line}</p>}
+          {/* Phone keeps the short line. Desktop coming soon hides it so the actions stay in view. */}
+          {line && <p className={`mt-2 text-sm text-[#231F20]/75 ${featured ? "line-clamp-2" : "rz-soon-line line-clamp-2"}`}>{line}</p>}
           {pitch.goalCad > 0 && (
-            <div className="mt-4">
-              <p className="font-display text-3xl tabular-nums leading-none">{formatCad(pitch.goalCad)}</p>
-              <div
-                className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/15"
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(pct)}
-                aria-label={`${formatCad(raised)} pledged of ${formatCad(pitch.goalCad)}`}
-              >
-                <div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} />
-              </div>
+            <div className={featured ? "mt-3" : "mt-3 sm:mt-2"}>
+              {/* Whole dollars drop the cents. Goal keeps the amount from reading as a ticket price. */}
+              <p className="text-sm font-medium text-[#231F20]/70">Goal</p>
+              <p className={`mt-1 font-display tabular-nums leading-none ${featured ? "text-3xl" : "text-3xl sm:text-2xl"}`}>{formatCadShort(pitch.goalCad)}</p>
+              {pitchTakesPayment(pitch) && (
+                <div
+                  className="mt-3 h-1.5 overflow-hidden rounded-full bg-foreground/15"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(pct)}
+                  aria-label={`${formatCadShort(raised)} pledged of ${formatCadShort(pitch.goalCad)}`}
+                >
+                  <div className="h-full rounded-full bg-foreground" style={{ width: `${pct}%` }} />
+                </div>
+              )}
             </div>
           )}
-          {deadline && <p className="mt-3 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">{deadline}</p>}
+          {deadline && <p className={`text-sm text-[#231F20]/75 ${featured ? "mt-3" : "mt-3 sm:mt-2"}`}>Deadline {deadline}</p>}
           {tiers.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            <div className={`mt-3 hidden flex-wrap gap-1.5 sm:flex${featured ? "" : " rz-soon-chips"}`}>
               {tiers.map((tier) => (
                 <span key={tier.key} className="rounded-full bg-secondary px-2.5 py-1 text-[11px] font-medium text-secondary-foreground">{tier.label}</span>
               ))}
             </div>
           )}
-          <div className="mt-4">
-            <Button type="button" className="w-full rounded-full" onClick={() => setPledgeOpen(true)}>Back this</Button>
+          <div className={`mt-auto ${featured ? "pt-3" : "pt-4 sm:pt-3"}`}>
+            <CardBackButton pitch={pitch} onBack={() => setPledgeOpen(true)} />
           </div>
           {canManage && (
             <div className="mt-3">
@@ -307,6 +336,30 @@ const BrandCard = ({ call }: { call: BrandCall }) => {
     </li>
   );
 };
+
+function ProjectGroups({ pitches, canManage }: { pitches: ArtistPitch[]; canManage?: Set<string> }) {
+  const open = pitches.filter((pitch) => pitchTakesPayment(pitch));
+  const soon = pitches.filter((pitch) => !pitchTakesPayment(pitch));
+  return (
+    <>
+      {open.length > 0 && (
+        // Open projects sit as a wide featured row so desktop is not one lone card.
+        <ul className="rz-featured-list mt-5">
+          {open.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} canManage={canManage?.has(pitch.id) ?? false} featured />)}
+        </ul>
+      )}
+      {soon.length > 0 && (
+        // Coming soon sits under the featured card, with the closed state and project link on each card.
+        <section className="mt-6 sm:mt-5">
+          <h2 className="font-display text-2xl">Coming soon</h2>
+          <ul className="rz-room-grid mt-3">
+            {soon.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} canManage={canManage?.has(pitch.id) ?? false} />)}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
 
 const PitchRoomPage = () => {
   const [params, setParams] = useSearchParams();
@@ -424,9 +477,7 @@ const PitchRoomPage = () => {
       )}
 
       {side === "artists" && visibleArtists.length > 0 && (
-        <ul className="rz-room-grid mt-6">
-          {visibleArtists.map((pitch) => <ArtistCard key={pitch.id} pitch={pitch} canManage={manageable.data?.has(pitch.id) ?? false} />)}
-        </ul>
+        <ProjectGroups pitches={visibleArtists} canManage={manageable.data} />
       )}
       {side === "brands" && visibleBrands.length > 0 && (
         <ul className="rz-room-grid mt-6">

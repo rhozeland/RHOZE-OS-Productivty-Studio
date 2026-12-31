@@ -1,10 +1,8 @@
 /** Shared light desk canvas; each project keeps the same palette across pages. */
 import type { ReactNode } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
-import { HeartHandshake, Image, UsersRound } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import rhozelandMark from "@/assets/logo.png";
+import { useParams } from "react-router-dom";
 import CoinGeckoCredit from "./CoinGeckoCredit";
+import "@/styles/rz-app.css";
 
 import { coverPalette } from "@/components/CoverCard";
 
@@ -12,29 +10,12 @@ export const projectPalette = coverPalette;
 
 const BackerShell = ({ children, hasPrice = false, wide = false }: { children: ReactNode; hasPrice?: boolean; wide?: boolean }) => {
   const { projectId } = useParams();
-  const { pathname } = useLocation();
   const palette = projectPalette(projectId || "rhozeland-backer");
-  const tabs = [
-    { label: "Pitch", icon: Image, to: "/pitch", active: pathname === "/pitch" || pathname.startsWith("/pitch/") },
-    { label: "Back", icon: HeartHandshake, to: projectId ? `/backer/${projectId}` : "/backer", active: pathname.startsWith("/backer") },
-    { label: "Collab", icon: UsersRound, to: "/collab", active: pathname === "/collab" || pathname.startsWith("/collab/") },
-  ];
 
   return (
-    <div className="backer-wash rz-desk -mx-4 -mt-4 min-h-[70vh] px-4 pb-10 pt-6 text-foreground md:-mx-8 md:px-8" data-palette={palette}>
-      <div className={`rz-desk-content mx-auto max-w-lg ${wide ? "md:max-w-5xl" : "md:max-w-3xl"}`}>
-        <nav aria-label="RhozeOS desk" className="rz-desk-nav mx-auto mb-6 flex w-fit max-w-full items-center gap-1 rounded-full border border-border bg-card/80 p-1.5 backdrop-blur-xl">
-          <Link to="/home" aria-label="RhozeOS home" className="rz-desk-mark flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-foreground">
-            <img src={rhozelandMark} alt="Rhozeland" width={24} height={24} className="h-6 w-6 object-contain" />
-          </Link>
-          {tabs.map(({ label, icon: Icon, to, active }) => to ? (
-            <Button key={label} asChild variant={active ? "default" : "ghost"} size="sm" className={`rz-desk-tab gap-1.5 rounded-full px-3 ${active ? "rz-desk-tab-active" : ""}`}>
-              <Link to={to} aria-current={active ? "page" : undefined}><Icon className="h-3.5 w-3.5" />{label}</Link>
-            </Button>
-          ) : (
-            <Button key={label} variant="ghost" size="sm" disabled className="rz-desk-tab gap-1.5 rounded-full px-3"><Icon className="h-3.5 w-3.5" />{label}</Button>
-          ))}
-        </nav>
+    // The four-item dock already goes home, so this page starts on the project itself.
+    <div className="rz-app backer-wash rz-desk min-h-[70vh] bg-[#F4F6F7] px-5 pb-40 text-[#231F20] md:px-0 md:pb-10" data-palette={palette}>
+      <div className={`rz-desk-content mx-auto w-full ${wide ? "max-w-[1280px]" : "max-w-3xl"}`}>
         <div className="rz-desk-body">{children}</div>
         <footer className="rz-desk-footer mt-8 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-border bg-card/70 px-5 py-4 text-xs text-muted-foreground">
           <a href="https://rhozeland.com" className="transition-colors hover:text-foreground">Created with Rhozeland</a>

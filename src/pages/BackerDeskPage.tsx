@@ -386,7 +386,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-medium">Tokenize</p>
-                    <p className="text-xs text-muted-foreground">Optional. Paste a mint that already exists. RhozeOS does not create a token.</p>
+                    <p className="text-xs text-muted-foreground">Optional. Paste a mint that already exists. Rhoze does not create a token.</p>
                   </div>
                   <Switch checked={tokenizeOn} onCheckedChange={setTokenizeOn} />
                 </div>
@@ -487,7 +487,7 @@ const BackerDesk = ({ projectId }: { projectId: string }) => {
                 </Button>
               )}
               <p className="mt-2 text-center text-xs text-muted-foreground">
-                RhozeOS checks this Devnet transfer the same way it checks a SOL payment: the signature, the treasury, and the amount.
+                Rhoze checks this Devnet transfer the same way it checks a SOL payment: the signature, the treasury, and the amount.
               </p>
               {receipt && (
                 <div className="mt-3 text-center text-sm">

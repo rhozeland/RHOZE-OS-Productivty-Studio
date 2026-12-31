@@ -58,6 +58,7 @@ import { toast } from "sonner";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import PitchNewIdeaDialog from "./PitchNewIdeaDialog";
 import { cn } from "@/lib/utils";
+import { COIN_LAUNCH_ENABLED } from "@/lib/feature-flags";
 
 type PickerProject = { id: string; title: string; description?: string | null };
 
@@ -127,7 +128,13 @@ const fileIcon = (mime?: string) => {
   return FileText;
 };
 
-const LaunchCoinFlowModal = ({
+const LaunchCoinFlowModal = (props: LaunchCoinFlowModalProps) => {
+  // Live coin launch stays in this file for later. The flag keeps it off every screen.
+  if (!COIN_LAUNCH_ENABLED) return null;
+  return <LaunchCoinFlowModalLive {...props} />;
+};
+
+const LaunchCoinFlowModalLive = ({
   open,
   onOpenChange,
   project,
@@ -794,24 +801,7 @@ const LaunchCoinFlowModal = ({
                 )}
               </div>
 
-              {/* Checkbox */}
-              <div className="space-y-2">
-                <label className="flex items-start gap-2.5 cursor-pointer">
-                  <Checkbox
-                    checked={handleLaunch}
-                    onCheckedChange={(v) => setHandleLaunch(v === true)}
-                    className="mt-0.5"
-                  />
-                  <span className="text-sm leading-snug">
-                    Let Rhozeland handle the full launch — coin setup, marketing, and rollout.
-                  </span>
-                </label>
-                {!handleLaunch && (
-                  <p className="text-xs text-muted-foreground pl-7">
-                    Our team will advise but you manage the launch yourself.
-                  </p>
-                )}
-              </div>
+              {/* Managed launch and the 7 to 15 percent fee stay out of the reachable form. */}
 
               {/* Submit — 3D living CTA */}
               <style>{`
@@ -875,9 +865,6 @@ const LaunchCoinFlowModal = ({
               <div className="text-center space-y-1">
                 <p className="text-[11px] text-muted-foreground">
                   Our A&R team reviews every submission within 48 hours and reaches out in your Inbox.
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  Platform fee 7–15% based on your tier. Everything else is yours.
                 </p>
               </div>
             </div>

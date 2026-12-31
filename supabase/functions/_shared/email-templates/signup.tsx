@@ -30,7 +30,7 @@ export const SignupEmail = ({
 }: SignupEmailProps) => (
   <Html lang="en" dir="ltr">
     <Head />
-    <Preview>Welcome to Rhozeland — confirm your email</Preview>
+    <Preview>Welcome to Rhoze. Confirm your email</Preview>
     <Body style={main}>
       <Container style={container}>
         <Img
@@ -40,17 +40,16 @@ export const SignupEmail = ({
           alt="Rhozeland"
           style={{ marginBottom: '24px' }}
         />
-        <Heading style={h1}>Welcome to Rhozeland ✦</Heading>
+        <Heading style={h1}>Welcome to Rhoze</Heading>
         <Text style={text}>
-          You're one step away from your creative studio. Confirm your email
-          address ({recipient}) to get started.
+          Confirm your email address ({recipient}) to back a project.
         </Text>
         <Button style={button} href={confirmationUrl}>
           Get Started
         </Button>
         <Text style={footer}>
           If you didn't sign up for{' '}
-          <Link href={siteUrl} style={footerLink}>Rhozeland</Link>,
+          <Link href={siteUrl} style={footerLink}>Rhoze</Link>,
           you can safely ignore this email.
         </Text>
       </Container>

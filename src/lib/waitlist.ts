@@ -6,7 +6,8 @@ export type WaitlistWelcomeState = "dismissed" | "joined";
 export const WAITLIST_WELCOME_KEY = "rhozeos.waitlist-welcome.v1";
 export const WAITLIST_REMINDER_KEY = "rhozeos.waitlist-reminder.v1";
 export const WAITLIST_REMINDER_DELAY_MS = 15_000;
-export const WAITLIST_SUCCESS_NOTE = "You're on the list. We'll write when the prototype opens further.";
+export const WAITLIST_EVENT_LINE = "Q1 2027 Rhozeland event waitlist";
+export const WAITLIST_SUCCESS_NOTE = "You're on the Q1 2027 Rhozeland event waitlist.";
 
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
@@ -33,10 +34,16 @@ export async function saveWaitlist(email: string): Promise<{ status: WaitStatus;
   }
 }
 
-/** A scan-to-back visit should open the pledge sheet, not the waitlist welcome. */
-export function skipWaitlistWelcome(search: string): boolean {
+/** A scan-to-back visit, or a direct pitch link, should open the work, not the waitlist welcome. */
+export function skipWaitlistWelcome(search: string, pathname = ""): boolean {
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  return params.get("back") === "1" || params.get("pledge") === "1";
+  if (params.get("back") === "1" || params.get("pledge") === "1") return true;
+  return pathname.startsWith("/pitch/");
+}
+
+/** Home already has a waitlist card. Pitch pages stay about backing, so the pill stays off those too. */
+export function hideWaitlistPill(pathname: string): boolean {
+  return pathname === "/home" || pathname === "/pitch" || pathname.startsWith("/pitch/");
 }
 
 export function hasSeenWaitlistWelcome(): boolean {

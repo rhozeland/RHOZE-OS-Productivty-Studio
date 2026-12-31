@@ -696,7 +696,7 @@ const StudioPage = () => {
                 <h3 className="text-lg font-medium text-foreground mb-2">Rhozeland A&R</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   {arIntent === "new"
-                    ? "Tell us the vision — we co-produce, market, and split the upside."
+                    ? "Tell us the vision. We can help produce the work."
                     : "Bring an existing track — we scale reach and set a fair split."}
                 </p>
                 <p className="mt-2 text-[10px] tabular-nums uppercase tracking-widest text-muted-foreground/70">
@@ -720,7 +720,7 @@ const StudioPage = () => {
                 </span>
                 <h3 className="text-lg font-medium text-foreground mb-2">Attach a Coin</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Link a $coin to a project or a track. Every post inside inherits the coin — social proof + upside built in.
+                  Artist coins are coming later. Backing a pitch stays in Canadian dollars.
                 </p>
                 <p className="mt-2 text-[10px] tabular-nums uppercase tracking-widest text-muted-foreground/70">
                   Project · track · content

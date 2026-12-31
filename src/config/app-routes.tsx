@@ -30,6 +30,7 @@ import PitchGuidePage from "@/pages/PitchGuidePage";
 import PitchPage from "@/pages/PitchPage";
 import HandoffPage from "@/pages/HandoffPage";
 import MyPledgesPage from "@/pages/MyPledgesPage";
+import PledgeReceiptPage from "@/pages/PledgeReceiptPage";
 import TermsPage from "@/pages/TermsPage";
 import BackerAgreementPage from "@/pages/BackerAgreementPage";
 import SponsorAgreementPage from "@/pages/SponsorAgreementPage";
@@ -54,11 +55,13 @@ import ProfileDetailPage from "@/pages/ProfileDetailPage";
 import MessagesPage from "@/pages/MessagesPage";
 import MyWorkPage from "@/pages/MyWorkPage";
 import SettingsPage from "@/pages/SettingsPage";
+import AccountPage from "@/pages/AccountPage";
 import PortfolioPage from "@/pages/PortfolioPage";
 import AdminPage from "@/pages/AdminPage";
 import CuratorPage from "@/pages/CuratorPage";
 import ConciergePage from "@/pages/ConciergePage";
 import WhyLaunchCoinPage from "@/pages/WhyLaunchCoinPage";
+import CommunityRedirect from "@/pages/CommunityRedirect";
 import SubscriptionsPage from "@/pages/SubscriptionsPage";
 import VerificationPage from "@/pages/VerificationPage";
 import WorkspaceProjectsPage from "@/pages/WorkspaceProjectsPage";
@@ -100,9 +103,9 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/studios/apply", element: <StudioApplicationPage /> },
   { path: "/studios/:id/manage", element: <StudioManagePage /> },
   { path: "/services", element: <ServicesPage /> },
-  { path: "/projects", element: <Navigate to="/messages?tab=projects" replace /> },
+  { path: "/projects", element: <Navigate to="/pitch?view=grid" replace /> },
   { path: "/workspace/:id/edit", element: <WorkspaceProjectEditorPage /> },
-  { path: "/workspace", element: <WorkspaceProjectsPage /> },
+  { path: "/workspace", element: <Navigate to="/pitch?view=grid" replace /> },
   { path: "/my-projects", element: <StudioPage /> },
   { path: "/studio", element: <StudioPage /> },
   // Old project create page now starts a pitch.
@@ -112,6 +115,7 @@ export const APP_ROUTES: AppRoute[] = [
   // Rhozeland distribution. rhozeland.com sends a project_id to these two URLs.
   { path: "/pitch/new", element: <PitchGuidePage /> },
   { path: "/pitch/pledges", element: <MyPledgesPage /> },
+  { path: "/pitch/pledges/:pledgeId", element: <PledgeReceiptPage /> },
   { path: "/terms", element: <TermsPage /> },
   { path: "/agreements/backer", element: <BackerAgreementPage /> },
   { path: "/agreements/sponsor", element: <SponsorAgreementPage /> },
@@ -127,8 +131,8 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/launch-helper", element: <LaunchHelperPage /> },
   { path: "/launch-helper/:projectId", element: <LaunchHelperPage /> },
   { path: "/project/:slug", element: <ProjectShowcasePage /> },
-  { path: "/directory", element: <DirectoryPage /> },
-  { path: "/backer", element: <DirectoryPage /> },
+  { path: "/directory", element: <Navigate to="/pitch?view=grid" replace /> },
+  { path: "/backer", element: <Navigate to="/pitch?view=grid" replace /> },
   { path: "/backer/:projectId", element: <BackerDeskPage /> },
   { path: "/projects/:id/canvas", element: <ProjectCanvasPage /> },
   { path: "/release/:slug", element: <ReleasePage /> },
@@ -138,12 +142,12 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/works/:id", element: <WorkRedirect /> },
   { path: "/calendar", element: <CalendarPage /> },
   { path: "/bookings", element: <CalendarPage /> },
-  { path: "/credits", element: <CreditShopPage /> },
-  { path: "/purchases", element: <Navigate to="/credits?tab=activity" replace /> },
-  { path: "/rewards", element: <Navigate to="/credits?tab=how" replace /> },
+  { path: "/credits", element: <Navigate to="/account/rewards" replace /> },
+  { path: "/purchases", element: <Navigate to="/account/rewards" replace /> },
+  { path: "/rewards", element: <Navigate to="/account/rewards" replace /> },
   { path: "/swaps", element: <SwapHistoryPage /> },
   // Personalized updates and works. Old /flow links still resolve through FlowLegacyRedirect.
-  { path: "/feed", element: <PersonalFeedPage /> },
+  { path: "/feed", element: <Navigate to="/home" replace /> },
   { path: "/flow", element: <FlowLegacyRedirect /> },
   { path: "/flow/*", element: <FlowLegacyRedirect /> },
   { path: "/launchpad", element: <Navigate to="/discover" replace /> },
@@ -156,7 +160,7 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/drop-rooms/:id", element: <DropRoomDetailPage /> },
   { path: "/creators", element: <Navigate to="/discover" replace /> },
   { path: "/creators/:id", element: <ListingDetailPage /> },
-  { path: "/marketplace", element: <MarketplacePage /> },
+  { path: "/marketplace", element: <Navigate to="/pitch?view=grid" replace /> },
   { path: "/marketplace/:id", element: <ListingDetailPage /> },
   { path: "/listings/:id", element: <ListingDetailPage /> },
   { path: "/seller", element: <Navigate to="/settings" replace /> },
@@ -171,15 +175,19 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/my-work", element: <MyWorkPage /> },
   { path: "/network", element: <Navigate to="/messages" replace /> },
   { path: "/subscriptions", element: <SubscriptionsPage /> },
-  { path: "/settings", element: <SettingsPage /> },
+  { path: "/settings", element: <AccountPage /> },
+  { path: "/settings/manage", element: <SettingsPage /> },
+  { path: "/account/rewards", element: <AccountPage /> },
   { path: "/portfolio", element: <PortfolioPage /> },
-  { path: "/fan/rewards", element: <Navigate to="/credits" replace /> },
+  { path: "/fan/rewards", element: <Navigate to="/account/rewards" replace /> },
   { path: "/settings/verification", element: <VerificationPage /> },
   { path: "/admin", element: <AdminPage /> },
   { path: "/curator", element: <CuratorPage /> },
   { path: "/concierge", element: <Navigate to="/label-services" replace /> },
   { path: "/label-services", element: <ConciergePage /> },
   { path: "/why-coin", element: <WhyLaunchCoinPage /> },
+  { path: "/community", element: <CommunityRedirect /> },
+  { path: "/community/transparency", element: <CommunityRedirect /> },
   { path: "/launch-coin", element: <Navigate to="/why-coin" replace /> },
 ];
 

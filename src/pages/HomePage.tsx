@@ -156,7 +156,7 @@ const HomePage = () => {
             transition={{ duration: 0.6, delay: 0.15 }}
             className="text-base sm:text-lg text-muted-foreground mb-8 max-w-xl mx-auto leading-relaxed"
           >
-            Verified artists. Provable work. Real upside. A creative network
+            Verified artists. Provable work. Fans and brands backing artists.
             where every contribution is on-chain — and every fan can be an early
             backer.
           </motion.p>

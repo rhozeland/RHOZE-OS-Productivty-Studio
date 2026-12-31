@@ -37,7 +37,7 @@ const STEPS = [
     icon: Handshake,
     title: "Tell Rhozeland",
     body: "Paste the multisig vault address into the A&R intake (or DM your curator). We verify it on-chain, countersign the A&R contract, and schedule the first payout. From there, every withdrawal needs both signers — you stay in control.",
-    cta: { label: "Open A&R intake", href: "/why-coin", external: false },
+    cta: { label: "Open A&R intake", href: "/label-services", external: false },
   },
 ];
 
@@ -150,7 +150,7 @@ export default function ArSplitterGuidePage() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             <Button asChild size="lg" className="rounded-full gap-2">
-              <Link to="/why-coin">
+              <Link to="/label-services">
                 Apply to the Roster
                 <ArrowUpRight className="h-4 w-4" />
               </Link>

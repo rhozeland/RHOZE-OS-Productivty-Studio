@@ -28,7 +28,7 @@ import {
 } from 'npm:@react-email/components@0.0.22'
 import type { TemplateEntry } from './registry.ts'
 
-const SITE_NAME = 'Rhozeland'
+const SITE_NAME = 'Rhoze'
 const SITE_URL = 'https://rhozeland.app'
 const LOGO_URL =
   'https://puielauovddatgqvgxdy.supabase.co/storage/v1/object/public/email-assets/rhozeland-logo.png'

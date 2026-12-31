@@ -43,6 +43,7 @@ import PledgeSheet from "@/components/pitch/PledgeSheet";
 import { PitchProgress } from "@/components/pitch/PitchFacts";
 import SupportPanel from "@/components/pitch/SupportPanel";
 import type { WalletPhase } from "@/lib/support-panel";
+import { pitchTakesPayment } from "@/lib/pitch-seller";
 
 const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRow; raised: number; openPledge?: boolean }) => {
   const { user } = useAuth();
@@ -52,6 +53,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
   const { connected, publicKey } = useWallet();
   const { setVisible } = useWalletModal();
   const [pledgeOpen, setPledgeOpen] = useState(openPledge);
+  const [pledgeAmount, setPledgeAmount] = useState<number | undefined>(undefined);
   // Scan-to-back links arrive with ?back=1 after the pitch has loaded.
   useEffect(() => {
     if (openPledge) setPledgeOpen(true);
@@ -92,27 +94,52 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
     },
   });
 
-  const milestoneRows = milestones.data ?? [];
   const memberRows = members.data ?? [];
   const myRole = memberRows.find((member) => member.user_id && member.user_id === user?.id)?.role ?? null;
   const canManage = canOpenStudio(myRole, own);
-  const receiptRows = receipts.data ?? [];
-  const phaseItems = milestoneRows.map((item) => ({
-    phase: item.phase,
-    title: item.title,
-    status: item.status,
-    amountCad: item.amount_cad,
-    percentOfGoal: item.percent_of_goal,
-    sortOrder: item.sort_order,
-  }));
 
   return (
-    <div className="pb-8">
-      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={() => setPledgeOpen(true)} backstageOpen={!!holder.data?.unlocked} />
-      <PitchPledgeHost pitch={pitch} open={pledgeOpen} onOpenChange={setPledgeOpen} />
-    </div>
+    <PitchRecordBody
+      pitch={pitch}
+      raised={raised}
+      canManage={canManage}
+      backstageOpen={!!holder.data?.unlocked}
+      pledgeOpen={pledgeOpen}
+      pledgeAmount={pledgeAmount}
+      onBack={(minCad) => openPitchPledge(pitch, minCad, setPledgeAmount, setPledgeOpen)}
+      onPledgeOpen={(next) => closePitchPledge(next, setPledgeOpen, setPledgeAmount)}
+    />
   );
 };
+
+function openPitchPledge(pitch: PitchRow, minCad: number | undefined, setAmount: (amount: number | undefined) => void, setOpen: (open: boolean) => void) {
+  if (!pitchTakesPayment(pitch)) return;
+  setAmount(minCad);
+  setOpen(true);
+}
+
+function closePitchPledge(next: boolean, setOpen: (open: boolean) => void, setAmount: (amount: number | undefined) => void) {
+  setOpen(next);
+  if (!next) setAmount(undefined);
+}
+
+function PitchRecordBody({ pitch, raised, canManage, backstageOpen, pledgeOpen, pledgeAmount, onBack, onPledgeOpen }: {
+  pitch: PitchRow;
+  raised: number;
+  canManage: boolean;
+  backstageOpen: boolean;
+  pledgeOpen: boolean;
+  pledgeAmount: number | undefined;
+  onBack: (minCad?: number) => void;
+  onPledgeOpen: (open: boolean) => void;
+}) {
+  return (
+    <div className="pb-8">
+      <DealRoom pitch={pitch} raised={raised} canManage={canManage} onBack={onBack} backstageOpen={backstageOpen} />
+      {pitchTakesPayment(pitch) && <PitchPledgeHost pitch={pitch} open={pledgeOpen} initialAmount={pledgeAmount} onOpenChange={onPledgeOpen} />}
+    </div>
+  );
+}
 
 
 function PitchOverview({ pitch, members }: { pitch: PitchRow; members: { id: string; display_name: string; role: string; split_percent: number }[] }) {
@@ -149,7 +176,7 @@ function PledgeReturnNote() {
   if (search.get("pledged") !== "1") return null;
   return (
     <p role="status" className="mt-3 rounded-2xl bg-muted px-4 py-3 text-sm">
-      You're back from checkout. This shows as paid when Square confirms the charge. If the goal isn't met, you're fully refunded.
+      You're back from checkout. This shows as paid when Square confirms the charge. If the project does not reach its goal by the deadline, you get a full refund. A card refund goes back to the same card. A USDC refund is owed to the wallet that paid.
     </p>
   );
 }
@@ -203,10 +230,11 @@ function usePitchHolder(pitchId: string, wallet: string, userId?: string) {
 }
 
 function PitchPledgeHost({
-  pitch, open, onOpenChange,
+  pitch, open, initialAmount, onOpenChange,
 }: {
   pitch: PitchRow;
   open: boolean;
+  initialAmount?: number;
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
@@ -217,8 +245,10 @@ function PitchPledgeHost({
       projectId={pitch.id}
       title={pitch.title}
       tiers={pitch.rewards}
+      initialAmount={initialAmount}
       onRecorded={() => {
         void queryClient.invalidateQueries({ queryKey: ["pitch-progress", pitch.id] });
+        void queryClient.invalidateQueries({ queryKey: ["pitch-public-backers", pitch.id] });
         void queryClient.invalidateQueries({ queryKey: ["pitch-holder", pitch.id] });
       }}
     />

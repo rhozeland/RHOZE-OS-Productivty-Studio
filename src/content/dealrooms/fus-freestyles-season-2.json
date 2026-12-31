@@ -25,7 +25,7 @@
       }
     ],
     "reward_note": "Reward tiers are editable defaults set by the owner.",
-    "refund_note": "If the goal is not reached by the deadline, backers are refunded. Payments go through Square and you get a receipt."
+    "refund_note": "If the goal is not reached by the deadline, backers are refunded. Pay by card through Square or with USDC on Solana."
   },
   "brands": {
     "audience": "Freestyle and hip-hop listeners who watch live streams and short-form clips. Audience size and demographics for FUS have not been published, so none are claimed here.",
@@ -160,7 +160,7 @@
     },
     {
       "q": "What if the goal is missed?",
-      "a": "You are refunded. Nobody is charged if the round does not reach $5,000 CAD by March 31, 2027."
+      "a": "You pay when you back this pitch. If the round does not reach $5,000 CAD by March 31, 2027, you are refunded."
     },
     {
       "q": "Can my brand sponsor an episode?",

@@ -8,7 +8,8 @@ import { Label } from "@/components/ui/label";
 import { ArrowUpRight, Sparkles, Mail, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import rhozelandLogo from "@/assets/rhozeland-logo.png";
+import { RzApp } from "@/components/rz/RzApp";
+import { RzNav } from "@/components/rz/RzNav";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { spring } from "@/lib/motion";
 
@@ -33,7 +34,7 @@ const AuthPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // Where to send the user after a successful sign in (e.g. ?redirect=/studios/abc)
-  const redirectTo = searchParams.get("redirect") || "/discover";
+  const redirectTo = searchParams.get("redirect") || "/home";
 
   // Persist any entered referral code so it survives the OAuth redirect
   // and is redeemed by AppLayout once the user is authenticated.
@@ -121,22 +122,10 @@ const AuthPage = () => {
   };
 
   return (
-    <div className="rz-auth-page relative flex min-h-[100dvh] items-center justify-center overflow-x-clip px-4 pb-8 pt-28 sm:px-6">
-      {/* Top nav */}
-      <motion.div
-        initial={reduceMotion ? false : { opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-        className="rz-auth-header absolute top-0 left-0 right-0 z-20 flex items-center justify-between gap-3 px-4 py-4 sm:px-8 sm:py-6"
-      >
-        <Link to="/" className="flex items-center gap-2.5 hover:opacity-80 transition-opacity">
-          <img src={rhozelandLogo} alt="Rhozeland" className="h-8 w-8" />
-          <span className="font-body text-lg font-medium tracking-tight text-foreground">Rhozeland</span>
-        </Link>
-        <div className="flex items-center gap-2">
-          <Link to="/home" className="inline-flex min-h-11 items-center rounded-full border border-border bg-card/80 px-4 text-xs font-medium text-foreground backdrop-blur-xl">Explore first <ArrowUpRight className="ml-1 h-3.5 w-3.5" /></Link>
-        </div>
-      </motion.div>
+    <RzApp>
+    <div className="rz-auth-page relative flex min-h-[100dvh] items-center justify-center overflow-x-clip bg-[#F4F6F7] px-4 pb-8 pt-28 text-[#231F20] sm:px-6">
+      {/* Same app bar as Home, with the Rhoze mark. */}
+      <RzNav signedIn={false} />
 
       {/* Centered card */}
       <motion.div
@@ -149,22 +138,21 @@ const AuthPage = () => {
         <div className="rz-auth-card rounded-[28px] p-6 sm:p-9">
           {/* Header */}
           <div className="text-center mb-7">
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[20px] border border-border bg-background/80 shadow-sm">
-              <img src={rhozelandLogo} alt="" className="h-11 w-11 object-contain" />
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-[20px] border border-border bg-white shadow-sm">
+              <img src="/rz/rhozeland-mark-mono.png" alt="" className="h-11 w-11 object-contain" />
             </div>
-            <p className="mb-2 text-[10px] font-medium uppercase tracking-[0.24em] text-muted-foreground">The work starts here</p>
             <motion.h1
               initial={reduceMotion ? false : { opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.8 }}
+              transition={{ duration: 0.32, delay: 0.08 }}
               className="font-display text-3xl font-medium tracking-tight text-foreground"
             >
-              {isSignUp ? "Make room for your ideas." : "Welcome to Rhoze."}
+              {isSignUp ? "Create an account" : "Sign in to Rhoze"}
             </motion.h1>
             <motion.p
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.95 }}
+              transition={{ duration: 0.28, delay: 0.16 }}
               className="mt-1.5 text-sm text-muted-foreground"
             >
               {isSignUp ? "Create an account. Bring your next project to life." : "Real projects. Your next chapter."}
@@ -291,10 +279,15 @@ const AuthPage = () => {
               {isSignUp ? "Already have an account? Sign in" : "Don't have an account? Sign up"}
             </button>
           </div>
+          {/* Guests can leave sign-in and keep browsing projects. */}
+          <p className="mt-4 text-center">
+            <Link className="text-sm font-medium text-[#231F20] underline underline-offset-4" to="/pitch?view=grid">Browse projects as a guest</Link>
+          </p>
         </div>
 
         {/* Footer tagline */}
-        <p className="mt-6 text-center text-xs text-muted-foreground/60">
+        {/* Ink at 70% stays readable on the off-white sign-in page. */}
+        <p className="mt-6 text-center text-xs text-[#231F20]/70">
           © 2026 Rhozeland · <Link to="/" className="hover:text-foreground transition-colors">Back to home</Link>
         </p>
         <div className="mt-3 flex justify-center text-muted-foreground/70">
@@ -302,6 +295,7 @@ const AuthPage = () => {
         </div>
       </motion.div>
     </div>
+    </RzApp>
   );
 };
 

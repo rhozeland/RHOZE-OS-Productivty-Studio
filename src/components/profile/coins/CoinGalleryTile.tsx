@@ -100,20 +100,12 @@ const CoinGalleryTile = ({ mint, ticker: ttk, isPrimary, isOwner, fallbackWallet
               {mint.slice(0, 6)}…{mint.slice(-6)}
             </p>
           </div>
-          {m?.change24h != null && (
-            <span className={cn(
-              "shrink-0 inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
-              up ? "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400" : "bg-destructive/12 text-destructive",
-            )}>
-              {up ? <TrendingUp className="h-2.5 w-2.5" /> : <TrendingDown className="h-2.5 w-2.5" />}
-              {up ? "+" : ""}{m.change24h.toFixed(1)}%
-            </span>
-          )}
+          {/* 24h change stays off. */}
         </div>
 
-        <Sparkline points={m?.sparkline7d ?? []} up={up} />
+        {/* Price charts stay off. */}
 
-        <div className="grid grid-cols-3 gap-x-3 gap-y-3">
+        <div className="hidden">
           <Stat label="Market Cap" value={isLoading ? "…" : fmtUsdCompact(m?.marketCapUsd ?? null)} />
           <Stat label="ATH MC" value={isLoading ? "…" : fmtUsdCompact(m?.athMarketCapUsd ?? null)} />
           <Stat

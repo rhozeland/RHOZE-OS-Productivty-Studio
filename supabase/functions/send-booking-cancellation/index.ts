@@ -53,7 +53,7 @@ serve(async (req) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: "Rhozeland Studio <noreply@support.rhozeland.app>",
+        from: "Rhoze <noreply@support.rhozeland.app>",
         to: [to_email],
         subject: `❌ Booking Cancelled: ${service_title}`,
         html,
@@ -216,7 +216,7 @@ function buildCancellationHtml(data: {
                 If this was a mistake, you can rebook anytime from the services page.
               </p>
               <p style="margin:8px 0 0;font-size:11px;color:#ccc;">
-                © ${new Date().getFullYear()} Rhozeland Studio. All rights reserved.
+                © ${new Date().getFullYear()} Rhozeland. All rights reserved.
               </p>
             </td>
           </tr>
