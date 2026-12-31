@@ -117,7 +117,7 @@ function DealRoomBody({
       {/* Cozal already shows the goal beside Back this. Other pitches keep the separate goal card. */}
       {!isCozalPortrait(hero) && <GoalBar pitch={pitch} raised={raised} backerCount={backerCount} canManage={canManage} />}
       {isCozalPortrait(hero) && canManage && <ManagePitchLink pitchId={pitch.id} className="mt-6 inline-flex h-12 items-center text-sm underline-offset-4 hover:underline" />}
-      <BackingNote />
+      {salesOpen && <BackingNote />}
       {/* Empty supporters repeat the goal summary. Show the list after the first paid pledge. */}
       {backerCount > 0 && <SupportersList count={backerCount} people={supporters} loading={supportersLoading} failed={supportersFailed} />}
       {door === "fans" && <IncomeBlock pitchId={pitch.id} slug={pitch.slug} compact />}
@@ -285,7 +285,7 @@ function FundingSummary({ pitch, raised, backerCount }: { pitch: PitchRow; raise
   return (
     <div className="mt-6">
       <p className="text-sm font-medium text-[#231F20]/70">Goal · CAD</p>
-      <p className="mt-1 font-display text-4xl tabular-nums tracking-tight">{formatCadShort(pitch.goal_cad)}</p>
+      <p className="mt-1 font-display text-4xl tabular-nums tracking-tight">{pitch.goal_cad > 0 ? formatCadShort(pitch.goal_cad) : "Goal not set"}</p>
       <p className="mt-2 text-sm leading-5 text-[#231F20]/70">{formatCadShort(raised)} pledged · {backerCountLabel(backerCount)} · {daysLeftLabel(pitch.deadline)}</p>
       <div className="mt-3 h-1 overflow-hidden rounded-full bg-[#231F20]/10"><div className="h-full rounded-full bg-[#231F20]" style={{ width: `${pct}%` }} /></div>
     </div>
@@ -344,7 +344,7 @@ function GoalBar({ pitch, raised, backerCount, canManage }: { pitch: PitchRow; r
     <div className="mt-8 flex flex-wrap items-end justify-between gap-8 rounded-[28px] bg-white px-8 py-8 shadow-[0_18px_40px_-28px_rgba(35,31,32,0.28)]">
       <div className="min-w-[12rem] flex-1">
         <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-[#231F20]/70">Goal</p>
-        <p className="mt-2 font-display text-5xl tabular-nums tracking-tight">{formatCadShort(pitch.goal_cad)}</p>
+        <p className="mt-2 font-display text-5xl tabular-nums tracking-tight">{pitch.goal_cad > 0 ? formatCadShort(pitch.goal_cad) : "Goal not set"}</p>
         {/* Live CAD raised and the real backer count. Whole dollars drop the cents. */}
         <p className="mt-2 text-sm text-[#231F20]/70">{formatCadShort(raised)} pledged · {backerCountLabel(backerCount)} · {daysLeftLabel(pitch.deadline)}</p>
         <div className="mt-4 h-1 overflow-hidden rounded-full bg-[#231F20]/10"><div className="h-full rounded-full bg-[#231F20]" style={{ width: `${pct}%` }} /></div>

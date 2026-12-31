@@ -11,6 +11,7 @@ describe("seller flag and Solana copy", () => {
     expect(pitchTakesPayment({ slug: "fus-freestyles-season-2" })).toBe(false);
     expect(pitchTakesPayment({ slug: "fus-freestyles-season-2", rhozeland_seller: true })).toBe(true);
     expect(pitchTakesPayment({ slug: "cozal-live-run", rhozeland_seller: false })).toBe(false);
+    expect(pitchTakesPayment({ slug: "rhozeland-a789e5af", rhozeland_seller: true, goal_cad: 0 })).toBe(false);
   });
 
   it("keeps live coin launch off", () => {

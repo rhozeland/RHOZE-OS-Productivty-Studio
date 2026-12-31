@@ -15,6 +15,9 @@ describe("rhozeland connect", () => {
     expect(receive).toContain("email_confirmed_at");
     expect(receive).toContain("rhozeland_seller: false");
     expect(receive).toContain("handoff-export");
+    expect(receive).toContain("mapHandoffImport");
+    expect(receive).toContain("goal_cad: mapped.goal_cad");
+    expect(receive).not.toContain("goal_cad: 1");
     const page = readFileSync("src/pages/HandoffPage.tsx", "utf8");
     expect(page).toContain('params.get("demo") === "1"');
     expect(page).toContain("receive-rhozeland-handoff");

@@ -22,21 +22,24 @@ Deno.serve(async (req) => {
   if (!pitchId) return fail(400, "validation", "Missing pitch.");
 
   const admin = serviceClient();
-  const { data: pitch } = await admin.from("pitches").select("id, creator_id, rhozeland_seller, imported_from").eq("id", pitchId).maybeSingle();
+  const { data: pitch } = await admin.from("pitches").select("id, creator_id, rhozeland_seller, imported_from, summary, goal_cad").eq("id", pitchId).maybeSingle();
   if (!pitch || pitch.creator_id !== auth.userId) return fail(403, "forbidden", "This project is not on your account.");
 
   const patch: Record<string, unknown> = {
     status: "live",
     published_at: new Date().toISOString(),
     title: body.title?.trim() || undefined,
-    summary: body.summary?.trim() || undefined,
     story: body.story?.trim() || undefined,
   };
+  // Keep the imported description unless the creator typed a different one.
+  const nextSummary = body.summary?.trim();
+  if (nextSummary && nextSummary !== String(pitch.summary ?? "").trim()) patch.summary = nextSummary;
   if (!pitch.rhozeland_seller) {
-    patch.goal_cad = 1;
+    // Showcase can go public. Backing stays closed until the owner sets a real goal.
     patch.rewards = [];
     patch.tokenize_interest = false;
     patch.rhozeland_seller = false;
+    if (!(Number(pitch.goal_cad) > 0)) patch.goal_cad = null;
   }
 
   const { error } = await admin.from("pitches").update(patch).eq("id", pitchId);

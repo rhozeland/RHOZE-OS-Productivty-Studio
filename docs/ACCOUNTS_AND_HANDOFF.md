@@ -89,7 +89,7 @@ Rules RhozeOS enforces:
 - `expires_at` must be in the future and no later than 15 minutes after `issued_at`.
 - `handoff_id` is single use. A second call with the same id does not create a second pitch.
 - `cover_url` and `avatar_url`, when present, must be `https`.
-- `goal_cad`, when present, must be a number greater than 0. If it is missing, the draft uses `1` so the creator can edit it before publish.
+- `goal_cad`, when present, must be a number greater than 0. If it is missing, the draft leaves the goal unset. Backing stays closed until the owner sets a real goal.
 - Team rows copy name and role only. Do not send pay rates. RhozeOS drops unknown money fields.
 - Roadmap rows become pitch milestones (phase, title, date, percent or amount). Status starts at `planned`.
 - The pitch is a private draft. Nothing is public until the creator publishes it in RhozeOS.

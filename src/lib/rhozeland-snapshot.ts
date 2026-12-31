@@ -4,9 +4,12 @@
 
 export type RhozelandSnapshot = {
   source_ref?: string;
-  project?: { title?: string; summary?: string; creator_name?: string; cover_url?: string | null };
+  project?: { title?: string; summary?: string; creator_name?: string; cover_url?: string | null; video_url?: string | null; roles?: { name?: string }[] };
   pitch?: { goal_cad?: number | null; deadline_at?: string | null; backers_get?: string };
-  roadmap?: { title?: string; deliverable?: string; due_on?: string | null }[];
+  roadmap?: { title?: string; deliverable?: string; due_on?: string | null; status?: string; percent?: number | null }[];
+  team?: { name?: string; role?: string }[];
+  roles?: { name?: string }[];
+  files?: { id?: string; name?: string; kind?: string; url?: string }[];
   account?: { email?: string; user_id?: string; name?: string };
 };
 
