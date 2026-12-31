@@ -8,3 +8,8 @@ const TITLED_COVER = /holy-water(?:-art|-cover)?\.jpg|lisa\.jpg|cozal-lisa-cover
 export function isTitledCover(src: string | null | undefined): boolean {
   return !!src && TITLED_COVER.test(src);
 }
+
+/** Titled covers keep a square slot. Other pictures keep the caller’s wider frame. */
+export function coverSlot(src: string, wide: string): string {
+  return isTitledCover(src) ? "aspect-square" : wide;
+}

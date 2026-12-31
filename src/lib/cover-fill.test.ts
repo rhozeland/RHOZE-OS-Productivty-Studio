@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isTitledCover } from "@/lib/cover-fill";
+import { coverSlot, isTitledCover } from "@/lib/cover-fill";
 
 describe("titled covers", () => {
   it("marks square album art whose titles sit on the edges", () => {
@@ -9,6 +9,11 @@ describe("titled covers", () => {
     expect(isTitledCover("/projects/cozal/lisa.jpg")).toBe(true);
     expect(isTitledCover("/projects/cozal/angels-in-the-snow.jpg")).toBe(true);
     expect(isTitledCover("/projects/cozal/greatest-gift.jpg")).toBe(true);
+  });
+
+  it("gives titled covers a square slot and leaves other pictures on the wide frame", () => {
+    expect(coverSlot("/projects/cozal/lisa.jpg", "aspect-[4/3]")).toBe("aspect-square");
+    expect(coverSlot("/projects/cozal/studio.jpg", "aspect-[4/3]")).toBe("aspect-[4/3]");
   });
 
   it("leaves portraits and session stills on the face-safe crop", () => {
@@ -58,6 +63,7 @@ describe("flow panel dots", () => {
     const css = readFileSync("src/index.css", "utf8");
     // The old 30% ink dots measured under 3:1 on the light glass.
     expect(page).toContain("rz-flow-dot");
+    expect(page).toContain("function PanelTabs");
     expect(page).not.toContain("bg-[#231F20]/30");
     expect(css).toContain(".rz-flow-dot");
     expect(css).toContain("html.dark .rz-flow-dot");

@@ -389,28 +389,13 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
               </motion.div>
             </AnimatePresence>
 
-            <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center">
-              <div className="rz-flow-glass pointer-events-auto flex items-center gap-2 rounded-full bg-white/75 px-3 py-2 shadow-sm ring-1 ring-white backdrop-blur-md" role="tablist" aria-label="Card panels">
-                {PANELS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={panel === item.id}
-                    aria-label={item.label}
-                    onPointerDown={(event) => event.stopPropagation()}
-                    onClick={() => { setSlide(item.id === "project" ? "left" : item.id === "people" ? "right" : "up"); setPanel(item.id); }}
-                    className="grid place-items-center"
-                  >
-                    {/* Dots stay solid so the inactive marks still meet 3:1 on the glass. */}
-                    <span className={`rz-flow-dot block rounded-full ${panel === item.id ? "is-on h-2 w-2" : "h-1.5 w-1.5"}`} />
-                  </button>
-                ))}
-                <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#231F20]/70">
-                  {PANELS.find((item) => item.id === panel)?.label}
-                </span>
-              </div>
-            </div>
+            <PanelTabs
+              panel={panel}
+              onPick={(id) => {
+                setSlide(id === "project" ? "left" : id === "people" ? "right" : "up");
+                setPanel(id);
+              }}
+            />
 
             {panel === "pitch" && (
               <ActionRail
@@ -439,6 +424,33 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
     </main>
   );
 };
+
+function PanelTabs({ panel, onPick }: { panel: FlowPanel; onPick: (id: FlowPanel) => void }) {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center">
+      <div className="rz-flow-glass pointer-events-auto flex items-center gap-2 rounded-full bg-white/75 px-3 py-2 shadow-sm ring-1 ring-white backdrop-blur-md" role="tablist" aria-label="Card panels">
+        {PANELS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={panel === item.id}
+            aria-label={item.label}
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={() => onPick(item.id)}
+            className="grid place-items-center"
+          >
+            {/* Dots stay solid so the inactive marks still meet 3:1 on the glass. */}
+            <span className={`rz-flow-dot block rounded-full ${panel === item.id ? "is-on h-2 w-2" : "h-1.5 w-1.5"}`} />
+          </button>
+        ))}
+        <span className="text-[10px] font-medium uppercase tracking-[0.16em] text-[#231F20]/70">
+          {PANELS.find((item) => item.id === panel)?.label}
+        </span>
+      </div>
+    </div>
+  );
+}
 
 function FlowSheets({ pitch, pledgeOpen, onPledge, gate, onGate, here, onSignIn }: { pitch: PitchRow | undefined; pledgeOpen: boolean; onPledge: (open: boolean) => void; gate: Gate | null; onGate: (gate: Gate | null) => void; here: string; onSignIn: () => void }) {
   void here;

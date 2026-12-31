@@ -8,7 +8,7 @@ import { TokenChart, TokenMetrics } from "@/components/projects/TokenChart";
 import { showcaseProject } from "@/lib/rhozeland-projects";
 import { PRODUCT_NAME } from "@/lib/product-name";
 import { CoverFill } from "@/components/media/CoverFill";
-import { isTitledCover } from "@/lib/cover-fill";
+import { coverSlot } from "@/lib/cover-fill";
 
 const StudioNote = () => (
   <article className="rhoze-stage relative overflow-hidden rounded-[2rem] px-5 py-10 sm:px-8">
@@ -67,16 +67,7 @@ const ProjectShowcasePage = () => {
         )}
         {project.imageNote && <p className="mt-3 max-w-2xl text-sm font-light text-[#231F20]/65">{project.imageNote}</p>}
 
-        {project.gallery.length > 1 && (
-          <ul className="mt-5 flex gap-3 overflow-x-auto pb-2" aria-label="Project images">
-            {project.gallery.map((still) => (
-              <li key={still.src} className="w-56 shrink-0">
-                <CoverFill src={still.src} alt={still.caption} position={showcaseFocus(still.src)} frameClass={`${isTitledCover(still.src) ? "aspect-square" : "aspect-[4/5]"} w-full rounded-2xl shadow-[0_18px_40px_-28px_rgba(35,31,32,.8)]`} />
-                <p className="mt-2 text-xs font-light text-[#231F20]/70">{still.caption}</p>
-              </li>
-            ))}
-          </ul>
-        )}
+        <ShowcaseGallery gallery={project.gallery} />
 
         <section className="mt-8 rounded-[1.6rem] rz-liquid p-5">
           <h2 className="text-lg font-medium">Back this work</h2>
@@ -91,28 +82,7 @@ const ProjectShowcasePage = () => {
 
         <ProjectProof project={project} />
 
-        {project.releases.length > 0 && (
-          <section className="mt-8">
-            <h2 className="text-lg font-medium">Catalog</h2>
-            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-              {project.releases.map((release) => (
-                <li key={release.title} className="overflow-hidden rounded-[1.4rem] rz-liquid">
-                  {/* Square slots keep album titles whole. Wider stills stay 4/3 and face-safe. */}
-                  {release.image && <CoverFill src={release.image} alt={release.title} position={showcaseFocus(release.image)} frameClass={`${isTitledCover(release.image) ? "aspect-square" : "aspect-[4/3]"} w-full`} />}
-                  <div className="p-4">
-                    <p className="font-medium">{release.title}</p>
-                    {release.detail && <p className="mt-1 text-sm font-light text-[#231F20]/70">{release.detail}</p>}
-                    {release.href && (
-                      <a className="mt-2 inline-flex min-h-11 items-center text-sm underline" href={release.href} target="_blank" rel="noreferrer">
-                        Open release
-                      </a>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        <ShowcaseCatalog releases={project.releases} />
 
         {project.facts.length > 0 && (
           <section className="mt-8">
@@ -130,6 +100,47 @@ const ProjectShowcasePage = () => {
     </article>
   );
 };
+
+function ShowcaseGallery({ gallery }: { gallery: NonNullable<ReturnType<typeof showcaseProject>>["gallery"] }) {
+  if (gallery.length < 2) return null;
+  return (
+    <ul className="mt-5 flex gap-3 overflow-x-auto pb-2" aria-label="Project images">
+      {gallery.map((still) => (
+        <li key={still.src} className="w-56 shrink-0">
+          {/* Square album art keeps its title. Other stills stay 4/5. */}
+          <CoverFill src={still.src} alt={still.caption} position={showcaseFocus(still.src)} frameClass={`${coverSlot(still.src, "aspect-[4/5]")} w-full rounded-2xl shadow-[0_18px_40px_-28px_rgba(35,31,32,.8)]`} />
+          <p className="mt-2 text-xs font-light text-[#231F20]/70">{still.caption}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ShowcaseCatalog({ releases }: { releases: NonNullable<ReturnType<typeof showcaseProject>>["releases"] }) {
+  if (releases.length === 0) return null;
+  return (
+    <section className="mt-8">
+      <h2 className="text-lg font-medium">Catalog</h2>
+      <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+        {releases.map((release) => (
+          <li key={release.title} className="overflow-hidden rounded-[1.4rem] rz-liquid">
+            {/* Square slots keep album titles whole. Wider stills stay 4/3 and face-safe. */}
+            {release.image && <CoverFill src={release.image} alt={release.title} position={showcaseFocus(release.image)} frameClass={`${coverSlot(release.image, "aspect-[4/3]")} w-full`} />}
+            <div className="p-4">
+              <p className="font-medium">{release.title}</p>
+              {release.detail && <p className="mt-1 text-sm font-light text-[#231F20]/70">{release.detail}</p>}
+              {release.href && (
+                <a className="mt-2 inline-flex min-h-11 items-center text-sm underline" href={release.href} target="_blank" rel="noreferrer">
+                  Open release
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function ProjectProof({ project }: { project: NonNullable<ReturnType<typeof showcaseProject>> }) {
   if (!project.hasToken || project.id === "server-incognito") return null;
