@@ -363,8 +363,8 @@ function ProjectGroups({ pitches, canManage }: { pitches: ArtistPitch[]; canMana
 }
 
 /** Guests never receive a manage set, even if a stale query is still in memory. */
-function manageIdsFor(userId: string | undefined, ids: Set<string> | undefined) {
-  return userId ? ids : undefined;
+function manageIdsFor(user: { id: string } | null, ids: Set<string> | undefined) {
+  return user ? ids : undefined;
 }
 
 const PitchRoomPage = () => {
@@ -409,7 +409,7 @@ const PitchRoomPage = () => {
 
   const { user } = useAuth();
   const manageable = useManageablePitches();
-  const manageIds = manageIdsFor(user?.id, manageable.data);
+  const manageIds = manageIdsFor(user, manageable.data);
   const visibleArtists = (artists.data ?? []).filter(matches).filter((pitch) => !isBlockedPublicCopy(`${pitch.title} ${pitch.creator ?? ""}`));
   const visibleBrands = (brands.data ?? []).filter(matches).filter((call) => !isBlockedPublicCopy(`${call.title} ${call.brand} ${call.lookingFor ?? ""}`));
   const visibleCount = side === "artists" ? visibleArtists.length : visibleBrands.length;

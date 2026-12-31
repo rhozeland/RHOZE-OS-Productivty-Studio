@@ -46,8 +46,8 @@ import type { WalletPhase } from "@/lib/support-panel";
 import { pitchTakesPayment } from "@/lib/pitch-seller";
 
 /** Guests never see Manage. Owner controls stay with the signed-in owner or editor. */
-function signedInCanManage(userId: string | undefined, role: string | null | undefined, own: boolean) {
-  return !!userId && canOpenStudio(role, own);
+function signedInCanManage(user: { id: string } | null, role: string | null | undefined, own: boolean) {
+  return !!user && canOpenStudio(role, own);
 }
 
 const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRow; raised: number; openPledge?: boolean }) => {
@@ -101,7 +101,7 @@ const PitchRecordView = ({ pitch, raised, openPledge = false }: { pitch: PitchRo
 
   const memberRows = members.data ?? [];
   const myRole = memberRows.find((member) => member.user_id && member.user_id === user?.id)?.role ?? null;
-  const canManage = signedInCanManage(user?.id, myRole, own);
+  const canManage = signedInCanManage(user, myRole, own);
 
   return (
     <PitchRecordBody

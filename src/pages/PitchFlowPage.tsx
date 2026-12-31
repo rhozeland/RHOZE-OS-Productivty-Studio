@@ -95,8 +95,8 @@ function proofHref(slug: string): string | null {
 }
 
 /** Guests never see Manage on the public flow card. */
-function flowCanManage(userId: string | undefined, ids: Set<string> | undefined, pitchId: string) {
-  return !!userId && (ids?.has(pitchId) ?? false);
+function flowCanManage(user: { id: string } | null, ids: Set<string> | undefined, pitchId: string) {
+  return !!user && (ids?.has(pitchId) ?? false);
 }
 
 const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
@@ -370,7 +370,7 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                   <ProjectFace
                     pitch={pitch}
                     raised={raised}
-                    canManage={flowCanManage(user?.id, manageable.data, pitch.id)}
+                    canManage={flowCanManage(user, manageable.data, pitch.id)}
                     onPledge={() => { if (pitchTakesPayment(pitch)) setPledgeOpen(true); }}
                     onSwipe={goPanel}
                   />
