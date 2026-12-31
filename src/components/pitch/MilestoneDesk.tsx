@@ -6,12 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { listMilestones, replaceMilestones } from "@/lib/pitch-db";
 
-type Row = { phase: string; title: string; targetDate: string; amountCad: string; percent: string };
+type Row = { phase: string; title: string; deliverable: string; targetDate: string; amountCad: string; percent: string };
 
 function fromSaved(pitchId: string): Promise<Row[]> {
   return listMilestones(pitchId).then((list) => list.map((item) => ({
     phase: item.phase,
     title: item.title,
+    deliverable: item.deliverable ?? "",
     targetDate: item.target_date ?? "",
     amountCad: item.amount_cad == null ? "" : String(item.amount_cad),
     percent: item.percent_of_goal == null ? "" : String(item.percent_of_goal),
@@ -53,6 +54,7 @@ export function MilestoneDesk({ pitchId }: { pitchId: string }) {
           <li key={`${row.phase}-${index}`} className="grid gap-2 rounded-2xl bg-[#F4F6F7] p-3">
             <Input value={row.phase} onChange={(event) => setRows(rows.map((item, i) => i === index ? { ...item, phase: event.target.value } : item))} placeholder="Phase" className="rounded-2xl" />
             <Input value={row.title} onChange={(event) => setRows(rows.map((item, i) => i === index ? { ...item, title: event.target.value } : item))} placeholder="What happens" className="rounded-2xl" />
+            <Input value={row.deliverable} onChange={(event) => setRows(rows.map((item, i) => i === index ? { ...item, deliverable: event.target.value } : item))} placeholder="Deliverable" className="rounded-2xl" />
             <div className="flex flex-wrap gap-2 text-xs">
               <button type="button" className="underline" onClick={() => move(index, -1)}>Up</button>
               <button type="button" className="underline" onClick={() => move(index, 1)}>Down</button>
@@ -62,7 +64,7 @@ export function MilestoneDesk({ pitchId }: { pitchId: string }) {
         ))}
       </ul>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="rounded-full" onClick={() => setRows([...rows, { phase: "Next", title: "", targetDate: "", amountCad: "", percent: "" }])}>Add a milestone</Button>
+        <Button type="button" variant="outline" className="rounded-full" onClick={() => setRows([...rows, { phase: "Next", title: "", deliverable: "", targetDate: "", amountCad: "", percent: "" }])}>Add a milestone</Button>
         <Button type="button" className="rounded-full" onClick={() => { void save(); }}>Save milestones</Button>
       </div>
       {note && <p className="mt-3 text-sm">{note}</p>}

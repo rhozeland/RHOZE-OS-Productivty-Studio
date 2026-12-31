@@ -12,6 +12,7 @@ export { isVideoUrl };
 export type ImportMilestone = {
   phase: string;
   title: string;
+  deliverable: string | null;
   target_date: string | null;
   amount_cad: number | null;
   percent_of_goal: number | null;
@@ -145,20 +146,21 @@ function milestonePercent(row: Rec): number | null {
   return value;
 }
 
-function milestoneTitle(row: Rec): string {
-  const title = firstText([row.title, row.name]) || "Milestone";
-  const detail = text(row.deliverable);
-  // Keep the full deliverable. The old 180-character cut hid the end of each imported beat.
-  if (!detail) return title;
-  if (detail === title) return title;
-  return `${title}: ${detail}`;
+const MILESTONE_TEXT_CAP = 600;
+
+function clipMilestoneText(value: string): string {
+  return value.slice(0, MILESTONE_TEXT_CAP);
 }
 
 function milestoneFrom(item: unknown, index: number): ImportMilestone {
   const row = rec(item);
+  const title = clipMilestoneText(firstText([row.title, row.name]) || "Milestone");
+  const detail = clipMilestoneText(text(row.deliverable));
   return {
     phase: text(row.phase) || "Production",
-    title: milestoneTitle(row),
+    // Keep title and deliverable apart. Joining them and cutting at 180 hid the end of each beat.
+    title,
+    deliverable: detail && detail !== title ? detail : null,
     target_date: firstText([dayStamp(row.target_date), dayStamp(row.due_on), dayStamp(row.due_at), dayStamp(row.date)]) || null,
     amount_cad: null,
     percent_of_goal: milestonePercent(row),

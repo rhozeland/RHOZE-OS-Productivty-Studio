@@ -41,7 +41,8 @@ describe("rhozeland import mapping", () => {
     expect(mapped.milestones[1]?.percent_of_goal).toBe(20);
     expect(mapped.milestones[1]?.status).toBe("in_progress");
     expect(mapped.members.map((row) => row.display_name)).toEqual(["Rhozeland", "Model", "Photographer"]);
-    expect(mapped.milestones[0]?.title).toBe("Concept: Mood boards");
+    expect(mapped.milestones[0]?.title).toBe("Concept");
+    expect(mapped.milestones[0]?.deliverable).toBe("Mood boards");
     expect(mapped.files[0]?.url).toBe("https://files.example/brief.pdf");
     expect(mapped.media.some((item) => item.kind === "video")).toBe(true);
   });
@@ -61,8 +62,9 @@ describe("rhozeland import mapping", () => {
       project: { title: "Rhozeland", summary: "Original line" },
       roadmap: [{ title: "Define the Campaign Invitation", deliverable }],
     });
-    expect(mapped.milestones[0]?.title).toBe(`Define the Campaign Invitation: ${deliverable}`);
-    expect(mapped.milestones[0]?.title.length).toBeGreaterThan(180);
+    expect(mapped.milestones[0]?.title).toBe("Define the Campaign Invitation");
+    expect(mapped.milestones[0]?.deliverable).toBe(deliverable);
+    expect(mapped.milestones[0]?.deliverable?.length).toBeGreaterThan(180);
   });
 
   it("adds the owner as creator when the snapshot only has open roles", () => {

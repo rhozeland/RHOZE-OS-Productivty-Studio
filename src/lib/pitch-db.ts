@@ -75,6 +75,7 @@ export type MilestoneRow = {
   pitch_id: string;
   phase: string;
   title: string;
+  deliverable?: string | null;
   target_date: string | null;
   amount_cad: number | null;
   percent_of_goal: number | null;
@@ -350,6 +351,7 @@ export type PitchWrite = {
   milestones: {
     phase: string;
     title: string;
+    deliverable?: string;
     targetDate: string;
     amountCad: string;
     percent: string;
@@ -366,6 +368,7 @@ function milestonePayload(pitchId: string, milestones: PitchWrite["milestones"])
         pitch_id: pitchId,
         phase: item.phase.trim(),
         title: item.title.trim(),
+        deliverable: item.deliverable?.trim() || null,
         target_date: item.targetDate || null,
         amount_cad: Number.isFinite(amount) && item.amountCad !== "" ? amount : null,
         percent_of_goal: Number.isFinite(percent) && item.percent !== "" ? percent : null,
@@ -501,14 +504,16 @@ export async function listPitchPledges(pitchId: string): Promise<PledgeRow[]> {
 
 export async function listMilestones(pitchId: string): Promise<MilestoneRow[]> {
   const house = HOUSE_MILESTONES.filter((item) => item.pitch_id === pitchId);
-  const data = await rows(
-    table("pitch_milestones").select("id, pitch_id, phase, title, target_date, amount_cad, percent_of_goal, status, sort_order").eq("pitch_id", pitchId).order("sort_order", { ascending: true }),
-  );
+  const listed = await table("pitch_milestones").select("id, pitch_id, phase, title, deliverable, target_date, amount_cad, percent_of_goal, status, sort_order").eq("pitch_id", pitchId).order("sort_order", { ascending: true });
+  const data = listed.error && /deliverable/i.test(listed.error.message)
+    ? await rows(table("pitch_milestones").select("id, pitch_id, phase, title, target_date, amount_cad, percent_of_goal, status, sort_order").eq("pitch_id", pitchId).order("sort_order", { ascending: true }))
+    : await rows(Promise.resolve(listed));
   const mapped = data.map((row) => ({
     id: String(row.id),
     pitch_id: String(row.pitch_id),
     phase: String(row.phase),
     title: String(row.title),
+    deliverable: typeof row.deliverable === "string" ? row.deliverable : null,
     target_date: typeof row.target_date === "string" ? row.target_date : null,
     amount_cad: numberOrNull(row.amount_cad),
     percent_of_goal: numberOrNull(row.percent_of_goal),
@@ -528,8 +533,12 @@ export async function replaceMilestones(pitchId: string, milestones: PitchWrite[
   if (deleteError) throw new Error(deleteError.message);
   const payload = milestonePayload(pitchId, milestones);
   if (!payload.length) return;
-  const { error } = await table("pitch_milestones").insert(payload);
-  if (error) throw new Error(error.message);
+  const saved = await table("pitch_milestones").insert(payload);
+  if (!saved.error) return;
+  if (!/deliverable/i.test(saved.error.message)) throw new Error(saved.error.message);
+  const fallback = payload.map(({ deliverable: _detail, ...row }) => row);
+  const retry = await table("pitch_milestones").insert(fallback);
+  if (retry.error) throw new Error(retry.error.message);
 }
 
 export async function markMilestoneDelivered(id: string): Promise<void> {

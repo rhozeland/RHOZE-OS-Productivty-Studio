@@ -52,7 +52,16 @@ async function copyFile(job: WriteJob, file: ImportFile): Promise<CopyResult> {
 
 async function insertRows(admin: Admin, table: string, pitchId: string, rows: Record<string, unknown>[]) {
   if (!rows.length) return;
-  await admin.from(table).insert(rows.map((item) => ({ ...item, pitch_id: pitchId })));
+  const payload = rows.map((item) => ({ ...item, pitch_id: pitchId }));
+  const saved = await admin.from(table).insert(payload);
+  if (!saved.error || table !== "pitch_milestones" || !/deliverable/i.test(saved.error.message ?? "")) return;
+  // Older databases may not have the deliverable column yet. Keep the full joined text.
+  await admin.from(table).insert(payload.map((item) => {
+    const title = String(item.title ?? "");
+    const detail = String(item.deliverable ?? "");
+    const { deliverable: _detail, ...rest } = item;
+    return { ...rest, title: detail ? `${title}: ${detail}`.slice(0, 600) : title };
+  }));
 }
 
 async function insertFiles(job: WriteJob) {
@@ -159,14 +168,37 @@ async function missingPieces(job: WriteJob): Promise<MappedImport> {
   };
 }
 
-async function refreshCutMilestoneTitles(job: WriteJob) {
-  const { data } = await job.admin.from("pitch_milestones").select("id, title, sort_order").eq("pitch_id", job.pitchId);
-  for (const row of data ?? []) {
+function joinedMilestone(mapped: { title: string; deliverable: string | null }) {
+  if (!mapped.deliverable) return mapped.title;
+  return `${mapped.title}: ${mapped.deliverable}`;
+}
+
+export function importedMilestoneNeedsRefill(storedTitle: string, storedDeliverable: string, mapped: { title: string; deliverable: string | null }) {
+  const joined = joinedMilestone(mapped);
+  if (storedTitle === mapped.title && storedDeliverable === (mapped.deliverable ?? "")) return false;
+  // Old imports stored "title: deliverable", sometimes cut at 180 characters.
+  if (storedTitle === joined || storedTitle === joined.slice(0, 180)) return true;
+  if (storedTitle === mapped.title && !storedDeliverable) return true;
+  return false;
+}
+
+async function refreshImportedMilestones(job: WriteJob) {
+  const withDetail = await job.admin.from("pitch_milestones").select("id, title, deliverable, sort_order").eq("pitch_id", job.pitchId);
+  const rows = withDetail.error
+    ? (await job.admin.from("pitch_milestones").select("id, title, sort_order").eq("pitch_id", job.pitchId)).data
+    : withDetail.data;
+  for (const row of rows ?? []) {
     const mapped = job.mapped.milestones.find((item) => item.sort_order === Number(row.sort_order));
-    const stored = String(row.title ?? "");
-    // Repair titles the old 180-character mapper cut off. Leave a creator edit alone.
-    if (!mapped || stored.length !== 180 || mapped.title === stored || !mapped.title.startsWith(stored)) continue;
-    await job.admin.from("pitch_milestones").update({ title: mapped.title }).eq("id", row.id);
+    if (!mapped) continue;
+    const storedTitle = String(row.title ?? "");
+    const storedDeliverable = String(row.deliverable ?? "");
+    if (!importedMilestoneNeedsRefill(storedTitle, storedDeliverable, mapped)) continue;
+    const patch = { title: mapped.title, deliverable: mapped.deliverable, target_date: mapped.target_date };
+    const saved = await job.admin.from("pitch_milestones").update(patch).eq("id", row.id);
+    // Older databases may not have the deliverable column yet. Keep the full joined text, capped at 600.
+    if (saved.error && /deliverable/i.test(saved.error.message ?? "")) {
+      await job.admin.from("pitch_milestones").update({ title: joinedMilestone(mapped).slice(0, 600), target_date: mapped.target_date }).eq("id", row.id);
+    }
   }
 }
 
@@ -185,6 +217,6 @@ export async function fillDraft(job: WriteJob) {
   if (!canFillDraft(pitch, job.userId)) return;
   await saveDraftPatch(job, await draftPatch(pitch, job.mapped));
   await writeMappedPieces({ ...job, mapped: await missingPieces(job) });
-  await refreshCutMilestoneTitles(job);
+  await refreshImportedMilestones(job);
   await ensureOwnerMember(job);
 }

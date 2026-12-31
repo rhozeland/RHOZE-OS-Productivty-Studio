@@ -110,7 +110,7 @@ function DealRoomBody({
   canManage: boolean;
   salesOpen: boolean;
   backingOpen: boolean;
-  importedMiles: { title: string; phase: string }[];
+  importedMiles: { title: string; phase: string; deliverable?: string | null }[];
   confirmed: boolean;
   supporters: PublicBacker[];
   supportersLoading: boolean;
@@ -435,12 +435,12 @@ function DoorBody({ door, content, gallery, pitch, onOpen, onBack, salesOpen }: 
   return <FanDoor content={content} gallery={gallery} onOpen={onOpen} onBack={onBack} salesOpen={salesOpen} />;
 }
 
-function ImportedMilestones({ items }: { items: { title: string; phase: string }[] }) {
+function ImportedMilestones({ items }: { items: { title: string; phase: string; deliverable?: string | null }[] }) {
   if (items.length === 0) return null;
   return (
     <section className="mt-16">
       <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-[#231F20]/70">Milestones</p>
-      <ul className="mt-6 space-y-4">{items.map((item) => <li key={`${item.phase}-${item.title}`}><p className="text-[11px] uppercase tracking-[0.14em] text-[#231F20]/45">{item.phase}</p><p className="mt-1 max-w-xl text-sm font-light leading-relaxed">{item.title}</p></li>)}</ul>
+      <ul className="mt-6 space-y-4">{items.map((item) => <li key={`${item.phase}-${item.title}`}><p className="font-medium">{item.title}</p>{item.deliverable && <p className="mt-1 max-w-xl text-sm font-light leading-relaxed text-[#231F20]/70">{item.deliverable}</p>}</li>)}</ul>
     </section>
   );
 }
