@@ -201,15 +201,37 @@ function PaidNote({ show }: { show: boolean }) {
 function DealHero({ pitch, hero, tagline, onBack, salesOpen, brands, raised, backerCount }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string; onBack: (minCad?: number) => void; salesOpen: boolean; brands: boolean; raised: number; backerCount: number }) {
   // Cozal's Holy Water hero uses a split layout so the title stays off his face.
   if (isCozalPortrait(hero)) return <CozalHero pitch={pitch} hero={hero} tagline={tagline} onBack={onBack} salesOpen={salesOpen} brands={brands} raised={raised} backerCount={backerCount} />;
+  // Imported drafts keep the original long description. That copy sits under the film, not on it.
+  if (importedDraftHero(pitch)) return <DraftHero pitch={pitch} hero={hero} tagline={tagline} />;
   return (
     <header className="overflow-hidden rounded-[36px] bg-[#231F20] shadow-[0_30px_80px_-36px_rgba(35,31,32,0.4)]">
       {/* On a phone, 16:9 plus a tall min-height made this box wider than the screen and cropped Cozal. */}
       <div className="relative aspect-[4/5] min-h-[22rem] w-full max-w-full overflow-hidden bg-[#231F20] sm:aspect-[16/9] sm:min-h-[32rem]">
         <HeroStill hero={hero} />
-        {/* Ink scrim stays dark enough for white copy even when the film frame is bright. */}
-        <div className="absolute inset-x-0 bottom-0 h-[82%] bg-gradient-to-t from-[#231F20] via-[#231F20]/88 to-transparent" />
+        {/* Plain CSS scrim. A Tailwind via-stop can drop out of the built stylesheet. */}
+        <div className="rz-hero-copy-scrim" />
         <HeroCopy pitch={pitch} tagline={tagline} light className="absolute inset-x-0 bottom-0 p-8 sm:p-14" />
       </div>
+    </header>
+  );
+}
+
+/** Account-move drafts keep the creator's full description, which is too long to sit on the film. */
+function importedDraftHero(pitch: PitchRow): boolean {
+  return pitch.imported_from === "rhozeland" && pitch.status === "draft";
+}
+
+function DraftHero({ pitch, hero, tagline }: { pitch: PitchRow; hero?: PitchMediaItem; tagline: string }) {
+  return (
+    <header className="overflow-hidden rounded-[24px] border border-[#231F20]/10 bg-white">
+      {/* The film fills this box. Cover leaves no bars, and the clip stays inside the rounded frame. */}
+      <div className="relative aspect-[4/5] min-h-[22rem] w-full max-w-full overflow-hidden bg-[#231F20] sm:aspect-[16/9] sm:min-h-[32rem]">
+        <HeroStill hero={hero} />
+        <div className="rz-hero-title-scrim" />
+        <HeroCopy pitch={pitch} tagline="" light className="absolute inset-x-0 bottom-0 p-8 sm:p-14" />
+      </div>
+      {/* Same solid panel as the Cozal phone hero, so the long description stays readable in both themes. */}
+      {tagline && <p className="bg-white px-5 py-6 text-base font-light leading-relaxed text-[#231F20] sm:px-10 sm:py-8 sm:text-lg">{tagline}</p>}
     </header>
   );
 }

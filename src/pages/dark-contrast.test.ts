@@ -27,8 +27,20 @@ describe("dark mode contrast on the three live spots", () => {
     const story = readFileSync("src/components/pitch/PitchStory.tsx", "utf8");
     // The article gutter is what keeps Story and FAQ off the screen edge at 390px.
     expect(room).toContain("px-5 pb-20");
-    expect(room).toContain("from-[#231F20] via-[#231F20]/88 to-transparent");
-    expect(story).toContain("from-[#231F20] via-[#231F20]/88 to-transparent");
+    // Imported drafts keep the long description off the film, on the solid panel under it.
+    expect(room).toContain("importedDraftHero");
+    expect(room).toContain("rz-hero-title-scrim");
+    expect(room).toContain("rz-hero-copy-scrim");
+    expect(story).toContain("rz-hero-copy-scrim");
+    expect(room).not.toContain("via-[#231F20]/88");
     expect(room).toContain("hero.kind === \"video\"");
+  });
+
+  it("registers the imported draft fixture only on the dev server", () => {
+    const routes = readFileSync("src/config/app-routes.tsx", "utf8");
+    // Production must not mount the fake draft. The route sits behind the dev flag.
+    expect(routes).toContain("import.meta.env.DEV ? [importedDraftFixtureRoute()]");
+    expect(routes).toContain("imported-draft-fixture");
+    expect(routes).not.toContain("import ImportedDraftFixturePage");
   });
 });

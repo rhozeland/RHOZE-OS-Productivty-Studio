@@ -1632,3 +1632,23 @@ html.dark .rz-income-strip li,
 html.dark .rz-income-strip span:not(.rz-status-chip) {
   color: #F4F6F7 !important;
 }
+
+/* Title-only scrim. Plain CSS so the fade cannot drop out of the built stylesheet. */
+.rz-hero-title-scrim {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 52%;
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(35 31 32 / 0.94), rgb(35 31 32 / 0.62) 58%, rgb(35 31 32 / 0));
+}
+
+/* Taller fade for public heroes that still keep a short line over the picture. */
+.rz-hero-copy-scrim {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 82%;
+  pointer-events: none;
+  background: linear-gradient(to top, rgb(35 31 32 / 0.96), rgb(35 31 32 / 0.78) 62%, rgb(35 31 32 / 0));
+}
