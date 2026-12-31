@@ -3,9 +3,23 @@ import type { ServiceClient } from "./edge-auth.ts";
 import type { ImportFile, MappedImport } from "./rhozeland-import-map.ts";
 
 type Admin = ServiceClient;
-type PitchBits = { cover?: string | null; summary?: string | null; goal_cad?: unknown; creator_id?: string; status?: string };
+type PitchBits = {
+  cover?: string | null;
+  summary?: string | null;
+  goal_cad?: unknown;
+  creator_id?: string;
+  status?: string;
+  imported_summary_hash?: string | null;
+};
 type CopyResult = { storagePath: string | null; status: string };
 type WriteJob = { admin: Admin; userId: string; pitchId: string; mapped: MappedImport };
+
+/** SHA-256 hex of the imported description, so a later refill can tell edits from the last snapshot. */
+export async function summaryHash(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 function safeName(name: string) {
   return name.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(0, 80) || "file";
@@ -74,15 +88,50 @@ function placeholderGoal(goal: unknown) {
   return !(Number(goal) > 1);
 }
 
-function draftPatch(pitch: PitchBits, mapped: MappedImport) {
+/**
+ * True when this draft still has the last imported description.
+ * A blank draft can take the new snapshot. A creator edit must stay.
+ * A missing hash means we cannot prove the text is unedited, so leave it.
+ */
+export async function canRefreshImportedSummary(pitch: PitchBits, mapped: MappedImport): Promise<boolean> {
+  if (pitch.status !== "draft") return false;
+  if (!mapped.summary) return false;
+  const current = String(pitch.summary ?? "");
+  if (!current.trim()) return true;
+  const lastHash = String(pitch.imported_summary_hash ?? "").trim();
+  if (!lastHash) return false;
+  return (await summaryHash(current)) === lastHash;
+}
+
+async function draftPatch(pitch: PitchBits, mapped: MappedImport) {
   const patch: Record<string, unknown> = { rhozeland_seller: false };
   if (!pitch.cover && mapped.cover) patch.cover = mapped.cover;
-  // Keep a description the creator already saved. Fill it only when the draft is blank.
-  if (!String(pitch.summary ?? "").trim() && mapped.summary) patch.summary = mapped.summary;
+  // Refresh the description only when the creator has not edited it since import.
+  if (await canRefreshImportedSummary(pitch, mapped)) {
+    patch.summary = mapped.summary;
+    patch.imported_summary_hash = await summaryHash(mapped.summary);
+  }
   if (!placeholderGoal(pitch.goal_cad)) return patch;
   // Drop the old CA$1 placeholder. Leave a real goal the owner already set.
   patch.goal_cad = mapped.goal_cad && mapped.goal_cad > 0 ? mapped.goal_cad : null;
   return patch;
+}
+
+async function loadDraftPitch(job: WriteJob): Promise<PitchBits | null> {
+  const withHash = await job.admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad, imported_summary_hash").eq("id", job.pitchId).maybeSingle();
+  if (!withHash.error) return withHash.data as PitchBits | null;
+  // Older databases may not have the hash column yet. Keep the previous fill rules.
+  if (!/imported_summary_hash/i.test(withHash.error.message ?? "")) return null;
+  const fallback = await job.admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad").eq("id", job.pitchId).maybeSingle();
+  return (fallback.data as PitchBits | null) ?? null;
+}
+
+async function saveDraftPatch(job: WriteJob, patch: Record<string, unknown>) {
+  const saved = await job.admin.from("pitches").update(patch).eq("id", job.pitchId);
+  if (!saved.error) return;
+  if (!/imported_summary_hash/i.test(saved.error.message ?? "")) return;
+  const { imported_summary_hash: _hash, ...rest } = patch;
+  await job.admin.from("pitches").update(rest).eq("id", job.pitchId);
 }
 
 async function rowCount(admin: Admin, table: string, pitchId: string) {
@@ -105,9 +154,9 @@ async function missingPieces(job: WriteJob): Promise<MappedImport> {
 }
 
 export async function fillDraft(job: WriteJob) {
-  const { data: pitch } = await job.admin.from("pitches").select("id, status, cover, summary, creator_id, goal_cad").eq("id", job.pitchId).maybeSingle();
+  const pitch = await loadDraftPitch(job);
   if (!pitch) return;
   if (!canFillDraft(pitch, job.userId)) return;
-  await job.admin.from("pitches").update(draftPatch(pitch, job.mapped)).eq("id", job.pitchId);
+  await saveDraftPatch(job, await draftPatch(pitch, job.mapped));
   await writeMappedPieces({ ...job, mapped: await missingPieces(job) });
 }

@@ -7,7 +7,7 @@ import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
 import { requireUser, serviceClient } from "../_shared/edge-auth.ts";
 import { maskEmail, readHandoffToken } from "../_shared/handoff-jwt.ts";
 import { mapHandoffImport } from "../_shared/rhozeland-import-map.ts";
-import { fillDraft, writeMappedPieces } from "../_shared/rhozeland-import-write.ts";
+import { fillDraft, summaryHash, writeMappedPieces } from "../_shared/rhozeland-import-write.ts";
 
 const EXPORT = "https://hdlpvcsxyxirywjkhsui.supabase.co/functions/v1/handoff-export";
 const FILES = "https://hdlpvcsxyxirywjkhsui.supabase.co/functions/v1/handoff-files";
@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
     })));
   }
 
-  const { data: pitch, error } = await admin.from("pitches").insert({
+  const pitchRow = {
     creator_id: auth.userId,
     slug: slugFrom(mapped.title),
     title: mapped.title,
@@ -113,8 +113,16 @@ Deno.serve(async (req) => {
     rhozeland_seller: false,
     imported_from: "rhozeland",
     rhozeland_handoff_id: sourceRef,
-  }).select("id").single();
-  if (error || !pitch) return fail(500, "import_failed", "The project did not import. Try again.");
+    // Remember the imported description so a later refill can replace it only if it is still unedited.
+    imported_summary_hash: await summaryHash(mapped.summary),
+  };
+  let inserted = await admin.from("pitches").insert(pitchRow).select("id").single();
+  if (inserted.error && /imported_summary_hash/i.test(inserted.error.message ?? "")) {
+    const { imported_summary_hash: _hash, ...withoutHash } = pitchRow;
+    inserted = await admin.from("pitches").insert(withoutHash).select("id").single();
+  }
+  const pitch = inserted.data;
+  if (inserted.error || !pitch) return fail(500, "import_failed", "The project did not import. Try again.");
 
   await admin.from("rhozeland_handoff_imports").insert({
     user_id: auth.userId,

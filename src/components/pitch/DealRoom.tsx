@@ -12,7 +12,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ManagePitchLink } from "@/components/pitch/ManagePitchLink";
 import { BrandDoor, FanDoor, openMediaKit } from "@/components/pitch/DealDoors";
 import { formatCadShort } from "@/lib/backer-format";
-import { dealContentFor, doorFromQuery, PUBLIC_DEAL_DOORS, type DealContent, type DealDoor } from "@/lib/deal-room";
+import { dealContentFor, dealFaqFor, doorFromQuery, PUBLIC_DEAL_DOORS, type DealContent, type DealDoor } from "@/lib/deal-room";
 import { fileContent } from "@/lib/dealroom-file";
 import { IncomeBlock } from "@/components/pitch/IncomeBlock";
 import { listPitchMedia, listProgress, listPublicBackers, type PitchRow } from "@/lib/pitch-db";
@@ -59,6 +59,8 @@ export function DealRoom({
   const [open, setOpen] = useState<PitchMediaItem | null>(null);
   // Only a pitch Rhozeland sells can open checkout. Other pitches stay readable.
   const salesOpen = pitchTakesPayment(pitch);
+  // Live pitches keep their published FAQ. Drafts get the neutral closed-backing FAQ.
+  const backingOpen = pitch.status !== "draft";
   const back = (minCad?: number) => { if (salesOpen) onBack(minCad); };
 
   return (
@@ -72,6 +74,7 @@ export function DealRoom({
       backerCount={backerCount}
       canManage={canManage}
       salesOpen={salesOpen}
+      backingOpen={backingOpen}
       confirmed={params.get("pledged") === "1"}
       supporters={supporters.data ?? []}
       supportersLoading={progress.isPending || (namesNeeded && supporters.isPending)}
@@ -87,7 +90,7 @@ export function DealRoom({
 
 /** The pitch page itself. DealRoom only loads the live numbers. */
 function DealRoomBody({
-  pitch, door, hero, gallery, content, raised, backerCount, canManage, salesOpen, confirmed,
+  pitch, door, hero, gallery, content, raised, backerCount, canManage, salesOpen, backingOpen, confirmed,
   supporters, supportersLoading, supportersFailed, backstageOpen, open, onOpen, onBack, onDoor,
 }: {
   pitch: PitchRow;
@@ -99,6 +102,7 @@ function DealRoomBody({
   backerCount: number;
   canManage: boolean;
   salesOpen: boolean;
+  backingOpen: boolean;
   confirmed: boolean;
   supporters: PublicBacker[];
   supportersLoading: boolean;
@@ -124,7 +128,8 @@ function DealRoomBody({
       <DoorTabs door={door} onChoose={onDoor} />
       <DoorBody door={door} content={content} gallery={gallery} pitch={pitch} onOpen={onOpen} onBack={onBack} salesOpen={salesOpen} />
       <CozalBackstage pitch={pitch} door={door} salesOpen={salesOpen} unlocked={backstageOpen} onBack={onBack} />
-      <FaqList faq={content.faq} />
+      {/* Live pitches keep the published FAQ. Drafts get the neutral closed-backing FAQ. */}
+      <FaqList faq={backingOpen ? content.faq : dealFaqFor(false)} />
       <Light item={open} onClose={() => onOpen(null)} />
     </article>
   );

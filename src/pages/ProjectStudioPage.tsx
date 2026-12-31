@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { getPitch } from "@/lib/pitch-db";
+import { getPitch, type PitchRow } from "@/lib/pitch-db";
 import { useCreatorTokenMetrics } from "@/hooks/useCreatorTokenMetrics";
 import { readPublicToken } from "@/lib/token-public";
 import { RaiseDesk } from "@/components/pitch/RaiseDesk";
@@ -27,6 +27,13 @@ import {
   pitchShareUrl,
   publicTokenTicker,
 } from "@/lib/pitch-studio";
+import {
+  pitchBackingOpen,
+  shareKitAnnouncement,
+  shareKitBackingLine,
+  shareKitQrAlt,
+  studioHeaderBackingLine,
+} from "@/lib/pitch-seller";
 
 const ROLES = ["owner", "manager", "editor", "viewer"] as const;
 
@@ -44,7 +51,6 @@ const ProjectStudioPage = () => {
   const demo = search.get("demo") === "1";
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const cardRef = useRef<HTMLDivElement>(null);
   const pitch = useQuery({ queryKey: ["project-studio", projectId], queryFn: () => getPitch(projectId), enabled: !!projectId });
   const members = useQuery({
     queryKey: ["project-members", pitch.data?.id],
@@ -77,8 +83,6 @@ const ProjectStudioPage = () => {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<(typeof ROLES)[number]>("editor");
   const [note, setNote] = useState("");
-  const [copied, setCopied] = useState("");
-
   const row = pitch.data;
   const myRole = (members.data ?? []).find((member) => member.user_id && member.user_id === user?.id)?.role ?? null;
   const isCreator = !!user && user.id === row?.creator_id;
@@ -86,10 +90,6 @@ const ProjectStudioPage = () => {
   const localOwner = search.get("as") === "owner" && ["127.0.0.1", "localhost"].includes(window.location.hostname);
   const ownerDesk = localOwner || (!demo && (isCreator || myRole === "owner"));
   const canInvite = isCreator || myRole === "owner" || myRole === "manager";
-  const shareUrl = row ? pitchShareUrl(row.slug || row.id, window.location) : "";
-  const announcement = row
-    ? `${row.title} is open for backing in Canadian dollars on Rhoze. ${shareUrl}`
-    : "";
   const ticker = row ? publicTokenTicker(row.slug, metrics.data?.symbol ?? publicRead.data?.symbol) : null;
   const holders = metrics.data?.holderCount ?? publicRead.data?.holders ?? null;
   const marketUsd = metrics.data?.marketCapUsd ?? publicRead.data?.marketUsd ?? null;
@@ -118,25 +118,6 @@ const ProjectStudioPage = () => {
     await queryClient.invalidateQueries({ queryKey: ["project-members", row.id] });
   };
 
-  const copy = async (label: string, value: string) => {
-    await navigator.clipboard.writeText(value);
-    setCopied(label);
-  };
-
-  const downloadCard = async () => {
-    if (!cardRef.current || !row) return;
-    try {
-      const dataUrl = await toPng(cardRef.current, { cacheBust: true, pixelRatio: 2 });
-      const link = document.createElement("a");
-      link.download = `${row.slug || "pitch"}-share.png`;
-      link.href = dataUrl;
-      link.click();
-      setCopied("image");
-    } catch {
-      setNote("The share image could not be saved. Copy the link instead.");
-    }
-  };
-
   if (pitch.isPending) return <p className="text-sm">Loading the project.</p>;
   if (!row) return <p className="text-sm">That project is not in Rhoze.</p>;
 
@@ -156,7 +137,7 @@ const ProjectStudioPage = () => {
           <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-white/70">Project</p>
           <h1 className="mt-2 font-display text-4xl font-medium leading-tight sm:text-5xl">{row.title}</h1>
           <p className="mt-2 max-w-xl text-sm font-light text-white/80">
-            Private to the people who run this project. Backing on the pitch stays in Canadian dollars.
+            {studioHeaderBackingLine(pitchBackingOpen(row))}
           </p>
         </div>
       </header>
@@ -199,29 +180,7 @@ const ProjectStudioPage = () => {
         {!user && <p className="mt-3 text-sm">Sign in as an owner, manager, or editor to save a token or invite someone.</p>}
       </section>}
 
-      <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
-        <h2 className="font-display text-2xl">Share kit</h2>
-        <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
-          <div ref={cardRef} className="overflow-hidden rounded-[20px] bg-[#F4F6F7]">
-            {row.cover && <img src={row.cover} alt="" className="aspect-[16/9] w-full object-cover" />}
-            <div className="p-4">
-              <p className="font-display text-2xl leading-tight">{row.title}</p>
-              <p className="mt-1 text-sm font-light text-[#231F20]/70">Open for backing in Canadian dollars.</p>
-              <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-[#231F20]/45">rhozeland.app</p>
-            </div>
-          </div>
-          <img
-            src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=12&data=${encodeURIComponent(pitchQrUrl(shareUrl))}`}
-            alt="QR code to scan and back this pitch"
-            className="h-36 w-36 rounded-2xl bg-white ring-1 ring-[#231F20]/10"
-          />
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Button type="button" variant="outline" className="rounded-full" onClick={() => { void copy("link", shareUrl); }}>{copied === "link" ? "Copied" : "Copy link"}</Button>
-          <Button type="button" variant="outline" className="rounded-full" onClick={() => { void copy("draft", announcement); }}>{copied === "draft" ? "Copied" : "Copy announcement"}</Button>
-          <Button type="button" variant="outline" className="rounded-full" onClick={() => { void downloadCard(); }}>{copied === "image" ? "Saved" : "Download image"}</Button>
-        </div>
-      </section>
+      <ShareKit row={row} onNote={setNote} />
 
       <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
         <h2 className="font-display text-2xl">Collaborators</h2>
@@ -248,6 +207,60 @@ const ProjectStudioPage = () => {
     </div>
   );
 };
+
+/** Share card, QR, and copy buttons. Closed backing uses the neutral draft line. */
+function ShareKit({ row, onNote }: { row: PitchRow; onNote: (note: string) => void }) {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const [copied, setCopied] = useState("");
+  const shareUrl = pitchShareUrl(row.slug || row.id, window.location);
+  const backingOpen = pitchBackingOpen(row);
+  const announcement = shareKitAnnouncement(row.title, shareUrl, backingOpen);
+
+  const copy = async (label: string, value: string) => {
+    await navigator.clipboard.writeText(value);
+    setCopied(label);
+  };
+
+  const downloadCard = async () => {
+    if (!cardRef.current) return;
+    try {
+      const dataUrl = await toPng(cardRef.current, { cacheBust: true, pixelRatio: 2 });
+      const link = document.createElement("a");
+      link.download = `${row.slug || "pitch"}-share.png`;
+      link.href = dataUrl;
+      link.click();
+      setCopied("image");
+    } catch {
+      onNote("The share image could not be saved. Copy the link instead.");
+    }
+  };
+
+  return (
+    <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
+      <h2 className="font-display text-2xl">Share kit</h2>
+      <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
+        <div ref={cardRef} className="overflow-hidden rounded-[20px] bg-[#F4F6F7]">
+          {row.cover && <img src={row.cover} alt="" className="aspect-[16/9] w-full object-cover" />}
+          <div className="p-4">
+            <p className="font-display text-2xl leading-tight">{row.title}</p>
+            <p className="mt-1 text-sm font-light text-[#231F20]/70">{shareKitBackingLine(backingOpen)}</p>
+            <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-[#231F20]/45">rhozeland.app</p>
+          </div>
+        </div>
+        <img
+          src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=12&data=${encodeURIComponent(pitchQrUrl(shareUrl))}`}
+          alt={shareKitQrAlt(backingOpen)}
+          className="h-36 w-36 rounded-2xl bg-white ring-1 ring-[#231F20]/10"
+        />
+      </div>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Button type="button" variant="outline" className="rounded-full" onClick={() => { void copy("link", shareUrl); }}>{copied === "link" ? "Copied" : "Copy link"}</Button>
+        <Button type="button" variant="outline" className="rounded-full" onClick={() => { void copy("draft", announcement); }}>{copied === "draft" ? "Copied" : "Copy announcement"}</Button>
+        <Button type="button" variant="outline" className="rounded-full" onClick={() => { void downloadCard(); }}>{copied === "image" ? "Saved" : "Download image"}</Button>
+      </div>
+    </section>
+  );
+}
 
 function QuestionInbox({ pitchId }: { pitchId: string }) {
   const questions = useQuery({

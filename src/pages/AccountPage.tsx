@@ -12,6 +12,12 @@ import { RzNav } from "@/components/rz/RzNav";
 import { PRODUCT_NAME } from "@/lib/product-name";
 
 type PitchCard = { id: string; title: string; cover: string | null; status: string; slug: string | null; imported_from: string | null };
+
+/** Settings "Transferred projects" lists only pitches that came from rhozeland.com. */
+export function transferredFromRhozeland(rows: PitchCard[]): PitchCard[] {
+  // Owned house demos stay off this list. They were never transferred.
+  return rows.filter((row) => row.imported_from === "rhozeland");
+}
 type FileRow = { id: string; name: string; kind: string; storage_path: string | null; pitch_id: string; pitch_title?: string };
 type PointRow = { points: number; kind: string; created_at: string };
 
@@ -28,7 +34,8 @@ function useAccountData(userId: string | undefined) {
       // pitches.cover is the real column. cover_url does not exist and made this list look empty.
       const { data, error } = await db().from("pitches").select("id, title, cover, status, slug, imported_from").eq("creator_id", userId).order("created_at", { ascending: false });
       if (error) throw new Error(error.message);
-      return (data ?? []) as PitchCard[];
+      // House demos and other owned pitches stay off the transferred list.
+      return transferredFromRhozeland((data ?? []) as PitchCard[]);
     },
   });
   const files = useQuery({
