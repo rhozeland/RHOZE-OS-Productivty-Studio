@@ -35,4 +35,12 @@ describe("dark mode contrast on the three live spots", () => {
     expect(room).not.toContain("via-[#231F20]/88");
     expect(room).toContain("hero.kind === \"video\"");
   });
+
+  it("registers the imported draft fixture only on the dev server", () => {
+    const routes = readFileSync("src/config/app-routes.tsx", "utf8");
+    // Production must not mount the fake draft. The route sits behind the dev flag.
+    expect(routes).toContain("import.meta.env.DEV ? [importedDraftFixtureRoute()]");
+    expect(routes).toContain("imported-draft-fixture");
+    expect(routes).not.toContain("import ImportedDraftFixturePage");
+  });
 });

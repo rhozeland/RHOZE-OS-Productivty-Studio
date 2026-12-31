@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 import { LegacyAliasRedirect } from "@/components/LegacyAliasRedirect";
 import LegacyEventRedirect from "@/components/LegacyEventRedirect";
@@ -25,7 +25,6 @@ import BackerDeskPage from "@/pages/BackerDeskPage";
 import DirectoryPage from "@/pages/DirectoryPage";
 import ProjectShowcasePage from "@/pages/ProjectShowcasePage";
 import PitchCardPage from "@/pages/PitchCardPage";
-import ImportedDraftFixturePage from "@/pages/ImportedDraftFixturePage";
 import ProjectStudioPage from "@/pages/ProjectStudioPage";
 import PitchGuidePage from "@/pages/PitchGuidePage";
 import PitchPage from "@/pages/PitchPage";
@@ -126,8 +125,8 @@ export const APP_ROUTES: AppRoute[] = [
   { path: "/handoff", element: <HandoffPage /> },
   { path: "/pitch", element: <PitchPage /> },
   { path: "/pitch/:projectId/studio", element: <ProjectStudioPage /> },
-  // Local check for the private imported draft. Production sends this path back to Projects.
-  { path: "/pitch/imported-draft-fixture", element: <ImportedDraftFixturePage /> },
+  // Dev server only. A production build drops this branch, so the fixture route is not registered.
+  ...(import.meta.env.DEV ? [importedDraftFixtureRoute()] : []),
   { path: "/pitch/:projectId", element: <PitchCardPage /> },
   { path: "/collab", element: <CollabMarketPage /> },
   { path: "/collab/:projectId", element: <ProtectedRoute><CollabDeskPage /></ProtectedRoute> },
@@ -195,3 +194,12 @@ export const APP_ROUTES: AppRoute[] = [
 ];
 
 export const APP_ROUTE_PATHS = APP_ROUTES.map(({ path }) => path);
+
+/** Local stand-in for the private imported draft. Loaded only while the dev server is running. */
+function importedDraftFixtureRoute(): AppRoute {
+  const ImportedDraftFixturePage = lazy(() => import("@/pages/ImportedDraftFixturePage"));
+  return {
+    path: "/pitch/imported-draft-fixture",
+    element: <Suspense fallback={null}><ImportedDraftFixturePage /></Suspense>,
+  };
+}

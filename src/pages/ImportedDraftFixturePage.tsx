@@ -2,7 +2,6 @@
  * Local stand-in for a private imported draft.
  * The real draft needs the owner's sign-in, so this page feeds DealRoom the same shape.
  */
-import { Navigate } from "react-router-dom";
 import { DealRoom } from "@/components/pitch/DealRoom";
 import type { PitchMediaItem } from "@/lib/pitch-demos";
 import type { PitchRow } from "@/lib/pitch-db";
@@ -34,8 +33,7 @@ const MEDIA: PitchMediaItem[] = [
 ];
 
 const ImportedDraftFixturePage = () => {
-  // The fixture is only for local checks. A public build should not show a fake draft.
-  if (!import.meta.env.DEV) return <Navigate to="/pitch?view=grid" replace />;
+  // The router mounts this page only in development. Production never registers the route.
   return <DealRoom pitch={FIXTURE} raised={0} canManage mediaOverride={MEDIA} onBack={() => undefined} />;
 };
 
