@@ -481,7 +481,8 @@ function Light({ item, onClose }: { item: PitchMediaItem | null; onClose: () => 
     <AnimatePresence>
       {item && (
         <motion.button type="button" className="fixed inset-0 z-50 grid place-items-center bg-[#231F20]/80 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
-          {item.kind === "video" ? <video src={item.url} poster={item.poster} controls autoPlay className="max-h-[82vh] w-full max-w-5xl object-contain" onClick={(event) => event.stopPropagation()} /> : <img src={item.url} alt={item.caption} className="max-h-[82vh] w-full max-w-5xl object-contain" />}
+          {/* The preview box hugs the picture, so a tall clip does not sit inside black side bars. */}
+          {item.kind === "video" ? <video src={item.url} poster={item.poster} controls autoPlay className="max-h-[82vh] max-w-[min(100%,64rem)] object-contain" onClick={(event) => event.stopPropagation()} /> : <img src={item.url} alt={item.caption} className="max-h-[82vh] max-w-[min(100%,64rem)] object-contain" />}
         </motion.button>
       )}
     </AnimatePresence>

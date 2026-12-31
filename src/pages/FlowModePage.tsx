@@ -2371,9 +2371,11 @@ const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
                               )}
                             >
                               {isImg ? (
-                                <img src={pf.previewUrl} alt="" className="w-full max-h-[420px] object-contain bg-background" />
+                                // Preview stills fill the card. Cover crops the edges instead of leaving bars.
+                                <img src={pf.previewUrl} alt="" className="h-[420px] w-full object-cover bg-background" />
                               ) : isVid ? (
-                                <video src={pf.previewUrl} className="w-full max-h-[420px] bg-background" controls playsInline />
+                                // Preview clips fill the same box as stills, so a tall video does not sit in side bars.
+                                <video src={pf.previewUrl} className="h-[420px] w-full object-cover bg-background" controls playsInline />
                               ) : isAud ? (
                                 <div className="px-4 py-5 bg-muted/30">
                                   <audio src={pf.previewUrl} controls className="w-full" />
@@ -2551,9 +2553,11 @@ const FlowModePage = ({ embedded = false }: FlowModePageProps) => {
                                   )}
                                 >
                                   {isImg ? (
-                                    <img src={pf.previewUrl} alt="" className="w-full max-h-[360px] object-contain bg-background" />
+                                    // Same fill as the clip preview: the still covers the card.
+                                    <img src={pf.previewUrl} alt="" className="h-[360px] w-full object-cover bg-background" />
                                   ) : isVid ? (
-                                    <video src={pf.previewUrl + "#t=0.1"} className="w-full max-h-[360px] bg-background" controls playsInline preload="metadata" />
+                                    // Same fill as the still preview: the clip covers the card instead of letterboxing.
+                                    <video src={pf.previewUrl + "#t=0.1"} className="h-[360px] w-full object-cover bg-background" controls playsInline preload="metadata" />
                                   ) : isAud ? (
                                     <div className="px-4 py-5 bg-muted/30">
                                       <audio src={pf.previewUrl} controls className="w-full" />

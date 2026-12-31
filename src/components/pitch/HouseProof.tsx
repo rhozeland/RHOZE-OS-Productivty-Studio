@@ -37,9 +37,10 @@ export function HouseProof({ pitchId }: { pitchId: string }) {
           <div className="mt-2 space-y-3">
             {media.map((item) => (
               item.kind === "video" ? (
-                <video key={item.id} src={item.url} muted loop playsInline autoPlay className="w-full rounded-2xl" />
+                // House clips fill the card width. Cover keeps a tall frame from sitting in bars.
+                <video key={item.id} src={item.url} muted loop playsInline autoPlay className="w-full rounded-2xl object-cover" />
               ) : (
-                <img key={item.id} src={item.url} alt={item.caption} className="w-full rounded-2xl" />
+                <img key={item.id} src={item.url} alt={item.caption} className="w-full rounded-2xl object-cover" />
               )
             ))}
           </div>

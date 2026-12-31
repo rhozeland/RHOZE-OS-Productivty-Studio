@@ -179,7 +179,7 @@ const ProjectFeaturedVisual = ({
 
       <div className="px-5 pb-5">
         {/* Primary media slot */}
-        <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-black/95 border border-border">
+        <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-muted border border-border">
           {hasUpload && kind === "video" ? (
             <video
               src={featuredUrl!}
@@ -188,7 +188,8 @@ const ProjectFeaturedVisual = ({
               muted={publicView}
               loop={publicView}
               playsInline
-              className="w-full h-full object-contain bg-black"
+              // Fill the 16:9 slot. Cover crops the edges instead of leaving bars.
+              className="w-full h-full object-cover"
             />
           ) : hasUpload && kind === "audio" ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-amber-500/20 via-rose-500/15 to-fuchsia-500/20 p-6">
@@ -197,7 +198,8 @@ const ProjectFeaturedVisual = ({
               <audio src={featuredUrl!} controls autoPlay={publicView} className="w-full max-w-md" />
             </div>
           ) : hasUpload && kind === "image" ? (
-            <img src={featuredUrl!} alt={featuredTitle ?? "Project visual"} className="w-full h-full object-contain bg-black" />
+            // Same fill as the clip: the still covers the slot edge to edge.
+            <img src={featuredUrl!} alt={featuredTitle ?? "Project visual"} className="w-full h-full object-cover" />
           ) : yt ? (
             <iframe
               src={`https://www.youtube.com/embed/${yt}?autoplay=${publicView ? 1 : 0}&mute=${publicView ? 1 : 0}&rel=0`}

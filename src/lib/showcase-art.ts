@@ -50,6 +50,7 @@ const SOLSTALGIA_GALLERY: ShowcaseStill[] = [
   { src: "/solstalgia/stills/rooftop-skyline.webp", caption: "Rooftop, in game" },
   { src: "/solstalgia/stills/ngmi-food-court.webp", caption: "Food court, in game" },
   { src: "/solstalgia/stills/gallery-statue.webp", caption: "Gallery, in game" },
+  // These two stills had black bars baked into the file. The trimmed frames fill the gallery tile.
   { src: "/solstalgia/stills/blackout-flashlight.webp", caption: "Blackout, in game" },
   { src: "/solstalgia/stills/corkboard-clues.webp", caption: "Clue board, in game" },
 ];

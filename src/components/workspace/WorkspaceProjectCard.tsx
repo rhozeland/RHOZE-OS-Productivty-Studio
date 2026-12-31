@@ -4,7 +4,6 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, Pencil, Share2 } from "lucide-react";
 import { formatCad } from "@/lib/backer-format";
 import {
-  workspaceCoverFit,
   workspaceCoverPosition,
   workspaceEditPath,
   workspaceInitials,
@@ -112,15 +111,7 @@ function Cover({ project, title }: { project: WorkspaceProject; title: string })
       <div className="rhoze-cover-wash absolute inset-0" />
     );
   }
-  const fit = workspaceCoverFit(project.cover);
+  // Fill the card. Face-safe position keeps people in the crop.
   const position = workspaceCoverPosition(title);
-  if (fit === "cover") {
-    return <img src={project.cover} alt="" className={`absolute inset-0 h-full w-full object-cover ${position}`} />;
-  }
-  return (
-    <>
-      <img src={project.cover} alt="" aria-hidden className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl" />
-      <img src={project.cover} alt="" className="absolute inset-0 h-full w-full object-contain" />
-    </>
-  );
+  return <img src={project.cover} alt="" className={`absolute inset-0 h-full w-full object-cover ${position}`} />;
 }

@@ -22,7 +22,8 @@ export default function MediaLinkPreview({ url }: { url: string }) {
         <img
           src={trimmed}
           alt="link preview"
-          className="w-full max-h-72 object-contain bg-background"
+          // Link stills fill the preview box so a tall picture does not sit in side bars.
+          className="h-72 w-full object-cover bg-background"
           onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
         />
       )}
