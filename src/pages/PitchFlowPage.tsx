@@ -94,6 +94,11 @@ function proofHref(slug: string): string | null {
   return project?.solscan || null;
 }
 
+/** Guests never see Manage on the public flow card. */
+function flowCanManage(user: { id: string } | null, ids: Set<string> | undefined, pitchId: string) {
+  return !!user && (ids?.has(pitchId) ?? false);
+}
+
 const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -361,10 +366,11 @@ const PitchFlowPage = ({ onGrid }: { onGrid: () => void }) => {
                   />
                 )}
                 {panel === "project" && (
+                  /* Guests never see Manage on the public flow card. */
                   <ProjectFace
                     pitch={pitch}
                     raised={raised}
-                    canManage={manageable.data?.has(pitch.id) ?? false}
+                    canManage={flowCanManage(user, manageable.data, pitch.id)}
                     onPledge={() => { if (pitchTakesPayment(pitch)) setPledgeOpen(true); }}
                     onSwipe={goPanel}
                   />

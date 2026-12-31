@@ -3,23 +3,8 @@
  * Each section uses a different photo so nothing repeats on this page.
  */
 /** Sharp live and on-set clips. Soft or abstract frames were left out. */
+/** Homepage order: Cozal, Carina, Ess B, Fingaz, then JSAL. Ooak stays off Rhoze. */
 export const HERO_CLIPS = [
-  {
-    // Wide live lead. JSAL and the dancers stay in frame on desktop and phone.
-    src: "/rz/hero-jsal-live.mp4",
-    poster: "/rz/hero-jsal-live-poster.jpg",
-    caption: "Rising Phoenix · JSAL",
-    // Split stage shows the full live group. Phone keeps the same faces in the short band.
-    cropDesk: "52% 40%",
-    cropPhone: "62% 40%",
-  },
-  {
-    src: "/rz/hero-ess-b-live.mp4",
-    poster: "/rz/hero-ess-b-live-poster.jpg",
-    caption: "Ess B",
-    cropDesk: "56% 30%",
-    cropPhone: "50% 26%",
-  },
   {
     // Composed Holy Water portrait. Sunglasses, closed mouth, tunnel backdrop.
     src: "/rz/hero-cozal-holy-water.mp4",
@@ -28,6 +13,7 @@ export const HERO_CLIPS = [
     // Face sits in the middle of the still. Phone keeps the head in the short band.
     cropDesk: "50% 36%",
     cropPhone: "50% 34%",
+    still: false,
   },
   {
     // Early Lucky Charm frames only. Later frames of the full loop go soft.
@@ -36,6 +22,33 @@ export const HERO_CLIPS = [
     caption: "Lucky Charm · Carina",
     cropDesk: "52% 18%",
     cropPhone: "50% 16%",
+    still: false,
+  },
+  {
+    src: "/rz/hero-ess-b-live.mp4",
+    poster: "/rz/hero-ess-b-live-poster.jpg",
+    caption: "Ess B",
+    cropDesk: "56% 30%",
+    cropPhone: "50% 26%",
+    still: false,
+  },
+  {
+    // Fingaz is the rapper on the house reel. There is no separate live clip, so the still holds.
+    src: "/rz/we-the-ones-hero.jpg",
+    poster: "/rz/we-the-ones-hero.jpg",
+    caption: "Fingaz",
+    cropDesk: "50% 28%",
+    cropPhone: "50% 24%",
+    still: true,
+  },
+  {
+    // JSAL stays last. The live group still needs the wide crop.
+    src: "/rz/hero-jsal-live.mp4",
+    poster: "/rz/hero-jsal-live-poster.jpg",
+    caption: "Rising Phoenix · JSAL",
+    cropDesk: "52% 40%",
+    cropPhone: "62% 40%",
+    still: false,
   },
 ] as const;
 
@@ -55,30 +68,31 @@ export const COZAL_RELEASES = [
   { title: "Sefra", src: "/rz/cozal-sefra-portrait.jpg" },
 ] as const;
 
-/** Flagship rail stills that do not appear in the hero or demo. */
+/** Flagship rail stills. The red portrait is stored twice, so the hood file is not used. */
 export const COZAL_GALLERY = [
-  { src: "/rz/cozal-holy-water-hood-close.jpg", alt: "Cozal, close hooded portrait", cap: "Cozal", caption: "Cozal" },
+  { src: "/rz/cozal-studio.jpg", alt: "Cozal in the recording studio", cap: "Studio", caption: "Studio" },
   { src: "/rz/cozal-portrait-blue-side.jpg", alt: "Cozal seated side-on in light blue", cap: "Cozal", caption: "Cozal" },
   { src: "/rz/cozal-studio-session.jpg", alt: "Behind the scenes of a Cozal recording session", cap: "Recording session", caption: "Recording session" },
   { src: "/rz/cozal-portrait-red-close.jpg", alt: "Cozal, close portrait in sunglasses and scarf on red", cap: "Cozal", caption: "Cozal" },
 ] as const;
 
+/** Compact who-it's-for row. Icons only, no photos. */
 export const WHO_CARDS = [
-  { role: "fan", title: "Fans", body: "Back a project, pick a reward, and follow the work.", src: "/rz/semiah-live-01.jpg", alt: "Semiah performing live" },
-  { role: "brand", title: "Brands", body: "Meet artists and offer a brand package.", src: "/rz/ch04-runners-club.webp", alt: "Runner's Club campaign still" },
-  { role: "artist", title: "Artists and creators", body: "Share a plan and bring your audience along.", src: "/rz/ess-b-hero.jpg", alt: "Ess B" },
+  { role: "fan", title: "Fans", body: "Back a project and pick a reward.", icon: "fan" },
+  { role: "brand", title: "Brands", body: "Offer a brand package.", icon: "brand" },
+  { role: "artist", title: "Artists and creators", body: "Share a plan with your audience.", icon: "artist" },
 ] as const;
 
+/** Artist rail follows the homepage order. Ooak is not a Rhoze project. */
 export const ARTIST_RAIL = [
   { src: "/rz/cozal-portrait-blue-seated.jpg", alt: "Cozal seated on a stool in a light blue puffer", cap: "Cozal" },
-  { src: "/rz/we-the-ones-hero.jpg", alt: "Fingaz outdoors in a park", cap: "Fingaz" },
-  { src: "/rz/jsal-hero.jpg", alt: "JSAL outdoors by the water", cap: "JSAL" },
   { src: "/rz/carina-lucky-charm-rooftop.jpg", alt: "Carina on a rooftop", cap: "Carina" },
+  { src: "/rz/ess-b-hero.jpg", alt: "Ess B", cap: "Ess B" },
+  { src: "/rz/we-the-ones-hero.jpg", alt: "Fingaz", cap: "Fingaz" },
+  { src: "/rz/jsal-hero.jpg", alt: "JSAL outdoors by the water", cap: "JSAL" },
   { src: "/rz/semiah-live-03.jpg", alt: "Semiah on stage", cap: "Semiah" },
   { src: "/rz/palapa-toronto-ferry.jpg", alt: "Palapa Tours, Toronto ferry on the lake", cap: "Palapa Tours" },
 ] as const;
-
-export const EVENT_STILL = "/rz/ch05-community-night-guests.webp";
 
 /** Same reward names and prices as Cozal: Live Run. The demo never charges. */
 export const DEMO_REWARDS = [

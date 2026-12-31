@@ -235,6 +235,7 @@ const ArtistCard = ({ pitch, canManage, featured }: { pitch: ArtistPitch; canMan
           <div className={`mt-auto ${featured ? "pt-3" : "pt-4 sm:pt-3"}`}>
             <CardBackButton pitch={pitch} onBack={() => setPledgeOpen(true)} />
           </div>
+          {/* Manage stays off the public card unless this signed-in person can edit the pitch. */}
           {canManage && (
             <div className="mt-3">
               <ManagePitchLink pitchId={pitch.id} />
@@ -361,6 +362,11 @@ function ProjectGroups({ pitches, canManage }: { pitches: ArtistPitch[]; canMana
   );
 }
 
+/** Guests never receive a manage set, even if a stale query is still in memory. */
+function manageIdsFor(user: { id: string } | null, ids: Set<string> | undefined) {
+  return user ? ids : undefined;
+}
+
 const PitchRoomPage = () => {
   const [params, setParams] = useSearchParams();
   const handoff = readRhozelandHandoff(params);
@@ -401,7 +407,9 @@ const PitchRoomPage = () => {
       return out;
     }, { replace: true });
 
+  const { user } = useAuth();
   const manageable = useManageablePitches();
+  const manageIds = manageIdsFor(user, manageable.data);
   const visibleArtists = (artists.data ?? []).filter(matches).filter((pitch) => !isBlockedPublicCopy(`${pitch.title} ${pitch.creator ?? ""}`));
   const visibleBrands = (brands.data ?? []).filter(matches).filter((call) => !isBlockedPublicCopy(`${call.title} ${call.brand} ${call.lookingFor ?? ""}`));
   const visibleCount = side === "artists" ? visibleArtists.length : visibleBrands.length;
@@ -477,7 +485,7 @@ const PitchRoomPage = () => {
       )}
 
       {side === "artists" && visibleArtists.length > 0 && (
-        <ProjectGroups pitches={visibleArtists} canManage={manageable.data} />
+        <ProjectGroups pitches={visibleArtists} canManage={manageIds} />
       )}
       {side === "brands" && visibleBrands.length > 0 && (
         <ul className="rz-room-grid mt-6">

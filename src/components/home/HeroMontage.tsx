@@ -6,6 +6,11 @@
 import { useEffect, useRef, useState } from "react";
 import { HERO_CLIPS } from "@/components/home/home-media";
 
+/** A still slide, or reduced motion, keeps the poster and skips the video tag. */
+function clipPlaysVideo(still: boolean, reduce: boolean) {
+  return !still && !reduce;
+}
+
 export function HeroMontage() {
   const [index, setIndex] = useState(0);
   const [reduce, setReduce] = useState(false);
@@ -56,7 +61,8 @@ export function HeroMontage() {
           style={{ ["--crop-desk" as string]: clip.cropDesk, ["--crop-phone" as string]: clip.cropPhone }}
         >
           <img src={clip.poster} alt="" />
-          {!reduce && (
+          {/* A still slide has no video. The rapper frame is a photo, not a loop. */}
+          {clipPlaysVideo(clip.still, reduce) && (
             <video
               ref={(node) => { videos.current[i] = node; }}
               src={clip.src}

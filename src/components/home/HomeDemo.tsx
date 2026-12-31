@@ -113,6 +113,8 @@ function DemoIntro({ demo }: { demo: DemoState }) {
       <div className="demo-head r">
         <h2 className="h2">Try Rhoze</h2>
         <p className="muted">Click through Cozal: Live Run the way a fan, a brand or an artist would.</p>
+        {/* One How it works step for the existing scan-to-back QR. No new checkout. */}
+        <p className="muted demo-scan">Scan the event poster QR, open the project, and tap Back.</p>
       </div>
       <div className="seg r" style={{ ["--i" as string]: 1 }} role="tablist" aria-label="See Rhoze as">
         <span className="seg-ind" aria-hidden="true" style={{ transform: `translateX(${roleIndex * 100}%)` }} />
