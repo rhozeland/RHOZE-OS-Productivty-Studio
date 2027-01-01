@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   PRODUCTION_ORIGIN,
   canOpenStudio,
+  canVisitStudio,
   formatHolders,
   formatMarketValue,
   pitchBackUrl,
@@ -63,6 +64,13 @@ describe("project page rules", () => {
     expect(canOpenStudio("viewer")).toBe(false);
     expect(canOpenStudio(null)).toBe(false);
     expect(canOpenStudio("viewer", true)).toBe(true);
+  });
+
+  it("keeps Manage closed for signed-out visitors and non-members", () => {
+    expect(canVisitStudio({ signedIn: false, role: null, isCreator: false, isAdmin: false })).toBe(false);
+    expect(canVisitStudio({ signedIn: true, role: null, isCreator: false, isAdmin: false })).toBe(false);
+    expect(canVisitStudio({ signedIn: true, role: "editor", isCreator: false, isAdmin: false })).toBe(true);
+    expect(canVisitStudio({ signedIn: true, role: null, isCreator: false, isAdmin: true })).toBe(true);
   });
 
   it("prints house tickers and hides a blocked symbol", () => {

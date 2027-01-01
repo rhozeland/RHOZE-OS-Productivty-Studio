@@ -49,6 +49,42 @@ const ACCOUNT_HOMES: Record<AccountType, string> = {
   investor: "/backer",
 };
 
+/** Accounts created before this instant already use the app without a role. */
+export const ROLE_GATE_FROM = "2027-01-01T00:00:00.000Z";
+
+/** Only a brand-new profile with no role is sent to the role screen. */
+export function needsRoleChoice(userType: string | null | undefined, createdAt: string | null | undefined): boolean {
+  if (userType) return false;
+  if (!createdAt) return false;
+  return new Date(createdAt).getTime() >= new Date(ROLE_GATE_FROM).getTime();
+}
+
+/** Keep a return path on this site. Drop anything that could leave the app. */
+export function safeReturnPath(raw: string | null | undefined): string | null {
+  if (!isAppPath(raw)) return null;
+  return raw;
+}
+
+function isAppPath(raw: string | null | undefined): raw is string {
+  if (!raw) return false;
+  if (!raw.startsWith("/")) return false;
+  return !raw.startsWith("//");
+}
+
+/** After a role is saved, keep the page the person was opening. */
+export function afterRolePath(role: string, redirect: string | null): string {
+  const next = onboardingRoute(role);
+  if (!redirect) return next;
+  return `${next}?redirect=${encodeURIComponent(redirect)}`;
+}
+
+/** Fan setup returns to the Back link when one was saved. */
+export function fanExitPath(destination: string | undefined, redirect: string | null): string {
+  if (destination) return destination;
+  if (redirect) return redirect;
+  return accountHome("fan");
+}
+
 /** "musician" is the value older accounts may still carry for creators. */
 export function toAccountType(value: string | null | undefined): AccountType | null {
   if (value === "musician") return "creator";
