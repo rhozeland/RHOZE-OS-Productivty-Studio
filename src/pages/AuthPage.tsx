@@ -13,6 +13,7 @@ import { RzNav } from "@/components/rz/RzNav";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { spring } from "@/lib/motion";
 import { useTheme } from "@/contexts/ThemeContext";
+import { signedInAuthPath } from "@/lib/account-onboarding";
 
 const REFERRAL_STORAGE_KEY = "pending_referral_code";
 
@@ -42,8 +43,8 @@ const AuthPage = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  // Where to send the user after a successful sign in (e.g. ?redirect=/studios/abc)
-  const redirectTo = searchParams.get("redirect") || "/home";
+  // Where to send the user after a successful sign in (e.g. ?redirect=/pitch/cozal-live-run?back=1)
+  const redirectTo = signedInAuthPath(searchParams.get("redirect"));
 
   // Persist any entered referral code so it survives the OAuth redirect
   // and is redeemed by AppLayout once the user is authenticated.
@@ -88,6 +89,8 @@ const AuthPage = () => {
 
         if (data.session) {
           toast.success("Account created. You can also continue to rhozeland.com.");
+          // Keep the Back link so a new fan returns to the pitch after the role screen.
+          navigate(redirectTo, { replace: true });
           return;
         }
 
@@ -96,6 +99,8 @@ const AuthPage = () => {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
         toast.success("Signed in.");
+        // Return to the pitch or other page that sent the person here.
+        navigate(redirectTo, { replace: true });
       }
     } catch (error: any) {
       toast.error(error.message);

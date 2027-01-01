@@ -9,6 +9,7 @@ import {
   accountHome,
   needsRoleChoice,
   safeReturnPath,
+  signedInAuthPath,
   brandSetupProblems,
   canSubmitVerification,
   canUseRestrictedInvesting,
@@ -42,6 +43,12 @@ describe("account types", () => {
   it("returns a person to the pitch they were backing", () => {
     expect(safeReturnPath("/pitch/cozal-live-run?back=1")).toBe("/pitch/cozal-live-run?back=1");
     expect(safeReturnPath("https://evil.example")).toBeNull();
+  });
+
+  it("sends a signed-in visitor back to the Back link, or Home if none was saved", () => {
+    expect(signedInAuthPath("/pitch/cozal-live-run?back=1")).toBe("/pitch/cozal-live-run?back=1");
+    expect(signedInAuthPath(null)).toBe("/home");
+    expect(signedInAuthPath("https://evil.example")).toBe("/home");
   });
 
   it("lands each account type on its own dashboard", () => {
