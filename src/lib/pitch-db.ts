@@ -315,30 +315,26 @@ export async function listProgress(ids: string[]): Promise<Map<string, ProgressR
   return totals;
 }
 
-/** Paid supporters for the public pitch page. A missing function throws, so the page never invents names. */
-export async function listPublicBackers(pitchId: string): Promise<PublicBacker[]> {
+async function pitchRpcRows(fn: string, pitchId: string): Promise<Record<string, unknown>[]> {
   if (!pitchId) return [];
   const { data, error } = await (supabase as unknown as {
-    rpc: (fn: string, args: Record<string, unknown>) => Promise<{
+    rpc: (name: string, args: Record<string, unknown>) => Promise<{
       data: Record<string, unknown>[] | null;
       error: { message: string } | null;
     }>;
-  }).rpc("pitch_public_backers", { p_pitch_id: pitchId });
+  }).rpc(fn, { p_pitch_id: pitchId });
   if (error) throw new Error(error.message);
-  return (data ?? []).map(publicBackerFrom);
+  return data ?? [];
+}
+
+/** Paid supporters for the public pitch page. A missing function throws, so the page never invents names. */
+export async function listPublicBackers(pitchId: string): Promise<PublicBacker[]> {
+  return (await pitchRpcRows("pitch_public_backers", pitchId)).map(publicBackerFrom);
 }
 
 /** Team backer list for Manage. RLS on pledges stays closed; this RPC checks owner, collaborators, and admins. */
 export async function listTeamBackers(pitchId: string): Promise<TeamBacker[]> {
-  if (!pitchId) return [];
-  const { data, error } = await (supabase as unknown as {
-    rpc: (fn: string, args: Record<string, unknown>) => Promise<{
-      data: Record<string, unknown>[] | null;
-      error: { message: string } | null;
-    }>;
-  }).rpc("pitch_team_backers", { p_pitch_id: pitchId });
-  if (error) throw new Error(error.message);
-  return (data ?? []).map(teamBackerFrom);
+  return (await pitchRpcRows("pitch_team_backers", pitchId)).map(teamBackerFrom);
 }
 
 export async function loadAgreement(): Promise<{ version: string; body: string }> {

@@ -2,16 +2,15 @@
  * Private project page. Fans still back the pitch in Canadian dollars.
  * A new coin is not created here: the in-repo coin tools read a coin or save a mint.
  */
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudioGate } from "@/hooks/useStudioGate";
 import { supabase } from "@/integrations/supabase/client";
-import { getPitch, type PitchRow } from "@/lib/pitch-db";
+import { getPitch } from "@/lib/pitch-db";
 import { useCreatorTokenMetrics } from "@/hooks/useCreatorTokenMetrics";
 import { readPublicToken } from "@/lib/token-public";
 import { RaiseDesk } from "@/components/pitch/RaiseDesk";
@@ -20,31 +19,19 @@ import { AllocationDesk } from "@/components/pitch/AllocationDesk";
 import { IncomeDesk } from "@/components/pitch/IncomeDesk";
 import { MilestoneDesk } from "@/components/pitch/MilestoneDesk";
 import { TeamBackerList } from "@/components/pitch/TeamBackerList";
+import { ShareKit } from "@/components/pitch/ShareKit";
 import { solscanTokenUrl } from "@/lib/solana-explorer";
 import {
   canOpenStudio,
   formatHolders,
   formatMarketValue,
-  pitchQrUrl,
-  pitchShareUrl,
   publicTokenTicker,
 } from "@/lib/pitch-studio";
 import {
   pitchBackingOpen,
-  shareKitAnnouncement,
-  shareKitBackingLine,
-  shareKitQrAlt,
   studioHeaderBackingLine,
 } from "@/lib/pitch-seller";
-import { isLocalStudioPreview } from "@/lib/pitch-team-backers";
-import {
-  backQrFilename,
-  backQrPngDataUrl,
-  backQrPreviewDataUrl,
-  backQrSvgMarkup,
-  downloadHref,
-  downloadTextFile,
-} from "@/lib/pitch-qr";
+import { isLocalStudioPreview, localPreviewMock, localPreviewNote } from "@/lib/pitch-team-backers";
 
 const ROLES = ["owner", "manager", "editor", "viewer"] as const;
 
@@ -63,7 +50,7 @@ const ProjectStudioDesk = () => {
   const [search] = useSearchParams();
   const demo = search.get("demo") === "1";
   const localPreview = isLocalStudioPreview(window.location.hostname, search.get("preview"));
-  const previewMock = !localPreview ? null : search.get("preview") === "empty" ? "empty" : "filled";
+  const previewMock = localPreviewMock(localPreview, search.get("preview"));
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const pitch = useQuery({ queryKey: ["project-studio", projectId], queryFn: () => getPitch(projectId), enabled: !!projectId });
@@ -167,7 +154,7 @@ const ProjectStudioDesk = () => {
       </header>
 
       {demo && <p className="text-sm font-light text-[#231F20]/60">Read-only preview for the walkthrough. Editing stays with the people who run the project.</p>}
-      {localPreview && <p className="text-sm font-light text-[#231F20]/60">{previewMock === "empty" ? "Local preview of the empty backer list. Live Manage stays closed unless you run the project." : "Local preview with sample backers. Live Manage stays closed unless you run the project."}</p>}
+      {localPreview && <p className="text-sm font-light text-[#231F20]/60">{localPreviewNote(previewMock)}</p>}
       <RaiseDesk pitchId={row.id} canEdit={canEdit} />
       <TeamBackerList pitchId={row.id} mock={previewMock} />
       <AllocationDesk slug={row.slug} goal={row.goal_cad} pitchId={row.id} owner={ownerDesk} />
@@ -233,104 +220,6 @@ const ProjectStudioDesk = () => {
     </div>
   );
 };
-
-/** Share card, QR, and copy buttons. Closed backing uses the neutral draft line. */
-function ShareKit({ row, onNote }: { row: PitchRow; onNote: (note: string) => void }) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState("");
-  const [qrSrc, setQrSrc] = useState("");
-  const shareUrl = pitchShareUrl(row.slug || row.id, window.location);
-  const qrPayload = pitchQrUrl(shareUrl);
-  const backingOpen = pitchBackingOpen(row);
-  const announcement = shareKitAnnouncement(row.title, shareUrl, backingOpen);
-  const slug = row.slug || row.id;
-
-  useEffect(() => {
-    let cancelled = false;
-    void backQrPreviewDataUrl(qrPayload).then((src) => {
-      if (!cancelled) setQrSrc(src);
-    }).catch(() => {
-      if (!cancelled) setQrSrc(`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=12&data=${encodeURIComponent(qrPayload)}`);
-    });
-    return () => { cancelled = true; };
-  }, [qrPayload]);
-
-  const copy = async (label: string, value: string) => {
-    await navigator.clipboard.writeText(value);
-    setCopied(label);
-  };
-
-  const downloadQrPng = async () => {
-    try {
-      const dataUrl = await backQrPngDataUrl(qrPayload);
-      downloadHref(backQrFilename(slug, "png"), dataUrl);
-      setCopied("qr-png");
-    } catch {
-      onNote("The QR PNG could not be saved.");
-    }
-  };
-
-  const downloadQrSvg = async () => {
-    try {
-      const svg = await backQrSvgMarkup(qrPayload);
-      downloadTextFile(backQrFilename(slug, "svg"), svg, "image/svg+xml");
-      setCopied("qr-svg");
-    } catch {
-      onNote("The QR SVG could not be saved.");
-    }
-  };
-
-  const downloadCard = async () => {
-    if (!cardRef.current) return;
-    try {
-      const dataUrl = await toPng(cardRef.current, { cacheBust: true, pixelRatio: 2 });
-      const link = document.createElement("a");
-      link.download = `${row.slug || "pitch"}-share.png`;
-      link.href = dataUrl;
-      link.click();
-      setCopied("image");
-    } catch {
-      onNote("The share image could not be saved. Copy the link instead.");
-    }
-  };
-
-  return (
-    <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
-      <h2 className="font-display text-2xl">Share kit</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
-        <div ref={cardRef} className="overflow-hidden rounded-[20px] bg-[#F4F6F7] text-[#231F20]">
-          {row.cover && <img src={row.cover} alt="" className="aspect-[16/9] w-full object-cover" />}
-          <div className="p-4">
-            {/* Dark mode paints this chip ink. The title needs the ink class so it remaps to off-white. */}
-            <p className="font-display text-2xl leading-tight text-[#231F20]">{row.title}</p>
-            <p className="mt-1 text-sm font-light text-[#231F20]/70">{shareKitBackingLine(backingOpen)}</p>
-            <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-[#231F20]/45">rhozeland.app</p>
-          </div>
-        </div>
-        <div className="flex flex-col items-start gap-2">
-          {qrSrc ? (
-            <img
-              src={qrSrc}
-              alt={shareKitQrAlt(backingOpen)}
-              className="h-36 w-36 rounded-2xl bg-white ring-1 ring-[#231F20]/10"
-            />
-          ) : (
-            <div className="h-36 w-36 rounded-2xl bg-white ring-1 ring-[#231F20]/10" aria-hidden="true" />
-          )}
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" className="rounded-full" onClick={() => { void downloadQrPng(); }}>{copied === "qr-png" ? "Saved PNG" : "Download PNG"}</Button>
-            <Button type="button" variant="outline" className="rounded-full" onClick={() => { void downloadQrSvg(); }}>{copied === "qr-svg" ? "Saved SVG" : "Download SVG"}</Button>
-          </div>
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="rounded-full" onClick={() => { void copy("link", shareUrl); }}>{copied === "link" ? "Copied" : "Copy link"}</Button>
-        <Button type="button" variant="outline" className="rounded-full" onClick={() => { void copy("draft", announcement); }}>{copied === "draft" ? "Copied" : "Copy announcement"}</Button>
-        <Button type="button" variant="outline" className="rounded-full" onClick={() => { void downloadCard(); }}>{copied === "image" ? "Saved" : "Download image"}</Button>
-      </div>
-    </section>
-  );
-}
 
 function QuestionInbox({ pitchId }: { pitchId: string }) {
   const questions = useQuery({
