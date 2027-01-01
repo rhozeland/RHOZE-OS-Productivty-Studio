@@ -18,4 +18,11 @@ describe("public backer copy", () => {
       backed_at: "2026-12-29",
     });
   });
+
+  it("masks a display name that looks like an email", () => {
+    expect(publicBackerName("maya@example.com")).toBe("Backer");
+    expect(publicBackerName("  fan@rhozeland.app  ")).toBe("Backer");
+    expect(publicBackerName("maya@localhost")).toBe("Backer");
+    expect(publicBackerFrom({ display_name: "payer@example.com", reward_tier: "Front Row", backed_at: "2026-12-29" }).display_name).toBe("Backer");
+  });
 });

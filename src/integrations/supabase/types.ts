@@ -8965,6 +8965,24 @@ export type Database = {
           reward_tier: string
         }[]
       }
+      pitch_team_backers: {
+        Args: { p_pitch_id: string }
+        Returns: {
+          amount_cad: number
+          avatar_url: string
+          backed_at: string
+          backer_id: string
+          currency: string
+          display_name: string
+          pass_label: string
+          payment_rail: string
+          profile_public: boolean
+          reward_tier: string
+          row_id: string
+          status: string
+          usdc_received: number
+        }[]
+      }
       prepare_rhoze_claim_payout: {
         Args: {
           p_claim_id: string

@@ -2,16 +2,15 @@
  * Private project page. Fans still back the pitch in Canadian dollars.
  * A new coin is not created here: the in-repo coin tools read a coin or save a mint.
  */
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStudioGate } from "@/hooks/useStudioGate";
 import { supabase } from "@/integrations/supabase/client";
-import { getPitch, type PitchRow } from "@/lib/pitch-db";
+import { getPitch } from "@/lib/pitch-db";
 import { useCreatorTokenMetrics } from "@/hooks/useCreatorTokenMetrics";
 import { readPublicToken } from "@/lib/token-public";
 import { RaiseDesk } from "@/components/pitch/RaiseDesk";
@@ -19,20 +18,17 @@ import { StudioMarket } from "@/components/pitch/StudioMarket";
 import { AllocationDesk } from "@/components/pitch/AllocationDesk";
 import { IncomeDesk } from "@/components/pitch/IncomeDesk";
 import { MilestoneDesk } from "@/components/pitch/MilestoneDesk";
+import { TeamBackerList } from "@/components/pitch/TeamBackerList";
+import { ShareKit } from "@/components/pitch/ShareKit";
 import { solscanTokenUrl } from "@/lib/solana-explorer";
 import {
   canOpenStudio,
   formatHolders,
   formatMarketValue,
-  pitchQrUrl,
-  pitchShareUrl,
   publicTokenTicker,
 } from "@/lib/pitch-studio";
 import {
   pitchBackingOpen,
-  shareKitAnnouncement,
-  shareKitBackingLine,
-  shareKitQrAlt,
   studioHeaderBackingLine,
 } from "@/lib/pitch-seller";
 
@@ -155,6 +151,7 @@ const ProjectStudioDesk = () => {
 
       {demo && <p className="text-sm font-light text-[#231F20]/60">Read-only preview for the walkthrough. Editing stays with the people who run the project.</p>}
       <RaiseDesk pitchId={row.id} canEdit={canEdit} />
+      <TeamBackerList pitchId={row.id} />
       <AllocationDesk slug={row.slug} goal={row.goal_cad} pitchId={row.id} owner={ownerDesk} />
       {ownerDesk && <IncomeDesk slug={row.slug} pitchId={row.id} />}
       {ownerDesk && <MilestoneDesk pitchId={row.id} />}
@@ -218,60 +215,6 @@ const ProjectStudioDesk = () => {
     </div>
   );
 };
-
-/** Share card, QR, and copy buttons. Closed backing uses the neutral draft line. */
-function ShareKit({ row, onNote }: { row: PitchRow; onNote: (note: string) => void }) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const [copied, setCopied] = useState("");
-  const shareUrl = pitchShareUrl(row.slug || row.id, window.location);
-  const backingOpen = pitchBackingOpen(row);
-  const announcement = shareKitAnnouncement(row.title, shareUrl, backingOpen);
-
-  const copy = async (label: string, value: string) => {
-    await navigator.clipboard.writeText(value);
-    setCopied(label);
-  };
-
-  const downloadCard = async () => {
-    if (!cardRef.current) return;
-    try {
-      const dataUrl = await toPng(cardRef.current, { cacheBust: true, pixelRatio: 2 });
-      const link = document.createElement("a");
-      link.download = `${row.slug || "pitch"}-share.png`;
-      link.href = dataUrl;
-      link.click();
-      setCopied("image");
-    } catch {
-      onNote("The share image could not be saved. Copy the link instead.");
-    }
-  };
-
-  return (
-    <section className="rounded-[24px] bg-white p-5 shadow-sm ring-1 ring-[#231F20]/10">
-      <h2 className="font-display text-2xl">Share kit</h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-start">
-        <div ref={cardRef} className="overflow-hidden rounded-[20px] bg-[#F4F6F7]">
-          {row.cover && <img src={row.cover} alt="" className="aspect-[16/9] w-full object-cover" />}
-          <div className="p-4">
-            <p className="font-display text-2xl leading-tight">{row.title}</p>
-            <p className="mt-1 text-sm font-light text-[#231F20]/70">{shareKitBackingLine(backingOpen)}</p>
-            <p className="mt-3 text-[11px] font-medium uppercase tracking-[0.14em] text-[#231F20]/45">rhozeland.app</p>
-          </div>
-        </div>
-        <img
-          src={`https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=12&data=${encodeURIComponent(pitchQrUrl(shareUrl))}`}
-          alt={shareKitQrAlt(backingOpen)}
-          className="h-36 w-36 rounded-2xl bg-white ring-1 ring-[#231F20]/10"
-        />
-      </div>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="rounded-full" onClick={() => { void copy("link", shareUrl); }}>{copied === "link" ? "Copied" : "Copy link"}</Button>
-        <Button type="button" variant="outline" className="rounded-full" onClick={() => { void copy("draft", announcement); }}>{copied === "draft" ? "Copied" : "Copy announcement"}</Button>
-        <Button type="button" variant="outline" className="rounded-full" onClick={() => { void downloadCard(); }}>{copied === "image" ? "Saved" : "Download image"}</Button>
-      </div>
-    </section>
-  );
-}
 
 function QuestionInbox({ pitchId }: { pitchId: string }) {
   const questions = useQuery({

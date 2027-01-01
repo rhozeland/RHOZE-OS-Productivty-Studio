@@ -18,10 +18,18 @@ export function backerCountLabel(count: number): string {
   return `${safe} backers`;
 }
 
+/** True when a profile label is an email address, or contains one. */
+export function looksLikeEmail(value: string | null | undefined): boolean {
+  const clean = (value ?? "").trim();
+  if (!clean) return false;
+  return clean.includes("@") || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean);
+}
+
 /** A public profile name, or "Backer" when the person has no public name. */
 export function publicBackerName(name: string | null | undefined): string {
   const clean = (name ?? "").trim();
-  return clean || "Backer";
+  if (!clean || looksLikeEmail(clean)) return "Backer";
+  return clean;
 }
 
 /** Turn one RPC row into a public supporter. Empty names stay "Backer". */
