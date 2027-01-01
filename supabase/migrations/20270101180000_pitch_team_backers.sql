@@ -1,7 +1,31 @@
 -- Team-only backer list for the Manage page.
 -- Owner, collaborators (manager/editor), the pitch creator, and admins may read it.
 -- Emails, payer wallets, and payment ids stay off the result.
+-- A display name or username that looks like an email is treated as missing.
 -- This migration still needs to be applied to the live Supabase project.
+
+create or replace function public.pitch_safe_backer_name(p_display_name text, p_username text)
+returns text
+language sql
+immutable
+set search_path = public
+as $$
+  select coalesce(
+    case
+      when nullif(btrim(coalesce(p_display_name, '')), '') is null then null
+      when position('@' in p_display_name) > 0 then null
+      when btrim(p_display_name) ~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then null
+      else nullif(btrim(p_display_name), '')
+    end,
+    case
+      when nullif(btrim(coalesce(p_username, '')), '') is null then null
+      when position('@' in p_username) > 0 then null
+      when btrim(p_username) ~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then null
+      else nullif(btrim(p_username), '')
+    end,
+    'Backer'
+  );
+$$;
 
 create or replace function public.can_view_pitch_backers(p_pitch_id uuid)
 returns boolean
@@ -110,10 +134,7 @@ begin
   select
     c.row_id,
     c.backer_id,
-    coalesce(
-      nullif(btrim(coalesce(pr.display_name, pr.username, '')), ''),
-      'Backer'
-    ) as display_name,
+    public.pitch_safe_backer_name(pr.display_name, pr.username) as display_name,
     case
       when coalesce(pr.is_public, true) and coalesce(pr.ban_status, 'active') = 'active'
         then pr.avatar_url

@@ -27,6 +27,7 @@ describe("team backer list", () => {
       backed_at: "2026-12-28T18:04:00.000Z",
     }).display_name).toBe("Maya");
     expect(teamBackerFrom({ display_name: null }).display_name).toBe("Backer");
+    expect(teamBackerFrom({ display_name: "maya@example.com" }).display_name).toBe("Backer");
   });
 
   it("links a public profile and keeps a private backer unlinked", () => {
@@ -45,10 +46,10 @@ describe("team backer list", () => {
   });
 
   it("opens a local preview only on localhost", () => {
-    expect(isLocalStudioPreview("localhost", "1")).toBe(true);
-    expect(isLocalStudioPreview("127.0.0.1", "empty")).toBe(true);
-    expect(isLocalStudioPreview("rhozeland.app", "1")).toBe(false);
-    expect(isLocalStudioPreview("localhost", null)).toBe(false);
+    expect(isLocalStudioPreview({ hostname: "localhost", preview: "1" })).toBe(true);
+    expect(isLocalStudioPreview({ hostname: "127.0.0.1", preview: "empty" })).toBe(true);
+    expect(isLocalStudioPreview({ hostname: "rhozeland.app", preview: "1" })).toBe(false);
+    expect(isLocalStudioPreview({ hostname: "localhost", preview: null })).toBe(false);
   });
 
   it("keeps emails, wallets, and payment ids out of the team backer function", () => {
@@ -63,6 +64,17 @@ describe("team backer list", () => {
     expect(sql).not.toMatch(/pl\.payer_wallet/);
     expect(sql).not.toMatch(/pl\.square_payment_id/);
     expect(sql).toContain("grant execute on function public.pitch_team_backers(uuid) to authenticated, service_role");
+    expect(sql).toContain("pitch_safe_backer_name");
+    expect(sql).toContain("position('@' in p_display_name)");
+  });
+
+  it("masks email-like names in the public backer function too", () => {
+    const sql = readFileSync("supabase/migrations/20270101190000_mask_email_backer_names.sql", "utf8");
+    expect(sql).toContain("create or replace function public.pitch_public_backers(p_pitch_id uuid)");
+    expect(sql).toContain("pitch_safe_backer_name(pr.display_name, pr.username)");
+    expect(sql).toContain("position('@' in p_username)");
+    expect(sql).not.toMatch(/drop function/i);
+    expect(sql).not.toMatch(/drop table/i);
   });
 });
 

@@ -1,13 +1,16 @@
 /**
  * Who backed this project. Manage shows this to the owner, collaborators, and admins.
  */
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { listTeamBackers } from "@/lib/pitch-db";
 import {
   MOCK_TEAM_BACKERS,
   TEAM_BACKERS_EMPTY,
+  isLocalStudioPreview,
+  localPreviewMock,
+  localPreviewNote,
   teamBackerAmountLabel,
   teamBackerDateLabel,
   teamBackerProfileHref,
@@ -16,13 +19,13 @@ import {
   type TeamBacker,
 } from "@/lib/pitch-team-backers";
 
-export function TeamBackerList({
-  pitchId,
-  mock,
-}: {
-  pitchId: string;
-  mock?: "filled" | "empty" | null;
-}) {
+export function TeamBackerList({ pitchId }: { pitchId: string }) {
+  const [search] = useSearchParams();
+  const preview = search.get("preview");
+  const mock = localPreviewMock({
+    localPreview: isLocalStudioPreview({ hostname: window.location.hostname, preview }),
+    preview,
+  });
   const backers = useQuery({
     queryKey: ["team-backers", pitchId, mock ?? "live"],
     enabled: !!pitchId,
@@ -36,6 +39,7 @@ export function TeamBackerList({
 
   return (
     <section className="rounded-[24px] bg-white p-5 text-[#231F20] shadow-sm ring-1 ring-[#231F20]/10">
+      {mock && <p className="mb-3 text-sm font-light text-[#231F20]/60">{localPreviewNote(mock)}</p>}
       <h2 className="font-display text-2xl">Backers</h2>
       <p className="mt-2 text-sm font-light text-[#231F20]/70">
         People who backed this project. Amounts stay in Canadian dollars. Card payments go through Square. USDC payments settle the same CAD price.

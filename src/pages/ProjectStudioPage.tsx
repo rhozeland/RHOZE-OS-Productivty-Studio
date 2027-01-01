@@ -31,7 +31,6 @@ import {
   pitchBackingOpen,
   studioHeaderBackingLine,
 } from "@/lib/pitch-seller";
-import { isLocalStudioPreview, localPreviewMock, localPreviewNote } from "@/lib/pitch-team-backers";
 
 const ROLES = ["owner", "manager", "editor", "viewer"] as const;
 
@@ -49,8 +48,6 @@ const ProjectStudioDesk = () => {
   const { projectId = "" } = useParams();
   const [search] = useSearchParams();
   const demo = search.get("demo") === "1";
-  const localPreview = isLocalStudioPreview(window.location.hostname, search.get("preview"));
-  const previewMock = localPreviewMock(localPreview, search.get("preview"));
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const pitch = useQuery({ queryKey: ["project-studio", projectId], queryFn: () => getPitch(projectId), enabled: !!projectId });
@@ -127,7 +124,6 @@ const ProjectStudioDesk = () => {
     role: myRole,
     isCreator,
     closed: (signedIn, pitchId) => <StudioClosed signedIn={signedIn} pitchId={pitchId} />,
-    localPreview,
   });
   if (blocked) return blocked;
 
@@ -154,9 +150,8 @@ const ProjectStudioDesk = () => {
       </header>
 
       {demo && <p className="text-sm font-light text-[#231F20]/60">Read-only preview for the walkthrough. Editing stays with the people who run the project.</p>}
-      {localPreview && <p className="text-sm font-light text-[#231F20]/60">{localPreviewNote(previewMock)}</p>}
       <RaiseDesk pitchId={row.id} canEdit={canEdit} />
-      <TeamBackerList pitchId={row.id} mock={previewMock} />
+      <TeamBackerList pitchId={row.id} />
       <AllocationDesk slug={row.slug} goal={row.goal_cad} pitchId={row.id} owner={ownerDesk} />
       {ownerDesk && <IncomeDesk slug={row.slug} pitchId={row.id} />}
       {ownerDesk && <MilestoneDesk pitchId={row.id} />}

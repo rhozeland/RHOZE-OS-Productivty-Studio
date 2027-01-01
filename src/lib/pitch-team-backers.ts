@@ -37,27 +37,52 @@ const STATUS_LABEL: Record<string, string> = {
 
 /** Local screenshot rows. Production never reads this list. */
 export const MOCK_TEAM_BACKERS: TeamBacker[] = [
-  mockBacker("mock-1", "11111111-1111-4111-8111-111111111111", "Maya Chen", true, "Front Row", "Backer Pass", 75, null, "CAD", "Square", "paid", "2026-12-28T18:04:00.000Z"),
-  mockBacker("mock-2", "22222222-2222-4222-8222-222222222222", "Jordan Hale", true, "Live Session", null, 40, 29.12, "USDC", "USDC", "paid", "2026-12-29T02:11:00.000Z"),
-  mockBacker("mock-3", "33333333-3333-4333-8333-333333333301", "Backer", false, "Thank-you note", null, 20, null, "CAD", "Square", "pending", "2026-12-30T15:40:00.000Z"),
+  {
+    row_id: "mock-1",
+    backer_id: "11111111-1111-4111-8111-111111111111",
+    display_name: "Maya Chen",
+    avatar_url: null,
+    profile_public: true,
+    reward_tier: "Front Row",
+    pass_label: "Backer Pass",
+    amount_cad: 75,
+    usdc_received: null,
+    currency: "CAD",
+    payment_rail: "Square",
+    status: "paid",
+    backed_at: "2026-12-28T18:04:00.000Z",
+  },
+  {
+    row_id: "mock-2",
+    backer_id: "22222222-2222-4222-8222-222222222222",
+    display_name: "Jordan Hale",
+    avatar_url: null,
+    profile_public: true,
+    reward_tier: "Live Session",
+    pass_label: null,
+    amount_cad: 40,
+    usdc_received: 29.12,
+    currency: "USDC",
+    payment_rail: "USDC",
+    status: "paid",
+    backed_at: "2026-12-29T02:11:00.000Z",
+  },
+  {
+    row_id: "mock-3",
+    backer_id: "33333333-3333-4333-8333-333333333301",
+    display_name: "Backer",
+    avatar_url: null,
+    profile_public: false,
+    reward_tier: "Thank-you note",
+    pass_label: null,
+    amount_cad: 20,
+    usdc_received: null,
+    currency: "CAD",
+    payment_rail: "Square",
+    status: "pending",
+    backed_at: "2026-12-30T15:40:00.000Z",
+  },
 ];
-
-function mockBacker(
-  row_id: string,
-  backer_id: string,
-  display_name: string,
-  profile_public: boolean,
-  reward_tier: string | null,
-  pass_label: string | null,
-  amount_cad: number,
-  usdc_received: number | null,
-  currency: string,
-  payment_rail: string,
-  status: string,
-  backed_at: string,
-): TeamBacker {
-  return { row_id, backer_id, display_name, avatar_url: null, profile_public, reward_tier, pass_label, amount_cad, usdc_received, currency, payment_rail, status, backed_at };
-}
 
 function textField(value: unknown): string {
   return typeof value === "string" ? value : "";
@@ -132,15 +157,15 @@ export function teamBackerDateLabel(value: string): string {
   return date.toLocaleDateString("en-CA", { year: "numeric", month: "short", day: "numeric" });
 }
 
-export function isLocalStudioPreview(hostname: string, preview: string | null): boolean {
-  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+export function isLocalStudioPreview(input: { hostname: string; preview: string | null }): boolean {
+  const host = input.hostname.replace(/^\[|\]$/g, "").toLowerCase();
   const local = host === "localhost" || host === "127.0.0.1" || host === "::1";
-  return local && (preview === "1" || preview === "empty");
+  return local && (input.preview === "1" || input.preview === "empty");
 }
 
-export function localPreviewMock(localPreview: boolean, preview: string | null): "filled" | "empty" | null {
-  if (!localPreview) return null;
-  return preview === "empty" ? "empty" : "filled";
+export function localPreviewMock(input: { localPreview: boolean; preview: string | null }): "filled" | "empty" | null {
+  if (!input.localPreview) return null;
+  return input.preview === "empty" ? "empty" : "filled";
 }
 
 export function localPreviewNote(mock: "filled" | "empty" | null): string {
