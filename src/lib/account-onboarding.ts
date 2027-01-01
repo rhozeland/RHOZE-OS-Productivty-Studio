@@ -71,6 +71,11 @@ function isAppPath(raw: string | null | undefined): raw is string {
   return !raw.startsWith("//");
 }
 
+/** After sign-in, return to the saved page. Home is the fallback. */
+export function signedInAuthPath(raw: string | null | undefined): string {
+  return safeReturnPath(raw) ?? "/home";
+}
+
 /** After a role is saved, keep the page the person was opening. */
 export function afterRolePath(role: string, redirect: string | null): string {
   const next = onboardingRoute(role);

@@ -4,7 +4,7 @@ import { startLiquidGlassPointer } from "@/lib/liquidGlassPointer";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { SolanaWalletProvider } from "@/contexts/SolanaWalletContext";
 // v10.2 — simulated launchpad wallet bridge removed; tokens are now read-only discovery
@@ -51,13 +51,17 @@ import ReleasePage from "@/pages/ReleasePage";
 import WhyLaunchCoinPage from "@/pages/WhyLaunchCoinPage";
 import ArSplitterGuidePage from "@/pages/ArSplitterGuidePage";
 import { APP_ROUTES } from "@/config/app-routes";
+import { signedInAuthPath } from "@/lib/account-onboarding";
 
 const queryClient = new QueryClient();
 
 const PublicRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
+  const [params] = useSearchParams();
   if (loading) return null;
-  if (user) return <Navigate to="/home" replace />;
+  // A signed-in visitor on /auth goes back to the page they were opening,
+  // such as /pitch/cozal-live-run?back=1, instead of always landing on Home.
+  if (user) return <Navigate to={signedInAuthPath(params.get("redirect"))} replace />;
   return <>{children}</>;
 };
 
