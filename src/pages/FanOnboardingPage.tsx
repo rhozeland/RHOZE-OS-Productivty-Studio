@@ -4,7 +4,7 @@
  * No wallet or payment details are asked for during registration.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ArrowLeft, X, Check, Camera, Loader2, X as XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -52,7 +52,6 @@ const loadDraft = (): Draft => {
 
 const FanOnboardingPage = () => {
   const navigate = useNavigate();
-  const [params] = useSearchParams();
   const { user } = useAuth();
   const draft = useMemo(loadDraft, []);
 
@@ -252,7 +251,7 @@ const FanOnboardingPage = () => {
         window.localStorage.removeItem(DRAFT_KEY);
       }
       // A Back link wins over the default fan home, so the sheet can open again.
-      navigate(fanExitPath(destination, safeReturnPath(params.get("redirect"))), { replace: true });
+      navigate(fanExitPath(destination, safeReturnPath(new URLSearchParams(window.location.search).get("redirect"))), { replace: true });
     } catch (error: any) {
       toast.error(error?.message || "We couldn't finish setup. Try again.");
     } finally {

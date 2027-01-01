@@ -9,7 +9,7 @@ import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
-import { useAdminCheck } from "@/hooks/useAdminCheck";
+import { useStudioGate } from "@/hooks/useStudioGate";
 import { supabase } from "@/integrations/supabase/client";
 import { getPitch, type PitchRow } from "@/lib/pitch-db";
 import { useCreatorTokenMetrics } from "@/hooks/useCreatorTokenMetrics";
@@ -22,7 +22,6 @@ import { MilestoneDesk } from "@/components/pitch/MilestoneDesk";
 import { solscanTokenUrl } from "@/lib/solana-explorer";
 import {
   canOpenStudio,
-  canVisitStudio,
   formatHolders,
   formatMarketValue,
   pitchQrUrl,
@@ -47,12 +46,13 @@ const KNOWN_MINT: Record<string, string> = {
 
 type Member = { id: string; user_id: string | null; display_name: string; email: string | null; role: string };
 
-const ProjectStudioPage = () => {
+const ProjectStudioPage = () => <ProjectStudioDesk />;
+
+const ProjectStudioDesk = () => {
   const { projectId = "" } = useParams();
   const [search] = useSearchParams();
   const demo = search.get("demo") === "1";
   const { user } = useAuth();
-  const { isAdmin, loading: adminLoading } = useAdminCheck();
   const queryClient = useQueryClient();
   const pitch = useQuery({ queryKey: ["project-studio", projectId], queryFn: () => getPitch(projectId), enabled: !!projectId });
   const members = useQuery({
@@ -121,13 +121,13 @@ const ProjectStudioPage = () => {
     await queryClient.invalidateQueries({ queryKey: ["project-members", row.id] });
   };
 
-  const blocked = studioBlock({
-    loading: pitch.isPending || members.isPending || adminLoading,
+  const blocked = useStudioGate({
+    loading: pitch.isPending || members.isPending,
     row,
     signedIn: !!user,
     role: myRole,
     isCreator,
-    isAdmin,
+    closed: (signedIn, pitchId) => <StudioClosed signedIn={signedIn} pitchId={pitchId} />,
   });
   if (blocked) return blocked;
 
@@ -297,21 +297,6 @@ function QuestionInbox({ pitchId }: { pitchId: string }) {
       </ul>
     </section>
   );
-}
-
-/** Loading, missing, and no-access states stay out of the manage desk. */
-function studioBlock(input: {
-  loading: boolean;
-  row: { slug: string | null; id: string } | null | undefined;
-  signedIn: boolean;
-  role: string | null;
-  isCreator: boolean;
-  isAdmin: boolean;
-}) {
-  if (input.loading) return <p className="text-sm">Loading the project.</p>;
-  if (!input.row) return <p className="text-sm">That project is not in Rhoze.</p>;
-  if (canVisitStudio(input)) return null;
-  return <StudioClosed signedIn={input.signedIn} pitchId={input.row.slug || input.row.id} />;
 }
 
 /** Clean no-access state. The public pitch page stays open. */
