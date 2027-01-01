@@ -7,7 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
-import { ACCOUNT_TYPES, onboardingRoute, safeReturnPath, type AccountType } from "@/lib/account-onboarding";
+import { ACCOUNT_TYPES, afterRolePath, safeReturnPath, type AccountType } from "@/lib/account-onboarding";
 
 const RoleSelectPage = () => {
   const navigate = useNavigate();
@@ -26,9 +26,7 @@ const RoleSelectPage = () => {
         .eq("user_id", user.id);
       if (error) throw error;
       // Keep the page they were opening, such as a pitch with the Back sheet.
-      const back = safeReturnPath(params.get("redirect"));
-      const next = onboardingRoute(role);
-      navigate(back ? `${next}?redirect=${encodeURIComponent(back)}` : next, { replace: true });
+      navigate(afterRolePath(role, safeReturnPath(params.get("redirect"))), { replace: true });
     } catch (err: any) {
       toast.error(err.message || "Couldn't save your choice. Try again.");
       setSaving(null);

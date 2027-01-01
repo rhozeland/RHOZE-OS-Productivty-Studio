@@ -1,4 +1,4 @@
-import { needsRoleChoice, onboardingRoute } from "@/lib/account-onboarding";
+import { useAccountGate } from "@/hooks/useAccountGate";
 import { CommandSearch } from "@/components/search/CommandSearch";
 import { HomeNav } from "@/components/home/HomeNav";
 import { useState, useEffect, useCallback } from "react";
@@ -159,41 +159,8 @@ const AppLayout = () => {
     return () => { cancelled = true; };
   }, [user]);
 
-  // First-login role gate: if the signed-in user hasn't picked Fan vs Creator
-  // yet, send them to the role-select screen before they see the rest of the
-  // app. Runs once per auth change. Skipped while already on the gate route
-  // (and on /onboarding so the existing tour still works).
-  useEffect(() => {
-    if (!user) return;
-    const path = location.pathname;
-    if (
-      path.startsWith("/welcome") ||
-      path.startsWith("/onboarding")
-    )
-      return;
-    let cancelled = false;
-    (async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("user_type, onboarding_completed_at, created_at")
-        .eq("user_id", user.id)
-        .maybeSingle();
-      if (cancelled) return;
-      const row = data as { user_type: string | null; onboarding_completed_at: string | null; created_at: string | null } | null;
-      if (!row) return;
-      // Remember the page they were opening, including ?back=1, so the role screen can return them.
-      const next = `${location.pathname}${location.search}`;
-      const back = next.startsWith("/") ? `?redirect=${encodeURIComponent(next)}` : "";
-      if (needsRoleChoice(row.user_type, row.created_at)) {
-        navigate(`/welcome${back}`, { replace: true });
-        return;
-      }
-      if (row.user_type && !row.onboarding_completed_at) {
-        navigate(`${onboardingRoute(row.user_type)}${back}`, { replace: true });
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [user, location.pathname, navigate]);
+  // First-login role gate lives in its own hook so this layout stays readable.
+  useAccountGate(user?.id);
 
   // Global navigation shortcuts (Alt+1..4 and "g d / p / c / f").
   // Active state in the dock / header / sidebar already syncs via

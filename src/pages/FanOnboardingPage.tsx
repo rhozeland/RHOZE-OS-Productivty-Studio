@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import SuggestedCreators from "@/components/onboarding/SuggestedCreators";
-import { CREATIVE_CATEGORIES, accountHome, safeReturnPath, saveAccountDetails } from "@/lib/account-onboarding";
+import { CREATIVE_CATEGORIES, fanExitPath, safeReturnPath, saveAccountDetails } from "@/lib/account-onboarding";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -252,7 +252,7 @@ const FanOnboardingPage = () => {
         window.localStorage.removeItem(DRAFT_KEY);
       }
       // A Back link wins over the default fan home, so the sheet can open again.
-      navigate(destination ?? safeReturnPath(params.get("redirect")) ?? accountHome("fan"), { replace: true });
+      navigate(fanExitPath(destination, safeReturnPath(params.get("redirect"))), { replace: true });
     } catch (error: any) {
       toast.error(error?.message || "We couldn't finish setup. Try again.");
     } finally {

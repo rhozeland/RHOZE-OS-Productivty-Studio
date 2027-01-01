@@ -121,12 +121,15 @@ const ProjectStudioPage = () => {
     await queryClient.invalidateQueries({ queryKey: ["project-members", row.id] });
   };
 
-  if (pitch.isPending || members.isPending || adminLoading) return <p className="text-sm">Loading the project.</p>;
-  if (!row) return <p className="text-sm">That project is not in Rhoze.</p>;
-  // Signed-out visitors and people who do not run this project never see Manage.
-  if (!canVisitStudio({ signedIn: !!user, role: myRole, isCreator, isAdmin })) {
-    return <StudioClosed signedIn={!!user} pitchId={row.slug || row.id} />;
-  }
+  const blocked = studioBlock({
+    loading: pitch.isPending || members.isPending || adminLoading,
+    row,
+    signedIn: !!user,
+    role: myRole,
+    isCreator,
+    isAdmin,
+  });
+  if (blocked) return blocked;
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 pb-16 text-[#231F20]">
@@ -294,6 +297,21 @@ function QuestionInbox({ pitchId }: { pitchId: string }) {
       </ul>
     </section>
   );
+}
+
+/** Loading, missing, and no-access states stay out of the manage desk. */
+function studioBlock(input: {
+  loading: boolean;
+  row: { slug: string | null; id: string } | null | undefined;
+  signedIn: boolean;
+  role: string | null;
+  isCreator: boolean;
+  isAdmin: boolean;
+}) {
+  if (input.loading) return <p className="text-sm">Loading the project.</p>;
+  if (!input.row) return <p className="text-sm">That project is not in Rhoze.</p>;
+  if (canVisitStudio(input)) return null;
+  return <StudioClosed signedIn={input.signedIn} pitchId={input.row.slug || input.row.id} />;
 }
 
 /** Clean no-access state. The public pitch page stays open. */
