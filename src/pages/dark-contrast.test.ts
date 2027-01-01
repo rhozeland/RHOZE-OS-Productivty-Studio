@@ -43,4 +43,11 @@ describe("dark mode contrast on the three live spots", () => {
     expect(routes).toContain("imported-draft-fixture");
     expect(routes).not.toContain("import ImportedDraftFixturePage");
   });
+
+  it("locks the USDC refund wallet after a pledge is created", () => {
+    const sql = readFileSync("supabase/migrations/20270101120000_account_type_and_payer_wallet_lock.sql", "utf8");
+    // The Dec 26 lock missed payer_wallet, the address a USDC refund goes back to.
+    expect(sql).toContain("new.payer_wallet IS DISTINCT FROM old.payer_wallet");
+    expect(sql).toContain("account_type");
+  });
 });

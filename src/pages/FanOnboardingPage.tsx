@@ -4,7 +4,7 @@
  * No wallet or payment details are asked for during registration.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowRight, ArrowLeft, X, Check, Camera, Loader2, X as XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import SuggestedCreators from "@/components/onboarding/SuggestedCreators";
-import { CREATIVE_CATEGORIES, accountHome, saveAccountDetails } from "@/lib/account-onboarding";
+import { CREATIVE_CATEGORIES, accountHome, safeReturnPath, saveAccountDetails } from "@/lib/account-onboarding";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +52,7 @@ const loadDraft = (): Draft => {
 
 const FanOnboardingPage = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { user } = useAuth();
   const draft = useMemo(loadDraft, []);
 
@@ -250,7 +251,8 @@ const FanOnboardingPage = () => {
       if (typeof window !== "undefined") {
         window.localStorage.removeItem(DRAFT_KEY);
       }
-      navigate(destination ?? accountHome("fan"), { replace: true });
+      // A Back link wins over the default fan home, so the sheet can open again.
+      navigate(destination ?? safeReturnPath(params.get("redirect")) ?? accountHome("fan"), { replace: true });
     } catch (error: any) {
       toast.error(error?.message || "We couldn't finish setup. Try again.");
     } finally {

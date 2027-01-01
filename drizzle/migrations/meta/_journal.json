@@ -71,6 +71,13 @@
       "when": 1797925773941,
       "tag": "0009_workspace_smartboard_policy_initplan",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798826400000,
+      "tag": "0010_account_type_and_payer_wallet_lock",
+      "breakpoints": true
     }
   ]
 }

@@ -1,4 +1,4 @@
-import { onboardingRoute } from "@/lib/account-onboarding";
+import { needsRoleChoice, onboardingRoute } from "@/lib/account-onboarding";
 import { CommandSearch } from "@/components/search/CommandSearch";
 import { HomeNav } from "@/components/home/HomeNav";
 import { useState, useEffect, useCallback } from "react";
@@ -175,18 +175,21 @@ const AppLayout = () => {
     (async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("user_type, onboarding_completed_at")
+        .select("user_type, onboarding_completed_at, created_at")
         .eq("user_id", user.id)
         .maybeSingle();
       if (cancelled) return;
-      const row = data as any;
+      const row = data as { user_type: string | null; onboarding_completed_at: string | null; created_at: string | null } | null;
       if (!row) return;
-      if (!row.user_type) {
-        navigate("/welcome", { replace: true });
+      // Remember the page they were opening, including ?back=1, so the role screen can return them.
+      const next = `${location.pathname}${location.search}`;
+      const back = next.startsWith("/") ? `?redirect=${encodeURIComponent(next)}` : "";
+      if (needsRoleChoice(row.user_type, row.created_at)) {
+        navigate(`/welcome${back}`, { replace: true });
         return;
       }
-      if (!row.onboarding_completed_at) {
-        navigate(onboardingRoute(row.user_type), { replace: true });
+      if (row.user_type && !row.onboarding_completed_at) {
+        navigate(`${onboardingRoute(row.user_type)}${back}`, { replace: true });
       }
     })();
     return () => { cancelled = true; };

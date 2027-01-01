@@ -55,6 +55,13 @@ export function canOpenStudio(role: string | null | undefined, isCreator = false
   return STUDIO_ROLES.has((role ?? "").trim().toLowerCase());
 }
 
+/** Manage stays closed unless the person is the owner, a collaborator, or an admin. */
+export function canVisitStudio(input: { signedIn: boolean; role: string | null | undefined; isCreator: boolean; isAdmin: boolean }): boolean {
+  if (!input.signedIn) return false;
+  if (input.isAdmin) return true;
+  return canOpenStudio(input.role, input.isCreator);
+}
+
 /** A ticker for the token card. Blank when the symbol is missing or must not be shown. */
 export function publicTokenTicker(slug: string, remoteSymbol?: string | null): string | null {
   const house = HOUSE_TICKER[slug];

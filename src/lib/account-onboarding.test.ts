@@ -7,6 +7,8 @@ import {
   BRAND_DEFAULTS,
   INVESTOR_DEFAULTS,
   accountHome,
+  needsRoleChoice,
+  safeReturnPath,
   brandSetupProblems,
   canSubmitVerification,
   canUseRestrictedInvesting,
@@ -29,6 +31,17 @@ describe("account types", () => {
     expect(onboardingRoute("fan")).toBe("/onboarding/fan");
     expect(onboardingRoute("brand")).toBe("/onboarding/brand");
     expect(onboardingRoute("investor")).toBe("/welcome");
+  });
+
+  it("asks only a new profile with no role to choose one", () => {
+    expect(needsRoleChoice(null, "2027-01-01T12:00:00.000Z")).toBe(true);
+    expect(needsRoleChoice(null, "2026-12-30T20:39:04.000Z")).toBe(false);
+    expect(needsRoleChoice("fan", "2027-01-01T12:00:00.000Z")).toBe(false);
+  });
+
+  it("returns a person to the pitch they were backing", () => {
+    expect(safeReturnPath("/pitch/cozal-live-run?back=1")).toBe("/pitch/cozal-live-run?back=1");
+    expect(safeReturnPath("https://evil.example")).toBeNull();
   });
 
   it("lands each account type on its own dashboard", () => {

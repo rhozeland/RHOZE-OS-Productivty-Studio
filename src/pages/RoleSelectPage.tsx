@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useSearchParams } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -7,10 +7,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import rhozelandLogo from "@/assets/rhozeland-logo.png";
-import { ACCOUNT_TYPES, onboardingRoute, type AccountType } from "@/lib/account-onboarding";
+import { ACCOUNT_TYPES, onboardingRoute, safeReturnPath, type AccountType } from "@/lib/account-onboarding";
 
 const RoleSelectPage = () => {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { user } = useAuth();
   const [saving, setSaving] = useState<AccountType | null>(null);
 
@@ -24,8 +25,10 @@ const RoleSelectPage = () => {
         .update({ user_type: role, account_type: accountType } as any)
         .eq("user_id", user.id);
       if (error) throw error;
-      // Route into the onboarding steps for this account type.
-      navigate(onboardingRoute(role), { replace: true });
+      // Keep the page they were opening, such as a pitch with the Back sheet.
+      const back = safeReturnPath(params.get("redirect"));
+      const next = onboardingRoute(role);
+      navigate(back ? `${next}?redirect=${encodeURIComponent(back)}` : next, { replace: true });
     } catch (err: any) {
       toast.error(err.message || "Couldn't save your choice. Try again.");
       setSaving(null);

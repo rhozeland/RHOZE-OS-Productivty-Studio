@@ -9,6 +9,7 @@ import { toPng } from "html-to-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
+import { useAdminCheck } from "@/hooks/useAdminCheck";
 import { supabase } from "@/integrations/supabase/client";
 import { getPitch, type PitchRow } from "@/lib/pitch-db";
 import { useCreatorTokenMetrics } from "@/hooks/useCreatorTokenMetrics";
@@ -21,6 +22,7 @@ import { MilestoneDesk } from "@/components/pitch/MilestoneDesk";
 import { solscanTokenUrl } from "@/lib/solana-explorer";
 import {
   canOpenStudio,
+  canVisitStudio,
   formatHolders,
   formatMarketValue,
   pitchQrUrl,
@@ -50,6 +52,7 @@ const ProjectStudioPage = () => {
   const [search] = useSearchParams();
   const demo = search.get("demo") === "1";
   const { user } = useAuth();
+  const { isAdmin, loading: adminLoading } = useAdminCheck();
   const queryClient = useQueryClient();
   const pitch = useQuery({ queryKey: ["project-studio", projectId], queryFn: () => getPitch(projectId), enabled: !!projectId });
   const members = useQuery({
@@ -118,8 +121,12 @@ const ProjectStudioPage = () => {
     await queryClient.invalidateQueries({ queryKey: ["project-members", row.id] });
   };
 
-  if (pitch.isPending) return <p className="text-sm">Loading the project.</p>;
+  if (pitch.isPending || members.isPending || adminLoading) return <p className="text-sm">Loading the project.</p>;
   if (!row) return <p className="text-sm">That project is not in Rhoze.</p>;
+  // Signed-out visitors and people who do not run this project never see Manage.
+  if (!canVisitStudio({ signedIn: !!user, role: myRole, isCreator, isAdmin })) {
+    return <StudioClosed signedIn={!!user} pitchId={row.slug || row.id} />;
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-8 pb-16 text-[#231F20]">
@@ -286,6 +293,19 @@ function QuestionInbox({ pitchId }: { pitchId: string }) {
         ))}
       </ul>
     </section>
+  );
+}
+
+/** Clean no-access state. The public pitch page stays open. */
+function StudioClosed({ signedIn, pitchId }: { signedIn: boolean; pitchId: string }) {
+  return (
+    <div className="mx-auto max-w-lg py-16 text-center text-[#231F20]">
+      <h1 className="font-display text-3xl">Manage is closed</h1>
+      <p className="mt-3 text-sm font-light text-[#231F20]/70">
+        {signedIn ? "Only the people who run this project can open Manage." : "Sign in with the account that runs this project."}
+      </p>
+      <Link to={`/pitch/${pitchId}`} className="mt-6 inline-flex h-12 items-center rounded-full bg-[#231F20] px-5 text-sm font-medium text-white">Back to the pitch</Link>
+    </div>
   );
 }
 
