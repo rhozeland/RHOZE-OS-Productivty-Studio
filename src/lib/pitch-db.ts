@@ -13,6 +13,7 @@ import { noteSavedPledge } from "@/lib/pitch-intake";
 import { isBlockedPublicCopy, publicHouseLine } from "@/lib/public-showcase";
 import { leadWithCozal } from "@/lib/pitch-studio";
 import { publicBackerFrom, type PublicBacker } from "@/lib/pitch-backers";
+import { teamBackerFrom, type TeamBacker } from "@/lib/pitch-team-backers";
 
 type Query = {
   select: (columns: string) => Query;
@@ -325,6 +326,19 @@ export async function listPublicBackers(pitchId: string): Promise<PublicBacker[]
   }).rpc("pitch_public_backers", { p_pitch_id: pitchId });
   if (error) throw new Error(error.message);
   return (data ?? []).map(publicBackerFrom);
+}
+
+/** Team backer list for Manage. RLS on pledges stays closed; this RPC checks owner, collaborators, and admins. */
+export async function listTeamBackers(pitchId: string): Promise<TeamBacker[]> {
+  if (!pitchId) return [];
+  const { data, error } = await (supabase as unknown as {
+    rpc: (fn: string, args: Record<string, unknown>) => Promise<{
+      data: Record<string, unknown>[] | null;
+      error: { message: string } | null;
+    }>;
+  }).rpc("pitch_team_backers", { p_pitch_id: pitchId });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(teamBackerFrom);
 }
 
 export async function loadAgreement(): Promise<{ version: string; body: string }> {

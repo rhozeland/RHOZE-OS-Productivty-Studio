@@ -10,10 +10,13 @@ export function useStudioGate(input: {
   role: string | null;
   isCreator: boolean;
   closed: (signedIn: boolean, pitchId: string) => ReactNode;
+  localPreview?: boolean;
 }): ReactNode | null {
   const { isAdmin, loading: adminLoading } = useAdminCheck();
   if (input.loading || adminLoading) return <p className="text-sm">Loading the project.</p>;
   if (!input.row) return <p className="text-sm">That project is not in Rhoze.</p>;
+  // Localhost screenshot preview only. Live Manage still uses the owner/collaborator/admin rule.
+  if (input.localPreview) return null;
   if (canVisitStudio({ signedIn: input.signedIn, role: input.role, isCreator: input.isCreator, isAdmin })) return null;
   return input.closed(input.signedIn, input.row.slug || input.row.id);
 }
